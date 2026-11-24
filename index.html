@@ -97,12 +97,6 @@
         </div>
         <button type="submit" class="btn btn-primary btn-block">Buat Akun Baru</button>
       </form>
-
-      <div class="auth-footer">
-        <button type="button" id="btn-open-api-config" class="btn-link">
-          Konfigurasi Koneksi Server
-        </button>
-      </div>
     </div>
   </section>
 
@@ -186,7 +180,7 @@
           </div>
         </div>
         <div class="topbar-actions">
-          <input type="month" id="global-month-filter" class="month-picker" title="Filter Bulan" />
+          <input type="date" id="global-month-filter" class="month-picker" title="Filter Bulan / Tanggal" />
           <button type="button" id="btn-quick-tx" class="btn btn-primary">+ Catat Transaksi</button>
         </div>
       </header>
@@ -367,7 +361,7 @@
                 </select>
               </div>
               <div class="field">
-                <label for="set-drive-folder">ID / Link Folder Google Drive Khusus (Opsional)</label>
+                <label for="set-drive-folder">ID / Link Folder Penyimpanan Khusus (Opsional)</label>
                 <input id="set-drive-folder" type="text" placeholder="Kosongkan untuk folder otomatis E-Management Money" />
               </div>
               <div class="field">
@@ -386,7 +380,7 @@
 
           <article class="panel">
             <h3>Koneksi Cloud Server</h3>
-            <p class="muted">Tempel URL Endpoint Server untuk sinkronisasi online database dan penyimpanan Google Drive.</p>
+            <p class="muted">Tempel URL Endpoint Server untuk sinkronisasi online database dan penyimpanan cloud.</p>
             <form id="api-settings-form" class="stack-form">
               <div class="field">
                 <label for="set-api-url">URL Endpoint Server</label>
@@ -619,8 +613,8 @@
         </div>
         <div class="field-row">
           <div class="field">
-            <label for="budget-month">Bulan</label>
-            <input id="budget-month" type="month" required />
+            <label for="budget-month">Bulan (Pilih Tanggal)</label>
+            <input id="budget-month" type="date" required />
           </div>
           <div class="field">
             <label for="budget-limit">Batas Anggaran (Rp)</label>
@@ -687,7 +681,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline" data-close-modal="modal-doc">Batal</button>
-          <button type="submit" id="btn-upload-doc" class="btn btn-primary">Upload ke Drive</button>
+          <button type="submit" id="btn-upload-doc" class="btn btn-primary">Upload ke Cloud</button>
         </div>
       </form>
     </div>
@@ -728,7 +722,7 @@
       <div id="preview-body" class="preview-body"></div>
       <div id="preview-details" class="preview-details hidden"></div>
       <div class="modal-footer">
-        <a id="preview-external-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Buka di Google Drive</a>
+        <a id="preview-external-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Buka di Cloud Storage</a>
       </div>
     </div>
   </div>

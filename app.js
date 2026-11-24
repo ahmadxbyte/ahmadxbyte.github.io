@@ -620,7 +620,7 @@ function updateModeIndicators() {
   const banner = $('mode-banner');
   if (online) {
     banner.className = 'mode-banner online';
-    banner.textContent = 'Terhubung ke Cloud Database & Google Drive.';
+    banner.textContent = 'Terhubung ke Cloud Database & Storage.';
   } else {
     banner.className = 'mode-banner';
     banner.textContent = 'Mode Demo Lokal aktif (data di browser). Isi URL Server untuk sinkronisasi online.';
@@ -1279,8 +1279,8 @@ function switchView(viewName) {
     transactions: ['Daftar Transaksi', 'Catat pemasukan, pengeluaran, transfer, serta foto kwitansi.'],
     wallets: ['Dompet & Rekening', 'Kelola sumber dana dan pantau saldo otomatis.'],
     budgets: ['Anggaran Bulanan', 'Kendalikan batas pengeluaran tiap kategori.'],
-    documents: ['Kwitansi & Dokumentasi', 'Arsip foto nota, struk, dan dokumentasi di Google Drive.'],
-    settings: ['Pengaturan', 'Profil akun, folder Google Drive, dan koneksi server.'],
+    documents: ['Kwitansi & Dokumentasi', 'Arsip foto nota, struk, dan dokumentasi di Cloud Storage.'],
+    settings: ['Pengaturan', 'Profil akun, folder penyimpanan, dan koneksi server.'],
   };
   const [t, sub] = titles[viewName] || ['E-Management Money', ''];
   $('page-title').textContent = t;
@@ -1368,7 +1368,7 @@ async function openPreviewModal(url, title, docObj = null) {
         return;
       }
     } else {
-      body.innerHTML = '<p class="muted">Klik tombol di bawah untuk membuka file di Google Drive.</p>';
+      body.innerHTML = '<p class="muted">Klik tombol di bawah untuk membuka file di Cloud Storage.</p>';
     }
   } else {
     body.innerHTML = '<p class="muted">Klik tombol di bawah untuk membuka dokumen.</p>';
@@ -1545,11 +1545,13 @@ function bindEvents() {
     });
   });
 
-  $('btn-open-api-config').addEventListener('click', () => {
-    $('auth-api-url').value = localStorage.getItem(STORAGE_KEYS.apiUrl) || '';
-    $('auth-owner-key').value = localStorage.getItem(OWNER_KEY_STORAGE) || '';
-    openModal('modal-api');
-  });
+  if ($('btn-open-api-config')) {
+    $('btn-open-api-config').addEventListener('click', () => {
+      $('auth-api-url').value = localStorage.getItem(STORAGE_KEYS.apiUrl) || '';
+      $('auth-owner-key').value = localStorage.getItem(OWNER_KEY_STORAGE) || '';
+      openModal('modal-api');
+    });
+  }
 
   $('auth-api-form').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -1584,10 +1586,10 @@ function bindEvents() {
   $('btn-close-sidebar').addEventListener('click', () => $('sidebar').classList.remove('open'));
   $('btn-logout').addEventListener('click', logout);
 
-  // Month Filter
-  $('global-month-filter').value = state.selectedMonth;
+  // Date / Month Filter
+  $('global-month-filter').value = new Date().toISOString().slice(0, 10);
   $('global-month-filter').addEventListener('change', (e) => {
-    state.selectedMonth = e.target.value;
+    state.selectedMonth = String(e.target.value || '').slice(0, 7);
     renderDashboard();
     renderTransactions();
     renderBudgets();
@@ -1741,7 +1743,7 @@ function bindEvents() {
   $('btn-add-budget').addEventListener('click', () => {
     $('budget-form').reset();
     $('budget-id').value = '';
-    $('budget-month').value = state.selectedMonth;
+    $('budget-month').value = `${state.selectedMonth}-01`;
     $('budget-category').value = 'Makan & Minum';
     syncSearchSelect($('budget-category'));
     $('modal-budget-title').textContent = 'Atur Anggaran';
@@ -1756,7 +1758,7 @@ function bindEvents() {
         const item = {
           id: $('budget-id').value || undefined,
           category: $('budget-category').value.trim(),
-          month: $('budget-month').value,
+          month: String($('budget-month').value || '').slice(0, 7),
           limit_amount: parseRupiah($('budget-limit').value),
           notes: $('budget-notes').value.trim(),
         };
@@ -1779,7 +1781,7 @@ function bindEvents() {
     state.pendingDocFile = null;
     $('doc-id').value = existing ? existing.id : '';
     $('modal-doc-title').textContent = existing ? 'Edit Kwitansi / Dokumentasi' : 'Upload Kwitansi / Dokumentasi';
-    $('btn-upload-doc').textContent = existing ? 'Simpan Perubahan' : 'Upload ke Drive';
+    $('btn-upload-doc').textContent = existing ? 'Simpan Perubahan' : 'Upload ke Cloud';
     $('doc-type').value = existing ? (existing.doc_type || 'kwitansi') : 'kwitansi';
     $('doc-title').value = existing ? (existing.title || '') : '';
     $('doc-notes').value = existing ? (existing.notes || '') : '';
@@ -2015,7 +2017,7 @@ function bindEvents() {
       if (b) {
         $('budget-id').value = b.id;
         $('budget-category').value = b.category;
-        $('budget-month').value = b.month || state.selectedMonth;
+        $('budget-month').value = `${b.month || state.selectedMonth}-01`;
         $('budget-limit').value = formatRupiahDigits(b.limit_amount || 0);
         $('budget-notes').value = b.notes || '';
         syncSearchSelect($('budget-category'));
