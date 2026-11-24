@@ -861,11 +861,16 @@ body {
 }
 
 /* Cards & Documents */
-.cards-grid,
-.docs-grid {
+.cards-grid {
   display: grid;
   grid-template-columns: 1fr;
   gap: 14px;
+}
+
+.docs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
 .entity-card {
@@ -887,6 +892,7 @@ body {
 }
 
 .doc-card {
+  position: relative;
   background: var(--surface);
   border: var(--neu-border);
   border-radius: var(--radius);
@@ -894,10 +900,31 @@ body {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  min-width: 0;
+}
+
+.doc-edit-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 4;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: var(--neu-border);
+  background: var(--surface);
+  box-shadow: var(--neu-shadow-sm);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.doc-edit-btn:active {
+  box-shadow: var(--neu-shadow-in);
 }
 
 .doc-thumb {
-  height: 160px;
+  height: 118px;
   background: var(--surface-alt);
   display: grid;
   place-items: center;
@@ -911,11 +938,30 @@ body {
 }
 
 .doc-body {
-  padding: 14px 16px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   flex: 1;
+  min-width: 0;
+}
+.doc-body strong {
+  font-size: 0.86rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.preview-details {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--neu-shadow-in);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  font-size: 0.86rem;
 }
 
 .doc-actions {

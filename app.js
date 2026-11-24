@@ -114,6 +114,7 @@ const state = {
   documents: [],
   pendingTxFile: null,
   pendingDocFile: null,
+  thumbCache: {},
 };
 
 // --- Utilities ---
@@ -991,6 +992,34 @@ function renderBudgets() {
     .join('');
 }
 
+async function fetchDriveThumb(fileId) {
+  if (!fileId || fileId === 'local' || !isOnlineMode()) return '';
+  if (state.thumbCache[fileId]) return state.thumbCache[fileId];
+  try {
+    const res = await apiCall('getFilePreview', { file_id: fileId });
+    if (res && res.dataUrl) {
+      state.thumbCache[fileId] = res.dataUrl;
+      return res.dataUrl;
+    }
+  } catch {
+    // Abaikan jika gagal mengambil pratinjau
+  }
+  return '';
+}
+
+function hydrateDriveThumbs() {
+  document.querySelectorAll('img[data-drive-thumb]').forEach(async (img) => {
+    const fileId = img.dataset.driveThumb;
+    if (!fileId) return;
+    const dataUrl = await fetchDriveThumb(fileId);
+    if (dataUrl && img.isConnected) {
+      img.src = dataUrl;
+      img.style.display = '';
+      if (img.nextElementSibling) img.nextElementSibling.style.display = 'none';
+    }
+  });
+}
+
 function renderDocuments() {
   const grid = $('documents-grid');
   const q = ($('doc-search').value || '').trim().toLowerCase();
@@ -1015,32 +1044,34 @@ function renderDocuments() {
       const isImg = String(d.mime_type || '').startsWith('image/') || String(d.drive_url || '').startsWith('data:image/') || /\.(jpg|jpeg|png|webp|gif)$/i.test(String(d.file_name || ''));
       const urlMatch = String(d.drive_url || '').match(/\/d\/([a-zA-Z0-9_-]+)/);
       const fileId = (d.drive_file_id && d.drive_file_id !== 'local') ? d.drive_file_id : (urlMatch ? urlMatch[1] : '');
-      const fallbackHtml = `<div class="muted" style="text-align:center;padding:16px"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:6px;opacity:0.7"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg><div><strong>${isImg ? 'Foto Kwitansi (Drive)' : 'Dokumen PDF / File'}</strong></div><div style="font-size:0.76rem;margin-top:4px">${escapeHtml(d.file_name)}</div></div>`;
+      const fallbackHtml = `<div class="muted" style="text-align:center;padding:12px"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:4px;opacity:0.7"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg><div style="font-size:0.75rem;font-weight:700">${isImg ? 'Memuat foto...' : 'Dokumen PDF'}</div></div>`;
       let thumb = fallbackHtml;
       if (isImg && String(d.drive_url || '').startsWith('data:image/')) {
         thumb = `<img src="${escapeHtml(d.drive_url)}" alt="${escapeHtml(d.title)}" />`;
       } else if (isImg && fileId) {
-        const fid = encodeURIComponent(fileId);
-        const lh3Url = `https://lh3.googleusercontent.com/d/${fid}=w600`;
-        const driveThumbUrl = `https://drive.google.com/thumbnail?id=${fid}&sz=w600`;
-        const previewIframe = `<iframe src="https://drive.google.com/file/d/${fid}/preview" loading="lazy" style="width:100%;height:100%;border:none;pointer-events:none;"></iframe>`;
-        thumb = `<img src="${driveThumbUrl}" alt="${escapeHtml(d.title)}" data-alt="${lh3Url}" onerror="if(this.dataset.step!=='2'){this.dataset.step='2';this.src=this.dataset.alt;}else{this.outerHTML=this.dataset.iframe;}" data-iframe="${escapeHtml(previewIframe)}" />`;
-      } else if (fileId) {
-        const fid = encodeURIComponent(fileId);
-        thumb = `<iframe src="https://drive.google.com/file/d/${fid}/preview" loading="lazy" style="width:100%;height:100%;border:none;pointer-events:none;"></iframe>`;
+        const cached = state.thumbCache[fileId];
+        if (cached) {
+          thumb = `<img src="${cached}" alt="${escapeHtml(d.title)}" />`;
+        } else {
+          const driveThumbUrl = `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w400`;
+          thumb = `<img src="${driveThumbUrl}" data-drive-thumb="${escapeHtml(fileId)}" alt="${escapeHtml(d.title)}" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><div style="display:none">${fallbackHtml}</div>`;
+        }
       }
       return `
         <article class="doc-card">
-          <div class="doc-thumb" data-preview-url="${escapeHtml(d.drive_url)}" data-preview-title="${escapeHtml(d.title)}">
+          <button type="button" class="doc-edit-btn" data-edit-doc="${escapeHtml(d.id)}" aria-label="Edit Dokumen" title="Edit Dokumen">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          </button>
+          <div class="doc-thumb" data-preview-doc="${escapeHtml(d.id)}">
             ${thumb}
           </div>
           <div class="doc-body">
             <div><span class="badge ${d.doc_type === 'kwitansi' ? 'income' : 'transfer'}">${escapeHtml(d.doc_type || 'kwitansi')}</span></div>
             <strong>${escapeHtml(d.title)}</strong>
-            <span class="muted">${formatDate(d.uploaded_at)}</span>
-            ${d.notes ? `<p class="muted">${escapeHtml(d.notes)}</p>` : ''}
+            <span class="muted" style="font-size:0.75rem">${formatDate(d.uploaded_at)}</span>
+            ${d.notes ? `<p class="muted" style="font-size:0.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(d.notes)}</p>` : ''}
             <div class="doc-actions">
-              <button type="button" class="btn-link" data-preview-url="${escapeHtml(d.drive_url)}" data-preview-title="${escapeHtml(d.title)}">Buka</button>
+              <button type="button" class="btn-link" data-preview-doc="${escapeHtml(d.id)}">Buka</button>
               <button type="button" class="btn-link text-rose" data-del-doc="${escapeHtml(d.id)}">Hapus</button>
             </div>
           </div>
@@ -1048,6 +1079,8 @@ function renderDocuments() {
       `;
     })
     .join('');
+
+  hydrateDriveThumbs();
 }
 
 // --- Modal & Form Handlers ---
@@ -1111,17 +1144,49 @@ function toggleTransferFields() {
   $('tx-status-wrap').classList.toggle('hidden', isTransfer);
 }
 
-function openPreviewModal(url, title) {
-  $('preview-title').textContent = title || 'Pratinjau Dokumen';
-  $('preview-external-link').href = url;
+async function openPreviewModal(url, title, docObj = null) {
+  $('preview-title').textContent = (docObj && docObj.title) || title || 'Pratinjau Dokumen';
+  $('preview-external-link').href = url || (docObj && docObj.drive_url) || '#';
   const body = $('preview-body');
-  if (String(url).startsWith('data:image/')) {
-    body.innerHTML = `<img src="${escapeHtml(url)}" alt="${escapeHtml(title)}" />`;
-  } else if (String(url).includes('drive.google.com')) {
-    const match = String(url).match(/\/d\/([a-zA-Z0-9_-]+)/);
-    if (match && match[1]) {
-      const fid = encodeURIComponent(match[1]);
-      body.innerHTML = `<img src="https://lh3.googleusercontent.com/d/${fid}=w1200" referrerpolicy="no-referrer" alt="${escapeHtml(title)}" onerror="this.outerHTML='<iframe src=\\'https://drive.google.com/file/d/${fid}/preview\\' style=\\'width:100%;height:420px;border:none;border-radius:8px;\\'></iframe>'" />`;
+  const detailsEl = $('preview-details');
+
+  if (docObj) {
+    const linkedTx = docObj.transaction_id ? state.transactions.find((t) => t.id === docObj.transaction_id) : null;
+    detailsEl.classList.remove('hidden');
+    detailsEl.innerHTML = `
+      <div><strong>Jenis:</strong> ${escapeHtml(docObj.doc_type === 'kwitansi' ? 'Bukti Kwitansi' : 'Dokumentasi Keuangan')}</div>
+      <div><strong>Judul:</strong> ${escapeHtml(docObj.title || '-')}</div>
+      <div><strong>Nama File:</strong> ${escapeHtml(docObj.file_name || '-')}</div>
+      <div><strong>Tanggal Upload:</strong> ${formatDate(docObj.uploaded_at)}</div>
+      ${linkedTx ? `<div><strong>Transaksi:</strong> ${escapeHtml(linkedTx.title)} (${formatMoney(linkedTx.amount)})</div>` : ''}
+      ${docObj.notes ? `<div><strong>Catatan:</strong> ${escapeHtml(docObj.notes)}</div>` : ''}
+    `;
+  } else {
+    detailsEl.classList.add('hidden');
+    detailsEl.innerHTML = '';
+  }
+
+  const targetUrl = url || (docObj && docObj.drive_url) || '';
+  if (String(targetUrl).startsWith('data:image/')) {
+    body.innerHTML = `<img src="${escapeHtml(targetUrl)}" alt="${escapeHtml(title)}" />`;
+  } else if (String(targetUrl).includes('drive.google.com')) {
+    const match = String(targetUrl).match(/\/d\/([a-zA-Z0-9_-]+)/);
+    const fid = (docObj && docObj.drive_file_id && docObj.drive_file_id !== 'local') ? docObj.drive_file_id : (match ? match[1] : '');
+    if (fid) {
+      const cached = state.thumbCache[fid];
+      if (cached) {
+        body.innerHTML = `<img src="${cached}" alt="${escapeHtml(title)}" />`;
+      } else {
+        body.innerHTML = '<p class="muted">Memuat pratinjau...</p>';
+        openModal('modal-preview');
+        const dataUrl = await fetchDriveThumb(fid);
+        if (dataUrl && dataUrl.startsWith('data:image/')) {
+          body.innerHTML = `<img src="${dataUrl}" alt="${escapeHtml(title)}" />`;
+        } else {
+          body.innerHTML = `<iframe src="https://drive.google.com/file/d/${encodeURIComponent(fid)}/preview" style="width:100%;height:380px;border:none;border-radius:8px;"></iframe>`;
+        }
+        return;
+      }
     } else {
       body.innerHTML = '<p class="muted">Klik tombol di bawah untuk membuka file di Google Drive.</p>';
     }
@@ -1513,16 +1578,32 @@ function bindEvents() {
     });
   });
 
-  // Document Upload Actions
-  $('btn-add-doc').addEventListener('click', () => {
+  // Document Upload & Edit Actions
+  function openDocModal(existing = null) {
     $('doc-form').reset();
     state.pendingDocFile = null;
-    $('doc-file-preview').classList.add('hidden');
-    $('doc-file-preview').innerHTML = '';
+    $('doc-id').value = existing ? existing.id : '';
+    $('modal-doc-title').textContent = existing ? 'Edit Kwitansi / Dokumentasi' : 'Upload Kwitansi / Dokumentasi';
+    $('btn-upload-doc').textContent = existing ? 'Simpan Perubahan' : 'Upload ke Drive';
+    $('doc-type').value = existing ? (existing.doc_type || 'kwitansi') : 'kwitansi';
+    $('doc-title').value = existing ? (existing.title || '') : '';
+    $('doc-notes').value = existing ? (existing.notes || '') : '';
     $('doc-tx-id').innerHTML = '<option value="">-- Tidak ditautkan --</option>' +
       state.transactions.map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.date)} — ${escapeHtml(t.title)}</option>`).join('');
+    if (existing && existing.transaction_id) $('doc-tx-id').value = existing.transaction_id;
+
+    const preview = $('doc-file-preview');
+    if (existing && existing.file_name) {
+      preview.classList.remove('hidden');
+      preview.innerHTML = `<span>File saat ini: ${escapeHtml(existing.file_name)}</span>`;
+    } else {
+      preview.classList.add('hidden');
+      preview.innerHTML = '';
+    }
     openModal('modal-doc');
-  });
+  }
+
+  $('btn-add-doc').addEventListener('click', () => openDocModal());
 
   $('btn-doc-camera').addEventListener('click', () => $('doc-file-camera').click());
   $('btn-doc-upload').addEventListener('click', () => $('doc-file').click());
@@ -1550,11 +1631,31 @@ function bindEvents() {
 
   $('doc-form').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const docId = $('doc-id').value;
     const file = state.pendingDocFile || ($('doc-file').files && $('doc-file').files[0]);
-    if (!file) return showToast('Ambil foto atau pilih file terlebih dahulu.', 'error');
+    if (!docId && !file) return showToast('Ambil foto atau pilih file terlebih dahulu.', 'error');
     const btn = $('btn-upload-doc');
-    await withSubmitLock(btn, 'Mengupload...', async () => {
+    await withSubmitLock(btn, docId ? 'Menyimpan...' : 'Mengupload...', async () => {
       try {
+        if (docId && !file) {
+          const existing = state.documents.find((d) => d.id === docId);
+          const item = {
+            ...existing,
+            id: docId,
+            doc_type: $('doc-type').value,
+            title: $('doc-title').value.trim(),
+            transaction_id: $('doc-tx-id').value,
+            notes: $('doc-notes').value.trim(),
+          };
+          const res = await apiCall('upsertItem', { module: 'documents', item });
+          const idx = state.documents.findIndex((d) => d.id === docId);
+          if (idx !== -1) state.documents[idx] = res.item;
+          closeModal('modal-doc');
+          renderAll();
+          showToast('Dokumen berhasil diperbarui.', 'success');
+          return;
+        }
+
         const prepared = await prepareUploadFile(file);
         const res = await apiCall('uploadDocument', {
           ...prepared,
@@ -1563,10 +1664,14 @@ function bindEvents() {
           transaction_id: $('doc-tx-id').value,
           notes: $('doc-notes').value.trim(),
         });
+        if (docId) {
+          await apiCall('deleteItem', { module: 'documents', id: docId }).catch(() => {});
+          state.documents = state.documents.filter((d) => d.id !== docId);
+        }
         if (res.document) state.documents.push(res.document);
         closeModal('modal-doc');
         renderAll();
-        showToast('Dokumen berhasil diupload!', 'success');
+        showToast(docId ? 'Dokumen berhasil diperbarui!' : 'Dokumen berhasil diupload!', 'success');
       } catch (err) {
         showToast(err.message, 'error');
       }
@@ -1623,6 +1728,20 @@ function bindEvents() {
 
   // Delegated Edit / Delete / Preview clicks
   document.addEventListener('click', async (e) => {
+    const previewDocBtn = e.target.closest('[data-preview-doc]');
+    if (previewDocBtn) {
+      const docObj = state.documents.find((d) => d.id === previewDocBtn.dataset.previewDoc);
+      if (docObj) openPreviewModal(docObj.drive_url, docObj.title, docObj);
+      return;
+    }
+
+    const editDocBtn = e.target.closest('[data-edit-doc]');
+    if (editDocBtn) {
+      const docObj = state.documents.find((d) => d.id === editDocBtn.dataset.editDoc);
+      if (docObj) openDocModal(docObj);
+      return;
+    }
+
     const previewBtn = e.target.closest('[data-preview-url]');
     if (previewBtn) {
       openPreviewModal(previewBtn.dataset.previewUrl, previewBtn.dataset.previewTitle);
