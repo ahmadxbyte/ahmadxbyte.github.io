@@ -2886,10 +2886,39 @@ async function loadAdminDashboard(showToastOnOk = true) {
 }
 
 function renderAdminDashboard() {
+  const users = adminData.users || [];
+  const licenses = adminData.licenses || [];
+  const payments = adminData.payments || [];
+
+  const activeUsers = users.filter((u) => String(u.status || 'active').toLowerCase() === 'active').length;
+  const smlCnt = users.filter((u) => String(u.tier || 'extra').toLowerCase() === 'small').length;
+  const medCnt = users.filter((u) => String(u.tier || 'extra').toLowerCase() === 'medium').length;
+  const extCnt = users.filter((u) => String(u.tier || 'extra').toLowerCase() === 'extra').length;
+  const unusedLic = licenses.filter((l) => String(l.status || '').toLowerCase() === 'unused').length;
+  const usedLic = licenses.filter((l) => String(l.status || '').toLowerCase() === 'used').length;
+  const totalRev = payments.reduce((s, p) => s + Number(p.amount || 0), 0);
+
+  if ($('admin-kpi-users')) $('admin-kpi-users').textContent = String(activeUsers);
+  if ($('admin-kpi-users-sub')) $('admin-kpi-users-sub').textContent = `${users.length} total terdaftar`;
+  if ($('admin-kpi-tiers')) $('admin-kpi-tiers').textContent = `${smlCnt} / ${medCnt} / ${extCnt}`;
+  if ($('admin-kpi-licenses')) $('admin-kpi-licenses').textContent = `${unusedLic} Unused`;
+  if ($('admin-kpi-licenses-sub')) $('admin-kpi-licenses-sub').textContent = `${usedLic} terpakai • ${licenses.length} total`;
+  if ($('admin-kpi-revenue')) $('admin-kpi-revenue').textContent = formatMoney(totalRev);
+  if ($('admin-kpi-payments-sub')) $('admin-kpi-payments-sub').textContent = `${payments.length} transaksi`;
+
+  const uq = ($('admin-user-search')?.value || '').trim().toLowerCase();
+  const utFilter = $('admin-user-tier-filter')?.value || 'all';
+  const filteredUsers = users.filter((u) => {
+    const tier = String(u.tier || 'extra').toLowerCase();
+    const matchQ = !uq || String(u.name || '').toLowerCase().includes(uq) || String(u.email || '').toLowerCase().includes(uq) || String(u.license_code || '').toLowerCase().includes(uq);
+    const matchT = utFilter === 'all' || tier === utFilter;
+    return matchQ && matchT;
+  });
+
   const usersTbody = $('tbody-admin-users');
   if (usersTbody) {
-    usersTbody.innerHTML = adminData.users.length
-      ? adminData.users.map((u) => {
+    usersTbody.innerHTML = filteredUsers.length
+      ? filteredUsers.map((u) => {
           const tier = String(u.tier || 'extra').toLowerCase();
           const st = String(u.status || 'active').toLowerCase();
           const exp = u.expires_at ? formatDate(String(u.expires_at).slice(0, 10)) : 'Lifetime';
@@ -2897,7 +2926,13 @@ function renderAdminDashboard() {
           return `
             <tr>
               <td><strong>${escapeHtml(u.name || '-')}</strong><br><span class="muted" style="font-size:0.78rem">${escapeHtml(u.email)}</span></td>
-              <td><span class="badge ${tier === 'extra' ? 'income' : tier === 'medium' ? 'transfer' : 'neutral'}">${escapeHtml(tier.toUpperCase())}</span></td>
+              <td>
+                <select class="badge" data-admin-tier="${escapeHtml(u.id)}" data-current-status="${escapeHtml(st)}" style="padding:4px 8px;border:1px solid var(--divider-color);background:var(--surface-alt);color:var(--text);border-radius:8px;font-size:0.76rem;font-weight:700">
+                  <option value="small" ${tier === 'small' ? 'selected' : ''}>SMALL</option>
+                  <option value="medium" ${tier === 'medium' ? 'selected' : ''}>MEDIUM</option>
+                  <option value="extra" ${tier === 'extra' ? 'selected' : ''}>EXTRA</option>
+                </select>
+              </td>
               <td><span class="badge ${st === 'active' ? 'income' : 'expense'}">${escapeHtml(st)}</span></td>
               <td class="mono">${escapeHtml(exp)}</td>
               <td class="mono">${escapeHtml(u.license_code || '-')}</td>
@@ -2910,13 +2945,16 @@ function renderAdminDashboard() {
             </tr>
           `;
         }).join('')
-      : '<tr><td colspan="6" class="muted text-center">Belum ada user terdaftar.</td></tr>';
+      : '<tr><td colspan="6" class="muted text-center">Tidak ada user yang sesuai.</td></tr>';
   }
+
+  const licFilter = $('admin-lic-filter')?.value || 'all';
+  const filteredLics = licenses.filter((l) => licFilter === 'all' || String(l.status || '').toLowerCase() === licFilter);
 
   const licTbody = $('tbody-admin-licenses');
   if (licTbody) {
-    licTbody.innerHTML = adminData.licenses.length
-      ? adminData.licenses.map((l) => {
+    licTbody.innerHTML = filteredLics.length
+      ? filteredLics.map((l) => {
           const st = String(l.status || 'unused').toLowerCase();
           const stCls = st === 'unused' ? 'income' : st === 'used' ? 'transfer' : 'expense';
           const months = Math.round(Number(l.duration_days || 450) / 30);
@@ -2937,13 +2975,13 @@ function renderAdminDashboard() {
             </tr>
           `;
         }).join('')
-      : '<tr><td colspan="6" class="muted text-center">Belum ada kode lisensi.</td></tr>';
+      : '<tr><td colspan="6" class="muted text-center">Tidak ada kode lisensi.</td></tr>';
   }
 
   const payTbody = $('tbody-admin-payments');
   if (payTbody) {
-    payTbody.innerHTML = adminData.payments.length
-      ? adminData.payments.map((p) => `
+    payTbody.innerHTML = payments.length
+      ? payments.map((p) => `
           <tr>
             <td>${escapeHtml(p.buyer_email)}<br><span class="muted" style="font-size:0.75rem">${escapeHtml(p.method || '')}</span></td>
             <td>${escapeHtml(String(p.tier || '').toUpperCase())}</td>
@@ -2973,6 +3011,49 @@ function bindAdminEvents() {
   $('btn-admin-back').addEventListener('click', exitAdminView);
   $('btn-admin-exit').addEventListener('click', exitAdminView);
   $('btn-admin-refresh').addEventListener('click', () => loadAdminDashboard(true));
+
+  const syncAdminUiStyle = (val) => {
+    applyUiStyle(val);
+    [$('admin-ui-style'), $('admin-settings-ui-style')].forEach((sel) => {
+      if (sel) {
+        sel.value = val;
+        syncSearchSelect(sel);
+      }
+    });
+  };
+  const currentStyle = localStorage.getItem(UI_STYLE_KEY) || 'neumorphism';
+  syncAdminUiStyle(currentStyle);
+  [$('admin-ui-style'), $('admin-settings-ui-style')].forEach((sel) => {
+    if (sel) sel.addEventListener('change', () => syncAdminUiStyle(sel.value));
+  });
+
+  ['admin-user-search', 'admin-user-tier-filter', 'admin-lic-filter'].forEach((id) => {
+    const el = $(id);
+    if (el) {
+      el.addEventListener('input', renderAdminDashboard);
+      el.addEventListener('change', renderAdminDashboard);
+    }
+  });
+
+  $('admin-view').addEventListener('change', async (e) => {
+    const tierSel = e.target.closest('[data-admin-tier]');
+    if (!tierSel) return;
+    showLoading('Mengubah paket user...');
+    try {
+      await apiCall('adminSetUserStatus', {
+        admin_key: adminKeySession,
+        user_id: tierSel.dataset.adminTier,
+        status: tierSel.dataset.currentStatus || 'active',
+        tier: tierSel.value,
+      });
+      await loadAdminDashboard(false);
+      showToast(`Paket user diubah ke ${tierSel.value.toUpperCase()}.`, 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      hideLoading();
+    }
+  });
 
   const toggleAdminSidebar = (open) => {
     $('admin-sidebar').classList.toggle('open', open);
