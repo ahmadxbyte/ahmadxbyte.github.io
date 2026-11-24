@@ -112,7 +112,10 @@ const state = {
   wallets: [],
   transactions: [],
   budgets: [],
+  goals: [],
   documents: [],
+  stocks: JSON.parse(localStorage.getItem('mm_stocks_cache') || '[]'),
+  stocksUpdatedAt: localStorage.getItem('mm_stocks_time') || '',
   pendingTxFile: null,
   pendingDocFile: null,
   thumbCache: {},
@@ -476,8 +479,12 @@ async function prepareUploadFile(file) {
 // --- API Layer (Google Apps Script + Local Demo Fallback) ---
 function getDemoDb() {
   const raw = localStorage.getItem(STORAGE_KEYS.demoDb);
-  if (raw) return JSON.parse(raw);
-  const initial = { users: [], wallets: [], transactions: [], budgets: [], documents: [] };
+  if (raw) {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed.goals)) parsed.goals = [];
+    return parsed;
+  }
+  const initial = { users: [], wallets: [], transactions: [], budgets: [], goals: [], documents: [] };
   localStorage.setItem(STORAGE_KEYS.demoDb, JSON.stringify(initial));
   return initial;
 }
@@ -562,6 +569,7 @@ async function localDemoApi(action, payload = {}) {
       wallets: db.wallets.filter((r) => r.user_id === userId),
       transactions: db.transactions.filter((r) => r.user_id === userId),
       budgets: db.budgets.filter((r) => r.user_id === userId),
+      goals: (db.goals || []).filter((r) => r.user_id === userId),
       documents: db.documents.filter((r) => r.user_id === userId),
     };
   }
@@ -569,6 +577,7 @@ async function localDemoApi(action, payload = {}) {
   if (action === 'upsertItem') {
     const mod = payload.module;
     const item = payload.item || {};
+    if (mod === 'goals' && !Array.isArray(db.goals)) db.goals = [];
     const list = db[mod];
     if (!Array.isArray(list)) throw new Error('Module tidak dikenal.');
     if (item.id) {
@@ -617,6 +626,34 @@ async function localDemoApi(action, payload = {}) {
     db.documents.push(doc);
     saveDemoDb(db);
     return { url: doc.drive_url, uploaded_at: now, document: doc };
+  }
+
+  if (action === 'analyzeStocks') {
+    const symbols = Array.isArray(payload.symbols) ? payload.symbols : [];
+    const results = symbols.map((sym, idx) => {
+      const seed = sym.split('').reduce((a, c) => a + c.charCodeAt(0), 0) + idx;
+      const base = 1200 + (seed % 75) * 100;
+      const deltaPct = Number((((seed % 11) - 5) * 0.65).toFixed(2));
+      const ma20 = Math.round(base * (1 - deltaPct / 200));
+      const ma50 = Math.round(base * (1 - deltaPct / 120));
+      const rsi14 = Number((35 + (seed % 42)).toFixed(1));
+      const volRatio = Number((0.75 + ((seed % 12) * 0.12)).toFixed(2));
+      const signal = deltaPct >= 1.2 || (base > ma20 && rsi14 < 70) ? 'naik' : (deltaPct <= -1.2 || rsi14 > 70 ? 'turun' : 'netral');
+      const sparkline = Array.from({ length: 14 }, (_, i) => Math.round(base * (0.97 + ((i * (seed % 5 + 1)) % 7) * 0.008)));
+      return {
+        symbol: sym,
+        price: base,
+        changePct: deltaPct,
+        ma20,
+        ma50,
+        rsi14,
+        volRatio,
+        signal,
+        reason: signal === 'naik' ? 'Harga di atas MA20 & momentum positif' : (signal === 'turun' ? 'Tekanan jual / jenuh beli jangka pendek' : 'Konsolidasi mendekati area rata-rata'),
+        sparkline,
+      };
+    });
+    return { stocks: results, source: 'demo' };
   }
 
   throw new Error('Action tidak dikenal.');
@@ -756,6 +793,7 @@ async function loadAllData(rethrow = false) {
     applyWalletOrder();
     state.transactions = data.transactions || [];
     state.budgets = data.budgets || [];
+    state.goals = data.goals || [];
     state.documents = data.documents || [];
     if (data.user) {
       state.user = { ...state.user, ...data.user };
@@ -802,6 +840,8 @@ function renderAll() {
   renderTransactions();
   renderWallets();
   renderBudgets();
+  renderGoals();
+  renderStocks();
   renderDocuments();
 }
 
@@ -809,12 +849,16 @@ function populateWalletSelects() {
   const options = state.wallets.map((w) => `<option value="${escapeHtml(w.id)}">${escapeHtml(w.name)}${w.bank_name ? ` (${escapeHtml(w.bank_name)})` : ''}</option>`).join('');
   $('tx-wallet').innerHTML = options || '<option value="">Belum ada dompet</option>';
   $('tx-target-wallet').innerHTML = options || '<option value="">Belum ada dompet</option>';
+  if ($('goal-wallet')) {
+    $('goal-wallet').innerHTML = '<option value="">-- Bebas / Semua Dompet --</option>' + options;
+  }
   const currentFilter = $('tx-filter-wallet').value;
   $('tx-filter-wallet').innerHTML = '<option value="all">Semua Dompet</option>' + options;
   if (currentFilter) $('tx-filter-wallet').value = currentFilter;
   syncSearchSelect($('tx-wallet'));
   syncSearchSelect($('tx-target-wallet'));
   syncSearchSelect($('tx-filter-wallet'));
+  if ($('goal-wallet')) syncSearchSelect($('goal-wallet'));
 }
 
 function toLocalDateKey(iso) {
@@ -1223,6 +1267,311 @@ function renderBudgets() {
       `;
     })
     .join('');
+}
+
+function getMonthlyNetCashflow() {
+  const monthTx = state.transactions.filter((t) => String(t.date || '').startsWith(state.selectedMonth));
+  const income = monthTx.filter((t) => t.type === 'income').reduce((s, t) => s + Number(t.amount || 0), 0);
+  const expense = monthTx.filter((t) => t.type === 'expense').reduce((s, t) => s + Number(t.amount || 0), 0);
+  return { income, expense, net: income - expense };
+}
+
+function computeGoalAnalysis(goal, monthlyNet) {
+  const target = Math.max(0, Number(goal.target_amount || 0));
+  const current = Math.max(0, Number(goal.current_amount || 0));
+  const remaining = Math.max(0, target - current);
+  const pct = target > 0 ? Math.min(100, Math.round((current / target) * 100)) : 0;
+  const now = new Date();
+  const targetDate = goal.target_date ? new Date(`${goal.target_date}T00:00:00`) : null;
+  const msPerDay = 86400000;
+  const daysLeft = targetDate && !Number.isNaN(targetDate.getTime())
+    ? Math.max(1, Math.ceil((targetDate.getTime() - now.getTime()) / msPerDay))
+    : 30;
+  const monthsLeft = Math.max(1, Math.ceil(daysLeft / 30));
+  const perDay = remaining > 0 ? Math.ceil(remaining / daysLeft) : 0;
+  const perMonth = remaining > 0 ? Math.ceil(remaining / monthsLeft) : 0;
+
+  let statusLabel = 'On Track';
+  let statusCls = 'income';
+  let insight = `Butuh ${formatMoney(perMonth)}/bln (${formatMoney(perDay)}/hari) selama ${monthsLeft} bln.`;
+  if (remaining === 0 && target > 0) {
+    statusLabel = 'Tercapai';
+    statusCls = 'income';
+    insight = 'Target tabungan sudah terpenuhi 100%.';
+  } else if (monthlyNet <= 0) {
+    statusLabel = 'Perlu Surplus Kas';
+    statusCls = 'expense';
+    insight = `Arus kas bersih bulan ini ${formatMoney(monthlyNet)}. Butuh ${formatMoney(perMonth)}/bln agar tepat waktu.`;
+  } else if (perMonth > monthlyNet) {
+    const estMonths = Math.ceil(remaining / monthlyNet);
+    statusLabel = 'Kurang Agresif';
+    statusCls = 'expense';
+    insight = `Butuh ${formatMoney(perMonth)}/bln, sedangkan surplus kas ${formatMoney(monthlyNet)}/bln (estimasi selesai ~${estMonths} bln).`;
+  } else {
+    const estMonths = Math.max(1, Math.ceil(remaining / monthlyNet));
+    insight = `Ideal! Surplus kas (${formatMoney(monthlyNet)}/bln) mencukupi kebutuhan ${formatMoney(perMonth)}/bln (estimasi ~${estMonths} bln).`;
+  }
+
+  return { target, current, remaining, pct, daysLeft, monthsLeft, perDay, perMonth, statusLabel, statusCls, insight };
+}
+
+function renderGoals() {
+  const grid = $('goals-grid');
+  const summaryEl = $('goals-summary');
+  if (!grid || !summaryEl) return;
+
+  const { net: monthlyNet } = getMonthlyNetCashflow();
+  const totalTarget = state.goals.reduce((s, g) => s + Number(g.target_amount || 0), 0);
+  const totalSaved = state.goals.reduce((s, g) => s + Number(g.current_amount || 0), 0);
+  const overallPct = totalTarget > 0 ? Math.min(100, Math.round((totalSaved / totalTarget) * 100)) : 0;
+
+  summaryEl.innerHTML = `
+    <article class="kpi-card highlight">
+      <span class="kpi-label">Total Terkumpul</span>
+      <strong class="kpi-value mono">${formatMoney(totalSaved)}</strong>
+      <span class="kpi-sub">${overallPct}% dari total target ${formatMoney(totalTarget)}</span>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">Sisa Kebutuhan Target</span>
+      <strong class="kpi-value mono">${formatMoney(Math.max(0, totalTarget - totalSaved))}</strong>
+      <span class="kpi-sub">${state.goals.length} target aktif</span>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">Kapasitas Tabung / Bulan</span>
+      <strong class="kpi-value mono ${monthlyNet >= 0 ? 'text-emerald' : 'text-rose'}">${formatMoney(monthlyNet)}</strong>
+      <span class="kpi-sub">Berdasarkan arus kas bersih ${escapeHtml(state.selectedMonth)}</span>
+    </article>
+  `;
+
+  if (!state.goals.length) {
+    grid.innerHTML = '<p class="muted">Belum ada target tabungan. Klik "+ Tambah Target" untuk mulai merencanakan.</p>';
+    return;
+  }
+
+  grid.innerHTML = state.goals
+    .map((g) => {
+      const a = computeGoalAnalysis(g, monthlyNet);
+      const wallet = state.wallets.find((w) => w.id === g.wallet_id);
+      return `
+        <article class="entity-card">
+          <div class="entity-head">
+            <div>
+              <span class="badge ${a.statusCls}">${escapeHtml(a.statusLabel)}</span>
+              <h4 style="margin-top:6px">${escapeHtml(g.title)}</h4>
+              <p class="muted" style="font-size:0.78rem">${g.target_date ? `Target: ${formatDate(g.target_date)} (${a.daysLeft} hari lagi)` : 'Tanpa tenggat'}${wallet ? ` • ${escapeHtml(wallet.name)}` : ''}</p>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn-link" data-deposit-goal="${escapeHtml(g.id)}">+ Setor</button>
+              <button type="button" class="btn-link" data-edit-goal="${escapeHtml(g.id)}">Edit</button>
+              <button type="button" class="btn-link text-rose" data-del-goal="${escapeHtml(g.id)}">Hapus</button>
+            </div>
+          </div>
+          <div class="breakdown-top">
+            <span>Terkumpul: <strong class="mono">${formatMoney(a.current)}</strong></span>
+            <span class="mono">${a.pct}% / ${formatMoney(a.target)}</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${a.pct}%"></div>
+          </div>
+          <div class="goal-analysis-box">
+            <strong>Analisa Target:</strong> ${escapeHtml(a.insight)}
+            ${g.notes ? `<div class="muted" style="margin-top:4px">${escapeHtml(g.notes)}</div>` : ''}
+          </div>
+        </article>
+      `;
+    })
+    .join('');
+}
+
+const IDX_50_STOCKS = [
+  { symbol: 'BBCA.JK', name: 'Bank Central Asia', sector: 'Blue Chip' },
+  { symbol: 'BBRI.JK', name: 'Bank Rakyat Indonesia', sector: 'Blue Chip' },
+  { symbol: 'BMRI.JK', name: 'Bank Mandiri', sector: 'Blue Chip' },
+  { symbol: 'BBNI.JK', name: 'Bank Negara Indonesia', sector: 'Blue Chip' },
+  { symbol: 'BRIS.JK', name: 'Bank Syariah Indonesia', sector: 'Blue Chip' },
+  { symbol: 'BBTN.JK', name: 'Bank Tabungan Negara', sector: 'Blue Chip' },
+  { symbol: 'BNGA.JK', name: 'Bank CIMB Niaga', sector: 'Blue Chip' },
+  { symbol: 'NISP.JK', name: 'Bank OCBC NISP', sector: 'Blue Chip' },
+  { symbol: 'ASII.JK', name: 'Astra International', sector: 'Blue Chip' },
+  { symbol: 'UNTR.JK', name: 'United Tractors', sector: 'Blue Chip' },
+  { symbol: 'TLKM.JK', name: 'Telkom Indonesia', sector: 'Konsumer' },
+  { symbol: 'ISAT.JK', name: 'Indosat Ooredoo Hutchison', sector: 'Konsumer' },
+  { symbol: 'EXCL.JK', name: 'XL Axiata', sector: 'Konsumer' },
+  { symbol: 'ANTM.JK', name: 'Aneka Tambang', sector: 'Tambang' },
+  { symbol: 'MDKA.JK', name: 'Merdeka Copper Gold', sector: 'Tambang' },
+  { symbol: 'INCO.JK', name: 'Vale Indonesia', sector: 'Tambang' },
+  { symbol: 'TINS.JK', name: 'Timah Tbk', sector: 'Tambang' },
+  { symbol: 'PTBA.JK', name: 'Bukit Asam', sector: 'Tambang' },
+  { symbol: 'ADRO.JK', name: 'Alamtri Resources', sector: 'Tambang' },
+  { symbol: 'ITMG.JK', name: 'Indo Tambangraya Megah', sector: 'Tambang' },
+  { symbol: 'HRUM.JK', name: 'Harum Energy', sector: 'Tambang' },
+  { symbol: 'MBMA.JK', name: 'Merdeka Battery Materials', sector: 'Tambang' },
+  { symbol: 'NCKL.JK', name: 'Trimegah Bangun Persada', sector: 'Tambang' },
+  { symbol: 'AMMN.JK', name: 'Amman Mineral Internasional', sector: 'Tambang' },
+  { symbol: 'MEDC.JK', name: 'Medco Energi Internasional', sector: 'Tambang' },
+  { symbol: 'PGAS.JK', name: 'Perusahaan Gas Negara', sector: 'Tambang' },
+  { symbol: 'AKRA.JK', name: 'AKR Corporindo', sector: 'Tambang' },
+  { symbol: 'BREN.JK', name: 'Barito Renewables Energy', sector: 'Tambang' },
+  { symbol: 'BRPT.JK', name: 'Barito Pacific', sector: 'Tambang' },
+  { symbol: 'PGEO.JK', name: 'Pertamina Geothermal', sector: 'Tambang' },
+  { symbol: 'ICBP.JK', name: 'Indofood CBP', sector: 'Konsumer' },
+  { symbol: 'INDF.JK', name: 'Indofood Sukses Makmur', sector: 'Konsumer' },
+  { symbol: 'UNVR.JK', name: 'Unilever Indonesia', sector: 'Konsumer' },
+  { symbol: 'KLBF.JK', name: 'Kalbe Farma', sector: 'Konsumer' },
+  { symbol: 'MYOR.JK', name: 'Mayora Indah', sector: 'Konsumer' },
+  { symbol: 'AMRT.JK', name: 'Sumber Alfaria Trijaya', sector: 'Konsumer' },
+  { symbol: 'MAPI.JK', name: 'Mitra Adiperkasa', sector: 'Konsumer' },
+  { symbol: 'ACES.JK', name: 'Aspirasi Hidup Indonesia', sector: 'Konsumer' },
+  { symbol: 'CPIN.JK', name: 'Charoen Pokphand Indonesia', sector: 'Konsumer' },
+  { symbol: 'JPFA.JK', name: 'Japfa Comfeed Indonesia', sector: 'Konsumer' },
+  { symbol: 'GOTO.JK', name: 'GoTo Gojek Tokopedia', sector: 'Lainnya' },
+  { symbol: 'BUKA.JK', name: 'Bukalapak.com', sector: 'Lainnya' },
+  { symbol: 'EMTK.JK', name: 'Elang Mahkota Teknologi', sector: 'Lainnya' },
+  { symbol: 'SCMA.JK', name: 'Surya Citra Media', sector: 'Lainnya' },
+  { symbol: 'SMGR.JK', name: 'Semen Indonesia', sector: 'Lainnya' },
+  { symbol: 'INTP.JK', name: 'Indocement Tunggal Prakarsa', sector: 'Lainnya' },
+  { symbol: 'JSMR.JK', name: 'Jasa Marga', sector: 'Lainnya' },
+  { symbol: 'CTRA.JK', name: 'Ciputra Development', sector: 'Lainnya' },
+  { symbol: 'BSDE.JK', name: 'Bumi Serpong Damai', sector: 'Lainnya' },
+  { symbol: 'PWON.JK', name: 'Pakuwon Jati', sector: 'Lainnya' },
+];
+
+function buildSparklineSvg(closes, isUp) {
+  if (!Array.isArray(closes) || closes.length < 2) return '';
+  const min = Math.min(...closes);
+  const max = Math.max(...closes);
+  const span = max - min || 1;
+  const w = 120;
+  const h = 32;
+  const pts = closes.map((v, i) => {
+    const x = Math.round((i / (closes.length - 1)) * w);
+    const y = Math.round(h - ((v - min) / span) * (h - 6) - 3);
+    return `${x},${y}`;
+  }).join(' ');
+  const color = isUp ? '#10b981' : '#f43f5e';
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="32" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/></svg>`;
+}
+
+function renderStocks() {
+  const grid = $('stocks-grid');
+  if (!grid) return;
+
+  const list = state.stocks || [];
+  const upCount = list.filter((s) => s.signal === 'naik').length;
+  const downCount = list.filter((s) => s.signal === 'turun').length;
+  const neutralCount = list.filter((s) => s.signal === 'netral').length;
+
+  $('stock-count-up').textContent = String(upCount);
+  $('stock-count-down').textContent = String(downCount);
+  $('stock-count-neutral').textContent = String(neutralCount);
+
+  if (list.length) {
+    $('stock-kpi-summary').textContent = `${list.length} Emiten Teranalisa`;
+    const antm = list.find((s) => s.symbol === 'ANTM.JK');
+    $('stock-kpi-antm').textContent = antm
+      ? `ANTM: ${formatMoney(antm.price)} (${antm.changePct >= 0 ? '+' : ''}${antm.changePct}% • ${antm.signal.toUpperCase()})`
+      : `Diperbarui: ${state.stocksUpdatedAt || 'Baru saja'}`;
+  } else {
+    $('stock-kpi-summary').textContent = 'Siap Dipindai';
+    $('stock-kpi-antm').textContent = 'Klik Pindai 50 Saham untuk analisa teknikal terbaru';
+    grid.innerHTML = '<p class="muted">Belum ada hasil pindai saham. Tekan tombol "Pindai 50 Saham IDX" untuk menarik data harga & indikator teknikal terbaru.</p>';
+    return;
+  }
+
+  const q = ($('stock-search')?.value || '').trim().toLowerCase();
+  const sigFilter = $('stock-filter-signal')?.value || 'all';
+  const secFilter = $('stock-filter-sector')?.value || 'all';
+
+  const filtered = list.filter((s) => {
+    const meta = IDX_50_STOCKS.find((m) => m.symbol === s.symbol) || { name: s.symbol, sector: 'Lainnya' };
+    const matchQ = !q || s.symbol.toLowerCase().includes(q) || meta.name.toLowerCase().includes(q);
+    const matchSig = sigFilter === 'all' || s.signal === sigFilter;
+    const matchSec = secFilter === 'all' || meta.sector === secFilter;
+    return matchQ && matchSig && matchSec;
+  });
+
+  if (!filtered.length) {
+    grid.innerHTML = '<p class="muted">Tidak ada emiten yang sesuai dengan filter.</p>';
+    return;
+  }
+
+  grid.innerHTML = filtered
+    .map((s) => {
+      const meta = IDX_50_STOCKS.find((m) => m.symbol === s.symbol) || { name: s.symbol, sector: 'Lainnya' };
+      const ticker = s.symbol.replace('.JK', '');
+      const sigBadge = s.signal === 'naik' ? 'income' : s.signal === 'turun' ? 'expense' : 'neutral';
+      const sigText = s.signal === 'naik' ? 'POTENSI NAIK' : s.signal === 'turun' ? 'POTENSI TURUN' : 'NETRAL';
+      const chgCls = Number(s.changePct) >= 0 ? 'text-emerald' : 'text-rose';
+      const chgSign = Number(s.changePct) >= 0 ? '+' : '';
+      return `
+        <article class="stock-card">
+          <div class="stock-head">
+            <div>
+              <strong class="mono" style="font-size:1.05rem">${escapeHtml(ticker)}</strong>
+              <div class="muted" style="font-size:0.78rem">${escapeHtml(meta.name)} • ${escapeHtml(meta.sector)}</div>
+            </div>
+            <span class="badge ${sigBadge}">${sigText}</span>
+          </div>
+          <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px">
+            <strong class="mono" style="font-size:1.25rem">${formatMoney(s.price || 0)}</strong>
+            <span class="mono ${chgCls}" style="font-weight:700">${chgSign}${Number(s.changePct || 0).toFixed(2)}%</span>
+          </div>
+          ${buildSparklineSvg(s.sparkline, Number(s.changePct) >= 0)}
+          <div class="stock-metrics">
+            <div class="stock-metric-box"><span>MA20 / MA50</span><strong class="mono">${Number(s.ma20 || 0).toLocaleString('id-ID')} / ${Number(s.ma50 || 0).toLocaleString('id-ID')}</strong></div>
+            <div class="stock-metric-box"><span>RSI(14)</span><strong class="mono">${s.rsi14 ?? '-'}</strong></div>
+            <div class="stock-metric-box"><span>Vol Ratio</span><strong class="mono">${s.volRatio ?? '-'}x</strong></div>
+          </div>
+          <p class="muted" style="font-size:0.78rem;line-height:1.45">${escapeHtml(s.reason || '')}</p>
+        </article>
+      `;
+    })
+    .join('');
+}
+
+async function scanAllStocks() {
+  const btn = $('btn-scan-stocks');
+  const wrap = $('stock-progress-wrap');
+  const bar = $('stock-progress-bar');
+  const label = $('stock-progress-label');
+  const pctEl = $('stock-progress-pct');
+
+  const chunks = [
+    IDX_50_STOCKS.slice(0, 17).map((s) => s.symbol),
+    IDX_50_STOCKS.slice(17, 34).map((s) => s.symbol),
+    IDX_50_STOCKS.slice(34, 50).map((s) => s.symbol),
+  ];
+
+  await withSubmitLock(btn, 'Memindai...', async () => {
+    wrap.classList.remove('hidden');
+    const collected = [];
+    try {
+      for (let i = 0; i < chunks.length; i += 1) {
+        const pct = Math.round(((i) / chunks.length) * 100);
+        bar.style.width = `${pct}%`;
+        pctEl.textContent = `${pct}%`;
+        label.textContent = `Memindai batch ${i + 1} dari ${chunks.length} (${chunks[i].length} emiten)...`;
+        const res = await apiCall('analyzeStocks', { symbols: chunks[i] });
+        if (res && Array.isArray(res.stocks)) {
+          collected.push(...res.stocks);
+        }
+      }
+      bar.style.width = '100%';
+      pctEl.textContent = '100%';
+      label.textContent = `Selesai memindai ${collected.length} emiten IDX.`;
+
+      state.stocks = collected;
+      state.stocksUpdatedAt = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      localStorage.setItem('mm_stocks_cache', JSON.stringify(collected));
+      localStorage.setItem('mm_stocks_time', state.stocksUpdatedAt);
+      renderStocks();
+      showToast(`Analisa ${collected.length} saham IDX selesai.`, 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setTimeout(() => wrap.classList.add('hidden'), 1200);
+    }
+  });
 }
 
 async function fetchDriveThumb(fileId) {
@@ -1853,6 +2202,93 @@ function bindEvents() {
     });
   });
 
+  // Dashboard & Budget Subtabs
+  document.querySelectorAll('[data-dash-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.dashTab;
+      document.querySelectorAll('[data-dash-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+      $('dash-panel-kas').classList.toggle('hidden', target !== 'kas');
+      $('dash-panel-saham').classList.toggle('hidden', target !== 'saham');
+    });
+  });
+
+  document.querySelectorAll('[data-budget-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.budgetTab;
+      document.querySelectorAll('[data-budget-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+      $('budget-panel-limit').classList.toggle('hidden', target !== 'limit');
+      $('budget-panel-goals').classList.toggle('hidden', target !== 'goals');
+    });
+  });
+
+  // Saving Goals Actions
+  $('btn-add-goal').addEventListener('click', () => {
+    $('goal-form').reset();
+    $('goal-id').value = '';
+    $('goal-current').value = '0';
+    const nextMonth = new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10);
+    $('goal-date').value = nextMonth;
+    syncSearchSelect($('goal-wallet'));
+    $('modal-goal-title').textContent = 'Tambah Target Tabungan';
+    openModal('modal-goal');
+  });
+
+  $('goal-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type="submit"]');
+    await withSubmitLock(btn, 'Menyimpan...', async () => {
+      try {
+        const item = {
+          id: $('goal-id').value || undefined,
+          title: $('goal-title').value.trim(),
+          target_amount: parseRupiah($('goal-target').value),
+          current_amount: parseRupiah($('goal-current').value),
+          target_date: $('goal-date').value,
+          wallet_id: $('goal-wallet').value,
+          notes: $('goal-notes').value.trim(),
+        };
+        const res = await apiCall('upsertItem', { module: 'goals', item });
+        const idx = state.goals.findIndex((g) => g.id === res.item.id);
+        if (idx !== -1) state.goals[idx] = res.item;
+        else state.goals.push(res.item);
+        closeModal('modal-goal');
+        renderGoals();
+        showToast('Target tabungan disimpan.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  });
+
+  $('goal-deposit-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type="submit"]');
+    await withSubmitLock(btn, 'Menyimpan...', async () => {
+      try {
+        const goal = state.goals.find((g) => g.id === $('deposit-goal-id').value);
+        if (!goal) throw new Error('Target tabungan tidak ditemukan.');
+        const added = parseRupiah($('deposit-amount').value);
+        if (added <= 0) throw new Error('Nominal setoran harus lebih dari 0.');
+        const item = { ...goal, current_amount: Number(goal.current_amount || 0) + added };
+        const res = await apiCall('upsertItem', { module: 'goals', item });
+        const idx = state.goals.findIndex((g) => g.id === res.item.id);
+        if (idx !== -1) state.goals[idx] = res.item;
+        closeModal('modal-goal-deposit');
+        renderGoals();
+        showToast(`Setoran ${formatMoney(added)} berhasil ditambahkan.`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  });
+
+  // IDX Stock Analyzer Actions
+  $('btn-scan-stocks').addEventListener('click', scanAllStocks);
+  ['stock-search', 'stock-filter-signal', 'stock-filter-sector'].forEach((id) => {
+    $(id).addEventListener('input', renderStocks);
+    $(id).addEventListener('change', renderStocks);
+  });
+
   // Document Upload & Edit Actions
   function openDocModal(existing = null) {
     $('doc-form').reset();
@@ -2120,6 +2556,50 @@ function bindEvents() {
           state.budgets = state.budgets.filter((b) => b.id !== delB.dataset.delBudget);
           renderBudgets();
           showToast('Anggaran dihapus.', 'success');
+        } catch (err) { showToast(err.message, 'error'); }
+      });
+      return;
+    }
+
+    const depG = e.target.closest('[data-deposit-goal]');
+    if (depG) {
+      const g = state.goals.find((item) => item.id === depG.dataset.depositGoal);
+      if (g) {
+        $('goal-deposit-form').reset();
+        $('deposit-goal-id').value = g.id;
+        $('modal-deposit-title').textContent = `Setor: ${g.title}`;
+        openModal('modal-goal-deposit');
+      }
+      return;
+    }
+
+    const editG = e.target.closest('[data-edit-goal]');
+    if (editG) {
+      const g = state.goals.find((item) => item.id === editG.dataset.editGoal);
+      if (g) {
+        $('goal-id').value = g.id;
+        $('goal-title').value = g.title || '';
+        $('goal-target').value = formatRupiahDigits(g.target_amount || 0);
+        $('goal-current').value = formatRupiahDigits(g.current_amount || 0);
+        $('goal-date').value = g.target_date || '';
+        $('goal-wallet').value = g.wallet_id || '';
+        $('goal-notes').value = g.notes || '';
+        syncSearchSelect($('goal-wallet'));
+        $('modal-goal-title').textContent = 'Edit Target Tabungan';
+        openModal('modal-goal');
+      }
+      return;
+    }
+
+    const delG = e.target.closest('[data-del-goal]');
+    if (delG && (await confirmAction('Hapus Target Tabungan?', 'Target tabungan ini akan dihapus.'))) {
+      await withSubmitLock(delG, null, async () => {
+        showLoading('Menghapus target...');
+        try {
+          await apiCall('deleteItem', { module: 'goals', id: delG.dataset.delGoal });
+          state.goals = state.goals.filter((g) => g.id !== delG.dataset.delGoal);
+          renderGoals();
+          showToast('Target tabungan dihapus.', 'success');
         } catch (err) { showToast(err.message, 'error'); }
       });
       return;
