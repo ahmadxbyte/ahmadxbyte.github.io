@@ -2033,8 +2033,9 @@ function renderSubscriptions() {
     return;
   }
   const myId = state.user?.id;
+  const myEmail = String(state.user?.email || '').trim().toLowerCase();
   grid.innerHTML = state.subscriptions.map((s) => {
-    const isOwner = s.owner_user_id === myId;
+    const isOwner = (myId && s.owner_user_id === myId) || (myEmail && String(s.owner_email || '').trim().toLowerCase() === myEmail);
     const target = Number(s.target_amount || 0);
     const paid = Number(s.paid_amount || 0);
     const pct = target > 0 ? Math.min(100, Math.round((paid / target) * 100)) : 0;
