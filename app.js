@@ -331,17 +331,31 @@ async function sha256Hex(str) {
   return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+function inferMimeType(file) {
+  if (file.type) return file.type;
+  const name = String(file.name || '').toLowerCase();
+  if (name.endsWith('.jpg') || name.endsWith('.jpeg')) return 'image/jpeg';
+  if (name.endsWith('.png')) return 'image/png';
+  if (name.endsWith('.webp')) return 'image/webp';
+  if (name.endsWith('.pdf')) return 'application/pdf';
+  return 'image/jpeg';
+}
+
 function readFileAsBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
       const result = String(reader.result || '');
       const comma = result.indexOf(',');
+      const base64 = comma !== -1 ? result.slice(comma + 1) : result;
+      if (!base64) {
+        reject(new Error('File kosong atau gagal dibaca.'));
+        return;
+      }
       resolve({
-        dataUrl: result,
-        base64: comma !== -1 ? result.slice(comma + 1) : result,
-        mimeType: file.type || 'application/octet-stream',
-        filename: file.name,
+        base64,
+        mimeType: inferMimeType(file),
+        filename: file.name || `bukti_${Date.now()}.jpg`,
       });
     };
     reader.onerror = () => reject(new Error('Gagal membaca file.'));
@@ -351,33 +365,58 @@ function readFileAsBase64(file) {
 
 async function prepareUploadFile(file) {
   if (!file) return null;
-  if (file.type && file.type.startsWith('image/') && file.size > 450 * 1024) {
-    // Kompres gambar ringan agar upload ke Apps Script cepat
-    const raw = await readFileAsBase64(file);
-    const img = new Image();
-    await new Promise((res, rej) => {
-      img.onload = res;
-      img.onerror = rej;
-      img.src = raw.dataUrl;
-    });
-    const maxDim = 1400;
-    let { width, height } = img;
-    if (width > maxDim || height > maxDim) {
-      const ratio = Math.min(maxDim / width, maxDim / height);
-      width = Math.round(width * ratio);
-      height = Math.round(height * ratio);
+  const mime = inferMimeType(file);
+  if (mime.startsWith('image/') && file.size > 3.5 * 1024 * 1024) {
+    try {
+      let source;
+      let width;
+      let height;
+      if (typeof createImageBitmap === 'function') {
+        source = await createImageBitmap(file);
+        width = source.width;
+        height = source.height;
+      } else {
+        const raw = await readFileAsBase64(file);
+        source = new Image();
+        await new Promise((res, rej) => {
+          source.onload = res;
+          source.onerror = rej;
+          source.src = `data:${mime};base64,${raw.base64}`;
+        });
+        width = source.naturalWidth || source.width;
+        height = source.naturalHeight || source.height;
+      }
+      const maxDim = 1400;
+      if (width > maxDim || height > maxDim) {
+        const ratio = Math.min(maxDim / width, maxDim / height);
+        width = Math.round(width * ratio);
+        height = Math.round(height * ratio);
+      }
+      if (width > 0 && height > 0) {
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(source, 0, 0, width, height);
+        if (typeof source.close === 'function') source.close();
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.84);
+        const base64 = dataUrl.split(',')[1] || '';
+        if (dataUrl.startsWith('data:image/') && base64.length > 100) {
+          return {
+            base64,
+            mimeType: 'image/jpeg',
+            filename: (file.name || 'kwitansi').replace(/\.[^.]+$/, '') + '.jpg',
+          };
+        }
+      }
+    } catch {
+      // Fallback ke file asli jika browser gagal mengompres
     }
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-    return {
-      dataUrl,
-      base64: dataUrl.split(',')[1],
-      mimeType: 'image/jpeg',
-      filename: file.name.replace(/\.[^.]+$/, '') + '.jpg',
-    };
+  }
+  if (file.size > 8 * 1024 * 1024) {
+    throw new Error('Ukuran file maksimal 8 MB.');
   }
   return readFileAsBase64(file);
 }
@@ -966,9 +1005,13 @@ function renderDocuments() {
   grid.innerHTML = docs
     .map((d) => {
       const isImg = String(d.mime_type || '').startsWith('image/') || String(d.drive_url || '').startsWith('data:image/');
-      const thumb = isImg && String(d.drive_url || '').startsWith('data:image/')
-        ? `<img src="${escapeHtml(d.drive_url)}" alt="${escapeHtml(d.title)}" />`
-        : `<div class="muted" style="text-align:center;padding:16px"><strong>${isImg ? 'Foto Kwitansi (Drive)' : 'Dokumen PDF / File'}</strong><div style="font-size:0.78rem;margin-top:4px">${escapeHtml(d.file_name)}</div></div>`;
+      let thumb = `<div class="muted" style="text-align:center;padding:16px"><strong>${isImg ? 'Foto Kwitansi (Drive)' : 'Dokumen PDF / File'}</strong><div style="font-size:0.78rem;margin-top:4px">${escapeHtml(d.file_name)}</div></div>`;
+      if (isImg && String(d.drive_url || '').startsWith('data:image/')) {
+        thumb = `<img src="${escapeHtml(d.drive_url)}" alt="${escapeHtml(d.title)}" />`;
+      } else if (isImg && d.drive_file_id && d.drive_file_id !== 'local') {
+        const thumbUrl = `https://drive.google.com/thumbnail?id=${encodeURIComponent(d.drive_file_id)}&sz=w600`;
+        thumb = `<img src="${thumbUrl}" alt="${escapeHtml(d.title)}" onerror="this.style.display='none'" />`;
+      }
       return `
         <article class="doc-card">
           <div class="doc-thumb" data-preview-url="${escapeHtml(d.drive_url)}" data-preview-title="${escapeHtml(d.title)}">
