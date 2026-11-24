@@ -114,10 +114,18 @@ const state = {
   budgets: [],
   goals: [],
   documents: [],
+  subscriptions: [],
+  subscriptionPayments: [],
+  notifications: [],
+  marketTab: 'idx',
+  marketCache: JSON.parse(localStorage.getItem('mm_market_cache_v2') || '{}'),
+  marketUpdatedAt: JSON.parse(localStorage.getItem('mm_market_times_v2') || '{}'),
+  usdIdrRate: Number(localStorage.getItem('mm_usdidr_rate') || 16000),
   stocks: JSON.parse(localStorage.getItem('mm_stocks_cache') || '[]'),
   stocksUpdatedAt: localStorage.getItem('mm_stocks_time') || '',
   pendingTxFile: null,
   pendingDocFile: null,
+  pendingSubFile: null,
   thumbCache: {},
   hideBalance: localStorage.getItem('mm_hide_balance') === '1',
 };
@@ -912,6 +920,15 @@ function applyTierVisibility() {
   const dashSubtabs = document.querySelector('#view-dashboard .subtabs');
   if (dashSubtabs) dashSubtabs.classList.toggle('hidden', rank < 3);
 
+  const docSubtabs = $('doc-subtabs');
+  if (docSubtabs) {
+    docSubtabs.classList.toggle('hidden', rank < 3);
+    if (rank < 3) {
+      const archBtn = document.querySelector('[data-doc-tab="archive"]');
+      if (archBtn) archBtn.click();
+    }
+  }
+
   // Export Excel/PDF, Custom Drive Folder, Tema lengkap hanya Medium+ (rank >= 2)
   ['btn-export-excel', 'btn-export-pdf', 'settings-drive-wrap', 'settings-backup-wrap'].forEach((id) => {
     const el = $(id);
@@ -1010,6 +1027,9 @@ async function loadAllData(rethrow = false) {
     state.budgets = data.budgets || [];
     state.goals = data.goals || [];
     state.documents = data.documents || [];
+    state.subscriptions = data.subscriptions || [];
+    state.subscriptionPayments = data.subscription_payments || [];
+    state.notifications = data.notifications || [];
     if (data.user) {
       state.user = { ...state.user, ...data.user };
       localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(state.user));
@@ -1058,6 +1078,7 @@ function renderAll() {
   renderGoals();
   renderStocks();
   renderDocuments();
+  renderSubscriptions();
 }
 
 function populateWalletSelects() {
@@ -1445,24 +1466,37 @@ function renderWallets() {
 
 function renderBudgets() {
   const grid = $('budgets-grid');
-  const monthBudgets = state.budgets.filter((b) => !b.month || b.month === state.selectedMonth);
-  if (!monthBudgets.length) {
-    grid.innerHTML = '<p class="muted">Belum ada anggaran untuk bulan ini.</p>';
+  const activeBudgets = state.budgets.filter((b) => {
+    if (b.start_date && b.end_date) {
+      return state.selectedDate >= b.start_date && state.selectedDate <= b.end_date;
+    }
+    return !b.month || b.month === state.selectedMonth;
+  });
+  if (!activeBudgets.length) {
+    grid.innerHTML = '<p class="muted">Belum ada anggaran aktif untuk periode ini.</p>';
     return;
   }
-  grid.innerHTML = monthBudgets
+  grid.innerHTML = activeBudgets
     .map((b) => {
+      const start = b.start_date || `${b.month || state.selectedMonth}-01`;
+      const end = b.end_date || `${b.month || state.selectedMonth}-31`;
       const spent = state.transactions
-        .filter((t) => t.type === 'expense' && String(t.date || '').startsWith(b.month || state.selectedMonth) && (t.category || '').toLowerCase() === (b.category || '').toLowerCase())
+        .filter((t) => {
+          const d = String(t.date || '');
+          return t.type === 'expense' && d >= start && d <= end && (t.category || '').toLowerCase() === (b.category || '').toLowerCase();
+        })
         .reduce((s, t) => s + Number(t.amount || 0), 0);
       const limit = Number(b.limit_amount || 0);
       const pct = limit > 0 ? Math.min(100, Math.round((spent / limit) * 100)) : 0;
       const fillCls = spent > limit ? 'danger' : pct >= 80 ? 'warn' : '';
+      const periodLabel = (b.start_date && b.end_date)
+        ? `${formatDate(b.start_date)} – ${formatDate(b.end_date)}`
+        : (b.month || state.selectedMonth);
       return `
         <article class="entity-card">
           <div class="entity-head">
             <div>
-              <span class="badge neutral">${escapeHtml(b.month || state.selectedMonth)}</span>
+              <span class="badge neutral">${escapeHtml(periodLabel)}</span>
               <h4 style="margin-top:6px">${escapeHtml(b.category)}</h4>
             </div>
             <div class="btn-row">
@@ -1646,6 +1680,136 @@ const IDX_50_STOCKS = [
   { symbol: 'PWON.JK', name: 'Pakuwon Jati', sector: 'Lainnya' },
 ];
 
+const GLOBAL_50_STOCKS = [
+  { symbol: 'AAPL', name: 'Apple Inc.', sector: 'Tech' },
+  { symbol: 'MSFT', name: 'Microsoft Corp.', sector: 'Tech' },
+  { symbol: 'NVDA', name: 'NVIDIA Corp.', sector: 'Tech' },
+  { symbol: 'AMZN', name: 'Amazon.com Inc.', sector: 'Tech' },
+  { symbol: 'GOOGL', name: 'Alphabet Inc.', sector: 'Tech' },
+  { symbol: 'META', name: 'Meta Platforms', sector: 'Tech' },
+  { symbol: 'TSLA', name: 'Tesla Inc.', sector: 'Auto & EV' },
+  { symbol: 'AVGO', name: 'Broadcom Inc.', sector: 'Tech' },
+  { symbol: 'BRK-B', name: 'Berkshire Hathaway', sector: 'Finance' },
+  { symbol: 'JPM', name: 'JPMorgan Chase', sector: 'Finance' },
+  { symbol: 'V', name: 'Visa Inc.', sector: 'Finance' },
+  { symbol: 'MA', name: 'Mastercard Inc.', sector: 'Finance' },
+  { symbol: 'BAC', name: 'Bank of America', sector: 'Finance' },
+  { symbol: 'GS', name: 'Goldman Sachs', sector: 'Finance' },
+  { symbol: 'LLY', name: 'Eli Lilly', sector: 'Healthcare' },
+  { symbol: 'UNH', name: 'UnitedHealth Group', sector: 'Healthcare' },
+  { symbol: 'JNJ', name: 'Johnson & Johnson', sector: 'Healthcare' },
+  { symbol: 'PFE', name: 'Pfizer Inc.', sector: 'Healthcare' },
+  { symbol: 'ABBV', name: 'AbbVie Inc.', sector: 'Healthcare' },
+  { symbol: 'TMO', name: 'Thermo Fisher', sector: 'Healthcare' },
+  { symbol: 'XOM', name: 'Exxon Mobil', sector: 'Energy' },
+  { symbol: 'CVX', name: 'Chevron Corp.', sector: 'Energy' },
+  { symbol: 'COST', name: 'Costco Wholesale', sector: 'Consumer' },
+  { symbol: 'WMT', name: 'Walmart Inc.', sector: 'Consumer' },
+  { symbol: 'HD', name: 'Home Depot', sector: 'Consumer' },
+  { symbol: 'PG', name: 'Procter & Gamble', sector: 'Consumer' },
+  { symbol: 'KO', name: 'Coca-Cola Co.', sector: 'Consumer' },
+  { symbol: 'PEP', name: 'PepsiCo Inc.', sector: 'Consumer' },
+  { symbol: 'MCD', name: 'McDonald\'s Corp.', sector: 'Consumer' },
+  { symbol: 'NKE', name: 'Nike Inc.', sector: 'Consumer' },
+  { symbol: 'SBUX', name: 'Starbucks Corp.', sector: 'Consumer' },
+  { symbol: 'DIS', name: 'Walt Disney Co.', sector: 'Media' },
+  { symbol: 'NFLX', name: 'Netflix Inc.', sector: 'Media' },
+  { symbol: 'CRM', name: 'Salesforce Inc.', sector: 'Tech' },
+  { symbol: 'AMD', name: 'Advanced Micro Devices', sector: 'Tech' },
+  { symbol: 'ADBE', name: 'Adobe Inc.', sector: 'Tech' },
+  { symbol: 'ORCL', name: 'Oracle Corp.', sector: 'Tech' },
+  { symbol: 'INTC', name: 'Intel Corp.', sector: 'Tech' },
+  { symbol: 'CSCO', name: 'Cisco Systems', sector: 'Tech' },
+  { symbol: 'QCOM', name: 'Qualcomm Inc.', sector: 'Tech' },
+  { symbol: 'AMAT', name: 'Applied Materials', sector: 'Tech' },
+  { symbol: 'INTU', name: 'Intuit Inc.', sector: 'Tech' },
+  { symbol: 'IBM', name: 'IBM Corp.', sector: 'Tech' },
+  { symbol: 'ACN', name: 'Accenture plc', sector: 'Tech' },
+  { symbol: 'TXN', name: 'Texas Instruments', sector: 'Tech' },
+  { symbol: 'PLTR', name: 'Palantir Tech', sector: 'Tech' },
+  { symbol: 'UBER', name: 'Uber Technologies', sector: 'Tech' },
+  { symbol: 'PYPL', name: 'PayPal Holdings', sector: 'Finance' },
+  { symbol: 'CAT', name: 'Caterpillar Inc.', sector: 'Industrial' },
+  { symbol: 'BA', name: 'Boeing Co.', sector: 'Industrial' },
+];
+
+const CRYPTO_50_COINS = [
+  { symbol: 'BTC-USD', name: 'Bitcoin', sector: 'Layer 1' },
+  { symbol: 'ETH-USD', name: 'Ethereum', sector: 'Layer 1' },
+  { symbol: 'BNB-USD', name: 'BNB', sector: 'Exchange' },
+  { symbol: 'SOL-USD', name: 'Solana', sector: 'Layer 1' },
+  { symbol: 'XRP-USD', name: 'XRP', sector: 'Payment' },
+  { symbol: 'DOGE-USD', name: 'Dogecoin', sector: 'Meme' },
+  { symbol: 'ADA-USD', name: 'Cardano', sector: 'Layer 1' },
+  { symbol: 'TRX-USD', name: 'TRON', sector: 'Layer 1' },
+  { symbol: 'AVAX-USD', name: 'Avalanche', sector: 'Layer 1' },
+  { symbol: 'SHIB-USD', name: 'Shiba Inu', sector: 'Meme' },
+  { symbol: 'DOT-USD', name: 'Polkadot', sector: 'Layer 1' },
+  { symbol: 'LINK-USD', name: 'Chainlink', sector: 'Oracle' },
+  { symbol: 'BCH-USD', name: 'Bitcoin Cash', sector: 'Payment' },
+  { symbol: 'NEAR-USD', name: 'NEAR Protocol', sector: 'Layer 1' },
+  { symbol: 'LTC-USD', name: 'Litecoin', sector: 'Payment' },
+  { symbol: 'ICP-USD', name: 'Internet Computer', sector: 'Layer 1' },
+  { symbol: 'ETC-USD', name: 'Ethereum Classic', sector: 'Layer 1' },
+  { symbol: 'FIL-USD', name: 'Filecoin', sector: 'Storage' },
+  { symbol: 'ATOM-USD', name: 'Cosmos', sector: 'Layer 1' },
+  { symbol: 'XLM-USD', name: 'Stellar', sector: 'Payment' },
+  { symbol: 'OP-USD', name: 'Optimism', sector: 'Layer 2' },
+  { symbol: 'VET-USD', name: 'VeChain', sector: 'Enterprise' },
+  { symbol: 'HBAR-USD', name: 'Hedera', sector: 'Layer 1' },
+  { symbol: 'MKR-USD', name: 'Maker', sector: 'DeFi' },
+  { symbol: 'INJ-USD', name: 'Injective', sector: 'DeFi' },
+  { symbol: 'RUNE-USD', name: 'THORChain', sector: 'DeFi' },
+  { symbol: 'AAVE-USD', name: 'Aave', sector: 'DeFi' },
+  { symbol: 'ALGO-USD', name: 'Algorand', sector: 'Layer 1' },
+  { symbol: 'SEI-USD', name: 'Sei Network', sector: 'Layer 1' },
+  { symbol: 'THETA-USD', name: 'Theta Network', sector: 'Media' },
+  { symbol: 'SAND-USD', name: 'The Sandbox', sector: 'Metaverse' },
+  { symbol: 'MANA-USD', name: 'Decentraland', sector: 'Metaverse' },
+  { symbol: 'AXS-USD', name: 'Axie Infinity', sector: 'Gaming' },
+  { symbol: 'EGLD-USD', name: 'MultiversX', sector: 'Layer 1' },
+  { symbol: 'FLOW-USD', name: 'Flow', sector: 'Layer 1' },
+  { symbol: 'XTZ-USD', name: 'Tezos', sector: 'Layer 1' },
+  { symbol: 'EOS-USD', name: 'EOS', sector: 'Layer 1' },
+  { symbol: 'CHZ-USD', name: 'Chiliz', sector: 'Gaming' },
+  { symbol: 'KAVA-USD', name: 'Kava', sector: 'DeFi' },
+  { symbol: 'CRV-USD', name: 'Curve DAO', sector: 'DeFi' },
+  { symbol: 'COMP-USD', name: 'Compound', sector: 'DeFi' },
+  { symbol: 'SNX-USD', name: 'Synthetix', sector: 'DeFi' },
+  { symbol: 'SUSHI-USD', name: 'SushiSwap', sector: 'DeFi' },
+  { symbol: 'YFI-USD', name: 'yearn.finance', sector: 'DeFi' },
+  { symbol: 'ZEC-USD', name: 'Zcash', sector: 'Privacy' },
+  { symbol: 'DASH-USD', name: 'Dash', sector: 'Payment' },
+  { symbol: 'ENJ-USD', name: 'Enjin Coin', sector: 'Gaming' },
+  { symbol: 'BAT-USD', name: 'Basic Attention', sector: 'Media' },
+  { symbol: 'ZIL-USD', name: 'Zilliqa', sector: 'Layer 1' },
+  { symbol: 'QTUM-USD', name: 'Qtum', sector: 'Layer 1' },
+];
+
+const MARKET_DATASETS = {
+  idx: { label: 'Pasar IDX (50 Emiten + ANTM)', items: IDX_50_STOCKS, isUsd: false },
+  global: { label: 'Saham Luar / US (50 Emiten)', items: GLOBAL_50_STOCKS, isUsd: true },
+  crypto: { label: 'Coin Crypto (50 Coin)', items: CRYPTO_50_COINS, isUsd: true },
+};
+
+function convertToUserCurrency(amount, sourceIsUsd) {
+  const cur = String(state.user?.currency || 'IDR').toUpperCase();
+  const fx = state.usdIdrRate || 16000;
+  let val = Number(amount || 0);
+  if (sourceIsUsd) {
+    if (cur === 'IDR') val = val * fx;
+    else if (cur === 'SGD') val = val * 1.34;
+    else if (cur === 'MYR') val = val * 4.45;
+  } else {
+    if (cur === 'USD') val = val / fx;
+    else if (cur === 'SGD') val = (val / fx) * 1.34;
+    else if (cur === 'MYR') val = (val / fx) * 4.45;
+  }
+  if (cur === 'IDR') return `Rp ${Math.round(val).toLocaleString('id-ID')}`;
+  const sym = cur === 'USD' ? '$' : cur === 'SGD' ? 'S$' : 'RM';
+  return `${sym} ${val.toLocaleString('en-US', { minimumFractionDigits: val < 10 ? 2 : 0, maximumFractionDigits: val < 1 ? 4 : 2 })}`;
+}
+
 function buildSparklineSvg(closes, isUp) {
   if (!Array.isArray(closes) || closes.length < 2) return '';
   const min = Math.min(...closes);
@@ -1666,7 +1830,24 @@ function renderStocks() {
   const grid = $('stocks-grid');
   if (!grid) return;
 
-  const list = state.stocks || [];
+  const mKey = state.marketTab || 'idx';
+  const ds = MARKET_DATASETS[mKey] || MARKET_DATASETS.idx;
+  const list = state.marketCache[mKey] || (mKey === 'idx' ? state.stocks : []) || [];
+
+  const titleEl = $('stock-kpi-title');
+  if (titleEl) titleEl.textContent = ds.label;
+  const scanBtn = $('btn-scan-stocks');
+  if (scanBtn) scanBtn.textContent = mKey === 'idx' ? 'Pindai 50 Saham IDX' : mKey === 'global' ? 'Pindai 50 Saham Luar' : 'Pindai 50 Crypto';
+
+  const sectorSel = $('stock-filter-sector');
+  if (sectorSel) {
+    const sectors = [...new Set(ds.items.map((i) => i.sector))];
+    const curSec = sectorSel.value;
+    sectorSel.innerHTML = '<option value="all">Semua Sektor</option>' + sectors.map((sec) => `<option value="${escapeHtml(sec)}">${escapeHtml(sec)}</option>`).join('');
+    sectorSel.value = sectors.includes(curSec) ? curSec : 'all';
+    syncSearchSelect(sectorSel);
+  }
+
   const upCount = list.filter((s) => s.signal === 'naik').length;
   const downCount = list.filter((s) => s.signal === 'turun').length;
   const neutralCount = list.filter((s) => s.signal === 'netral').length;
@@ -1676,15 +1857,19 @@ function renderStocks() {
   $('stock-count-neutral').textContent = String(neutralCount);
 
   if (list.length) {
-    $('stock-kpi-summary').textContent = `${list.length} Emiten Teranalisa`;
-    const antm = list.find((s) => s.symbol === 'ANTM.JK');
-    $('stock-kpi-antm').textContent = antm
-      ? `ANTM: ${formatMoney(antm.price)} (${antm.changePct >= 0 ? '+' : ''}${antm.changePct}% • ${antm.signal.toUpperCase()})`
-      : `Diperbarui: ${state.stocksUpdatedAt || 'Baru saja'}`;
+    $('stock-kpi-summary').textContent = `${list.length} Aset Teranalisa`;
+    const highlight = mKey === 'idx'
+      ? list.find((s) => s.symbol === 'ANTM.JK')
+      : mKey === 'crypto'
+        ? list.find((s) => s.symbol === 'BTC-USD')
+        : list.find((s) => s.symbol === 'NVDA');
+    $('stock-kpi-antm').textContent = highlight
+      ? `${highlight.symbol.replace('.JK', '').replace('-USD', '')}: ${convertToUserCurrency(highlight.price, ds.isUsd)} (${highlight.changePct >= 0 ? '+' : ''}${highlight.changePct}% • ${highlight.signal.toUpperCase()})`
+      : `Diperbarui: ${state.marketUpdatedAt[mKey] || 'Baru saja'}`;
   } else {
     $('stock-kpi-summary').textContent = 'Siap Dipindai';
-    $('stock-kpi-antm').textContent = 'Klik Pindai 50 Saham untuk analisa teknikal terbaru';
-    grid.innerHTML = '<p class="muted">Belum ada hasil pindai saham. Tekan tombol "Pindai 50 Saham IDX" untuk menarik data harga & indikator teknikal terbaru.</p>';
+    $('stock-kpi-antm').textContent = 'Klik tombol Pindai untuk analisa teknikal terbaru';
+    grid.innerHTML = `<p class="muted">Belum ada hasil pindai ${escapeHtml(ds.label)}. Tekan tombol Pindai untuk menarik data terbaru.</p>`;
     return;
   }
 
@@ -1693,7 +1878,7 @@ function renderStocks() {
   const secFilter = $('stock-filter-sector')?.value || 'all';
 
   const filtered = list.filter((s) => {
-    const meta = IDX_50_STOCKS.find((m) => m.symbol === s.symbol) || { name: s.symbol, sector: 'Lainnya' };
+    const meta = ds.items.find((m) => m.symbol === s.symbol) || { name: s.symbol, sector: 'Lainnya' };
     const matchQ = !q || s.symbol.toLowerCase().includes(q) || meta.name.toLowerCase().includes(q);
     const matchSig = sigFilter === 'all' || s.signal === sigFilter;
     const matchSec = secFilter === 'all' || meta.sector === secFilter;
@@ -1701,14 +1886,14 @@ function renderStocks() {
   });
 
   if (!filtered.length) {
-    grid.innerHTML = '<p class="muted">Tidak ada emiten yang sesuai dengan filter.</p>';
+    grid.innerHTML = '<p class="muted">Tidak ada aset yang sesuai dengan filter.</p>';
     return;
   }
 
   grid.innerHTML = filtered
     .map((s) => {
-      const meta = IDX_50_STOCKS.find((m) => m.symbol === s.symbol) || { name: s.symbol, sector: 'Lainnya' };
-      const ticker = s.symbol.replace('.JK', '');
+      const meta = ds.items.find((m) => m.symbol === s.symbol) || { name: s.symbol, sector: 'Lainnya' };
+      const ticker = s.symbol.replace('.JK', '').replace('-USD', '');
       const sigBadge = s.signal === 'naik' ? 'income' : s.signal === 'turun' ? 'expense' : 'neutral';
       const sigText = s.signal === 'naik' ? 'POTENSI NAIK' : s.signal === 'turun' ? 'POTENSI TURUN' : 'NETRAL';
       const chgCls = Number(s.changePct) >= 0 ? 'text-emerald' : 'text-rose';
@@ -1723,13 +1908,13 @@ function renderStocks() {
             <span class="badge ${sigBadge}">${sigText}</span>
           </div>
           <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px">
-            <strong class="mono" style="font-size:1.25rem">${formatMoney(s.price || 0)}</strong>
+            <strong class="mono" style="font-size:1.2rem">${convertToUserCurrency(s.price || 0, ds.isUsd)}</strong>
             <span class="mono ${chgCls}" style="font-weight:700">${chgSign}${Number(s.changePct || 0).toFixed(2)}%</span>
           </div>
           ${buildSparklineSvg(s.sparkline, Number(s.changePct) >= 0)}
           <div class="stock-metrics">
             <div class="stock-metric-box"><span>MA20 / MA50</span><strong class="mono">${Number(s.ma20 || 0).toLocaleString('id-ID')} / ${Number(s.ma50 || 0).toLocaleString('id-ID')}</strong></div>
-            <div class="stock-metric-box"><span>RSI(14)</span><strong class="mono">${s.rsi14 ?? '-'}</strong></div>
+            <div class="stock-metric-box"><span>RSI(14)</span><strong class="mono">${s.rsi14 ?? s.rsi ?? '-'}</strong></div>
             <div class="stock-metric-box"><span>Vol Ratio</span><strong class="mono">${s.volRatio ?? '-'}x</strong></div>
           </div>
           <p class="muted" style="font-size:0.78rem;line-height:1.45">${escapeHtml(s.reason || '')}</p>
@@ -1740,6 +1925,8 @@ function renderStocks() {
 }
 
 async function scanAllStocks() {
+  const mKey = state.marketTab || 'idx';
+  const ds = MARKET_DATASETS[mKey] || MARKET_DATASETS.idx;
   const btn = $('btn-scan-stocks');
   const wrap = $('stock-progress-wrap');
   const bar = $('stock-progress-bar');
@@ -1747,9 +1934,9 @@ async function scanAllStocks() {
   const pctEl = $('stock-progress-pct');
 
   const chunks = [
-    IDX_50_STOCKS.slice(0, 17).map((s) => s.symbol),
-    IDX_50_STOCKS.slice(17, 34).map((s) => s.symbol),
-    IDX_50_STOCKS.slice(34, 50).map((s) => s.symbol),
+    ds.items.slice(0, 17).map((s) => s.symbol),
+    ds.items.slice(17, 34).map((s) => s.symbol),
+    ds.items.slice(34, 50).map((s) => s.symbol),
   ];
 
   await withSubmitLock(btn, 'Memindai...', async () => {
@@ -1760,22 +1947,26 @@ async function scanAllStocks() {
         const pct = Math.round(((i) / chunks.length) * 100);
         bar.style.width = `${pct}%`;
         pctEl.textContent = `${pct}%`;
-        label.textContent = `Memindai batch ${i + 1} dari ${chunks.length} (${chunks[i].length} emiten)...`;
+        label.textContent = `Memindai batch ${i + 1} dari ${chunks.length} (${chunks[i].length} aset)...`;
         const res = await apiCall('analyzeStocks', { symbols: chunks[i] });
+        if (res && res.usdIdrRate) {
+          state.usdIdrRate = Number(res.usdIdrRate) || 16000;
+          localStorage.setItem('mm_usdidr_rate', String(state.usdIdrRate));
+        }
         if (res && Array.isArray(res.stocks)) {
           collected.push(...res.stocks);
         }
       }
       bar.style.width = '100%';
       pctEl.textContent = '100%';
-      label.textContent = `Selesai memindai ${collected.length} emiten IDX.`;
+      label.textContent = `Selesai memindai ${collected.length} aset.`;
 
-      state.stocks = collected;
-      state.stocksUpdatedAt = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-      localStorage.setItem('mm_stocks_cache', JSON.stringify(collected));
-      localStorage.setItem('mm_stocks_time', state.stocksUpdatedAt);
+      state.marketCache[mKey] = collected;
+      state.marketUpdatedAt[mKey] = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      localStorage.setItem('mm_market_cache_v2', JSON.stringify(state.marketCache));
+      localStorage.setItem('mm_market_times_v2', JSON.stringify(state.marketUpdatedAt));
       renderStocks();
-      showToast(`Analisa ${collected.length} saham IDX selesai.`, 'success');
+      showToast(`Analisa ${collected.length} aset selesai.`, 'success');
     } catch (err) {
       const msg = String(err.message || '');
       if (msg.includes('UrlFetchApp') || msg.includes('script.external_request')) {
@@ -1787,6 +1978,61 @@ async function scanAllStocks() {
       setTimeout(() => wrap.classList.add('hidden'), 1200);
     }
   });
+}
+
+function renderSubscriptions() {
+  const grid = $('subs-grid');
+  if (!grid) return;
+  if (!state.subscriptions.length) {
+    grid.innerHTML = '<p class="muted">Belum ada tagihan langganan bersama. Klik "+ Buat Langganan" atau "Gabung Kode".</p>';
+    return;
+  }
+  grid.innerHTML = state.subscriptions.map((s) => {
+    const target = Number(s.target_amount || 0);
+    const paid = Number(s.paid_amount || 0);
+    const pct = target > 0 ? Math.min(100, Math.round((paid / target) * 100)) : 0;
+    let members = [];
+    try { members = JSON.parse(s.member_emails || '[]'); } catch { members = [s.owner_email]; }
+    const payments = state.subscriptionPayments.filter((p) => p.subscription_id === s.id);
+    const payHistoryHtml = payments.length
+      ? payments.slice(0, 6).map((p) => `
+          <div class="sub-pay-row">
+            <div>
+              <strong>${escapeHtml(p.payer_name || p.payer_email)}</strong>
+              <div class="muted" style="font-size:0.74rem">${formatDate(String(p.paid_at || '').slice(0, 10))}${p.notes ? ` • ${escapeHtml(p.notes)}` : ''}</div>
+            </div>
+            <div style="text-align:right">
+              <strong class="mono text-emerald">${formatMoney(p.amount)}</strong>
+              ${p.receipt_url ? `<div><button type="button" class="btn-link" style="font-size:0.74rem" data-preview-url="${escapeHtml(p.receipt_url)}" data-preview-title="Bukti: ${escapeHtml(p.payer_name || p.payer_email)}">Lihat Bukti</button></div>` : ''}
+            </div>
+          </div>
+        `).join('')
+      : '<p class="muted" style="font-size:0.78rem">Belum ada cicilan masuk.</p>';
+
+    return `
+      <article class="entity-card">
+        <div class="entity-head">
+          <div>
+            <span class="badge ${s.status === 'lunas' ? 'income' : 'transfer'}">${s.status === 'lunas' ? 'LUNAS' : 'CICILAN'}</span>
+            <h4 style="margin-top:6px">${escapeHtml(s.title)}</h4>
+            <p class="muted" style="font-size:0.76rem">Anggota (${members.length}): ${escapeHtml(members.join(', '))}</p>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn-link" data-invite-sub="${escapeHtml(s.id)}">Kode Invite</button>
+            <button type="button" class="btn-link text-emerald" data-pay-sub="${escapeHtml(s.id)}">+ Cicil</button>
+          </div>
+        </div>
+        <div class="breakdown-top">
+          <span>Terkumpul: <strong class="mono">${formatMoney(paid)}</strong></span>
+          <span class="mono">${pct}% / ${formatMoney(target)}</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" style="width:${pct}%"></div>
+        </div>
+        <div class="sub-pay-list">${payHistoryHtml}</div>
+      </article>
+    `;
+  }).join('');
 }
 
 async function fetchDriveThumb(fileId) {
@@ -2284,6 +2530,9 @@ function bindEvents() {
 
         const selectedFile = state.pendingTxFile || ($('tx-receipt-file').files && $('tx-receipt-file').files[0]);
         if (selectedFile) {
+          if (isOnlineMode() && !String(state.user?.drive_folder_id || '').trim()) {
+            throw new Error('Isi ID / Link Folder Google Drive di Pengaturan -> Profil Akun sebelum mengunggah foto bukti.');
+          }
           btn.textContent = 'Mengupload Kwitansi...';
           const prepared = await prepareUploadFile(selectedFile);
           const uploadRes = await apiCall('uploadDocument', {
@@ -2386,7 +2635,8 @@ function bindEvents() {
   $('btn-add-budget').addEventListener('click', () => {
     $('budget-form').reset();
     $('budget-id').value = '';
-    $('budget-month').value = `${state.selectedMonth}-01`;
+    $('budget-start').value = `${state.selectedMonth}-01`;
+    $('budget-end').value = new Date(Number(state.selectedMonth.slice(0, 4)), Number(state.selectedMonth.slice(5, 7)), 0).toISOString().slice(0, 10);
     $('budget-category').value = 'Makan & Minum';
     syncSearchSelect($('budget-category'));
     $('modal-budget-title').textContent = 'Atur Anggaran';
@@ -2395,13 +2645,21 @@ function bindEvents() {
 
   $('budget-form').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const startDate = $('budget-start').value;
+    const endDate = $('budget-end').value;
+    if (startDate && endDate && endDate < startDate) {
+      showToast('Tanggal Akhir tidak boleh lebih awal dari Tanggal Mulai.', 'error');
+      return;
+    }
     const btn = e.target.querySelector('button[type="submit"]');
     await withSubmitLock(btn, 'Menyimpan...', async () => {
       try {
         const item = {
           id: $('budget-id').value || undefined,
           category: $('budget-category').value.trim(),
-          month: String($('budget-month').value || '').slice(0, 7),
+          month: String(startDate || state.selectedMonth).slice(0, 7),
+          start_date: startDate,
+          end_date: endDate,
           limit_amount: parseRupiah($('budget-limit').value),
           notes: $('budget-notes').value.trim(),
         };
@@ -2498,15 +2756,137 @@ function bindEvents() {
     });
   });
 
-  // IDX Stock Analyzer Actions
+  // IDX / Global / Crypto Market Actions
+  document.querySelectorAll('[data-market-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.marketTab = btn.dataset.marketTab;
+      document.querySelectorAll('[data-market-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+      renderStocks();
+    });
+  });
   $('btn-scan-stocks').addEventListener('click', scanAllStocks);
   ['stock-search', 'stock-filter-signal', 'stock-filter-sector'].forEach((id) => {
     $(id).addEventListener('input', renderStocks);
     $(id).addEventListener('change', renderStocks);
   });
 
+  // Document & Langganan Actions
+  document.querySelectorAll('[data-doc-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.docTab;
+      document.querySelectorAll('[data-doc-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+      $('doc-panel-archive').classList.toggle('hidden', target !== 'archive');
+      $('doc-panel-subs').classList.toggle('hidden', target !== 'subs');
+    });
+  });
+
+  $('btn-add-sub')?.addEventListener('click', () => {
+    $('sub-form').reset();
+    openModal('modal-sub');
+  });
+  $('btn-join-sub')?.addEventListener('click', () => {
+    $('sub-join-form').reset();
+    openModal('modal-sub-join');
+  });
+  $('btn-sub-camera')?.addEventListener('click', () => $('sub-file-camera').click());
+  $('btn-sub-upload')?.addEventListener('click', () => $('sub-file').click());
+  const handleSubFileSelect = (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    state.pendingSubFile = f;
+    const prev = $('sub-file-preview');
+    prev.classList.remove('hidden');
+    prev.innerHTML = `<span>File terpilih: ${escapeHtml(f.name)}</span>`;
+  };
+  $('sub-file-camera')?.addEventListener('change', handleSubFileSelect);
+  $('sub-file')?.addEventListener('change', handleSubFileSelect);
+
+  $('sub-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type="submit"]');
+    await withSubmitLock(btn, 'Menyimpan...', async () => {
+      try {
+        const res = await apiCall('createSubscription', {
+          title: $('sub-title').value.trim(),
+          target_amount: parseRupiah($('sub-target').value),
+          due_date: $('sub-due').value,
+          notes: $('sub-notes').value.trim(),
+        });
+        if (res.subscription) state.subscriptions.unshift(res.subscription);
+        closeModal('modal-sub');
+        renderSubscriptions();
+        showToast('Langganan bersama dibuat.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  });
+
+  $('sub-join-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type="submit"]');
+    await withSubmitLock(btn, 'Menggabungkan...', async () => {
+      try {
+        await apiCall('joinSubscription', { code: $('sub-join-code').value.trim().toUpperCase() });
+        closeModal('modal-sub-join');
+        await loadAllData();
+        showToast('Berhasil bergabung ke langganan bersama!', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  });
+
+  $('sub-pay-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type="submit"]');
+    await withSubmitLock(btn, 'Mengirim...', async () => {
+      try {
+        let upload = {};
+        if (state.pendingSubFile) {
+          upload = await prepareUploadFile(state.pendingSubFile);
+        }
+        const res = await apiCall('paySubscription', {
+          subscription_id: $('sub-pay-id').value,
+          amount: parseRupiah($('sub-pay-amount').value),
+          notes: $('sub-pay-notes').value.trim(),
+          ...upload,
+        });
+        if (res.payment) state.subscriptionPayments.unshift(res.payment);
+        if (res.subscription) {
+          const idx = state.subscriptions.findIndex((s) => s.id === res.subscription.id);
+          if (idx !== -1) state.subscriptions[idx] = res.subscription;
+        }
+        state.pendingSubFile = null;
+        closeModal('modal-sub-pay');
+        renderSubscriptions();
+        showToast('Cicilan berhasil dikirim!', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  });
+
+  $('btn-enable-notif')?.addEventListener('click', async () => {
+    if (!('Notification' in window)) {
+      showToast('Browser ini tidak mendukung notifikasi.', 'error');
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    if (perm === 'granted') {
+      await initServiceWorkerNotifications();
+      showToast('Notifikasi HP aktif selama browser terbuka!', 'success');
+    } else {
+      showToast('Izin notifikasi ditolak browser.', 'error');
+    }
+  });
+
   // Document Upload & Edit Actions
   function openDocModal(existing = null) {
+    if (!existing && isOnlineMode() && !String(state.user?.drive_folder_id || '').trim()) {
+      showToast('Isi ID / Link Folder Google Drive terlebih dahulu di Pengaturan -> Profil Akun sebelum upload file.', 'error');
+      return;
+    }
     $('doc-form').reset();
     state.pendingDocFile = null;
     $('doc-id').value = existing ? existing.id : '';
@@ -2713,10 +3093,28 @@ function bindEvents() {
   });
 
   $('btn-reset-demo').addEventListener('click', async () => {
-    if (!(await confirmAction('Reset Data Demo?', 'Semua data demo lokal di browser akan dihapus.'))) return;
-    localStorage.removeItem(STORAGE_KEYS.demoDb);
-    logout();
-    showToast('Data demo lokal direset.', 'success');
+    if (!(await confirmAction('Reset Semua Data Akun?', 'Seluruh data transaksi, dompet, anggaran, target tabungan, dan catatan dokumen akun ini akan dihapus. File fisik di Google Drive Anda TIDAK akan dihapus.'))) return;
+    showLoading('Mereset data akun...');
+    try {
+      if (isOnlineMode()) {
+        await apiCall('resetAccountData');
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.demoDb);
+      }
+      state.wallets = [];
+      state.transactions = [];
+      state.budgets = [];
+      state.goals = [];
+      state.documents = [];
+      state.subscriptions = [];
+      state.subscriptionPayments = [];
+      renderAll();
+      showToast('Seluruh data akun berhasil direset (file Drive tetap aman).', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      hideLoading();
+    }
   });
 
   // Delegated Edit / Delete / Preview clicks
@@ -2800,12 +3198,41 @@ function bindEvents() {
       if (b) {
         $('budget-id').value = b.id;
         $('budget-category').value = b.category;
-        $('budget-month').value = `${b.month || state.selectedMonth}-01`;
+        $('budget-start').value = b.start_date || `${b.month || state.selectedMonth}-01`;
+        $('budget-end').value = b.end_date || new Date(Number((b.month || state.selectedMonth).slice(0, 4)), Number((b.month || state.selectedMonth).slice(5, 7)), 0).toISOString().slice(0, 10);
         $('budget-limit').value = formatRupiahDigits(b.limit_amount || 0);
         $('budget-notes').value = b.notes || '';
         syncSearchSelect($('budget-category'));
         $('modal-budget-title').textContent = 'Edit Anggaran';
         openModal('modal-budget');
+      }
+      return;
+    }
+
+    const invSub = e.target.closest('[data-invite-sub]');
+    if (invSub) {
+      showLoading('Membuat kode invite...');
+      try {
+        const res = await apiCall('createSubscriptionInvite', { subscription_id: invSub.dataset.inviteSub });
+        if (navigator.clipboard && res.code) {
+          try { await navigator.clipboard.writeText(res.code); } catch {}
+        }
+        showToast(`Kode Invite 6 Digit (sekali pakai): ${res.code} — disalin!`, 'success');
+      } catch (err) { showToast(err.message, 'error'); } finally { hideLoading(); }
+      return;
+    }
+
+    const paySub = e.target.closest('[data-pay-sub]');
+    if (paySub) {
+      const s = state.subscriptions.find((item) => item.id === paySub.dataset.paySub);
+      if (s) {
+        $('sub-pay-form').reset();
+        state.pendingSubFile = null;
+        $('sub-pay-id').value = s.id;
+        $('modal-sub-pay-title').textContent = `Cicil: ${s.title}`;
+        $('sub-file-preview').classList.add('hidden');
+        $('sub-file-preview').innerHTML = '';
+        openModal('modal-sub-pay');
       }
       return;
     }
@@ -3375,6 +3802,76 @@ function bindAdminEvents() {
   });
 }
 
+// --- Service Worker & Polling Notifications (Paket Extra - Langganan Bersama) ---
+let swReg = null;
+let notifTimer = null;
+const shownNotifIds = new Set();
+
+async function initServiceWorkerNotifications() {
+  if (!('serviceWorker' in navigator)) return null;
+  try {
+    swReg = await navigator.serviceWorker.register('./sw.js');
+    navigator.serviceWorker.addEventListener('message', (ev) => {
+      if (ev.data && ev.data.type === 'OPEN_SUBSCRIPTION_RECEIPT') {
+        openNotifTarget(ev.data.notification);
+      }
+    });
+  } catch {}
+  if (state.token && !notifTimer) {
+    notifTimer = setInterval(pollNotifications, 45000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') pollNotifications();
+    });
+  }
+  return swReg;
+}
+
+function openNotifTarget(notif) {
+  switchView('documents');
+  const subsTab = document.querySelector('[data-doc-tab="subs"]');
+  if (subsTab) subsTab.click();
+  if (notif && notif.receipt_url) {
+    openPreviewModal(notif.receipt_url, `Bukti: ${notif.payer_name || 'Cicilan'}`);
+  }
+}
+
+async function pollNotifications() {
+  if (!state.token || !isOnlineMode() || getTierRank() < 3) return;
+  try {
+    const res = await apiCall('getNotifications');
+    const list = (res && Array.isArray(res.notifications)) ? res.notifications : [];
+    const fresh = list.filter((n) => !shownNotifIds.has(n.id));
+    if (!fresh.length) return;
+
+    const markIds = [];
+    for (const n of fresh) {
+      shownNotifIds.add(n.id);
+      markIds.push(n.id);
+      if ('Notification' in window && Notification.permission === 'granted') {
+        const opts = {
+          body: n.body || '',
+          icon: './apple-touch-icon.png',
+          badge: './assets/icon.svg',
+          data: n,
+          tag: n.id,
+        };
+        if (swReg && swReg.showNotification) {
+          await swReg.showNotification(n.title || 'Cicilan Baru', opts);
+        } else {
+          const notif = new Notification(n.title || 'Cicilan Baru', opts);
+          notif.onclick = () => { window.focus(); openNotifTarget(n); };
+        }
+      } else {
+        showToast(`${n.title}: ${n.body}`, 'info');
+      }
+    }
+    if (markIds.length) {
+      await apiCall('markNotificationsRead', { ids: markIds });
+      await loadAllData();
+    }
+  } catch {}
+}
+
 // --- Bootstrap ---
 (function init() {
   lockMobileZoom();
@@ -3389,9 +3886,10 @@ function bindAdminEvents() {
   bindAdminEvents();
   updateModeIndicators();
   loadPublicPricing();
+  initServiceWorkerNotifications();
   if (isAdminRouteActive()) {
     showAdminView();
   } else if (state.token && state.user) {
-    enterApp();
+    enterApp().then(() => pollNotifications());
   }
 })();

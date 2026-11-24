@@ -2404,3 +2404,19 @@ input[type="date"] {
     grid-template-columns: 420px minmax(0, 1fr);
   }
 }
+
+.sub-pay-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--divider-color);
+}
+.sub-pay-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.82rem;
+}
