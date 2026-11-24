@@ -855,6 +855,7 @@ function renderPricingShowcase() {
         `Maksimal ${getPricingForTier('medium').max_wallets} Dompet / Rekening`,
         'Anggaran (Tanggal Mulai–Akhir) & Tabungan Target',
         'Kwitansi Google Drive Pribadi & Export Excel/PDF',
+        'Langganan Bersama (Invite 1 User & Notif HP)',
         'Akses Semua 4 Tema (Neumorphism, Glass, Sketch, Terminal)',
       ],
     },
@@ -868,7 +869,7 @@ function renderPricingShowcase() {
         `Maksimal ${getPricingForTier('extra').max_wallets} Dompet / Rekening`,
         'Analisa 50 Saham IDX, 50 Saham Luar & 50 Crypto',
         'Konversi Harga Pasar ke Mata Uang Profil',
-        'Langganan Bersama (Invite 6 Digit, Cicilan & Notif HP)',
+        'Langganan Bersama (Hingga 10 User & Notif HP)',
       ],
     },
   ];
@@ -943,12 +944,13 @@ function applyTierVisibility() {
 
   const docSubtabs = $('doc-subtabs');
   if (docSubtabs) {
-    docSubtabs.classList.toggle('hidden', rank < 3);
-    if (rank < 3) {
+    docSubtabs.classList.toggle('hidden', rank < 2);
+    if (rank < 2) {
       const archBtn = document.querySelector('[data-doc-tab="archive"]');
       if (archBtn) archBtn.click();
     }
   }
+  updateNotifButtonVisibility();
 
   // Export Excel/PDF, Custom Drive Folder, Tema lengkap hanya Medium+ (rank >= 2)
   ['btn-export-excel', 'btn-export-pdf', 'settings-drive-wrap', 'settings-backup-wrap'].forEach((id) => {
@@ -2899,6 +2901,7 @@ function bindEvents() {
       return;
     }
     const perm = await Notification.requestPermission();
+    updateNotifButtonVisibility();
     if (perm === 'granted') {
       await initServiceWorkerNotifications();
       showToast('Notifikasi HP aktif selama browser terbuka!', 'success');
@@ -3853,7 +3856,15 @@ let swReg = null;
 let notifTimer = null;
 const shownNotifIds = new Set();
 
+function updateNotifButtonVisibility() {
+  const btn = $('btn-enable-notif');
+  if (!btn) return;
+  const granted = ('Notification' in window) && Notification.permission === 'granted';
+  btn.classList.toggle('hidden', granted);
+}
+
 async function initServiceWorkerNotifications() {
+  updateNotifButtonVisibility();
   if (!('serviceWorker' in navigator)) return null;
   try {
     swReg = await navigator.serviceWorker.register('./sw.js');
@@ -3882,7 +3893,7 @@ function openNotifTarget(notif) {
 }
 
 async function pollNotifications() {
-  if (!state.token || !isOnlineMode() || getTierRank() < 3) return;
+  if (!state.token || !isOnlineMode() || getTierRank() < 2) return;
   try {
     const res = await apiCall('getNotifications');
     const list = (res && Array.isArray(res.notifications)) ? res.notifications : [];
