@@ -1207,6 +1207,23 @@ function exportTransactionsPdf(allData = false) {
   showToast('Laporan PDF berhasil diunduh.', 'success');
 }
 
+// --- Single-Click Submit Guard ---
+async function withSubmitLock(btn, loadingText, fn) {
+  if (!btn) return fn();
+  if (btn.dataset.busy === '1' || btn.disabled) return;
+  const origText = btn.textContent;
+  btn.dataset.busy = '1';
+  btn.disabled = true;
+  if (loadingText) btn.textContent = loadingText;
+  try {
+    return await fn();
+  } finally {
+    delete btn.dataset.busy;
+    btn.disabled = false;
+    btn.textContent = origText;
+  }
+}
+
 // --- Event Listeners ---
 function bindEvents() {
   // Auth Tabs
@@ -1222,34 +1239,40 @@ function bindEvents() {
 
   $('login-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    try {
-      const data = await apiCall('login', {
-        email: $('login-email').value.trim(),
-        password: $('login-password').value,
-      });
-      setSession(data.token, data.user);
-      showToast('Berhasil masuk!', 'success');
-      await enterApp();
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
+    const btn = e.target.querySelector('button[type="submit"]');
+    await withSubmitLock(btn, 'Masuk...', async () => {
+      try {
+        const data = await apiCall('login', {
+          email: $('login-email').value.trim(),
+          password: $('login-password').value,
+        });
+        setSession(data.token, data.user);
+        showToast('Berhasil masuk!', 'success');
+        await enterApp();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
   });
 
   $('register-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    try {
-      const data = await apiCall('register', {
-        name: $('reg-name').value.trim(),
-        email: $('reg-email').value.trim(),
-        currency: $('reg-currency').value,
-        password: $('reg-password').value,
-      });
-      setSession(data.token, data.user);
-      showToast('Akun berhasil dibuat!', 'success');
-      await enterApp();
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
+    const btn = e.target.querySelector('button[type="submit"]');
+    await withSubmitLock(btn, 'Mendaftar...', async () => {
+      try {
+        const data = await apiCall('register', {
+          name: $('reg-name').value.trim(),
+          email: $('reg-email').value.trim(),
+          currency: $('reg-currency').value,
+          password: $('reg-password').value,
+        });
+        setSession(data.token, data.user);
+        showToast('Akun berhasil dibuat!', 'success');
+        await enterApp();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
   });
 
   $('btn-open-api-config').addEventListener('click', () => {
@@ -1341,62 +1364,59 @@ function bindEvents() {
   $('tx-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = $('btn-save-tx');
-    btn.disabled = true;
-    btn.textContent = 'Menyimpan...';
-    try {
-      const existingId = $('tx-id').value;
-      const existing = state.transactions.find((t) => t.id === existingId);
-      let receiptUrl = existing ? (existing.receipt_url || '') : '';
-      let receiptName = existing ? (existing.receipt_name || '') : '';
-      let receiptUploadedAt = existing ? (existing.receipt_uploaded_at || '') : '';
+    await withSubmitLock(btn, 'Menyimpan...', async () => {
+      try {
+        const existingId = $('tx-id').value;
+        const existing = state.transactions.find((t) => t.id === existingId);
+        let receiptUrl = existing ? (existing.receipt_url || '') : '';
+        let receiptName = existing ? (existing.receipt_name || '') : '';
+        let receiptUploadedAt = existing ? (existing.receipt_uploaded_at || '') : '';
 
-      const selectedFile = state.pendingTxFile || ($('tx-receipt-file').files && $('tx-receipt-file').files[0]);
-      if (selectedFile) {
-        btn.textContent = 'Mengupload Kwitansi...';
-        const prepared = await prepareUploadFile(selectedFile);
-        const uploadRes = await apiCall('uploadDocument', {
-          ...prepared,
-          doc_type: 'kwitansi',
-          title: `Kwitansi: ${$('tx-title').value.trim()}`,
-          transaction_id: existingId || '',
+        const selectedFile = state.pendingTxFile || ($('tx-receipt-file').files && $('tx-receipt-file').files[0]);
+        if (selectedFile) {
+          btn.textContent = 'Mengupload Kwitansi...';
+          const prepared = await prepareUploadFile(selectedFile);
+          const uploadRes = await apiCall('uploadDocument', {
+            ...prepared,
+            doc_type: 'kwitansi',
+            title: `Kwitansi: ${$('tx-title').value.trim()}`,
+            transaction_id: existingId || '',
+            notes: $('tx-notes').value.trim(),
+          });
+          receiptUrl = uploadRes.url;
+          receiptName = prepared.filename;
+          receiptUploadedAt = uploadRes.uploaded_at;
+          if (uploadRes.document) state.documents.push(uploadRes.document);
+        }
+
+        const item = {
+          id: existingId || undefined,
+          type: $('tx-type').value,
+          date: $('tx-date').value,
+          title: $('tx-title').value.trim(),
+          amount: parseRupiah($('tx-amount').value),
+          category: $('tx-category').value.trim(),
+          wallet_id: $('tx-wallet').value,
+          target_wallet_id: $('tx-type').value === 'transfer' ? $('tx-target-wallet').value : '',
+          payment_method: $('tx-payment-method').value,
+          status: $('tx-type').value === 'transfer' ? 'Lunas' : $('tx-status').value,
           notes: $('tx-notes').value.trim(),
-        });
-        receiptUrl = uploadRes.url;
-        receiptName = prepared.filename;
-        receiptUploadedAt = uploadRes.uploaded_at;
-        if (uploadRes.document) state.documents.push(uploadRes.document);
+          receipt_url: receiptUrl,
+          receipt_name: receiptName,
+          receipt_uploaded_at: receiptUploadedAt,
+        };
+        const res = await apiCall('upsertItem', { module: 'transactions', item });
+        const idx = state.transactions.findIndex((t) => t.id === res.item.id);
+        if (idx !== -1) state.transactions[idx] = res.item;
+        else state.transactions.push(res.item);
+
+        closeModal('modal-tx');
+        renderAll();
+        showToast('Transaksi berhasil disimpan.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
       }
-
-      const item = {
-        id: existingId || undefined,
-        type: $('tx-type').value,
-        date: $('tx-date').value,
-        title: $('tx-title').value.trim(),
-        amount: parseRupiah($('tx-amount').value),
-        category: $('tx-category').value.trim(),
-        wallet_id: $('tx-wallet').value,
-        target_wallet_id: $('tx-type').value === 'transfer' ? $('tx-target-wallet').value : '',
-        payment_method: $('tx-payment-method').value,
-        status: $('tx-type').value === 'transfer' ? 'Lunas' : $('tx-status').value,
-        notes: $('tx-notes').value.trim(),
-        receipt_url: receiptUrl,
-        receipt_name: receiptName,
-        receipt_uploaded_at: receiptUploadedAt,
-      };
-      const res = await apiCall('upsertItem', { module: 'transactions', item });
-      const idx = state.transactions.findIndex((t) => t.id === res.item.id);
-      if (idx !== -1) state.transactions[idx] = res.item;
-      else state.transactions.push(res.item);
-
-      closeModal('modal-tx');
-      renderAll();
-      showToast('Transaksi berhasil disimpan.', 'success');
-    } catch (err) {
-      showToast(err.message, 'error');
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'Simpan Transaksi';
-    }
+    });
   });
 
   // Wallet Actions
@@ -1422,26 +1442,29 @@ function bindEvents() {
 
   $('wallet-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    try {
-      const item = {
-        id: $('wallet-id').value || undefined,
-        bank_name: $('wallet-bank').value,
-        name: $('wallet-name').value.trim(),
-        type: $('wallet-type').value,
-        initial_balance: parseRupiah($('wallet-initial').value),
-        account_number: $('wallet-number').value.trim(),
-        notes: $('wallet-notes').value.trim(),
-      };
-      const res = await apiCall('upsertItem', { module: 'wallets', item });
-      const idx = state.wallets.findIndex((w) => w.id === res.item.id);
-      if (idx !== -1) state.wallets[idx] = res.item;
-      else state.wallets.push(res.item);
-      closeModal('modal-wallet');
-      renderAll();
-      showToast('Dompet disimpan.', 'success');
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
+    const btn = e.target.querySelector('button[type="submit"]');
+    await withSubmitLock(btn, 'Menyimpan...', async () => {
+      try {
+        const item = {
+          id: $('wallet-id').value || undefined,
+          bank_name: $('wallet-bank').value,
+          name: $('wallet-name').value.trim(),
+          type: $('wallet-type').value,
+          initial_balance: parseRupiah($('wallet-initial').value),
+          account_number: $('wallet-number').value.trim(),
+          notes: $('wallet-notes').value.trim(),
+        };
+        const res = await apiCall('upsertItem', { module: 'wallets', item });
+        const idx = state.wallets.findIndex((w) => w.id === res.item.id);
+        if (idx !== -1) state.wallets[idx] = res.item;
+        else state.wallets.push(res.item);
+        closeModal('modal-wallet');
+        renderAll();
+        showToast('Dompet disimpan.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
   });
 
   // Budget Actions
@@ -1457,24 +1480,27 @@ function bindEvents() {
 
   $('budget-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    try {
-      const item = {
-        id: $('budget-id').value || undefined,
-        category: $('budget-category').value.trim(),
-        month: $('budget-month').value,
-        limit_amount: parseRupiah($('budget-limit').value),
-        notes: $('budget-notes').value.trim(),
-      };
-      const res = await apiCall('upsertItem', { module: 'budgets', item });
-      const idx = state.budgets.findIndex((b) => b.id === res.item.id);
-      if (idx !== -1) state.budgets[idx] = res.item;
-      else state.budgets.push(res.item);
-      closeModal('modal-budget');
-      renderBudgets();
-      showToast('Anggaran disimpan.', 'success');
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
+    const btn = e.target.querySelector('button[type="submit"]');
+    await withSubmitLock(btn, 'Menyimpan...', async () => {
+      try {
+        const item = {
+          id: $('budget-id').value || undefined,
+          category: $('budget-category').value.trim(),
+          month: $('budget-month').value,
+          limit_amount: parseRupiah($('budget-limit').value),
+          notes: $('budget-notes').value.trim(),
+        };
+        const res = await apiCall('upsertItem', { module: 'budgets', item });
+        const idx = state.budgets.findIndex((b) => b.id === res.item.id);
+        if (idx !== -1) state.budgets[idx] = res.item;
+        else state.budgets.push(res.item);
+        closeModal('modal-budget');
+        renderBudgets();
+        showToast('Anggaran disimpan.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
   });
 
   // Document Upload Actions
@@ -1517,46 +1543,46 @@ function bindEvents() {
     const file = state.pendingDocFile || ($('doc-file').files && $('doc-file').files[0]);
     if (!file) return showToast('Ambil foto atau pilih file terlebih dahulu.', 'error');
     const btn = $('btn-upload-doc');
-    btn.disabled = true;
-    btn.textContent = 'Mengupload...';
-    try {
-      const prepared = await prepareUploadFile(file);
-      const res = await apiCall('uploadDocument', {
-        ...prepared,
-        doc_type: $('doc-type').value,
-        title: $('doc-title').value.trim(),
-        transaction_id: $('doc-tx-id').value,
-        notes: $('doc-notes').value.trim(),
-      });
-      if (res.document) state.documents.push(res.document);
-      closeModal('modal-doc');
-      renderAll();
-      showToast('Dokumen berhasil diupload!', 'success');
-    } catch (err) {
-      showToast(err.message, 'error');
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'Upload ke Drive';
-    }
+    await withSubmitLock(btn, 'Mengupload...', async () => {
+      try {
+        const prepared = await prepareUploadFile(file);
+        const res = await apiCall('uploadDocument', {
+          ...prepared,
+          doc_type: $('doc-type').value,
+          title: $('doc-title').value.trim(),
+          transaction_id: $('doc-tx-id').value,
+          notes: $('doc-notes').value.trim(),
+        });
+        if (res.document) state.documents.push(res.document);
+        closeModal('modal-doc');
+        renderAll();
+        showToast('Dokumen berhasil diupload!', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
   });
 
   // Settings Actions
   $('profile-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    try {
-      const res = await apiCall('updateProfile', {
-        name: $('set-name').value.trim(),
-        currency: $('set-currency').value,
-        drive_folder_id: $('set-drive-folder').value.trim(),
-      });
-      state.user = res.user;
-      localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(res.user));
-      renderUserProfile();
-      renderAll();
-      showToast('Profil diperbarui.', 'success');
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
+    const btn = e.target.querySelector('button[type="submit"]');
+    await withSubmitLock(btn, 'Menyimpan...', async () => {
+      try {
+        const res = await apiCall('updateProfile', {
+          name: $('set-name').value.trim(),
+          currency: $('set-currency').value,
+          drive_folder_id: $('set-drive-folder').value.trim(),
+        });
+        state.user = res.user;
+        localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(res.user));
+        renderUserProfile();
+        renderAll();
+        showToast('Profil diperbarui.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
   });
 
   $('api-settings-form').addEventListener('submit', (e) => {
@@ -1567,13 +1593,15 @@ function bindEvents() {
     showToast('URL Apps Script disimpan. Silakan login ulang jika berpindah mode.', 'success');
   });
 
-  $('btn-test-api').addEventListener('click', async () => {
-    try {
-      const res = await apiCall('ping');
-      showToast(`Koneksi OK: ${res.status || 'running'}`, 'success');
-    } catch (err) {
-      showToast(`Gagal terhubung: ${err.message}`, 'error');
-    }
+  $('btn-test-api').addEventListener('click', async (e) => {
+    await withSubmitLock(e.currentTarget, 'Menguji...', async () => {
+      try {
+        const res = await apiCall('ping');
+        showToast(`Koneksi OK: ${res.status || 'running'}`, 'success');
+      } catch (err) {
+        showToast(`Gagal terhubung: ${err.message}`, 'error');
+      }
+    });
   });
 
   $('btn-reset-demo').addEventListener('click', async () => {
