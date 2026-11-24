@@ -512,6 +512,8 @@ async function localDemoApi(action, payload = {}) {
     const id = 'u_' + Math.random().toString(36).slice(2, 10);
     const salt = Math.random().toString(36).slice(2, 10);
     const password_hash = await sha256Hex(`${salt}:${password}`);
+    const code = String(payload.license_code || '').trim().toUpperCase();
+    const demoTier = code.startsWith('SML') ? 'small' : code.startsWith('MED') ? 'medium' : 'extra';
     const user = {
       id,
       email,
@@ -519,6 +521,9 @@ async function localDemoApi(action, payload = {}) {
       business_name: String(payload.business_name || '').trim(),
       currency: String(payload.currency || 'IDR').toUpperCase(),
       drive_folder_id: '',
+      tier: demoTier,
+      expires_at: new Date(Date.now() + 720 * 86400000).toISOString(),
+      license_code: code || 'DEMO-EXTRA',
       salt,
       password_hash,
       created_at: now,
@@ -582,6 +587,21 @@ async function localDemoApi(action, payload = {}) {
     db.users[idx].updated_at = now;
     saveDemoDb(db);
     return { updated: true };
+  }
+
+  if (action === 'redeemLicense') {
+    const idx = db.users.findIndex((u) => u.id === userId);
+    if (idx === -1) throw new Error('User tidak ditemukan.');
+    const code = String(payload.license_code || '').trim().toUpperCase();
+    if (!code) throw new Error('Masukkan Kode Lisensi.');
+    const newTier = code.startsWith('SML') ? 'small' : code.startsWith('MED') ? 'medium' : code.startsWith('EXT') ? 'extra' : '';
+    if (!newTier) throw new Error('Kode demo harus diawali SML-, MED-, atau EXT-.');
+    db.users[idx].tier = newTier;
+    db.users[idx].license_code = code;
+    db.users[idx].expires_at = new Date(Date.now() + 720 * 86400000).toISOString();
+    saveDemoDb(db);
+    const { password_hash: _, salt: __, ...safeUser } = db.users[idx];
+    return { user: safeUser };
   }
 
   if (action === 'getAll') {
@@ -745,6 +765,74 @@ async function enterApp() {
   await loadAllData();
 }
 
+const TIER_LIMITS = {
+  small: { rank: 1, maxWallets: 3, label: 'PAKET SMALL' },
+  medium: { rank: 2, maxWallets: 5, label: 'PAKET MEDIUM' },
+  extra: { rank: 3, maxWallets: 10, label: 'PAKET EXTRA' },
+};
+
+function getUserTier() {
+  const raw = String(state.user?.tier || '').trim().toLowerCase();
+  return TIER_LIMITS[raw] ? raw : 'extra';
+}
+
+function getTierRank() {
+  return TIER_LIMITS[getUserTier()].rank;
+}
+
+function getMaxWallets() {
+  return TIER_LIMITS[getUserTier()].maxWallets;
+}
+
+function applyTierVisibility() {
+  const tier = getUserTier();
+  const rank = getTierRank();
+  const info = TIER_LIMITS[tier];
+
+  // Nav & bottom-nav: Anggaran + Kwitansi hanya mulai Medium (rank >= 2)
+  document.querySelectorAll('[data-view="budgets"], [data-view="documents"]').forEach((el) => {
+    el.classList.toggle('hidden', rank < 2);
+  });
+
+  // Sub-tab Analisa Saham IDX hanya Extra (rank >= 3)
+  const stockTabBtn = document.querySelector('[data-dash-tab="saham"]');
+  if (stockTabBtn) {
+    stockTabBtn.classList.toggle('hidden', rank < 3);
+    if (rank < 3 && stockTabBtn.classList.contains('active')) {
+      const kasBtn = document.querySelector('[data-dash-tab="kas"]');
+      if (kasBtn) kasBtn.click();
+    }
+  }
+  const dashSubtabs = document.querySelector('#view-dashboard .subtabs');
+  if (dashSubtabs) dashSubtabs.classList.toggle('hidden', rank < 3);
+
+  // Export Excel/PDF, Custom Drive Folder, Tema lengkap hanya Medium+ (rank >= 2)
+  ['btn-export-excel', 'btn-export-pdf', 'settings-drive-wrap', 'settings-backup-wrap'].forEach((id) => {
+    const el = $(id);
+    if (el) el.classList.toggle('hidden', rank < 2);
+  });
+
+  const uiStyleSelect = $('set-ui-style');
+  if (uiStyleSelect && uiStyleSelect.closest('.field')) {
+    uiStyleSelect.closest('.field').classList.toggle('hidden', rank < 2);
+    if (rank < 2 && localStorage.getItem(UI_STYLE_KEY) !== 'neumorphism') {
+      applyUiStyle('neumorphism');
+    }
+  }
+
+  // Update badge Paket di Pengaturan
+  const badge = $('set-plan-badge');
+  const meta = $('set-plan-meta');
+  if (badge) {
+    badge.textContent = info.label;
+    badge.className = `badge ${tier === 'extra' ? 'income' : tier === 'medium' ? 'transfer' : 'neutral'}`;
+  }
+  if (meta) {
+    const expText = state.user?.expires_at ? ` • Aktif s/d ${formatDate(String(state.user.expires_at).slice(0, 10))}` : '';
+    meta.textContent = `Maks. ${info.maxWallets} Dompet${expText}`;
+  }
+}
+
 function renderUserProfile() {
   if (!state.user) return;
   $('user-display-name').textContent = state.user.name || 'User';
@@ -759,6 +847,7 @@ function renderUserProfile() {
   $('set-ui-style').value = localStorage.getItem(UI_STYLE_KEY) || 'neumorphism';
   syncSearchSelect($('set-ui-style'));
   $('set-api-url').value = state.apiUrl || '';
+  applyTierVisibility();
 }
 
 const WALLET_ORDER_KEY = 'mm_wallet_order';
@@ -1955,6 +2044,7 @@ function bindEvents() {
           email: $('reg-email').value.trim(),
           currency: $('reg-currency').value,
           password: $('reg-password').value,
+          license_code: $('reg-license').value.trim().toUpperCase(),
         });
         setSession(data.token, data.user);
         showToast('Akun berhasil dibuat!', 'success');
@@ -2144,6 +2234,11 @@ function bindEvents() {
   });
 
   $('btn-add-wallet').addEventListener('click', () => {
+    const maxW = getMaxWallets();
+    if (state.wallets.length >= maxW) {
+      showToast(`Batas maksimal dompet untuk ${TIER_LIMITS[getUserTier()].label} (${maxW} dompet) telah tercapai. Upgrade paket di Pengaturan.`, 'error');
+      return;
+    }
     $('wallet-form').reset();
     $('wallet-id').value = '';
     $('wallet-bank').value = 'BCA';
@@ -2453,6 +2548,28 @@ function bindEvents() {
     });
   });
 
+  if ($('redeem-license-form')) {
+    $('redeem-license-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = $('set-license-code').value.trim().toUpperCase();
+      if (!code) return;
+      const btn = e.target.querySelector('button[type="submit"]');
+      await withSubmitLock(btn, 'Mengaktifkan...', async () => {
+        try {
+          const res = await apiCall('redeemLicense', { license_code: code });
+          state.user = { ...state.user, ...res.user };
+          localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(state.user));
+          $('redeem-license-form').reset();
+          renderUserProfile();
+          await loadAllData();
+          showToast(`Paket aktif: ${TIER_LIMITS[getUserTier()].label}`, 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+    });
+  }
+
   $('api-settings-form').addEventListener('submit', (e) => {
     e.preventDefault();
     state.apiUrl = $('set-api-url').value.trim();
@@ -2706,6 +2823,310 @@ function lockMobileZoom() {
   }, { passive: false });
 }
 
+// --- Admin Panel Logic ---
+const ADMIN_SESSION_KEY = 'mm_admin_key_session';
+let adminKeySession = sessionStorage.getItem(ADMIN_SESSION_KEY) || '';
+let adminData = { users: [], licenses: [], payments: [] };
+
+function isAdminRouteActive() {
+  const params = new URLSearchParams(window.location.search);
+  return params.has('adminLogin') || window.location.hash === '#adminLogin';
+}
+
+function showAdminView() {
+  $('auth-view').classList.add('hidden');
+  $('app-view').classList.add('hidden');
+  $('admin-view').classList.remove('hidden');
+  if (adminKeySession) {
+    loadAdminDashboard(false);
+  } else {
+    $('admin-login-box').classList.remove('hidden');
+    $('admin-content').classList.add('hidden');
+  }
+}
+
+function exitAdminView() {
+  adminKeySession = '';
+  sessionStorage.removeItem(ADMIN_SESSION_KEY);
+  const url = new URL(window.location.href);
+  url.searchParams.delete('adminLogin');
+  url.hash = '';
+  window.history.replaceState({}, '', url.pathname + url.search);
+  $('admin-view').classList.add('hidden');
+  if (state.token && state.user) {
+    $('app-view').classList.remove('hidden');
+  } else {
+    $('auth-view').classList.remove('hidden');
+  }
+}
+
+async function loadAdminDashboard(showToastOnOk = true) {
+  showLoading('Memuat data Admin...');
+  try {
+    const data = await apiCall('adminDashboard', { admin_key: adminKeySession });
+    adminData = {
+      users: data.users || [],
+      licenses: data.licenses || [],
+      payments: data.payments || [],
+    };
+    sessionStorage.setItem(ADMIN_SESSION_KEY, adminKeySession);
+    $('admin-login-box').classList.add('hidden');
+    $('admin-content').classList.remove('hidden');
+    renderAdminDashboard();
+    if (showToastOnOk) showToast('Data admin dimuat.', 'success');
+  } catch (err) {
+    adminKeySession = '';
+    sessionStorage.removeItem(ADMIN_SESSION_KEY);
+    $('admin-login-box').classList.remove('hidden');
+    $('admin-content').classList.add('hidden');
+    showToast(err.message, 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+function renderAdminDashboard() {
+  const usersTbody = $('tbody-admin-users');
+  if (usersTbody) {
+    usersTbody.innerHTML = adminData.users.length
+      ? adminData.users.map((u) => {
+          const tier = String(u.tier || 'extra').toLowerCase();
+          const st = String(u.status || 'active').toLowerCase();
+          const exp = u.expires_at ? formatDate(String(u.expires_at).slice(0, 10)) : 'Lifetime';
+          const nextSt = st === 'active' ? 'in-active' : 'active';
+          return `
+            <tr>
+              <td><strong>${escapeHtml(u.name || '-')}</strong><br><span class="muted" style="font-size:0.78rem">${escapeHtml(u.email)}</span></td>
+              <td><span class="badge ${tier === 'extra' ? 'income' : tier === 'medium' ? 'transfer' : 'neutral'}">${escapeHtml(tier.toUpperCase())}</span></td>
+              <td><span class="badge ${st === 'active' ? 'income' : 'expense'}">${escapeHtml(st)}</span></td>
+              <td class="mono">${escapeHtml(exp)}</td>
+              <td class="mono">${escapeHtml(u.license_code || '-')}</td>
+              <td class="text-right">
+                <div class="btn-row" style="justify-content:flex-end">
+                  <button type="button" class="btn-link" data-admin-status="${escapeHtml(u.id)}" data-next-status="${nextSt}">${st === 'active' ? 'Nonaktifkan' : 'Aktifkan'}</button>
+                  <button type="button" class="btn-link text-rose" data-admin-del-user="${escapeHtml(u.id)}">Hapus</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('')
+      : '<tr><td colspan="6" class="muted text-center">Belum ada user terdaftar.</td></tr>';
+  }
+
+  const licTbody = $('tbody-admin-licenses');
+  if (licTbody) {
+    licTbody.innerHTML = adminData.licenses.length
+      ? adminData.licenses.map((l) => {
+          const st = String(l.status || 'unused').toLowerCase();
+          const stCls = st === 'unused' ? 'income' : st === 'used' ? 'transfer' : 'expense';
+          const months = Math.round(Number(l.duration_days || 450) / 30);
+          return `
+            <tr>
+              <td><strong class="mono">${escapeHtml(l.code)}</strong></td>
+              <td>${escapeHtml(String(l.tier || '').toUpperCase())}</td>
+              <td>${months} bln</td>
+              <td><span class="badge ${stCls}">${escapeHtml(st)}</span></td>
+              <td>${escapeHtml(l.used_by_email || '-')}</td>
+              <td class="text-right">
+                <div class="btn-row" style="justify-content:flex-end">
+                  <button type="button" class="btn-link" data-copy-code="${escapeHtml(l.code)}">Salin</button>
+                  ${st !== 'unused' ? `<button type="button" class="btn-link" data-admin-toggle-lic="${escapeHtml(l.code)}" data-next-lic="${st === 'used' ? 'in-active' : 'used'}">${st === 'used' ? 'Blokir' : 'Aktifkan'}</button>` : ''}
+                  ${st === 'unused' ? `<button type="button" class="btn-link text-rose" data-admin-del-lic="${escapeHtml(l.code)}">Hapus</button>` : ''}
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('')
+      : '<tr><td colspan="6" class="muted text-center">Belum ada kode lisensi.</td></tr>';
+  }
+
+  const payTbody = $('tbody-admin-payments');
+  if (payTbody) {
+    payTbody.innerHTML = adminData.payments.length
+      ? adminData.payments.map((p) => `
+          <tr>
+            <td>${escapeHtml(p.buyer_email)}<br><span class="muted" style="font-size:0.75rem">${escapeHtml(p.method || '')}</span></td>
+            <td>${escapeHtml(String(p.tier || '').toUpperCase())}</td>
+            <td class="mono">${formatMoney(p.amount || 0)}</td>
+            <td class="mono">${escapeHtml(p.license_code || '-')}</td>
+          </tr>
+        `).join('')
+      : '<tr><td colspan="4" class="muted text-center">Belum ada riwayat pembayaran.</td></tr>';
+  }
+}
+
+function bindAdminEvents() {
+  const adminTitles = {
+    users: 'Manajemen User',
+    licenses: 'Kode Lisensi',
+    payments: 'Konfirmasi Pembayaran',
+    settings: 'Pengaturan Admin',
+  };
+
+  $('admin-auth-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    adminKeySession = $('admin-key-input').value.trim();
+    if (!adminKeySession) return;
+    await loadAdminDashboard(true);
+  });
+
+  $('btn-admin-back').addEventListener('click', exitAdminView);
+  $('btn-admin-exit').addEventListener('click', exitAdminView);
+  $('btn-admin-refresh').addEventListener('click', () => loadAdminDashboard(true));
+
+  const toggleAdminSidebar = (open) => {
+    $('admin-sidebar').classList.toggle('open', open);
+    $('admin-sidebar-backdrop').classList.toggle('hidden', !open);
+  };
+  $('btn-admin-menu-toggle').addEventListener('click', () => toggleAdminSidebar(true));
+  $('btn-admin-menu-close').addEventListener('click', () => toggleAdminSidebar(false));
+  $('admin-sidebar-backdrop').addEventListener('click', () => toggleAdminSidebar(false));
+
+  document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.adminTab;
+      document.querySelectorAll('[data-admin-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.admin-tab-panel').forEach((p) => p.classList.add('hidden'));
+      $(`admin-tab-${target}`).classList.remove('hidden');
+      $('admin-page-title').textContent = adminTitles[target] || 'Admin Panel';
+      toggleAdminSidebar(false);
+    });
+  });
+
+  $('admin-gen-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type="submit"]');
+    await withSubmitLock(btn, 'Membuat...', async () => {
+      try {
+        const res = await apiCall('adminGenerateCodes', {
+          admin_key: adminKeySession,
+          tier: $('admin-gen-tier').value,
+          count: Number($('admin-gen-count').value || 5),
+        });
+        adminData.licenses = res.licenses || adminData.licenses;
+        renderAdminDashboard();
+        showToast(`${(res.codes || []).length} kode lisensi dibuat.`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  });
+
+  $('btn-admin-del-unused').addEventListener('click', async () => {
+    if (!(await confirmAction('Hapus Semua Unused?', 'Semua kode lisensi yang belum dipakai akan dihapus permanen.'))) return;
+    showLoading('Menghapus kode unused...');
+    try {
+      const res = await apiCall('adminDeleteUnusedLicenses', { admin_key: adminKeySession });
+      await loadAdminDashboard(false);
+      showToast(`${res.deleted || 0} kode unused dihapus.`, 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      hideLoading();
+    }
+  });
+
+  $('admin-payment-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type="submit"]');
+    await withSubmitLock(btn, 'Memproses...', async () => {
+      try {
+        const res = await apiCall('adminConfirmPayment', {
+          admin_key: adminKeySession,
+          buyer_email: $('admin-pay-email').value.trim(),
+          tier: $('admin-pay-tier').value,
+          amount: parseRupiah($('admin-pay-amount').value),
+          method: $('admin-pay-method').value.trim(),
+          notes: $('admin-pay-notes').value.trim(),
+        });
+        $('admin-payment-form').reset();
+        await loadAdminDashboard(false);
+        showToast(`Pembayaran dikonfirmasi! Kode: ${res.license_code}`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  });
+
+  $('admin-key-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const newKey = $('admin-new-key').value.trim();
+    if (newKey.length < 6) return;
+    const btn = e.target.querySelector('button[type="submit"]');
+    await withSubmitLock(btn, 'Menyimpan...', async () => {
+      try {
+        await apiCall('adminUpdateKey', { admin_key: adminKeySession, new_key: newKey });
+        adminKeySession = newKey;
+        sessionStorage.setItem(ADMIN_SESSION_KEY, newKey);
+        $('admin-key-form').reset();
+        showToast('Admin Key berhasil diperbarui.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  });
+
+  $('admin-view').addEventListener('click', async (e) => {
+    const copyBtn = e.target.closest('[data-copy-code]');
+    if (copyBtn) {
+      await navigator.clipboard.writeText(copyBtn.dataset.copyCode);
+      showToast(`Kode ${copyBtn.dataset.copyCode} disalin.`, 'success');
+      return;
+    }
+
+    const stBtn = e.target.closest('[data-admin-status]');
+    if (stBtn) {
+      showLoading('Memperbarui status user...');
+      try {
+        await apiCall('adminSetUserStatus', {
+          admin_key: adminKeySession,
+          user_id: stBtn.dataset.adminStatus,
+          status: stBtn.dataset.nextStatus,
+        });
+        await loadAdminDashboard(false);
+        showToast('Status user diperbarui.', 'success');
+      } catch (err) { showToast(err.message, 'error'); } finally { hideLoading(); }
+      return;
+    }
+
+    const delUserBtn = e.target.closest('[data-admin-del-user]');
+    if (delUserBtn && (await confirmAction('Hapus User?', 'User dan seluruh datanya di spreadsheet akan dihapus permanen.'))) {
+      showLoading('Menghapus user...');
+      try {
+        await apiCall('adminDeleteUser', { admin_key: adminKeySession, user_id: delUserBtn.dataset.adminDelUser });
+        await loadAdminDashboard(false);
+        showToast('User berhasil dihapus.', 'success');
+      } catch (err) { showToast(err.message, 'error'); } finally { hideLoading(); }
+      return;
+    }
+
+    const toggleLicBtn = e.target.closest('[data-admin-toggle-lic]');
+    if (toggleLicBtn) {
+      showLoading('Mengubah status lisensi...');
+      try {
+        await apiCall('adminDeactivateLicense', {
+          admin_key: adminKeySession,
+          code: toggleLicBtn.dataset.adminToggleLic,
+          target_status: toggleLicBtn.dataset.nextLic,
+        });
+        await loadAdminDashboard(false);
+        showToast('Status lisensi diperbarui.', 'success');
+      } catch (err) { showToast(err.message, 'error'); } finally { hideLoading(); }
+      return;
+    }
+
+    const delLicBtn = e.target.closest('[data-admin-del-lic]');
+    if (delLicBtn && (await confirmAction('Hapus Kode?', 'Kode lisensi ini akan dihapus.'))) {
+      showLoading('Menghapus kode...');
+      try {
+        await apiCall('adminDeleteLicense', { admin_key: adminKeySession, code: delLicBtn.dataset.adminDelLic });
+        await loadAdminDashboard(false);
+        showToast('Kode lisensi dihapus.', 'success');
+      } catch (err) { showToast(err.message, 'error'); } finally { hideLoading(); }
+    }
+  });
+}
+
 // --- Bootstrap ---
 (function init() {
   lockMobileZoom();
@@ -2717,8 +3138,11 @@ function lockMobileZoom() {
   bindRupiahInputs();
   initAllSearchSelects();
   bindEvents();
+  bindAdminEvents();
   updateModeIndicators();
-  if (state.token && state.user) {
+  if (isAdminRouteActive()) {
+    showAdminView();
+  } else if (state.token && state.user) {
     enterApp();
   }
 })();

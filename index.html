@@ -95,6 +95,10 @@
           <label for="reg-password">Password</label>
           <input id="reg-password" type="password" required minlength="6" placeholder="Minimal 6 karakter" autocomplete="new-password" />
         </div>
+        <div class="field">
+          <label for="reg-license">Kode Lisensi</label>
+          <input id="reg-license" type="text" required placeholder="Contoh: SML-XXXX-XXXX / MED-XXXX / EXT-XXXX" style="text-transform:uppercase" />
+        </div>
         <button type="submit" class="btn btn-primary btn-block">Buat Akun Baru</button>
       </form>
     </div>
@@ -452,7 +456,7 @@
                   <option value="MYR">MYR (RM)</option>
                 </select>
               </div>
-              <div class="field">
+              <div id="settings-drive-wrap" class="field">
                 <label for="set-drive-folder">ID / Link Folder Penyimpanan Khusus (Opsional)</label>
                 <input id="set-drive-folder" type="text" placeholder="Kosongkan untuk folder otomatis E-Management Money" />
               </div>
@@ -504,13 +508,28 @@
                 <button type="button" id="btn-test-api" class="btn btn-outline">Uji Koneksi</button>
               </div>
             </form>
-            <hr class="divider" />
-            <h4>Backup &amp; Laporan</h4>
-            <p class="muted">Unduh backup seluruh data (Transaksi, Dompet, Anggaran) ke Excel atau laporan ringkas ke PDF.</p>
-            <div class="btn-row" style="margin-top:8px">
-              <button type="button" id="btn-backup-excel" class="btn btn-outline">Backup Excel (.xlsx)</button>
-              <button type="button" id="btn-backup-pdf" class="btn btn-outline">Laporan PDF (.pdf)</button>
+            <div id="settings-backup-wrap">
+              <hr class="divider" />
+              <h4>Backup &amp; Laporan</h4>
+              <p class="muted">Unduh backup seluruh data (Transaksi, Dompet, Anggaran) ke Excel atau laporan ringkas ke PDF.</p>
+              <div class="btn-row" style="margin-top:8px">
+                <button type="button" id="btn-backup-excel" class="btn btn-outline">Backup Excel (.xlsx)</button>
+                <button type="button" id="btn-backup-pdf" class="btn btn-outline">Laporan PDF (.pdf)</button>
+              </div>
             </div>
+            <hr class="divider" />
+            <h4>Paket &amp; Lisensi Aktif</h4>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0">
+              <span id="set-plan-badge" class="badge income">PAKET EXTRA</span>
+              <span id="set-plan-meta" class="muted" style="font-size:0.8rem">Maks. 10 Dompet</span>
+            </div>
+            <form id="redeem-license-form" class="stack-form" style="margin-top:8px">
+              <div class="field">
+                <label for="set-license-code">Upgrade / Perpanjang Kode Lisensi</label>
+                <input id="set-license-code" type="text" required placeholder="Masukkan kode SML / MED / EXT" style="text-transform:uppercase" />
+              </div>
+              <button type="submit" class="btn btn-outline">Aktifkan Kode Lisensi</button>
+            </form>
             <hr class="divider" />
             <h4>Mode Demo Lokal</h4>
             <p class="muted">Saat URL Server belum diisi, data tersimpan aman di browser (`localStorage`). Anda bisa mereset data demo lokal kapan saja.</p>
@@ -544,6 +563,225 @@
       </button>
     </nav>
   </div>
+
+  <!-- ADMIN PANEL VIEW -->
+  <section id="admin-view" class="hidden">
+    <div id="admin-login-box" class="auth-shell">
+      <div class="auth-topbar">
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Ganti Tema">
+          <span data-theme-label>Mode Gelap</span>
+        </button>
+      </div>
+      <div class="auth-card">
+        <div class="brand-header">
+          <div class="brand-badge" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none">
+              <rect width="40" height="40" rx="12" fill="#059669" />
+              <path d="M12 20h16M20 12v16" stroke="#fff" stroke-width="2.8" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div>
+            <h1>Admin Panel</h1>
+            <p class="muted">E-Management Money — Kelola User, Lisensi &amp; Pembayaran</p>
+          </div>
+        </div>
+        <form id="admin-auth-form" class="stack-form">
+          <div class="field">
+            <label for="admin-key-input">Admin Key</label>
+            <input id="admin-key-input" type="password" required placeholder="Masukkan Admin Key" />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Masuk Admin Panel</button>
+          <button type="button" id="btn-admin-back" class="btn btn-outline btn-block">Kembali ke Login User</button>
+        </form>
+      </div>
+    </div>
+
+    <div id="admin-content" class="app-shell hidden">
+      <div id="admin-sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+      <aside id="admin-sidebar" class="sidebar">
+        <div class="sidebar-header">
+          <div class="brand-inline">
+            <div class="brand-badge sm" aria-hidden="true">
+              <svg viewBox="0 0 40 40" fill="none">
+                <rect width="40" height="40" rx="12" fill="#059669" />
+                <path d="M11 25.5L17.2 19.3L21.8 23.5L29 15.5" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+            <div>
+              <strong>Admin Panel</strong>
+              <span class="sidebar-sub">ManageMoney</span>
+            </div>
+          </div>
+          <button type="button" id="btn-admin-menu-close" class="icon-btn mobile-only" aria-label="Tutup Menu">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <nav class="nav-list">
+          <button type="button" class="nav-item admin-nav-item active" data-admin-tab="users">Manajemen User</button>
+          <button type="button" class="nav-item admin-nav-item" data-admin-tab="licenses">Kode Lisensi</button>
+          <button type="button" class="nav-item admin-nav-item" data-admin-tab="payments">Konfirmasi Bayar</button>
+          <button type="button" class="nav-item admin-nav-item" data-admin-tab="settings">Pengaturan Admin</button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <button type="button" id="btn-admin-exit" class="btn btn-danger-outline btn-block">Keluar Admin</button>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="topbar-row">
+            <div class="topbar-left">
+              <button type="button" id="btn-admin-menu-toggle" class="icon-btn mobile-only" aria-label="Buka Menu Admin">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+              </button>
+              <div>
+                <h2 id="admin-page-title">Manajemen User</h2>
+                <p class="page-subtitle">Pantau user, paket aktif, kode lisensi, dan konfirmasi pembayaran.</p>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <button type="button" class="theme-toggle" data-theme-toggle aria-label="Ganti Tema">
+                <span data-theme-label>Mode Gelap</span>
+              </button>
+              <button type="button" id="btn-admin-refresh" class="btn btn-outline">Refresh</button>
+            </div>
+          </div>
+        </header>
+
+        <section id="admin-tab-users" class="admin-tab-panel">
+          <article class="panel">
+            <div class="panel-header">
+              <h3>Daftar User Terdaftar</h3>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Nama / Email</th>
+                    <th>Paket</th>
+                    <th>Status</th>
+                    <th>Kadaluarsa</th>
+                    <th>Kode</th>
+                    <th class="text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-admin-users"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <section id="admin-tab-licenses" class="admin-tab-panel hidden">
+          <article class="panel" style="margin-bottom:16px">
+            <h3>Buat Kode Lisensi Baru</h3>
+            <form id="admin-gen-form" class="toolbar" style="margin-top:10px;margin-bottom:0">
+              <div class="toolbar-filters">
+                <select id="admin-gen-tier" data-searchable="true">
+                  <option value="small">Paket Small (15 Bln / Max 3 Dompet)</option>
+                  <option value="medium">Paket Medium (18 Bln / Max 5 Dompet)</option>
+                  <option value="extra">Paket Extra (24 Bln / Max 10 Dompet)</option>
+                </select>
+                <input id="admin-gen-count" type="number" min="1" max="50" value="5" placeholder="Jumlah" />
+              </div>
+              <div class="toolbar-actions">
+                <button type="submit" class="btn btn-primary">Generate Kode</button>
+                <button type="button" id="btn-admin-del-unused" class="btn btn-danger-outline">Hapus Unused</button>
+              </div>
+            </form>
+          </article>
+
+          <article class="panel">
+            <div class="panel-header"><h3>Daftar Kode Lisensi</h3></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Kode</th>
+                    <th>Paket</th>
+                    <th>Durasi</th>
+                    <th>Status</th>
+                    <th>Dipakai Oleh</th>
+                    <th class="text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-admin-licenses"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <section id="admin-tab-payments" class="admin-tab-panel hidden">
+          <div class="settings-grid">
+            <article class="panel">
+              <h3>Konfirmasi Pembayaran &amp; Terbitkan Kode</h3>
+              <form id="admin-payment-form" class="stack-form">
+                <div class="field">
+                  <label for="admin-pay-email">Email Pembeli</label>
+                  <input id="admin-pay-email" type="email" required placeholder="pembeli@email.com" />
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <label for="admin-pay-tier">Paket</label>
+                    <select id="admin-pay-tier" data-searchable="true">
+                      <option value="small">Small (15 Bln)</option>
+                      <option value="medium" selected>Medium (18 Bln)</option>
+                      <option value="extra">Extra (24 Bln)</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="admin-pay-amount">Nominal (Rp)</label>
+                    <input id="admin-pay-amount" type="text" inputmode="numeric" data-rupiah-input required placeholder="150.000" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="admin-pay-method">Metode Pembayaran</label>
+                  <input id="admin-pay-method" type="text" value="Transfer / QRIS" required />
+                </div>
+                <div class="field">
+                  <label for="admin-pay-notes">Catatan</label>
+                  <input id="admin-pay-notes" type="text" placeholder="Bukti transfer / WA" />
+                </div>
+                <button type="submit" class="btn btn-primary">Konfirmasi &amp; Buat Kode</button>
+              </form>
+            </article>
+
+            <article class="panel">
+              <h3>Riwayat Pembayaran</h3>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Pembeli</th>
+                      <th>Paket</th>
+                      <th>Nominal</th>
+                      <th>Kode Lisensi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-admin-payments"></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section id="admin-tab-settings" class="admin-tab-panel hidden">
+          <article class="panel" style="max-width:480px">
+            <h3>Ganti Admin Key</h3>
+            <p class="muted">Simpan Admin Key baru dengan aman (minimal 6 karakter).</p>
+            <form id="admin-key-form" class="stack-form" style="margin-top:10px">
+              <div class="field">
+                <label for="admin-new-key">Admin Key Baru</label>
+                <input id="admin-new-key" type="password" minlength="6" required placeholder="Minimal 6 karakter" />
+              </div>
+              <button type="submit" class="btn btn-primary">Simpan Admin Key</button>
+            </form>
+          </article>
+        </section>
+      </main>
+    </div>
+  </section>
 
   <!-- MODAL: TRANSACTION -->
   <div id="modal-tx" class="modal hidden" role="dialog" aria-modal="true">
