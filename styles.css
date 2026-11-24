@@ -637,6 +637,9 @@ body {
   color: #ffffff;
   border: none;
 }
+.kpi-card:last-child {
+  grid-column: 1 / -1;
+}
 .kpi-card.highlight .kpi-label,
 .kpi-card.highlight .kpi-sub {
   color: rgba(255, 255, 255, 0.85);
@@ -1329,6 +1332,110 @@ body {
 .notify-icon.warning { color: var(--amber); }
 .notify-icon.info { color: var(--indigo); }
 
+@keyframes mm-spin {
+  to { transform: rotate(360deg); }
+}
+.loading-spinner {
+  animation: mm-spin 0.85s linear infinite;
+}
+
+/* ATM-Style Wallet Cards */
+.atm-card {
+  position: relative;
+  border-radius: 20px;
+  padding: 20px;
+  color: #ffffff;
+  box-shadow: var(--neu-shadow-out);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 185px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+}
+.atm-card::after {
+  content: '';
+  position: absolute;
+  top: -40px;
+  right: -40px;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+.atm-card.bank-bri { background: linear-gradient(135deg, #00529c 0%, #003366 100%); }
+.atm-card.bank-bca { background: linear-gradient(135deg, #005eb8 0%, #003875 100%); }
+.atm-card.bank-jago { background: linear-gradient(135deg, #f59e0b 0%, #b45309 100%); }
+.atm-card.bank-seabank { background: linear-gradient(135deg, #f97316 0%, #c2410c 100%); }
+.atm-card.bank-dana { background: linear-gradient(135deg, #0ea5e9 0%, #0369a1 100%); }
+.atm-card.bank-gopay { background: linear-gradient(135deg, #00aa13 0%, #007a4d 100%); }
+.atm-card.bank-ovo { background: linear-gradient(135deg, #4c3494 0%, #2e1065 100%); }
+.atm-card.bank-cash { background: linear-gradient(135deg, #059669 0%, #064e3b 100%); }
+
+.atm-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  z-index: 1;
+}
+.atm-bank-badge {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(4px);
+}
+.atm-actions {
+  display: flex;
+  gap: 6px;
+}
+.atm-icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: none;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.atm-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.atm-chip-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 8px;
+  z-index: 1;
+}
+.atm-balance {
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  z-index: 1;
+}
+.atm-bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 0.8rem;
+  opacity: 0.92;
+  z-index: 1;
+}
+.atm-name {
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
 /* Tablet & Desktop Breakpoints */
 @media (min-width: 640px) {
   .field-row {
@@ -1394,7 +1501,8 @@ body {
     grid-template-columns: repeat(4, 1fr);
     gap: 16px;
   }
-  .kpi-card.highlight {
+  .kpi-card.highlight,
+  .kpi-card:last-child {
     grid-column: auto;
   }
   .dashboard-grid {

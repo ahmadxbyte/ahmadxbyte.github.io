@@ -74,7 +74,7 @@
           </div>
           <div class="field">
             <label for="reg-currency">Mata Uang</label>
-            <select id="reg-currency">
+            <select id="reg-currency" data-searchable="true">
               <option value="IDR" selected>IDR (Rp)</option>
               <option value="USD">USD ($)</option>
               <option value="SGD">SGD (S$)</option>
@@ -327,7 +327,7 @@
         <div class="toolbar">
           <div class="toolbar-filters">
             <input type="search" id="doc-search" placeholder="Cari nama dokumen / catatan..." />
-            <select id="doc-filter-type">
+            <select id="doc-filter-type" data-searchable="true">
               <option value="all">Semua Jenis</option>
               <option value="kwitansi">Bukti Kwitansi</option>
               <option value="dokumentasi">Dokumentasi Keuangan</option>
@@ -350,7 +350,7 @@
               </div>
               <div class="field">
                 <label for="set-currency">Mata Uang</label>
-                <select id="set-currency">
+                <select id="set-currency" data-searchable="true">
                   <option value="IDR">IDR (Rp)</option>
                   <option value="USD">USD ($)</option>
                   <option value="SGD">SGD (S$)</option>
@@ -361,7 +361,10 @@
                 <label for="set-drive-folder">ID / Link Folder Google Drive Khusus (Opsional)</label>
                 <input id="set-drive-folder" type="text" placeholder="Kosongkan untuk folder otomatis Manage My Money" />
               </div>
-              <button type="submit" class="btn btn-primary">Simpan Profil</button>
+              <div class="btn-row" style="margin-top:4px">
+                <button type="submit" class="btn btn-primary" style="flex:1">Simpan Profil</button>
+                <button type="button" id="btn-settings-logout" class="btn btn-danger-outline">Keluar Akun</button>
+              </div>
             </form>
           </article>
 
@@ -431,7 +434,7 @@
         <div class="field-row">
           <div class="field">
             <label for="tx-type">Tipe Transaksi</label>
-            <select id="tx-type" required>
+            <select id="tx-type" data-searchable="true" required>
               <option value="expense">Pengeluaran</option>
               <option value="income">Pemasukan</option>
               <option value="transfer">Transfer Antar Dompet</option>
@@ -631,7 +634,7 @@
         <input type="hidden" id="doc-id" />
         <div class="field">
           <label for="doc-type">Jenis Dokumen</label>
-          <select id="doc-type">
+          <select id="doc-type" data-searchable="true">
             <option value="kwitansi">Bukti Kwitansi / Struk</option>
             <option value="dokumentasi">Dokumentasi Keuangan / Laporan</option>
           </select>
@@ -642,7 +645,7 @@
         </div>
         <div class="field">
           <label for="doc-tx-id">Tautkan ke Transaksi (Opsional)</label>
-          <select id="doc-tx-id">
+          <select id="doc-tx-id" data-searchable="true">
             <option value="">-- Tidak ditautkan --</option>
           </select>
         </div>
@@ -739,6 +742,19 @@
           <button type="button" id="btn-confirm-cancel" class="btn btn-outline" style="flex:1">Batal</button>
           <button type="button" id="btn-confirm-ok" class="btn btn-primary" style="flex:1">Ya, Lanjutkan</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: STATIC LOADING -->
+  <div id="modal-loading" class="modal hidden" role="dialog" aria-modal="true" aria-busy="true">
+    <div class="modal-card sm">
+      <div class="notify-modal-body">
+        <div class="notify-icon info">
+          <svg class="loading-spinner" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+        </div>
+        <h3 id="loading-title">Memproses...</h3>
+        <p id="loading-message" class="muted">Mohon tunggu sebentar, jangan tutup halaman ini.</p>
       </div>
     </div>
   </div>

@@ -650,6 +650,7 @@ function renderUserProfile() {
 
   $('set-name').value = state.user.name || '';
   $('set-currency').value = state.user.currency || 'IDR';
+  syncSearchSelect($('set-currency'));
   $('set-drive-folder').value = state.user.drive_folder_id || '';
   $('set-api-url').value = state.apiUrl || '';
 }
@@ -661,6 +662,11 @@ async function loadAllData() {
     state.transactions = data.transactions || [];
     state.budgets = data.budgets || [];
     state.documents = data.documents || [];
+    if (data.user) {
+      state.user = { ...state.user, ...data.user };
+      localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(state.user));
+      renderUserProfile();
+    }
     renderAll();
   } catch (err) {
     showToast(err.message, 'error');
@@ -926,25 +932,39 @@ function renderWallets() {
     grid.innerHTML = '<p class="muted">Belum ada dompet. Klik + Tambah Dompet untuk memulai.</p>';
     return;
   }
-  const typeNames = { cash: 'Cash (Tunai)', bank: 'Bank / E-Wallet', ewallet: 'E-Wallet', credit: 'Kartu Kredit' };
+  const chipSvg = '<svg viewBox="0 0 36 26" width="34" height="24" fill="none"><rect x="1" y="1" width="34" height="24" rx="5" fill="#fbbf24" fill-opacity="0.9" stroke="#fde68a"/><path d="M12 1v24M24 1v24M1 13h11M24 13h11" stroke="#b45309" stroke-width="1.3"/></svg>';
+  const waveSvg = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="2" stroke-linecap="round"><path d="M8.5 16.5a6 6 0 0 0 0-9M12 19a9.5 9.5 0 0 0 0-14M5 14a3 3 0 0 0 0-4"/></svg>';
+  const editSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
+  const delSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
+
   grid.innerHTML = state.wallets
     .map((w) => {
       const bal = balances[w.id] ?? 0;
+      const bankRaw = String(w.bank_name || (w.type === 'cash' ? 'CASH' : 'BANK')).toUpperCase();
+      const bankSlug = bankRaw.replace(/\s+/g, '').toLowerCase();
+      const bankClass = ['bri', 'bca', 'jago', 'seabank', 'dana', 'gopay', 'ovo', 'cash'].includes(bankSlug) ? `bank-${bankSlug}` : '';
+      const accNum = w.account_number ? escapeHtml(w.account_number) : '•••• ••••';
       return `
-        <article class="entity-card">
-          <div class="entity-head">
-            <div>
-              <span class="badge neutral">${escapeHtml(w.bank_name || typeNames[w.type] || w.type)}</span>
-              <h4 style="margin-top:6px">${escapeHtml(w.name)}</h4>
-            </div>
-            <div class="btn-row">
-              <button type="button" class="btn-link" data-edit-wallet="${escapeHtml(w.id)}">Edit</button>
-              <button type="button" class="btn-link text-rose" data-del-wallet="${escapeHtml(w.id)}">Hapus</button>
+        <article class="atm-card ${bankClass}">
+          <div class="atm-top">
+            <span class="atm-bank-badge">${escapeHtml(bankRaw)}</span>
+            <div class="atm-actions">
+              <button type="button" class="atm-icon-btn" data-edit-wallet="${escapeHtml(w.id)}" aria-label="Edit">${editSvg}</button>
+              <button type="button" class="atm-icon-btn" data-del-wallet="${escapeHtml(w.id)}" aria-label="Hapus">${delSvg}</button>
             </div>
           </div>
-          <strong class="mono" style="font-size:1.35rem">${formatMoney(bal)}</strong>
-          <div class="muted">${w.account_number ? 'No: ' + escapeHtml(w.account_number) : 'Saldo awal: ' + formatMoney(w.initial_balance)}</div>
-          ${w.notes ? `<div class="muted">${escapeHtml(w.notes)}</div>` : ''}
+          <div class="atm-chip-row">
+            ${chipSvg}
+            ${waveSvg}
+          </div>
+          <div class="atm-balance mono">${formatMoney(bal)}</div>
+          <div class="atm-bottom">
+            <div>
+              <div class="atm-name">${escapeHtml(w.name)}</div>
+              <div class="mono" style="font-size:0.74rem;opacity:0.85">${accNum}</div>
+            </div>
+            <div style="font-size:0.72rem;opacity:0.8;text-align:right">${w.notes ? escapeHtml(w.notes) : (w.type === 'cash' ? 'Tunai' : 'Kartu / Akun')}</div>
+          </div>
         </article>
       `;
     })
@@ -1107,6 +1127,7 @@ function switchView(viewName) {
   $('page-title').textContent = t;
   $('page-subtitle').textContent = sub;
   $('sidebar').classList.remove('open');
+  if (viewName === 'settings') renderUserProfile();
 }
 
 function openTxModal(existing = null) {
@@ -1282,20 +1303,35 @@ function exportTransactionsPdf(allData = false) {
   showToast('Laporan PDF berhasil diunduh.', 'success');
 }
 
-// --- Single-Click Submit Guard ---
+// --- Static Loading Modal & Single-Click Submit Guard ---
+function showLoading(title = 'Memproses...', message = 'Mohon tunggu sebentar, jangan tutup halaman ini.') {
+  $('loading-title').textContent = title;
+  $('loading-message').textContent = message;
+  $('modal-loading').classList.remove('hidden');
+}
+
+function hideLoading() {
+  $('modal-loading').classList.add('hidden');
+}
+
 async function withSubmitLock(btn, loadingText, fn) {
-  if (!btn) return fn();
-  if (btn.dataset.busy === '1' || btn.disabled) return;
-  const origText = btn.textContent;
-  btn.dataset.busy = '1';
-  btn.disabled = true;
-  if (loadingText) btn.textContent = loadingText;
+  if (btn && (btn.dataset.busy === '1' || btn.disabled)) return;
+  const origText = btn ? btn.textContent : '';
+  if (btn) {
+    btn.dataset.busy = '1';
+    btn.disabled = true;
+    if (loadingText) btn.textContent = loadingText;
+  }
+  showLoading(loadingText || 'Memproses...');
   try {
     return await fn();
   } finally {
-    delete btn.dataset.busy;
-    btn.disabled = false;
-    btn.textContent = origText;
+    hideLoading();
+    if (btn) {
+      delete btn.dataset.busy;
+      btn.disabled = false;
+      btn.textContent = origText;
+    }
   }
 }
 
@@ -1591,6 +1627,8 @@ function bindEvents() {
     $('doc-tx-id').innerHTML = '<option value="">-- Tidak ditautkan --</option>' +
       state.transactions.map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.date)} — ${escapeHtml(t.title)}</option>`).join('');
     if (existing && existing.transaction_id) $('doc-tx-id').value = existing.transaction_id;
+    syncSearchSelect($('doc-type'));
+    syncSearchSelect($('doc-tx-id'));
 
     const preview = $('doc-file-preview');
     if (existing && existing.file_name) {
@@ -1719,6 +1757,12 @@ function bindEvents() {
     });
   });
 
+  $('btn-settings-logout').addEventListener('click', async () => {
+    if (await confirmAction('Keluar Akun?', 'Anda akan keluar dari sesi saat ini.')) {
+      logout();
+    }
+  });
+
   $('btn-reset-demo').addEventListener('click', async () => {
     if (!(await confirmAction('Reset Data Demo?', 'Semua data demo lokal di browser akan dihapus.'))) return;
     localStorage.removeItem(STORAGE_KEYS.demoDb);
@@ -1757,12 +1801,15 @@ function bindEvents() {
 
     const delTx = e.target.closest('[data-del-tx]');
     if (delTx && (await confirmAction('Hapus Transaksi?', 'Transaksi yang dihapus tidak dapat dikembalikan.'))) {
-      try {
-        await apiCall('deleteItem', { module: 'transactions', id: delTx.dataset.delTx });
-        state.transactions = state.transactions.filter((t) => t.id !== delTx.dataset.delTx);
-        renderAll();
-        showToast('Transaksi dihapus.', 'success');
-      } catch (err) { showToast(err.message, 'error'); }
+      await withSubmitLock(delTx, null, async () => {
+        showLoading('Menghapus transaksi...');
+        try {
+          await apiCall('deleteItem', { module: 'transactions', id: delTx.dataset.delTx });
+          state.transactions = state.transactions.filter((t) => t.id !== delTx.dataset.delTx);
+          renderAll();
+          showToast('Transaksi dihapus.', 'success');
+        } catch (err) { showToast(err.message, 'error'); }
+      });
       return;
     }
 
@@ -1786,12 +1833,15 @@ function bindEvents() {
 
     const delW = e.target.closest('[data-del-wallet]');
     if (delW && (await confirmAction('Hapus Dompet?', 'Dompet ini akan dihapus dari daftar Anda.'))) {
-      try {
-        await apiCall('deleteItem', { module: 'wallets', id: delW.dataset.delWallet });
-        state.wallets = state.wallets.filter((w) => w.id !== delW.dataset.delWallet);
-        renderAll();
-        showToast('Dompet dihapus.', 'success');
-      } catch (err) { showToast(err.message, 'error'); }
+      await withSubmitLock(delW, null, async () => {
+        showLoading('Menghapus dompet...');
+        try {
+          await apiCall('deleteItem', { module: 'wallets', id: delW.dataset.delWallet });
+          state.wallets = state.wallets.filter((w) => w.id !== delW.dataset.delWallet);
+          renderAll();
+          showToast('Dompet dihapus.', 'success');
+        } catch (err) { showToast(err.message, 'error'); }
+      });
       return;
     }
 
@@ -1813,23 +1863,29 @@ function bindEvents() {
 
     const delB = e.target.closest('[data-del-budget]');
     if (delB && (await confirmAction('Hapus Anggaran?', 'Anggaran kategori ini akan dihapus.'))) {
-      try {
-        await apiCall('deleteItem', { module: 'budgets', id: delB.dataset.delBudget });
-        state.budgets = state.budgets.filter((b) => b.id !== delB.dataset.delBudget);
-        renderBudgets();
-        showToast('Anggaran dihapus.', 'success');
-      } catch (err) { showToast(err.message, 'error'); }
+      await withSubmitLock(delB, null, async () => {
+        showLoading('Menghapus anggaran...');
+        try {
+          await apiCall('deleteItem', { module: 'budgets', id: delB.dataset.delBudget });
+          state.budgets = state.budgets.filter((b) => b.id !== delB.dataset.delBudget);
+          renderBudgets();
+          showToast('Anggaran dihapus.', 'success');
+        } catch (err) { showToast(err.message, 'error'); }
+      });
       return;
     }
 
     const delDoc = e.target.closest('[data-del-doc]');
     if (delDoc && (await confirmAction('Hapus Dokumen?', 'Catatan dokumen ini akan dihapus dari daftar.'))) {
-      try {
-        await apiCall('deleteItem', { module: 'documents', id: delDoc.dataset.delDoc });
-        state.documents = state.documents.filter((d) => d.id !== delDoc.dataset.delDoc);
-        renderAll();
-        showToast('Dokumen dihapus.', 'success');
-      } catch (err) { showToast(err.message, 'error'); }
+      await withSubmitLock(delDoc, null, async () => {
+        showLoading('Menghapus dokumen...');
+        try {
+          await apiCall('deleteItem', { module: 'documents', id: delDoc.dataset.delDoc });
+          state.documents = state.documents.filter((d) => d.id !== delDoc.dataset.delDoc);
+          renderAll();
+          showToast('Dokumen dihapus.', 'success');
+        } catch (err) { showToast(err.message, 'error'); }
+      });
     }
   });
 }
