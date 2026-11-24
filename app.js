@@ -564,6 +564,26 @@ async function localDemoApi(action, payload = {}) {
     return { user: safeUser };
   }
 
+  if (action === 'changePassword') {
+    const idx = db.users.findIndex((u) => u.id === userId);
+    if (idx === -1) throw new Error('User tidak ditemukan.');
+    const currentPassword = String(payload.currentPassword || '');
+    const newPassword = String(payload.newPassword || '');
+    if (!currentPassword || newPassword.length < 6) {
+      throw new Error('Password saat ini wajib diisi dan password baru minimal 6 karakter.');
+    }
+    const oldHash = await sha256Hex(`${db.users[idx].salt}:${currentPassword}`);
+    if (oldHash !== db.users[idx].password_hash) {
+      throw new Error('Password saat ini salah.');
+    }
+    const newSalt = Math.random().toString(36).slice(2, 10);
+    db.users[idx].salt = newSalt;
+    db.users[idx].password_hash = await sha256Hex(`${newSalt}:${newPassword}`);
+    db.users[idx].updated_at = now;
+    saveDemoDb(db);
+    return { updated: true };
+  }
+
   if (action === 'getAll') {
     return {
       wallets: db.wallets.filter((r) => r.user_id === userId),
@@ -2412,6 +2432,31 @@ function bindEvents() {
         renderUserProfile();
         renderAll();
         showToast('Profil diperbarui.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  });
+
+  $('password-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const currentPassword = $('set-old-password').value;
+    const newPassword = $('set-new-password').value;
+    const confirmPassword = $('set-confirm-password').value;
+    if (newPassword.length < 6) {
+      showToast('Password baru minimal 6 karakter.', 'error');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      showToast('Konfirmasi password baru tidak cocok.', 'error');
+      return;
+    }
+    const btn = e.target.querySelector('button[type="submit"]');
+    await withSubmitLock(btn, 'Memperbarui...', async () => {
+      try {
+        await apiCall('changePassword', { currentPassword, newPassword });
+        $('password-form').reset();
+        showToast('Password berhasil diperbarui.', 'success');
       } catch (err) {
         showToast(err.message, 'error');
       }

@@ -387,7 +387,6 @@
       <!-- VIEW: WALLETS -->
       <section id="view-wallets" class="view-section hidden">
         <div class="toolbar">
-          <p class="muted">Kelola kas tunai, rekening bank, dan e-wallet. Saldo terhitung otomatis dari transaksi.</p>
           <button type="button" id="btn-add-wallet" class="btn btn-primary">+ Tambah Dompet</button>
         </div>
         <div id="wallets-grid" class="cards-grid"></div>
@@ -470,6 +469,25 @@
                 <button type="submit" class="btn btn-primary" style="flex:1">Simpan Profil</button>
                 <button type="button" id="btn-settings-logout" class="btn btn-danger-outline">Keluar Akun</button>
               </div>
+            </form>
+            <hr class="divider" />
+            <h4>Ubah Password</h4>
+            <form id="password-form" class="stack-form">
+              <div class="field">
+                <label for="set-old-password">Password Saat Ini</label>
+                <input id="set-old-password" type="password" autocomplete="current-password" required placeholder="Masukkan password saat ini" />
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="set-new-password">Password Baru</label>
+                  <input id="set-new-password" type="password" autocomplete="new-password" minlength="6" required placeholder="Minimal 6 karakter" />
+                </div>
+                <div class="field">
+                  <label for="set-confirm-password">Konfirmasi Password Baru</label>
+                  <input id="set-confirm-password" type="password" autocomplete="new-password" minlength="6" required placeholder="Ulangi password baru" />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-outline">Perbarui Password</button>
             </form>
           </article>
 
