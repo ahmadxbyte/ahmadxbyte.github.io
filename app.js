@@ -136,14 +136,150 @@ function escapeHtml(str) {
 }
 
 function formatMoney(amount) {
-  const num = Number(amount || 0);
+  const num = Math.round(Number(amount || 0));
   const currency = (state.user && state.user.currency) || 'IDR';
-  const locale = currency === 'IDR' ? 'id-ID' : 'en-US';
-  return new Intl.NumberFormat(locale, {
+  if (currency === 'IDR') {
+    const sign = num < 0 ? '-' : '';
+    return `${sign}Rp ${Math.abs(num).toLocaleString('id-ID')}`;
+  }
+  return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency,
-    maximumFractionDigits: currency === 'IDR' ? 0 : 2,
-  }).format(num);
+    maximumFractionDigits: 2,
+  }).format(Number(amount || 0));
+}
+
+function formatRupiahDigits(value) {
+  const digits = String(value ?? '').replace(/\D/g, '');
+  if (!digits) return '';
+  return Number(digits).toLocaleString('id-ID');
+}
+
+function parseRupiah(value) {
+  const digits = String(value ?? '').replace(/\D/g, '');
+  return digits ? Number(digits) : 0;
+}
+
+function bindRupiahInputs() {
+  document.querySelectorAll('[data-rupiah-input]').forEach((input) => {
+    input.addEventListener('input', () => {
+      const formatted = formatRupiahDigits(input.value);
+      input.value = formatted;
+    });
+  });
+}
+
+// --- Master Bank & Cara Bayar ---
+const PAYMENT_METHODS_BANK = ['Transfer', 'QRIS', 'Tarik Tunai'];
+const PAYMENT_METHODS_CASH = ['Tunai'];
+
+function isCashWallet(wallet) {
+  if (!wallet) return true;
+  const t = String(wallet.type || '').toLowerCase();
+  const b = String(wallet.bank_name || wallet.name || '').toLowerCase();
+  return t === 'cash' || b === 'cash' || b === 'kas tunai' || b === 'tunai';
+}
+
+function updatePaymentMethodsByWallet(preferredValue = '') {
+  const walletId = $('tx-wallet').value;
+  const wallet = state.wallets.find((w) => w.id === walletId);
+  const methods = isCashWallet(wallet) ? PAYMENT_METHODS_CASH : PAYMENT_METHODS_BANK;
+  const select = $('tx-payment-method');
+  select.innerHTML = methods.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+  if (preferredValue && methods.includes(preferredValue)) {
+    select.value = preferredValue;
+  } else {
+    select.value = methods[0];
+  }
+  syncSearchSelect(select);
+}
+
+// --- Searchable Select Component ---
+function enhanceSearchSelect(select) {
+  if (!select || select.dataset.ssInit === '1') return;
+  select.dataset.ssInit = '1';
+  select.classList.add('ss-native');
+
+  const wrap = document.createElement('div');
+  wrap.className = 'ss-wrap';
+  select.parentNode.insertBefore(wrap, select);
+  wrap.appendChild(select);
+
+  const trigger = document.createElement('button');
+  trigger.type = 'button';
+  trigger.className = 'ss-trigger';
+  trigger.innerHTML = `<span class="ss-trigger-text"></span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`;
+  wrap.appendChild(trigger);
+
+  const dropdown = document.createElement('div');
+  dropdown.className = 'ss-dropdown hidden';
+  const searchInput = document.createElement('input');
+  searchInput.type = 'search';
+  searchInput.className = 'ss-search';
+  searchInput.placeholder = 'Cari pilihan...';
+  const optionsBox = document.createElement('div');
+  optionsBox.className = 'ss-options';
+  dropdown.appendChild(searchInput);
+  dropdown.appendChild(optionsBox);
+  wrap.appendChild(dropdown);
+
+  function renderOptions(filter = '') {
+    const q = filter.trim().toLowerCase();
+    const opts = Array.from(select.options);
+    const filtered = opts.filter((o) => o.text.toLowerCase().includes(q));
+    optionsBox.innerHTML = filtered.length
+      ? filtered.map((o) => `<button type="button" class="ss-option ${o.value === select.value ? 'selected' : ''}" data-ss-val="${escapeHtml(o.value)}">${escapeHtml(o.text)}</button>`).join('')
+      : '<div class="muted" style="padding:8px 10px">Tidak ditemukan</div>';
+  }
+
+  function updateTrigger() {
+    const selectedOpt = select.options[select.selectedIndex];
+    trigger.querySelector('.ss-trigger-text').textContent = selectedOpt ? selectedOpt.text : '-- Pilih --';
+  }
+
+  select._ssUpdate = () => {
+    updateTrigger();
+    renderOptions(searchInput.value);
+  };
+
+  trigger.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const wasOpen = !dropdown.classList.contains('hidden');
+    document.querySelectorAll('.ss-dropdown').forEach((d) => d.classList.add('hidden'));
+    if (!wasOpen) {
+      renderOptions('');
+      searchInput.value = '';
+      dropdown.classList.remove('hidden');
+      searchInput.focus();
+    }
+  });
+
+  searchInput.addEventListener('click', (e) => e.stopPropagation());
+  searchInput.addEventListener('input', () => renderOptions(searchInput.value));
+
+  optionsBox.addEventListener('click', (e) => {
+    const optBtn = e.target.closest('[data-ss-val]');
+    if (!optBtn) return;
+    select.value = optBtn.dataset.ssVal;
+    updateTrigger();
+    dropdown.classList.add('hidden');
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+
+  updateTrigger();
+}
+
+function syncSearchSelect(select) {
+  if (!select) return;
+  if (select.dataset.ssInit !== '1') enhanceSearchSelect(select);
+  else if (typeof select._ssUpdate === 'function') select._ssUpdate();
+}
+
+function initAllSearchSelects() {
+  document.querySelectorAll('select[data-searchable="true"]').forEach(enhanceSearchSelect);
+  document.addEventListener('click', () => {
+    document.querySelectorAll('.ss-dropdown').forEach((d) => d.classList.add('hidden'));
+  });
 }
 
 function formatDate(iso) {
@@ -488,12 +624,15 @@ function renderAll() {
 }
 
 function populateWalletSelects() {
-  const options = state.wallets.map((w) => `<option value="${escapeHtml(w.id)}">${escapeHtml(w.name)}</option>`).join('');
+  const options = state.wallets.map((w) => `<option value="${escapeHtml(w.id)}">${escapeHtml(w.name)}${w.bank_name ? ` (${escapeHtml(w.bank_name)})` : ''}</option>`).join('');
   $('tx-wallet').innerHTML = options || '<option value="">Belum ada dompet</option>';
   $('tx-target-wallet').innerHTML = options || '<option value="">Belum ada dompet</option>';
   const currentFilter = $('tx-filter-wallet').value;
   $('tx-filter-wallet').innerHTML = '<option value="all">Semua Dompet</option>' + options;
   if (currentFilter) $('tx-filter-wallet').value = currentFilter;
+  syncSearchSelect($('tx-wallet'));
+  syncSearchSelect($('tx-target-wallet'));
+  syncSearchSelect($('tx-filter-wallet'));
 }
 
 function renderDashboard() {
@@ -566,22 +705,44 @@ function renderCategoryBreakdown(expenses, totalExpense) {
     grouped[cat] = (grouped[cat] || 0) + Number(t.amount || 0);
   });
   const sorted = Object.entries(grouped).sort((a, b) => b[1] - a[1]).slice(0, 6);
-  container.innerHTML = sorted
-    .map(([cat, amt]) => {
-      const pct = totalExpense > 0 ? Math.round((amt / totalExpense) * 100) : 0;
-      return `
-        <div class="breakdown-item">
-          <div class="breakdown-top">
-            <span>${escapeHtml(cat)}</span>
-            <span class="mono">${formatMoney(amt)} (${pct}%)</span>
-          </div>
-          <div class="progress-track">
-            <div class="progress-fill" style="width:${pct}%"></div>
-          </div>
+  const colors = ['#10b981', '#6366f1', '#f59e0b', '#f43f5e', '#0ea5e9', '#8b5cf6'];
+  const radius = 64;
+  const circumference = 2 * Math.PI * radius;
+  let offset = 0;
+
+  const segments = sorted.map(([cat, amt], i) => {
+    const ratio = totalExpense > 0 ? amt / totalExpense : 0;
+    const dash = ratio * circumference;
+    const seg = `<circle cx="85" cy="85" r="${radius}" fill="transparent" stroke="${colors[i % colors.length]}" stroke-width="22" stroke-dasharray="${dash.toFixed(2)} ${(circumference - dash).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 85 85)" />`;
+    offset += dash;
+    return seg;
+  }).join('');
+
+  const legend = sorted.map(([cat, amt], i) => {
+    const pct = totalExpense > 0 ? Math.round((amt / totalExpense) * 100) : 0;
+    return `
+      <div class="donut-legend-item">
+        <div class="donut-legend-left">
+          <span class="donut-swatch" style="background:${colors[i % colors.length]}"></span>
+          <span>${escapeHtml(cat)}</span>
         </div>
-      `;
-    })
-    .join('');
+        <span class="mono">${formatMoney(amt)} (${pct}%)</span>
+      </div>
+    `;
+  }).join('');
+
+  container.innerHTML = `
+    <div class="donut-svg-wrap">
+      <svg viewBox="0 0 170 170" width="170" height="170" aria-label="Diagram Pengeluaran">
+        ${segments}
+      </svg>
+      <div class="donut-center">
+        <span>Total Keluar</span>
+        <strong class="mono">${formatMoney(totalExpense)}</strong>
+      </div>
+    </div>
+    <div class="donut-legend">${legend}</div>
+  `;
 }
 
 function renderRecentTransactions() {
@@ -664,7 +825,7 @@ function renderTransactions() {
             ${tx.notes ? `<div class="muted">${escapeHtml(tx.notes)}</div>` : ''}
           </td>
           <td>${escapeHtml(tx.category || '-')}</td>
-          <td>${escapeHtml(walletLabel)}</td>
+          <td>${escapeHtml(walletLabel)}${tx.payment_method ? `<div class="muted">${escapeHtml(tx.payment_method)}</div>` : ''}</td>
           <td><span class="badge ${tx.status === 'Pending' ? 'pending' : 'neutral'}">${escapeHtml(tx.status || 'Lunas')}</span></td>
           <td>${receipt}</td>
           <td class="text-right mono ${cls}">${sign}${formatMoney(tx.amount)}</td>
@@ -685,7 +846,7 @@ function renderWallets() {
     grid.innerHTML = '<p class="muted">Belum ada dompet. Klik + Tambah Dompet untuk memulai.</p>';
     return;
   }
-  const typeNames = { cash: 'Kas Tunai', bank: 'Rekening Bank', ewallet: 'E-Wallet', credit: 'Kartu Kredit' };
+  const typeNames = { cash: 'Cash (Tunai)', bank: 'Bank / E-Wallet', ewallet: 'E-Wallet', credit: 'Kartu Kredit' };
   grid.innerHTML = state.wallets
     .map((w) => {
       const bal = balances[w.id] ?? 0;
@@ -693,7 +854,7 @@ function renderWallets() {
         <article class="entity-card">
           <div class="entity-head">
             <div>
-              <span class="badge neutral">${typeNames[w.type] || w.type}</span>
+              <span class="badge neutral">${escapeHtml(w.bank_name || typeNames[w.type] || w.type)}</span>
               <h4 style="margin-top:6px">${escapeHtml(w.name)}</h4>
             </div>
             <div class="btn-row">
@@ -830,13 +991,15 @@ function openTxModal(existing = null) {
   $('tx-type').value = existing ? existing.type : 'expense';
   $('tx-date').value = existing ? String(existing.date).slice(0, 10) : new Date().toISOString().slice(0, 10);
   $('tx-title').value = existing ? existing.title : '';
-  $('tx-amount').value = existing ? existing.amount : '';
-  $('tx-category').value = existing ? existing.category : '';
+  $('tx-amount').value = existing ? formatRupiahDigits(existing.amount) : '';
+  $('tx-category').value = existing ? existing.category : 'Makan & Minum';
   $('tx-wallet').value = existing ? existing.wallet_id : (state.wallets[0]?.id || '');
   $('tx-target-wallet').value = existing ? (existing.target_wallet_id || '') : (state.wallets[1]?.id || state.wallets[0]?.id || '');
   $('tx-status').value = existing ? (existing.status || 'Lunas') : 'Lunas';
   $('tx-notes').value = existing ? (existing.notes || '') : '';
   toggleTransferFields();
+  updatePaymentMethodsByWallet(existing ? (existing.payment_method || '') : '');
+  [$('tx-type'), $('tx-category'), $('tx-wallet'), $('tx-target-wallet'), $('tx-status')].forEach(syncSearchSelect);
 
   const preview = $('tx-receipt-preview');
   if (existing && existing.receipt_url) {
@@ -874,29 +1037,90 @@ function openPreviewModal(url, title) {
   openModal('modal-preview');
 }
 
-function exportTransactionsCsv() {
+function buildTxExportRows(rows) {
+  return rows.map((r) => ({
+    Tanggal: String(r.date || '').slice(0, 10),
+    Tipe: r.type === 'income' ? 'Pemasukan' : r.type === 'expense' ? 'Pengeluaran' : 'Transfer',
+    Keterangan: r.title || '',
+    Kategori: r.category || '-',
+    'Bank / Dompet': getWalletName(r.wallet_id),
+    'Cara Bayar': r.payment_method || '-',
+    Nominal: Number(r.amount || 0),
+    Status: r.status || 'Lunas',
+    'Link Kwitansi': r.receipt_url || '',
+    Catatan: r.notes || '',
+  }));
+}
+
+function exportTransactionsExcel() {
   const rows = getFilteredTransactions();
-  if (!rows.length) return showToast('Tidak ada data untuk diekspor.', 'error');
-  const headers = ['Tanggal', 'Tipe', 'Keterangan', 'Kategori', 'Dompet', 'Nominal', 'Status', 'Link Kwitansi', 'Catatan'];
-  const csvRows = [
-    headers.join(','),
-    ...rows.map((r) => [
-      r.date,
-      r.type,
-      `"${String(r.title || '').replace(/"/g, '""')}"`,
-      `"${String(r.category || '').replace(/"/g, '""')}"`,
-      `"${getWalletName(r.wallet_id).replace(/"/g, '""')}"`,
-      r.amount,
-      r.status || 'Lunas',
-      `"${String(r.receipt_url || '')}"`,
-      `"${String(r.notes || '').replace(/"/g, '""')}"`,
-    ].join(',')),
-  ];
-  const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `managemoney_${state.selectedMonth}.csv`;
-  a.click();
+  if (!rows.length) return showToast('Tidak ada data transaksi untuk diunduh.', 'error');
+  if (typeof XLSX === 'undefined') return showToast('Library Excel belum termuat.', 'error');
+  const ws = XLSX.utils.json_to_sheet(buildTxExportRows(rows));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Transaksi');
+  XLSX.writeFile(wb, `ManageMyMoney_Transaksi_${state.selectedMonth}.xlsx`);
+  showToast('File Excel berhasil diunduh.', 'success');
+}
+
+function backupAllExcel() {
+  if (typeof XLSX === 'undefined') return showToast('Library Excel belum termuat.', 'error');
+  const wb = XLSX.utils.book_new();
+  const txRows = buildTxExportRows(state.transactions);
+  const walletBalances = computeWalletBalances();
+  const walletRows = state.wallets.map((w) => ({
+    'Bank / Provider': w.bank_name || w.type,
+    'Nama Dompet': w.name,
+    'Saldo Awal': Number(w.initial_balance || 0),
+    'Saldo Saat Ini': Number(walletBalances[w.id] ?? 0),
+    'No Rekening': w.account_number || '',
+    Catatan: w.notes || '',
+  }));
+  const budgetRows = state.budgets.map((b) => ({
+    Bulan: b.month || '',
+    Kategori: b.category || '',
+    'Batas Anggaran': Number(b.limit_amount || 0),
+    Catatan: b.notes || '',
+  }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(txRows.length ? txRows : [{ Info: 'Belum ada transaksi' }]), 'Transaksi');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(walletRows.length ? walletRows : [{ Info: 'Belum ada dompet' }]), 'Dompet');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(budgetRows.length ? budgetRows : [{ Info: 'Belum ada anggaran' }]), 'Anggaran');
+  XLSX.writeFile(wb, `ManageMyMoney_Backup_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  showToast('Backup Excel lengkap berhasil diunduh.', 'success');
+}
+
+function exportTransactionsPdf(allData = false) {
+  const rows = allData ? state.transactions : getFilteredTransactions();
+  if (!rows.length) return showToast('Tidak ada data transaksi untuk diunduh.', 'error');
+  if (!window.jspdf || !window.jspdf.jsPDF) return showToast('Library PDF belum termuat.', 'error');
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'landscape' });
+  doc.setFontSize(14);
+  doc.text(`Manage My Money — Laporan Keuangan (${allData ? 'Semua Data' : state.selectedMonth})`, 14, 15);
+  doc.setFontSize(10);
+  doc.text(`Akun: ${state.user?.name || '-'} (${state.user?.email || '-'})`, 14, 22);
+
+  const body = rows.map((r) => [
+    String(r.date || '').slice(0, 10),
+    r.type === 'income' ? 'Pemasukan' : r.type === 'expense' ? 'Pengeluaran' : 'Transfer',
+    r.title || '',
+    r.category || '-',
+    `${getWalletName(r.wallet_id)}${r.payment_method ? ` (${r.payment_method})` : ''}`,
+    formatMoney(r.amount),
+    r.status || 'Lunas',
+  ]);
+
+  doc.autoTable({
+    startY: 28,
+    head: [['Tanggal', 'Tipe', 'Keterangan', 'Kategori', 'Bank / Cara Bayar', 'Nominal', 'Status']],
+    body,
+    styles: { fontSize: 8.5 },
+    headStyles: { fillColor: [16, 185, 129] },
+  });
+
+  doc.save(`ManageMyMoney_Laporan_${allData ? 'Full' : state.selectedMonth}.pdf`);
+  showToast('Laporan PDF berhasil diunduh.', 'success');
 }
 
 // --- Event Listeners ---
@@ -1001,11 +1225,15 @@ function bindEvents() {
   $('btn-quick-tx').addEventListener('click', () => openTxModal());
   $('btn-add-tx').addEventListener('click', () => openTxModal());
   $('tx-type').addEventListener('change', toggleTransferFields);
+  $('tx-wallet').addEventListener('change', () => updatePaymentMethodsByWallet());
   ['tx-search', 'tx-filter-type', 'tx-filter-wallet', 'tx-filter-status'].forEach((id) => {
     $(id).addEventListener('input', renderTransactions);
     $(id).addEventListener('change', renderTransactions);
   });
-  $('btn-export-csv').addEventListener('click', exportTransactionsCsv);
+  $('btn-export-excel').addEventListener('click', exportTransactionsExcel);
+  $('btn-export-pdf').addEventListener('click', () => exportTransactionsPdf(false));
+  $('btn-backup-excel').addEventListener('click', backupAllExcel);
+  $('btn-backup-pdf').addEventListener('click', () => exportTransactionsPdf(true));
 
   $('tx-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1041,10 +1269,11 @@ function bindEvents() {
         type: $('tx-type').value,
         date: $('tx-date').value,
         title: $('tx-title').value.trim(),
-        amount: Number($('tx-amount').value || 0),
+        amount: parseRupiah($('tx-amount').value),
         category: $('tx-category').value.trim(),
         wallet_id: $('tx-wallet').value,
         target_wallet_id: $('tx-type').value === 'transfer' ? $('tx-target-wallet').value : '',
+        payment_method: $('tx-payment-method').value,
         status: $('tx-type').value === 'transfer' ? 'Lunas' : $('tx-status').value,
         notes: $('tx-notes').value.trim(),
         receipt_url: receiptUrl,
@@ -1068,9 +1297,22 @@ function bindEvents() {
   });
 
   // Wallet Actions
+  $('wallet-bank').addEventListener('change', () => {
+    const bank = $('wallet-bank').value;
+    $('wallet-type').value = bank === 'CASH' ? 'cash' : 'bank';
+    syncSearchSelect($('wallet-type'));
+    if (!$('wallet-id').value && !$('wallet-name').value.trim()) {
+      $('wallet-name').value = bank === 'CASH' ? 'Kas Tunai' : bank;
+    }
+  });
+
   $('btn-add-wallet').addEventListener('click', () => {
     $('wallet-form').reset();
     $('wallet-id').value = '';
+    $('wallet-bank').value = 'BCA';
+    $('wallet-type').value = 'bank';
+    $('wallet-initial').value = '0';
+    [$('wallet-bank'), $('wallet-type')].forEach(syncSearchSelect);
     $('modal-wallet-title').textContent = 'Tambah Dompet';
     openModal('modal-wallet');
   });
@@ -1080,9 +1322,10 @@ function bindEvents() {
     try {
       const item = {
         id: $('wallet-id').value || undefined,
+        bank_name: $('wallet-bank').value,
         name: $('wallet-name').value.trim(),
         type: $('wallet-type').value,
-        initial_balance: Number($('wallet-initial').value || 0),
+        initial_balance: parseRupiah($('wallet-initial').value),
         account_number: $('wallet-number').value.trim(),
         notes: $('wallet-notes').value.trim(),
       };
@@ -1103,6 +1346,8 @@ function bindEvents() {
     $('budget-form').reset();
     $('budget-id').value = '';
     $('budget-month').value = state.selectedMonth;
+    $('budget-category').value = 'Makan & Minum';
+    syncSearchSelect($('budget-category'));
     $('modal-budget-title').textContent = 'Atur Anggaran';
     openModal('modal-budget');
   });
@@ -1114,7 +1359,7 @@ function bindEvents() {
         id: $('budget-id').value || undefined,
         category: $('budget-category').value.trim(),
         month: $('budget-month').value,
-        limit_amount: Number($('budget-limit').value || 0),
+        limit_amount: parseRupiah($('budget-limit').value),
         notes: $('budget-notes').value.trim(),
       };
       const res = await apiCall('upsertItem', { module: 'budgets', item });
@@ -1244,11 +1489,13 @@ function bindEvents() {
       const w = state.wallets.find((item) => item.id === editW.dataset.editWallet);
       if (w) {
         $('wallet-id').value = w.id;
+        $('wallet-bank').value = w.bank_name || (w.type === 'cash' ? 'CASH' : 'BCA');
         $('wallet-name').value = w.name;
         $('wallet-type').value = w.type || 'cash';
-        $('wallet-initial').value = w.initial_balance || 0;
+        $('wallet-initial').value = formatRupiahDigits(w.initial_balance || 0);
         $('wallet-number').value = w.account_number || '';
         $('wallet-notes').value = w.notes || '';
+        [$('wallet-bank'), $('wallet-type')].forEach(syncSearchSelect);
         $('modal-wallet-title').textContent = 'Edit Dompet';
         openModal('modal-wallet');
       }
@@ -1273,8 +1520,9 @@ function bindEvents() {
         $('budget-id').value = b.id;
         $('budget-category').value = b.category;
         $('budget-month').value = b.month || state.selectedMonth;
-        $('budget-limit').value = b.limit_amount || 0;
+        $('budget-limit').value = formatRupiahDigits(b.limit_amount || 0);
         $('budget-notes').value = b.notes || '';
+        syncSearchSelect($('budget-category'));
         $('modal-budget-title').textContent = 'Edit Anggaran';
         openModal('modal-budget');
       }
@@ -1330,6 +1578,8 @@ function toggleTheme() {
   const savedTheme = localStorage.getItem(THEME_KEY) ||
     (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   applyTheme(savedTheme);
+  bindRupiahInputs();
+  initAllSearchSelects();
   bindEvents();
   updateModeIndicators();
   if (state.token && state.user) {
