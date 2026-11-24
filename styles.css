@@ -652,10 +652,35 @@ input[type="date"] {
 }
 
 .kpi-card.highlight {
+  position: relative;
+  padding-right: 64px;
   grid-column: 1 / -1;
   background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
   color: #ffffff;
   border: none;
+}
+
+.balance-eye-btn {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+.balance-eye-btn:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+.balance-eye-btn:active {
+  transform: translateY(-50%) scale(0.95);
 }
 .kpi-card:last-child {
   grid-column: 1 / -1;
