@@ -3,7 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Manage My Money — Manajemen Keuangan &amp; Bukti Kwitansi</title>
+  <title>E-Management Money — Manajemen Keuangan Pribadi</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+  <link rel="apple-touch-icon" sizes="192x192" href="assets/icon-192.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="E-Management Money" />
+  <meta name="theme-color" content="#059669" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -23,21 +30,23 @@
     <div class="auth-card">
       <div class="auth-brand">
         <div class="brand-badge" aria-hidden="true">
-          <svg viewBox="0 0 40 40" fill="none">
-            <rect width="40" height="40" rx="12" fill="url(#mmGrad)" />
-            <path d="M11 25.5L17.2 19.3L21.8 23.5L29 15.5" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
-            <path d="M24.5 15.5H29V20" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+          <svg viewBox="0 0 512 512" fill="none">
             <defs>
-              <linearGradient id="mmGrad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#059669" />
-                <stop offset="1" stop-color="#0f766e" />
+              <linearGradient id="mmGrad" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#10b981" />
+                <stop offset="1" stop-color="#047857" />
               </linearGradient>
             </defs>
+            <rect width="512" height="512" rx="120" fill="url(#mmGrad)" />
+            <rect x="96" y="136" width="320" height="240" rx="44" fill="#ffffff" fill-opacity="0.16" stroke="#ffffff" stroke-opacity="0.4" stroke-width="10" />
+            <path d="M148 308L216 240L268 286L364 190" stroke="#ffffff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M306 190H364V248" stroke="#ffffff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="152" cy="184" r="16" fill="#fde68a" />
           </svg>
         </div>
         <div>
-          <h1>Manage My Money</h1>
-          <p>Catat arus kas, anggaran &amp; arsip bukti kwitansi langsung ke Google Sheet dan Google Drive.</p>
+          <h1>E-Management Money</h1>
+          <p>Catat arus kas, anggaran &amp; arsip bukti kwitansi secara aman.</p>
         </div>
       </div>
 
@@ -91,7 +100,7 @@
 
       <div class="auth-footer">
         <button type="button" id="btn-open-api-config" class="btn-link">
-          Konfigurasi URL Google Apps Script
+          Konfigurasi Koneksi Server
         </button>
       </div>
     </div>
@@ -111,7 +120,7 @@
             </svg>
           </div>
           <div>
-            <strong>Manage My Money</strong>
+            <strong>E-Management Money</strong>
             <span id="sidebar-business" class="sidebar-sub">Keuangan Pribadi</span>
           </div>
         </div>
@@ -359,7 +368,7 @@
               </div>
               <div class="field">
                 <label for="set-drive-folder">ID / Link Folder Google Drive Khusus (Opsional)</label>
-                <input id="set-drive-folder" type="text" placeholder="Kosongkan untuk folder otomatis Manage My Money" />
+                <input id="set-drive-folder" type="text" placeholder="Kosongkan untuk folder otomatis E-Management Money" />
               </div>
               <div class="field">
                 <label for="set-ui-style">Tema Tampilan Aplikasi</label>
@@ -376,11 +385,11 @@
           </article>
 
           <article class="panel">
-            <h3>Koneksi Google Sheet &amp; Apps Script</h3>
-            <p class="muted">Tempel URL Web App dari Google Apps Script (`gas/Code.gs`) untuk sinkronisasi online ke Google Sheet dan Google Drive.</p>
+            <h3>Koneksi Cloud Server</h3>
+            <p class="muted">Tempel URL Endpoint Server untuk sinkronisasi online database dan penyimpanan Google Drive.</p>
             <form id="api-settings-form" class="stack-form">
               <div class="field">
-                <label for="set-api-url">URL Web App Google Apps Script</label>
+                <label for="set-api-url">URL Endpoint Server</label>
                 <input id="set-api-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
               </div>
               <div class="btn-row">
@@ -397,7 +406,7 @@
             </div>
             <hr class="divider" />
             <h4>Mode Demo Lokal</h4>
-            <p class="muted">Saat URL Apps Script belum diisi, data tersimpan aman di browser (`localStorage`). Anda bisa mereset data demo lokal kapan saja.</p>
+            <p class="muted">Saat URL Server belum diisi, data tersimpan aman di browser (`localStorage`). Anda bisa mereset data demo lokal kapan saja.</p>
             <button type="button" id="btn-reset-demo" class="btn btn-danger-outline">Reset Data Demo Lokal</button>
           </article>
         </div>
@@ -688,11 +697,11 @@
   <div id="modal-api" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-card sm">
       <div class="modal-header">
-        <h3>Konfigurasi Google Apps Script</h3>
+        <h3>Konfigurasi Koneksi Server</h3>
         <button type="button" class="icon-btn" data-close-modal="modal-api" aria-label="Tutup"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
       <form id="auth-api-form" class="stack-form">
-        <p class="muted">Masukkan URL Web App Google Apps Script Anda. Kosongkan untuk menggunakan Mode Demo Lokal (`localStorage`).</p>
+        <p class="muted">Masukkan URL Endpoint Server Anda. Kosongkan untuk menggunakan Mode Demo Lokal (`localStorage`).</p>
         <div class="field">
           <label for="auth-api-url">Web App URL</label>
           <input id="auth-api-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" />

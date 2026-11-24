@@ -621,14 +621,14 @@ function updateModeIndicators() {
   const banner = $('mode-banner');
   if (online) {
     banner.className = 'mode-banner online';
-    banner.textContent = 'Terhubung ke Google Sheet & Google Drive (Apps Script).';
+    banner.textContent = 'Terhubung ke Cloud Database & Google Drive.';
   } else {
     banner.className = 'mode-banner';
-    banner.textContent = 'Mode Demo Lokal aktif (data di browser). Isi URL Apps Script untuk sinkron ke Google Sheet & Drive.';
+    banner.textContent = 'Mode Demo Lokal aktif (data di browser). Isi URL Server untuk sinkronisasi online.';
   }
   const badge = $('sync-badge');
   badge.className = online ? 'sync-badge online' : 'sync-badge';
-  badge.textContent = online ? 'Google Sheet Aktif' : 'Mode Demo Lokal';
+  badge.textContent = online ? 'Cloud Sync Aktif' : 'Mode Demo Lokal';
 }
 
 function setSession(token, user) {
@@ -1281,9 +1281,9 @@ function switchView(viewName) {
     wallets: ['Dompet & Rekening', 'Kelola sumber dana dan pantau saldo otomatis.'],
     budgets: ['Anggaran Bulanan', 'Kendalikan batas pengeluaran tiap kategori.'],
     documents: ['Kwitansi & Dokumentasi', 'Arsip foto nota, struk, dan dokumentasi di Google Drive.'],
-    settings: ['Pengaturan', 'Profil akun, folder Google Drive, dan koneksi Google Apps Script.'],
+    settings: ['Pengaturan', 'Profil akun, folder Google Drive, dan koneksi server.'],
   };
-  const [t, sub] = titles[viewName] || ['Manage My Money', ''];
+  const [t, sub] = titles[viewName] || ['E-Management Money', ''];
   $('page-title').textContent = t;
   $('page-subtitle').textContent = sub;
   $('sidebar').classList.remove('open');
@@ -1437,7 +1437,7 @@ function exportTransactionsPdf(allData = false) {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ orientation: 'landscape' });
   doc.setFontSize(14);
-  doc.text(`Manage My Money — Laporan Keuangan (${allData ? 'Semua Data' : state.selectedMonth})`, 14, 15);
+  doc.text(`E-Management Money — Laporan Keuangan (${allData ? 'Semua Data' : state.selectedMonth})`, 14, 15);
   doc.setFontSize(10);
   doc.text(`Akun: ${state.user?.name || '-'} (${state.user?.email || '-'})`, 14, 22);
 
@@ -1903,7 +1903,7 @@ function bindEvents() {
     state.apiUrl = $('set-api-url').value.trim();
     localStorage.setItem(STORAGE_KEYS.apiUrl, state.apiUrl);
     updateModeIndicators();
-    showToast('URL Apps Script disimpan. Silakan login ulang jika berpindah mode.', 'success');
+    showToast('URL Server disimpan. Silakan login ulang jika berpindah mode.', 'success');
   });
 
   $('btn-test-api').addEventListener('click', async (e) => {
