@@ -648,6 +648,10 @@ input[type="date"] {
   margin-bottom: 16px;
 }
 
+#goals-summary {
+  grid-template-columns: 1fr;
+}
+
 .kpi-card {
   background: var(--surface);
   border: var(--neu-border);
@@ -1783,6 +1787,9 @@ input[type="date"] {
   .kpi-grid {
     grid-template-columns: repeat(4, 1fr);
     gap: 16px;
+  }
+  #goals-summary {
+    grid-template-columns: repeat(3, 1fr);
   }
   .kpi-card.highlight,
   .kpi-card:last-child {

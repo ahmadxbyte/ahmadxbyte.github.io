@@ -1637,11 +1637,6 @@ function renderDocuments() {
     return true;
   });
 
-  if (!docs.length) {
-    grid.innerHTML = '<p class="muted">Belum ada bukti kwitansi atau dokumentasi yang diupload.</p>';
-    return;
-  }
-
   grid.innerHTML = docs
     .map((d) => {
       const isImg = String(d.mime_type || '').startsWith('image/') || String(d.drive_url || '').startsWith('data:image/') || /\.(jpg|jpeg|png|webp|gif)$/i.test(String(d.file_name || ''));
@@ -1704,7 +1699,7 @@ function switchView(viewName) {
     transactions: ['Daftar Transaksi', 'Catat pemasukan, pengeluaran, transfer, serta foto kwitansi.'],
     wallets: ['Dompet & Rekening', 'Kelola sumber dana dan pantau saldo otomatis.'],
     budgets: ['Anggaran Bulanan', 'Kendalikan batas pengeluaran tiap kategori.'],
-    documents: ['Kwitansi & Dokumentasi', 'Arsip foto nota, struk, dan dokumentasi di Cloud Storage.'],
+    documents: ['Kwitansi', 'Arsip foto nota, struk, dan dokumentasi di Cloud Storage.'],
     settings: ['Pengaturan', 'Profil akun, folder penyimpanan, dan koneksi server.'],
   };
   const [t, sub] = titles[viewName] || ['E-Management Money', ''];
