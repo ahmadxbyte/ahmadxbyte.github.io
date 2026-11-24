@@ -307,7 +307,9 @@ function enhanceSearchSelect(select) {
       searchInput.value = '';
       positionDropdown();
       dropdown.classList.remove('hidden');
-      searchInput.focus();
+      if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
+        searchInput.focus();
+      }
     }
   });
 
@@ -334,13 +336,10 @@ function syncSearchSelect(select) {
 
 function initAllSearchSelects() {
   document.querySelectorAll('select[data-searchable="true"]').forEach(enhanceSearchSelect);
-  const closeAll = () => document.querySelectorAll('.ss-dropdown').forEach((d) => d.classList.add('hidden'));
-  document.addEventListener('click', closeAll);
-  window.addEventListener('resize', closeAll);
-  window.addEventListener('scroll', (e) => {
-    if (e.target && e.target.closest && e.target.closest('.ss-dropdown')) return;
-    closeAll();
-  }, true);
+  document.addEventListener('click', (e) => {
+    if (e.target && e.target.closest && (e.target.closest('.ss-dropdown') || e.target.closest('.ss-trigger'))) return;
+    document.querySelectorAll('.ss-dropdown').forEach((d) => d.classList.add('hidden'));
+  });
 }
 
 function formatDate(iso) {
