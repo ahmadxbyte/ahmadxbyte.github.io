@@ -1619,30 +1619,17 @@ function bindEvents() {
   });
 
   // Transaction & Sync Actions
-  $('btn-sync-data').addEventListener('click', async () => {
+  $('btn-sync-data').addEventListener('click', () => {
     const btn = $('btn-sync-data');
     if (btn.dataset.busy === '1') return;
     btn.dataset.busy = '1';
     btn.disabled = true;
     const icon = btn.querySelector('svg');
     if (icon) icon.classList.add('loading-spinner');
-    showLoading('Menyinkronkan Data...', 'Mengambil data terbaru dari server, mohon tunggu...');
-    try {
-      await Promise.all([
-        loadAllData(true),
-        new Promise((resolve) => setTimeout(resolve, 450)),
-      ]);
-      hideLoading();
-      showToast('Data berhasil disinkronkan.', 'success');
-    } catch (err) {
-      hideLoading();
-      showToast(err.message, 'error');
-    } finally {
-      hideLoading();
-      if (icon) icon.classList.remove('loading-spinner');
-      delete btn.dataset.busy;
-      btn.disabled = false;
-    }
+    showLoading('Sinkronisasi', 'Memuat ulang halaman dan menyinkronkan data...');
+    setTimeout(() => {
+      window.location.reload();
+    }, 450);
   });
   $('btn-quick-tx').addEventListener('click', () => openTxModal());
   $('btn-add-tx').addEventListener('click', () => openTxModal());
