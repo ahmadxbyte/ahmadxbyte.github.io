@@ -627,6 +627,12 @@ input[type="date"] {
   width: 100%;
 }
 
+.topbar-actions .btn,
+.topbar-actions .icon-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .month-picker {
   flex: 1;
   min-width: 0;
@@ -1766,10 +1772,11 @@ input[type="date"] {
   .topbar-actions {
     width: auto;
     flex-shrink: 0;
+    gap: 10px;
   }
   .month-picker {
-    flex: none;
-    width: auto;
+    flex: 0 0 auto;
+    width: 170px;
   }
   .kpi-grid {
     grid-template-columns: repeat(4, 1fr);
