@@ -2070,20 +2070,6 @@ function renderSubscriptions() {
     }).join('');
 
     const payments = state.subscriptionPayments.filter((p) => p.subscription_id === s.id);
-    const payHistoryHtml = payments.length
-      ? payments.slice(0, 6).map((p) => `
-          <div class="sub-pay-row">
-            <div>
-              <strong>${escapeHtml(p.payer_name || p.payer_email)}</strong>
-              <div class="muted" style="font-size:0.74rem">${formatDate(String(p.paid_at || '').slice(0, 10))}${p.notes ? ` • ${escapeHtml(p.notes)}` : ''}</div>
-            </div>
-            <div style="text-align:right">
-              <strong class="mono text-emerald">${formatMoney(p.amount)}</strong>
-              ${p.receipt_url ? `<div><button type="button" class="btn-link" style="font-size:0.74rem" data-preview-url="${escapeHtml(p.receipt_url)}" data-preview-title="Bukti: ${escapeHtml(p.payer_name || p.payer_email)}">Lihat Bukti</button></div>` : ''}
-            </div>
-          </div>
-        `).join('')
-      : '<p class="muted" style="font-size:0.78rem">Belum ada cicilan masuk.</p>';
 
     return `
       <article class="entity-card">
@@ -2121,7 +2107,7 @@ function renderSubscriptions() {
         <div class="progress-track">
           <div class="progress-fill" style="width:${pct}%"></div>
         </div>
-        <div class="sub-pay-list">${payHistoryHtml}</div>
+        <button type="button" class="btn btn-outline btn-block" style="min-height:38px;font-size:0.84rem;margin-top:4px" data-detail-sub="${escapeHtml(s.id)}">Detail Cicilan (${payments.length})</button>
       </article>
     `;
   }).join('');
@@ -3335,6 +3321,46 @@ function bindEvents() {
           copyText: res.code,
         });
       } catch (err) { showToast(err.message, 'error'); } finally { hideLoading(); }
+      return;
+    }
+
+    const detailSub = e.target.closest('[data-detail-sub]');
+    if (detailSub) {
+      const s = state.subscriptions.find((item) => item.id === detailSub.dataset.detailSub);
+      if (s) {
+        const payments = state.subscriptionPayments.filter((p) => p.subscription_id === s.id);
+        const target = Number(s.target_amount || 0);
+        const paid = Number(s.paid_amount || 0);
+        const remaining = Math.max(0, target - paid);
+        let emails = [];
+        try { emails = JSON.parse(s.member_emails || '[]'); } catch { emails = [s.owner_email]; }
+
+        $('modal-sub-detail-title').textContent = `Detail Cicilan: ${s.title}`;
+        $('sub-detail-body').innerHTML = `
+          <div class="goal-analysis-box">
+            <div><strong>Target:</strong> <span class="mono">${formatMoney(target)}</span> • <strong>Terkumpul:</strong> <span class="mono text-emerald">${formatMoney(paid)}</span></div>
+            <div><strong>Sisa Tagihan:</strong> <span class="mono text-rose">${formatMoney(remaining)}</span>${s.due_date ? ` • <strong>Jatuh Tempo:</strong> ${formatDate(s.due_date)}` : ''}</div>
+            <div><strong>Anggota (${emails.length}):</strong> ${escapeHtml(emails.join(', '))}</div>
+            ${s.notes ? `<div><strong>Catatan:</strong> ${escapeHtml(s.notes)}</div>` : ''}
+          </div>
+          <div class="sub-pay-list" style="max-height:50vh;overflow-y:auto">
+            ${payments.length ? payments.map((p) => `
+              <div class="sub-pay-row">
+                <div>
+                  <strong>${escapeHtml(p.payer_name || p.payer_email)}</strong>
+                  <div class="muted" style="font-size:0.74rem">${escapeHtml(p.payer_email || '')} • ${formatDate(String(p.paid_at || '').slice(0, 10))}</div>
+                  ${p.notes ? `<div class="muted" style="font-size:0.75rem">${escapeHtml(p.notes)}</div>` : ''}
+                </div>
+                <div style="text-align:right">
+                  <strong class="mono text-emerald">${formatMoney(p.amount)}</strong>
+                  ${p.receipt_url ? `<div><button type="button" class="btn-link" style="font-size:0.76rem" data-preview-url="${escapeHtml(p.receipt_url)}" data-preview-title="Bukti: ${escapeHtml(p.payer_name || p.payer_email)}">Lihat Bukti</button></div>` : ''}
+                </div>
+              </div>
+            `).join('') : '<p class="muted">Belum ada riwayat cicilan masuk.</p>'}
+          </div>
+        `;
+        openModal('modal-sub-detail');
+      }
       return;
     }
 
