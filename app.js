@@ -1012,13 +1012,17 @@ function renderDocuments() {
 
   grid.innerHTML = docs
     .map((d) => {
-      const isImg = String(d.mime_type || '').startsWith('image/') || String(d.drive_url || '').startsWith('data:image/');
-      let thumb = `<div class="muted" style="text-align:center;padding:16px"><strong>${isImg ? 'Foto Kwitansi (Drive)' : 'Dokumen PDF / File'}</strong><div style="font-size:0.78rem;margin-top:4px">${escapeHtml(d.file_name)}</div></div>`;
+      const isImg = String(d.mime_type || '').startsWith('image/') || String(d.drive_url || '').startsWith('data:image/') || /\.(jpg|jpeg|png|webp|gif)$/i.test(String(d.file_name || ''));
+      const urlMatch = String(d.drive_url || '').match(/\/d\/([a-zA-Z0-9_-]+)/);
+      const fileId = (d.drive_file_id && d.drive_file_id !== 'local') ? d.drive_file_id : (urlMatch ? urlMatch[1] : '');
+      const fallbackHtml = `<div class="muted" style="text-align:center;padding:16px"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:6px;opacity:0.7"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg><div><strong>${isImg ? 'Foto Kwitansi (Drive)' : 'Dokumen PDF / File'}</strong></div><div style="font-size:0.76rem;margin-top:4px">${escapeHtml(d.file_name)}</div></div>`;
+      let thumb = fallbackHtml;
       if (isImg && String(d.drive_url || '').startsWith('data:image/')) {
         thumb = `<img src="${escapeHtml(d.drive_url)}" alt="${escapeHtml(d.title)}" />`;
-      } else if (isImg && d.drive_file_id && d.drive_file_id !== 'local') {
-        const thumbUrl = `https://drive.google.com/thumbnail?id=${encodeURIComponent(d.drive_file_id)}&sz=w600`;
-        thumb = `<img src="${thumbUrl}" alt="${escapeHtml(d.title)}" onerror="this.style.display='none'" />`;
+      } else if (isImg && fileId) {
+        const lh3Url = `https://lh3.googleusercontent.com/d/${encodeURIComponent(fileId)}=w600`;
+        const driveThumbUrl = `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w600`;
+        thumb = `<img src="${lh3Url}" referrerpolicy="no-referrer" alt="${escapeHtml(d.title)}" data-fallback="${driveThumbUrl}" onerror="if(this.dataset.step!=='2'){this.dataset.step='2';this.src=this.dataset.fallback;}else{this.style.display='none';this.nextElementSibling.style.display='block';}" /><div style="display:none">${fallbackHtml}</div>`;
       }
       return `
         <article class="doc-card">
@@ -1111,7 +1115,8 @@ function openPreviewModal(url, title) {
   } else if (String(url).includes('drive.google.com')) {
     const match = String(url).match(/\/d\/([a-zA-Z0-9_-]+)/);
     if (match && match[1]) {
-      body.innerHTML = `<iframe src="https://drive.google.com/file/d/${match[1]}/preview" style="width:100%;height:420px;border:none;border-radius:8px;"></iframe>`;
+      const fid = encodeURIComponent(match[1]);
+      body.innerHTML = `<img src="https://lh3.googleusercontent.com/d/${fid}=w1200" referrerpolicy="no-referrer" alt="${escapeHtml(title)}" onerror="this.outerHTML='<iframe src=\\'https://drive.google.com/file/d/${fid}/preview\\' style=\\'width:100%;height:420px;border:none;border-radius:8px;\\'></iframe>'" />`;
     } else {
       body.innerHTML = '<p class="muted">Klik tombol di bawah untuk membuka file di Google Drive.</p>';
     }
