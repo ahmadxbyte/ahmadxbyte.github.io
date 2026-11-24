@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=20261124" />
 </head>
 <body>
   <!-- Toast notification -->
@@ -867,6 +867,20 @@
         </section>
 
         <section id="admin-tab-settings" class="admin-tab-panel hidden">
+          <article class="panel" style="margin-bottom:16px">
+            <h3>Koneksi Cloud Server</h3>
+            <p class="muted">Atur URL Endpoint Google Apps Script untuk sinkronisasi online seluruh user.</p>
+            <form id="api-settings-form" class="stack-form" style="margin-top:10px">
+              <div class="field">
+                <label for="set-api-url">URL Endpoint Server</label>
+                <input id="set-api-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+              </div>
+              <div class="btn-row">
+                <button type="submit" class="btn btn-primary">Simpan URL</button>
+                <button type="button" id="btn-test-api" class="btn btn-outline">Uji Koneksi</button>
+              </div>
+            </form>
+          </article>
           <div class="settings-grid">
             <form id="admin-pricing-form" class="panel stack-form">
               <h3>Atur Harga, Promo &amp; Limit Paket</h3>
@@ -915,20 +929,6 @@
             </form>
 
             <div class="stack-form" style="gap:16px">
-              <article class="panel">
-                <h3>Koneksi Cloud Server</h3>
-                <p class="muted">Atur URL Endpoint Google Apps Script untuk sinkronisasi online seluruh user.</p>
-                <form id="api-settings-form" class="stack-form" style="margin-top:10px">
-                  <div class="field">
-                    <label for="set-api-url">URL Endpoint Server</label>
-                    <input id="set-api-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
-                  </div>
-                  <div class="btn-row">
-                    <button type="submit" class="btn btn-primary">Simpan URL</button>
-                    <button type="button" id="btn-test-api" class="btn btn-outline">Uji Koneksi</button>
-                  </div>
-                </form>
-              </article>
               <article class="panel">
                 <h3>Ganti Admin Key</h3>
                 <p class="muted">Simpan Admin Key baru dengan aman (minimal 6 karakter).</p>
@@ -1462,6 +1462,6 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=20261124"></script>
 </body>
 </html>

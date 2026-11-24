@@ -782,6 +782,26 @@ function logout() {
 
 const ACTIVE_VIEW_KEY = 'mm_active_view';
 
+function restoreSavedSubtabs() {
+  const rank = getTierRank();
+  const dTab = localStorage.getItem('mm_dash_tab');
+  if (dTab === 'saham' && rank >= 3) {
+    document.querySelector('[data-dash-tab="saham"]')?.click();
+  }
+  const mTab = localStorage.getItem('mm_market_tab');
+  if (mTab && ['idx', 'global', 'crypto'].includes(mTab)) {
+    document.querySelector(`[data-market-tab="${mTab}"]`)?.click();
+  }
+  const bTab = localStorage.getItem('mm_budget_tab');
+  if (bTab === 'goals' && rank >= 2) {
+    document.querySelector('[data-budget-tab="goals"]')?.click();
+  }
+  const docTab = localStorage.getItem('mm_doc_tab');
+  if (docTab === 'subs' && rank >= 2) {
+    document.querySelector('[data-doc-tab="subs"]')?.click();
+  }
+}
+
 async function enterApp() {
   $('auth-view').classList.add('hidden');
   $('app-view').classList.remove('hidden');
@@ -792,6 +812,7 @@ async function enterApp() {
   }
   renderUserProfile();
   await loadAllData();
+  restoreSavedSubtabs();
 }
 
 const TIER_LIMITS = {
@@ -2708,6 +2729,7 @@ function bindEvents() {
   document.querySelectorAll('[data-dash-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = btn.dataset.dashTab;
+      localStorage.setItem('mm_dash_tab', target);
       document.querySelectorAll('[data-dash-tab]').forEach((b) => b.classList.toggle('active', b === btn));
       $('dash-panel-kas').classList.toggle('hidden', target !== 'kas');
       $('dash-panel-saham').classList.toggle('hidden', target !== 'saham');
@@ -2717,6 +2739,7 @@ function bindEvents() {
   document.querySelectorAll('[data-budget-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = btn.dataset.budgetTab;
+      localStorage.setItem('mm_budget_tab', target);
       document.querySelectorAll('[data-budget-tab]').forEach((b) => b.classList.toggle('active', b === btn));
       $('budget-panel-limit').classList.toggle('hidden', target !== 'limit');
       $('budget-panel-goals').classList.toggle('hidden', target !== 'goals');
@@ -2788,6 +2811,7 @@ function bindEvents() {
   document.querySelectorAll('[data-market-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.marketTab = btn.dataset.marketTab;
+      localStorage.setItem('mm_market_tab', state.marketTab);
       document.querySelectorAll('[data-market-tab]').forEach((b) => b.classList.toggle('active', b === btn));
       renderStocks();
     });
@@ -2802,6 +2826,7 @@ function bindEvents() {
   document.querySelectorAll('[data-doc-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = btn.dataset.docTab;
+      localStorage.setItem('mm_doc_tab', target);
       document.querySelectorAll('[data-doc-tab]').forEach((b) => b.classList.toggle('active', b === btn));
       $('doc-panel-archive').classList.toggle('hidden', target !== 'archive');
       $('doc-panel-subs').classList.toggle('hidden', target !== 'subs');
