@@ -2032,13 +2032,42 @@ function renderSubscriptions() {
     grid.innerHTML = '<p class="muted">Belum ada tagihan langganan bersama. Klik "+ Buat Langganan" atau "Gabung Kode".</p>';
     return;
   }
+  const myId = state.user?.id;
   grid.innerHTML = state.subscriptions.map((s) => {
+    const isOwner = s.owner_user_id === myId;
     const target = Number(s.target_amount || 0);
     const paid = Number(s.paid_amount || 0);
     const pct = target > 0 ? Math.min(100, Math.round((paid / target) * 100)) : 0;
-    let members = [];
-    try { members = JSON.parse(s.member_emails || '[]'); } catch { members = [s.owner_email]; }
-    const activeInv = (state.subscriptionInvites || []).find((i) => i.subscription_id === s.id && String(i.status || 'unused').toLowerCase() === 'unused');
+
+    let memberIds = [];
+    let memberEmails = [];
+    let pendingRemovals = [];
+    try { memberIds = JSON.parse(s.member_ids || '[]'); } catch { memberIds = [s.owner_user_id]; }
+    try { memberEmails = JSON.parse(s.member_emails || '[]'); } catch { memberEmails = [s.owner_email]; }
+    try { pendingRemovals = JSON.parse(s.pending_removals || '[]'); } catch { pendingRemovals = []; }
+
+    const activeInv = isOwner
+      ? (state.subscriptionInvites || []).find((i) => i.subscription_id === s.id && String(i.status || 'unused').toLowerCase() === 'unused')
+      : null;
+
+    const myPendingRemoval = !isOwner && pendingRemovals.some((p) => p.user_id === myId);
+    const otherMemberCount = memberIds.filter((id) => id !== s.owner_user_id).length;
+
+    const membersHtml = memberIds.map((mId, idx) => {
+      const email = memberEmails[idx] || mId;
+      const isSelfOwner = mId === s.owner_user_id;
+      const isPending = pendingRemovals.some((p) => p.user_id === mId);
+      let actionHtml = '';
+      if (isSelfOwner) {
+        actionHtml = '<span class="muted" style="font-size:0.7rem">(Pembuat)</span>';
+      } else if (isOwner) {
+        actionHtml = isPending
+          ? `<button type="button" class="btn-link" style="font-size:0.72rem" data-cancel-remove-member="${escapeHtml(s.id)}" data-target-user="${escapeHtml(mId)}">Batalkan Keluar</button>`
+          : `<button type="button" class="btn-link text-rose" style="font-size:0.72rem" data-req-remove-member="${escapeHtml(s.id)}" data-target-user="${escapeHtml(mId)}" data-target-email="${escapeHtml(email)}">Keluarkan</button>`;
+      }
+      return `<div class="sub-member-chip"><span>${escapeHtml(email)}${isPending ? ' <em class="text-rose">(Menunggu konfirmasi)</em>' : ''}</span>${actionHtml}</div>`;
+    }).join('');
+
     const payments = state.subscriptionPayments.filter((p) => p.subscription_id === s.id);
     const payHistoryHtml = payments.length
       ? payments.slice(0, 6).map((p) => `
@@ -2061,15 +2090,28 @@ function renderSubscriptions() {
           <div>
             <span class="badge ${s.status === 'lunas' ? 'income' : 'transfer'}">${s.status === 'lunas' ? 'LUNAS' : 'CICILAN'}</span>
             <h4 style="margin-top:6px">${escapeHtml(s.title)}</h4>
-            <p class="muted" style="font-size:0.76rem">Anggota (${members.length}): ${escapeHtml(members.join(', '))}</p>
           </div>
           <div class="btn-row">
-            ${activeInv
+            ${isOwner ? (activeInv
               ? `<button type="button" class="btn-link mono" data-copy-invite="${escapeHtml(activeInv.code)}" title="Salin Kode Invite">${escapeHtml(activeInv.code)} (Salin)</button>`
-              : `<button type="button" class="btn-link" data-invite-sub="${escapeHtml(s.id)}">Kode Invite</button>`
-            }
+              : `<button type="button" class="btn-link" data-invite-sub="${escapeHtml(s.id)}">Kode Invite</button>`)
+              : ''}
             <button type="button" class="btn-link text-emerald" data-pay-sub="${escapeHtml(s.id)}">+ Cicil</button>
+            ${isOwner ? `<button type="button" class="btn-link text-rose" data-del-sub="${escapeHtml(s.id)}" data-other-count="${otherMemberCount}">Hapus</button>` : ''}
           </div>
+        </div>
+        ${myPendingRemoval ? `
+          <div class="sub-removal-banner">
+            <div>Pembuat tagihan mengajukan pengeluaran Anda dari langganan ini.</div>
+            <div class="btn-row" style="margin-top:6px">
+              <button type="button" class="btn btn-danger-outline" style="min-height:34px;padding:4px 10px;font-size:0.78rem" data-respond-remove="${escapeHtml(s.id)}" data-decision="approve">Setuju Keluar</button>
+              <button type="button" class="btn btn-outline" style="min-height:34px;padding:4px 10px;font-size:0.78rem" data-respond-remove="${escapeHtml(s.id)}" data-decision="reject">Tolak</button>
+            </div>
+          </div>
+        ` : ''}
+        <div class="sub-member-list">
+          <span class="muted" style="font-size:0.74rem">Anggota (${memberIds.length}):</span>
+          ${membersHtml}
         </div>
         <div class="breakdown-top">
           <span>Terkumpul: <strong class="mono">${formatMoney(paid)}</strong></span>
@@ -3307,6 +3349,72 @@ function bindEvents() {
         $('sub-file-preview').innerHTML = '';
         openModal('modal-sub-pay');
       }
+      return;
+    }
+
+    const reqRemSub = e.target.closest('[data-req-remove-member]');
+    if (reqRemSub) {
+      const email = reqRemSub.dataset.targetEmail || 'anggota ini';
+      if (!(await confirmAction('Ajukan Keluarkan Anggota?', `Notifikasi permintaan keluar akan dikirim ke ${email}. Anggota baru keluar setelah menyetujui.`))) return;
+      showLoading('Mengirim permintaan keluar...');
+      try {
+        await apiCall('requestRemoveSubMember', {
+          subscription_id: reqRemSub.dataset.reqRemoveMember,
+          target_user_id: reqRemSub.dataset.targetUser,
+        });
+        await loadAllData();
+        showToast('Permintaan keluar dikirim ke anggota.', 'success');
+      } catch (err) { showToast(err.message, 'error'); } finally { hideLoading(); }
+      return;
+    }
+
+    const cancelRemSub = e.target.closest('[data-cancel-remove-member]');
+    if (cancelRemSub) {
+      showLoading('Membatalkan pengajuan...');
+      try {
+        await apiCall('cancelRemoveSubMember', {
+          subscription_id: cancelRemSub.dataset.cancelRemoveMember,
+          target_user_id: cancelRemSub.dataset.targetUser,
+        });
+        await loadAllData();
+        showToast('Pengajuan keluar dibatalkan.', 'success');
+      } catch (err) { showToast(err.message, 'error'); } finally { hideLoading(); }
+      return;
+    }
+
+    const respRemSub = e.target.closest('[data-respond-remove]');
+    if (respRemSub) {
+      const decision = respRemSub.dataset.decision;
+      const msg = decision === 'approve'
+        ? 'Anda akan keluar dari tagihan ini (riwayat setoran lama tetap tersimpan sebagai arsip).'
+        : 'Anda akan menolak permintaan keluar dan tetap tergabung di tagihan ini.';
+      if (!(await confirmAction(decision === 'approve' ? 'Setuju Keluar?' : 'Tolak Pengajuan?', msg))) return;
+      showLoading('Memproses konfirmasi...');
+      try {
+        await apiCall('respondRemoveSubMember', {
+          subscription_id: respRemSub.dataset.respondRemove,
+          decision,
+        });
+        await loadAllData();
+        showToast(decision === 'approve' ? 'Anda telah keluar dari tagihan.' : 'Pengajuan keluar ditolak.', 'success');
+      } catch (err) { showToast(err.message, 'error'); } finally { hideLoading(); }
+      return;
+    }
+
+    const delSub = e.target.closest('[data-del-sub]');
+    if (delSub) {
+      const otherCount = Number(delSub.dataset.otherCount || 0);
+      if (otherCount > 0) {
+        showToast(`Masih ada ${otherCount} anggota tergabung. Ajukan keluar dan tunggu konfirmasi seluruh anggota terlebih dahulu sebelum menghapus tagihan.`, 'error');
+        return;
+      }
+      if (!(await confirmAction('Hapus Langganan?', 'Tagihan langganan ini akan dihapus permanen.'))) return;
+      showLoading('Menghapus langganan...');
+      try {
+        await apiCall('deleteSubscription', { subscription_id: delSub.dataset.delSub });
+        await loadAllData();
+        showToast('Langganan berhasil dihapus.', 'success');
+      } catch (err) { showToast(err.message, 'error'); } finally { hideLoading(); }
       return;
     }
 

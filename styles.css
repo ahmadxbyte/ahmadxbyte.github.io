@@ -2420,3 +2420,26 @@ input[type="date"] {
   gap: 10px;
   font-size: 0.82rem;
 }
+.sub-member-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 8px;
+}
+.sub-member-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.sub-removal-banner {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--rose-soft);
+  color: var(--rose);
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin: 6px 0;
+}
