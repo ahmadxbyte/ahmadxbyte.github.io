@@ -116,6 +116,7 @@ const state = {
   documents: [],
   subscriptions: [],
   subscriptionPayments: [],
+  subscriptionInvites: [],
   notifications: [],
   marketTab: 'idx',
   marketCache: JSON.parse(localStorage.getItem('mm_market_cache_v2') || '{}'),
@@ -1049,6 +1050,7 @@ async function loadAllData(rethrow = false) {
     state.documents = data.documents || [];
     state.subscriptions = data.subscriptions || [];
     state.subscriptionPayments = data.subscription_payments || [];
+    state.subscriptionInvites = data.subscription_invites || [];
     state.notifications = data.notifications || [];
     if (data.user) {
       state.user = { ...state.user, ...data.user };
@@ -2013,6 +2015,7 @@ function renderSubscriptions() {
     const pct = target > 0 ? Math.min(100, Math.round((paid / target) * 100)) : 0;
     let members = [];
     try { members = JSON.parse(s.member_emails || '[]'); } catch { members = [s.owner_email]; }
+    const activeInv = (state.subscriptionInvites || []).find((i) => i.subscription_id === s.id && String(i.status || 'unused').toLowerCase() === 'unused');
     const payments = state.subscriptionPayments.filter((p) => p.subscription_id === s.id);
     const payHistoryHtml = payments.length
       ? payments.slice(0, 6).map((p) => `
@@ -2038,7 +2041,10 @@ function renderSubscriptions() {
             <p class="muted" style="font-size:0.76rem">Anggota (${members.length}): ${escapeHtml(members.join(', '))}</p>
           </div>
           <div class="btn-row">
-            <button type="button" class="btn-link" data-invite-sub="${escapeHtml(s.id)}">Kode Invite</button>
+            ${activeInv
+              ? `<button type="button" class="btn-link mono" data-copy-invite="${escapeHtml(activeInv.code)}" title="Salin Kode Invite">${escapeHtml(activeInv.code)} (Salin)</button>`
+              : `<button type="button" class="btn-link" data-invite-sub="${escapeHtml(s.id)}">Kode Invite</button>`
+            }
             <button type="button" class="btn-link text-emerald" data-pay-sub="${escapeHtml(s.id)}">+ Cicil</button>
           </div>
         </div>
@@ -3229,11 +3235,29 @@ function bindEvents() {
       return;
     }
 
+    const copyInv = e.target.closest('[data-copy-invite]');
+    if (copyInv) {
+      const code = copyInv.dataset.copyInvite;
+      showToast(`Kode Invite 6 Digit (sekali pakai): ${code}`, 'success', {
+        title: 'Kode Invite Langganan',
+        sticky: true,
+        copyText: code,
+      });
+      return;
+    }
+
     const invSub = e.target.closest('[data-invite-sub]');
     if (invSub) {
       showLoading('Membuat kode invite...');
       try {
         const res = await apiCall('createSubscriptionInvite', { subscription_id: invSub.dataset.inviteSub });
+        if (res.code) {
+          const exists = state.subscriptionInvites.some((i) => i.code === res.code);
+          if (!exists) {
+            state.subscriptionInvites.push(res.invite || { code: res.code, subscription_id: invSub.dataset.inviteSub, status: 'unused' });
+          }
+          renderSubscriptions();
+        }
         showToast(`Kode Invite 6 Digit (sekali pakai): ${res.code}`, 'success', {
           title: 'Kode Invite Langganan',
           sticky: true,
