@@ -112,6 +112,8 @@ const state = {
   transactions: [],
   budgets: [],
   documents: [],
+  pendingTxFile: null,
+  pendingDocFile: null,
 };
 
 // --- Utilities ---
@@ -986,6 +988,7 @@ function switchView(viewName) {
 
 function openTxModal(existing = null) {
   $('tx-form').reset();
+  state.pendingTxFile = null;
   $('tx-id').value = existing ? existing.id : '';
   $('modal-tx-title').textContent = existing ? 'Edit Transaksi' : 'Catat Transaksi';
   $('tx-type').value = existing ? existing.type : 'expense';
@@ -1235,6 +1238,25 @@ function bindEvents() {
   $('btn-backup-excel').addEventListener('click', backupAllExcel);
   $('btn-backup-pdf').addEventListener('click', () => exportTransactionsPdf(true));
 
+  $('btn-tx-camera').addEventListener('click', () => $('tx-receipt-camera').click());
+  $('btn-tx-upload').addEventListener('click', () => $('tx-receipt-file').click());
+
+  const handleTxFileSelect = (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    state.pendingTxFile = f;
+    const preview = $('tx-receipt-preview');
+    preview.classList.remove('hidden');
+    if (f.type && f.type.startsWith('image/')) {
+      const url = URL.createObjectURL(f);
+      preview.innerHTML = `<img src="${url}" alt="Preview" style="width:44px;height:44px;object-fit:cover;border-radius:8px" /><span>${escapeHtml(f.name)}</span>`;
+    } else {
+      preview.innerHTML = `<span>File terpilih: ${escapeHtml(f.name)}</span>`;
+    }
+  };
+  $('tx-receipt-camera').addEventListener('change', handleTxFileSelect);
+  $('tx-receipt-file').addEventListener('change', handleTxFileSelect);
+
   $('tx-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = $('btn-save-tx');
@@ -1247,10 +1269,10 @@ function bindEvents() {
       let receiptName = existing ? (existing.receipt_name || '') : '';
       let receiptUploadedAt = existing ? (existing.receipt_uploaded_at || '') : '';
 
-      const fileInput = $('tx-receipt-file');
-      if (fileInput.files && fileInput.files[0]) {
+      const selectedFile = state.pendingTxFile || ($('tx-receipt-file').files && $('tx-receipt-file').files[0]);
+      if (selectedFile) {
         btn.textContent = 'Mengupload Kwitansi...';
-        const prepared = await prepareUploadFile(fileInput.files[0]);
+        const prepared = await prepareUploadFile(selectedFile);
         const uploadRes = await apiCall('uploadDocument', {
           ...prepared,
           doc_type: 'kwitansi',
@@ -1377,10 +1399,32 @@ function bindEvents() {
   // Document Upload Actions
   $('btn-add-doc').addEventListener('click', () => {
     $('doc-form').reset();
+    state.pendingDocFile = null;
+    $('doc-file-preview').classList.add('hidden');
+    $('doc-file-preview').innerHTML = '';
     $('doc-tx-id').innerHTML = '<option value="">-- Tidak ditautkan --</option>' +
       state.transactions.map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.date)} — ${escapeHtml(t.title)}</option>`).join('');
     openModal('modal-doc');
   });
+
+  $('btn-doc-camera').addEventListener('click', () => $('doc-file-camera').click());
+  $('btn-doc-upload').addEventListener('click', () => $('doc-file').click());
+
+  const handleDocFileSelect = (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    state.pendingDocFile = f;
+    const preview = $('doc-file-preview');
+    preview.classList.remove('hidden');
+    if (f.type && f.type.startsWith('image/')) {
+      const url = URL.createObjectURL(f);
+      preview.innerHTML = `<img src="${url}" alt="Preview" style="width:44px;height:44px;object-fit:cover;border-radius:8px" /><span>${escapeHtml(f.name)}</span>`;
+    } else {
+      preview.innerHTML = `<span>File terpilih: ${escapeHtml(f.name)}</span>`;
+    }
+  };
+  $('doc-file-camera').addEventListener('change', handleDocFileSelect);
+  $('doc-file').addEventListener('change', handleDocFileSelect);
 
   ['doc-search', 'doc-filter-type'].forEach((id) => {
     $(id).addEventListener('input', renderDocuments);
@@ -1389,8 +1433,8 @@ function bindEvents() {
 
   $('doc-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const file = $('doc-file').files[0];
-    if (!file) return showToast('Pilih file terlebih dahulu.', 'error');
+    const file = state.pendingDocFile || ($('doc-file').files && $('doc-file').files[0]);
+    if (!file) return showToast('Ambil foto atau pilih file terlebih dahulu.', 'error');
     const btn = $('btn-upload-doc');
     btn.disabled = true;
     btn.textContent = 'Mengupload...';
