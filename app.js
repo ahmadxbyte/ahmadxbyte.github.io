@@ -1363,11 +1363,6 @@ function renderGoals() {
     </article>
   `;
 
-  if (!state.goals.length) {
-    grid.innerHTML = '<p class="muted">Belum ada target tabungan. Klik "+ Tambah Target" untuk mulai merencanakan.</p>';
-    return;
-  }
-
   grid.innerHTML = state.goals
     .map((g) => {
       const a = computeGoalAnalysis(g, monthlyNet);
