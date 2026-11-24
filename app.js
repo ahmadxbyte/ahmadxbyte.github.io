@@ -590,9 +590,6 @@ async function apiCall(action, payload = {}) {
   });
   const json = await res.json();
   if (!json.ok) {
-    if (json.code === 'UNAUTHORIZED') {
-      logout();
-    }
     throw new Error(json.error || 'Terjadi kesalahan server.');
   }
   return json.data;
@@ -652,6 +649,8 @@ function renderUserProfile() {
   $('set-currency').value = state.user.currency || 'IDR';
   syncSearchSelect($('set-currency'));
   $('set-drive-folder').value = state.user.drive_folder_id || '';
+  $('set-ui-style').value = localStorage.getItem(UI_STYLE_KEY) || 'neumorphism';
+  syncSearchSelect($('set-ui-style'));
   $('set-api-url').value = state.apiUrl || '';
 }
 
@@ -1757,6 +1756,11 @@ function bindEvents() {
     });
   });
 
+  $('set-ui-style').addEventListener('change', (e) => {
+    applyUiStyle(e.target.value);
+    showToast(e.target.value === 'liquidglass' ? 'Tema Apple Liquid Glass aktif.' : 'Tema Neumorphism aktif.', 'success');
+  });
+
   $('btn-settings-logout').addEventListener('click', async () => {
     if (await confirmAction('Keluar Akun?', 'Anda akan keluar dari sesi saat ini.')) {
       logout();
@@ -1890,8 +1894,15 @@ function bindEvents() {
   });
 }
 
-// --- Theme Management (Neumorphism Light / Dark) ---
+// --- Theme Management (Light/Dark + Neumorphism/Liquid Glass) ---
 const THEME_KEY = 'mm_theme';
+const UI_STYLE_KEY = 'mm_ui_style';
+
+function applyUiStyle(style) {
+  const active = style === 'liquidglass' ? 'liquidglass' : 'neumorphism';
+  document.documentElement.setAttribute('data-ui-style', active);
+  localStorage.setItem(UI_STYLE_KEY, active);
+}
 
 function applyTheme(theme) {
   const active = theme === 'dark' ? 'dark' : 'light';
@@ -1915,7 +1926,9 @@ function toggleTheme() {
 (function init() {
   const savedTheme = localStorage.getItem(THEME_KEY) ||
     (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const savedUiStyle = localStorage.getItem(UI_STYLE_KEY) || 'neumorphism';
   applyTheme(savedTheme);
+  applyUiStyle(savedUiStyle);
   bindRupiahInputs();
   initAllSearchSelects();
   bindEvents();
