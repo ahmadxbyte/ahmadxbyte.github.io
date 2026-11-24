@@ -2118,8 +2118,27 @@ function toggleTheme() {
   applyTheme(current === 'dark' ? 'light' : 'dark');
 }
 
+// --- Lock Mobile Zoom (iOS Safari ignores user-scalable=no) ---
+function lockMobileZoom() {
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((evt) => {
+    document.addEventListener(evt, (e) => e.preventDefault(), { passive: false });
+  });
+  document.addEventListener('touchmove', (e) => {
+    if (e.touches && e.touches.length > 1) e.preventDefault();
+  }, { passive: false });
+  let lastTouchEnd = 0;
+  document.addEventListener('touchend', (e) => {
+    const now = Date.now();
+    if (now - lastTouchEnd <= 300) {
+      e.preventDefault();
+    }
+    lastTouchEnd = now;
+  }, { passive: false });
+}
+
 // --- Bootstrap ---
 (function init() {
+  lockMobileZoom();
   const savedTheme = localStorage.getItem(THEME_KEY) ||
     (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   const savedUiStyle = localStorage.getItem(UI_STYLE_KEY) || 'neumorphism';
