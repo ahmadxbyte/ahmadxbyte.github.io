@@ -818,11 +818,11 @@ function renderPricingShowcase() {
       name: 'Paket Small',
       duration: '12 + 3 Bulan (15 Bulan)',
       features: [
-        'Ringkasan Kas & Arus Kas Bersih',
-        'Catat Transaksi & Transfer',
+        'Ringkasan Kas, Grafik & Arus Kas Bersih',
+        'Catat Pemasukan, Pengeluaran & Transfer',
         `Maksimal ${getPricingForTier('small').max_wallets} Dompet / Rekening`,
-        'Fitur Hide / Show Saldo',
-        'Tema Neumorphism (Terang/Gelap)',
+        'Fitur Hide / Show Saldo & Reset Data Aman',
+        'Tema Neumorphism (Terang / Gelap)',
       ],
     },
     {
@@ -832,9 +832,9 @@ function renderPricingShowcase() {
       features: [
         'Semua fitur Paket Small',
         `Maksimal ${getPricingForTier('medium').max_wallets} Dompet / Rekening`,
-        'Anggaran Bulanan & Tabungan Target',
-        'Kwitansi Google Drive & Export Excel/PDF',
-        'Akses Semua 4 Tema Tampilan',
+        'Anggaran (Tanggal Mulai–Akhir) & Tabungan Target',
+        'Kwitansi Google Drive Pribadi & Export Excel/PDF',
+        'Akses Semua 4 Tema (Neumorphism, Glass, Sketch, Terminal)',
       ],
     },
     {
@@ -845,9 +845,9 @@ function renderPricingShowcase() {
       features: [
         'Semua fitur Paket Medium',
         `Maksimal ${getPricingForTier('extra').max_wallets} Dompet / Rekening`,
-        'Analisa 50 Saham IDX (Blue Chip + ANTM)',
-        'Sinyal Teknikal (MA20, MA50, RSI14, Vol)',
-        'Prioritas Update & Full Fitur',
+        'Analisa 50 Saham IDX, 50 Saham Luar & 50 Crypto',
+        'Konversi Harga Pasar ke Mata Uang Profil',
+        'Langganan Bersama (Invite 6 Digit, Cicilan & Notif HP)',
       ],
     },
   ];
