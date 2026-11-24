@@ -148,12 +148,13 @@ const $ = (id) => document.getElementById(id);
 
 let notifyTimer = null;
 
-function showToast(message, type = 'info') {
+function showToast(message, type = 'info', options = {}) {
   const modal = $('modal-notify');
   const iconBox = $('notify-icon');
   const titleEl = $('notify-title');
   const msgEl = $('notify-message');
   const okBtn = $('btn-notify-ok');
+  const copyBtn = $('btn-notify-copy');
 
   const icons = {
     success: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
@@ -163,13 +164,32 @@ function showToast(message, type = 'info') {
   const kind = type === 'success' ? 'success' : type === 'error' ? 'error' : 'info';
   iconBox.className = `notify-icon ${kind}`;
   iconBox.innerHTML = icons[kind];
-  titleEl.textContent = kind === 'success' ? 'Berhasil' : kind === 'error' ? 'Gagal' : 'Informasi';
+  titleEl.textContent = options.title || (kind === 'success' ? 'Berhasil' : kind === 'error' ? 'Gagal' : 'Informasi');
   msgEl.textContent = message;
+
+  if (copyBtn) {
+    if (options.copyText) {
+      copyBtn.classList.remove('hidden');
+      copyBtn.textContent = 'Salin Kode';
+      copyBtn.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(options.copyText);
+          copyBtn.textContent = 'Tersalin!';
+        } catch {
+          copyBtn.textContent = 'Gagal Salin';
+        }
+      };
+    } else {
+      copyBtn.classList.add('hidden');
+      copyBtn.onclick = null;
+    }
+  }
 
   if (notifyTimer) clearTimeout(notifyTimer);
   modal.classList.remove('hidden');
+  okBtn.textContent = options.sticky ? 'Tutup' : 'OK';
   okBtn.onclick = () => modal.classList.add('hidden');
-  if (kind !== 'error') {
+  if (kind !== 'error' && !options.sticky) {
     notifyTimer = setTimeout(() => modal.classList.add('hidden'), 2200);
   }
 }
@@ -3214,10 +3234,11 @@ function bindEvents() {
       showLoading('Membuat kode invite...');
       try {
         const res = await apiCall('createSubscriptionInvite', { subscription_id: invSub.dataset.inviteSub });
-        if (navigator.clipboard && res.code) {
-          try { await navigator.clipboard.writeText(res.code); } catch {}
-        }
-        showToast(`Kode Invite 6 Digit (sekali pakai): ${res.code} — disalin!`, 'success');
+        showToast(`Kode Invite 6 Digit (sekali pakai): ${res.code}`, 'success', {
+          title: 'Kode Invite Langganan',
+          sticky: true,
+          copyText: res.code,
+        });
       } catch (err) { showToast(err.message, 'error'); } finally { hideLoading(); }
       return;
     }
@@ -3532,6 +3553,7 @@ function renderAdminDashboard() {
   }
 
   const p = adminData.pricing || currentPricing || DEFAULT_PRICING;
+  if ($('set-api-url')) $('set-api-url').value = state.apiUrl || '';
   if ($('adm-promo-banner')) $('adm-promo-banner').value = p.promo_banner || '';
   const mapTierInputs = [
     ['small', 'sml'],
