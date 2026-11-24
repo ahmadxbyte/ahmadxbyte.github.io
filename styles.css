@@ -910,13 +910,7 @@ body {
   object-fit: cover;
 }
 
-.doc-html,
-body {
-  overflow-x: hidden;
-  max-width: 100%;
-}
-
-body {
+.doc-body {
   padding: 14px 16px;
   display: flex;
   flex-direction: column;
@@ -1013,13 +1007,7 @@ body {
   min-width: 0;
 }
 
-.preview-html,
-body {
-  overflow-x: hidden;
-  max-width: 100%;
-}
-
-body {
+.preview-body {
   display: grid;
   place-items: center;
   min-height: 220px;
