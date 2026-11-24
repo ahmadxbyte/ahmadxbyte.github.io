@@ -53,6 +53,12 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+html,
+body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
 body {
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   background: var(--bg);
@@ -204,6 +210,8 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .field label {
@@ -220,6 +228,8 @@ body {
 .toolbar-filters input,
 .toolbar-filters select {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   min-height: 44px;
   padding: 10px 14px;
   border: none;
@@ -900,7 +910,13 @@ body {
   object-fit: cover;
 }
 
-.doc-body {
+.doc-html,
+body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+body {
   padding: 14px 16px;
   display: flex;
   flex-direction: column;
@@ -940,6 +956,7 @@ body {
   align-items: flex-end;
   justify-content: center;
   padding: 0;
+  overflow-x: hidden;
   z-index: 1200;
 }
 
@@ -948,13 +965,18 @@ body {
   border: var(--neu-border);
   border-radius: 24px 24px 0 0;
   width: 100%;
-  max-width: 560px;
+  max-width: 100vw;
   max-height: 92dvh;
   overflow-y: auto;
-  padding: 22px 18px calc(22px + env(safe-area-inset-bottom));
+  overflow-x: hidden;
+  padding: 22px 16px calc(22px + env(safe-area-inset-bottom));
   box-shadow: var(--neu-shadow-out);
 }
-.modal-card.sm { max-width: 460px; }
+.modal-card.sm { max-width: 100vw; }
+@media (min-width: 640px) {
+  .modal-card { max-width: 560px; }
+  .modal-card.sm { max-width: 460px; }
+}
 
 .modal-header {
   display: flex;
@@ -979,9 +1001,25 @@ body {
   box-shadow: var(--neu-shadow-in);
   border-radius: 12px;
   font-size: 0.84rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.receipt-preview span,
+.receipt-preview a {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
 }
 
-.preview-body {
+.preview-html,
+body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+body {
   display: grid;
   place-items: center;
   min-height: 220px;
