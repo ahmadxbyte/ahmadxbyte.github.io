@@ -1950,7 +1950,12 @@ function bindEvents() {
 
   $('set-ui-style').addEventListener('change', (e) => {
     applyUiStyle(e.target.value);
-    showToast(e.target.value === 'liquidglass' ? 'Tema Apple Liquid Glass aktif.' : 'Tema Neumorphism aktif.', 'success');
+    const labels = {
+      liquidglass: 'Tema Apple Liquid Glass aktif.',
+      handdrawn: 'Tema Hand-drawn (Sketchbook) aktif.',
+      neumorphism: 'Tema Neumorphism aktif.',
+    };
+    showToast(labels[e.target.value] || 'Tema diperbarui.', 'success');
   });
 
   $('btn-settings-logout').addEventListener('click', async () => {
@@ -2091,7 +2096,7 @@ const THEME_KEY = 'mm_theme';
 const UI_STYLE_KEY = 'mm_ui_style';
 
 function applyUiStyle(style) {
-  const active = style === 'liquidglass' ? 'liquidglass' : 'neumorphism';
+  const active = ['liquidglass', 'handdrawn'].includes(style) ? style : 'neumorphism';
   document.documentElement.setAttribute('data-ui-style', active);
   localStorage.setItem(UI_STYLE_KEY, active);
 }

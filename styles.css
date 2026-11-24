@@ -1776,3 +1776,132 @@ body {
     flex: none;
   }
 }
+
+/* =========================================================
+   HAND-DRAWN (SKETCHBOOK) THEME
+   ========================================================= */
+[data-ui-style="handdrawn"] {
+  --hd-paper: #fdfaf2;
+  --hd-paper-alt: #f5efe0;
+  --hd-ink: #1e293b;
+  --hd-shadow: 4px 4px 0px #1e293b;
+  --hd-shadow-sm: 2.5px 2.5px 0px #1e293b;
+  --hd-radius: 18px 22px 19px 24px / 22px 17px 23px 18px;
+}
+
+[data-ui-style="handdrawn"][data-theme="dark"] {
+  --hd-paper: #1d2128;
+  --hd-paper-alt: #262b34;
+  --hd-ink: #e2e8f0;
+  --hd-shadow: 4px 4px 0px #090b0f;
+  --hd-shadow-sm: 2.5px 2.5px 0px #090b0f;
+}
+
+[data-ui-style="handdrawn"] body {
+  font-family: 'Patrick Hand', 'Plus Jakarta Sans', cursive, sans-serif;
+  font-size: 1.04rem;
+  background-color: var(--hd-paper);
+  background-image: radial-gradient(rgba(100, 116, 139, 0.22) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+[data-ui-style="handdrawn"] h1,
+[data-ui-style="handdrawn"] h2,
+[data-ui-style="handdrawn"] h3,
+[data-ui-style="handdrawn"] h4 {
+  font-family: 'Caveat', 'Patrick Hand', cursive;
+  letter-spacing: 0.01em;
+}
+
+[data-ui-style="handdrawn"] .auth-card,
+[data-ui-style="handdrawn"] .kpi-card:not(.highlight),
+[data-ui-style="handdrawn"] .panel,
+[data-ui-style="handdrawn"] .entity-card,
+[data-ui-style="handdrawn"] .doc-card,
+[data-ui-style="handdrawn"] .modal-card,
+[data-ui-style="handdrawn"] .sidebar,
+[data-ui-style="handdrawn"] .mobile-bottom-nav,
+[data-ui-style="handdrawn"] .ss-dropdown {
+  background: var(--hd-paper);
+  border: 2.5px solid var(--hd-ink);
+  border-radius: var(--hd-radius);
+  box-shadow: var(--hd-shadow);
+}
+
+[data-ui-style="handdrawn"] .kpi-card.highlight {
+  border: 2.5px solid var(--hd-ink);
+  border-radius: var(--hd-radius);
+  box-shadow: var(--hd-shadow);
+}
+
+[data-ui-style="handdrawn"] .atm-card {
+  border: 2.5px solid var(--hd-ink);
+  border-radius: 20px 16px 22px 17px / 17px 21px 16px 22px;
+  box-shadow: var(--hd-shadow);
+}
+
+[data-ui-style="handdrawn"] .btn,
+[data-ui-style="handdrawn"] .icon-btn,
+[data-ui-style="handdrawn"] .theme-toggle,
+[data-ui-style="handdrawn"] .doc-edit-btn {
+  background: var(--hd-paper-alt);
+  border: 2px solid var(--hd-ink);
+  border-radius: 14px 18px 15px 17px / 17px 14px 18px 15px;
+  box-shadow: var(--hd-shadow-sm);
+}
+
+[data-ui-style="handdrawn"] .btn-primary {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+[data-ui-style="handdrawn"] .btn:active:not(:disabled),
+[data-ui-style="handdrawn"] .icon-btn:active,
+[data-ui-style="handdrawn"] .theme-toggle:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px var(--hd-ink);
+}
+
+[data-ui-style="handdrawn"] .field input,
+[data-ui-style="handdrawn"] .field select,
+[data-ui-style="handdrawn"] .field textarea,
+[data-ui-style="handdrawn"] .month-picker,
+[data-ui-style="handdrawn"] .toolbar-filters input,
+[data-ui-style="handdrawn"] .ss-trigger,
+[data-ui-style="handdrawn"] .ss-search,
+[data-ui-style="handdrawn"] .chart-bars,
+[data-ui-style="handdrawn"] .progress-track,
+[data-ui-style="handdrawn"] .preview-body,
+[data-ui-style="handdrawn"] .preview-details,
+[data-ui-style="handdrawn"] .receipt-preview,
+[data-ui-style="handdrawn"] .auth-tabs,
+[data-ui-style="handdrawn"] .mode-banner,
+[data-ui-style="handdrawn"] .notify-icon,
+[data-ui-style="handdrawn"] .donut-svg-wrap {
+  background: var(--hd-paper-alt);
+  border: 2px solid var(--hd-ink);
+  border-radius: 12px 15px 13px 14px / 14px 12px 15px 13px;
+  box-shadow: none;
+}
+
+[data-ui-style="handdrawn"] .donut-svg-wrap {
+  border-radius: 50%;
+  box-shadow: var(--hd-shadow-sm);
+}
+
+[data-ui-style="handdrawn"] .nav-item {
+  border: 2px solid transparent;
+  border-radius: 14px 17px 15px 16px;
+}
+[data-ui-style="handdrawn"] .nav-item:hover {
+  background: var(--hd-paper-alt);
+  border-color: var(--hd-ink);
+}
+[data-ui-style="handdrawn"] .nav-item.active,
+[data-ui-style="handdrawn"] .bottom-nav-btn.active,
+[data-ui-style="handdrawn"] .auth-tab.active {
+  background: rgba(16, 185, 129, 0.2);
+  border: 2px solid var(--hd-ink);
+  box-shadow: var(--hd-shadow-sm);
+  color: var(--text);
+}
