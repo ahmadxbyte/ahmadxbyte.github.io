@@ -850,14 +850,32 @@ body {
 .toolbar-filters input[type="search"] {
   grid-column: 1 / -1;
 }
+.toolbar-filters > :nth-child(4):last-child {
+  grid-column: 1 / -1;
+}
 
 .toolbar-actions {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
-  flex-wrap: wrap;
+  width: 100%;
 }
 .toolbar-actions .btn {
-  flex: 1;
+  white-space: nowrap;
+  padding: 10px 12px;
+  font-size: 0.86rem;
+}
+#btn-add-tx {
+  display: none;
+}
+@media (min-width: 900px) {
+  .toolbar-actions {
+    display: flex;
+    width: auto;
+  }
+  #btn-add-tx {
+    display: inline-flex;
+  }
 }
 
 /* Cards & Documents */
