@@ -107,6 +107,7 @@ const state = {
   token: localStorage.getItem(STORAGE_KEYS.token) || '',
   user: JSON.parse(localStorage.getItem(STORAGE_KEYS.user) || 'null'),
   currentView: 'dashboard',
+  selectedDate: new Date().toISOString().slice(0, 10),
   selectedMonth: new Date().toISOString().slice(0, 7),
   wallets: [],
   transactions: [],
@@ -802,14 +803,31 @@ function populateWalletSelects() {
   syncSearchSelect($('tx-filter-wallet'));
 }
 
+function toLocalDateKey(iso) {
+  if (!iso) return '';
+  const s = String(iso);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const d = new Date(s);
+  if (Number.isNaN(d.getTime())) return s.slice(0, 10);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 function renderDashboard() {
   const balances = computeWalletBalances();
   const totalBalance = Object.values(balances).reduce((sum, v) => sum + v, 0);
-  const month = state.selectedMonth;
-  const monthTxs = state.transactions.filter((t) => String(t.date || '').startsWith(month));
+  const selDate = state.selectedDate;
+  const dateTxs = selDate
+    ? state.transactions.filter((t) => toLocalDateKey(t.date) === selDate)
+    : state.transactions;
+  const dateDocs = selDate
+    ? state.documents.filter((d) => toLocalDateKey(d.uploaded_at || d.created_at) === selDate)
+    : state.documents;
 
-  const incomes = monthTxs.filter((t) => t.type === 'income');
-  const expenses = monthTxs.filter((t) => t.type === 'expense');
+  const incomes = dateTxs.filter((t) => t.type === 'income');
+  const expenses = dateTxs.filter((t) => t.type === 'expense');
   const totalIncome = incomes.reduce((s, t) => s + Number(t.amount || 0), 0);
   const totalExpense = expenses.reduce((s, t) => s + Number(t.amount || 0), 0);
   const net = totalIncome - totalExpense;
@@ -822,7 +840,7 @@ function renderDashboard() {
   $('kpi-expense-count').textContent = `${expenses.length} transaksi`;
   $('kpi-net').textContent = formatMoney(net);
   $('kpi-net').className = `kpi-value mono ${net >= 0 ? 'text-emerald' : 'text-rose'}`;
-  $('kpi-doc-count').textContent = `${state.documents.length} bukti di arsip`;
+  $('kpi-doc-count').textContent = `${dateDocs.length} bukti di arsip`;
 
   renderCashflowChart();
   renderCategoryBreakdown(expenses, totalExpense);
@@ -914,7 +932,11 @@ function renderCategoryBreakdown(expenses, totalExpense) {
 
 function renderRecentTransactions() {
   const body = $('recent-tx-body');
-  const recent = [...state.transactions]
+  const selDate = state.selectedDate;
+  const baseList = selDate
+    ? state.transactions.filter((t) => toLocalDateKey(t.date) === selDate)
+    : state.transactions;
+  const recent = [...baseList]
     .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))
     .slice(0, 5);
   if (!recent.length) {
@@ -948,11 +970,11 @@ function getFilteredTransactions() {
   const type = $('tx-filter-type').value;
   const wallet = $('tx-filter-wallet').value;
   const status = $('tx-filter-status').value;
-  const month = state.selectedMonth;
+  const selDate = state.selectedDate;
 
   return state.transactions
     .filter((tx) => {
-      if (month && !String(tx.date || '').startsWith(month)) return false;
+      if (selDate && toLocalDateKey(tx.date) !== selDate) return false;
       if (type !== 'all' && tx.type !== type) return false;
       if (wallet !== 'all' && tx.wallet_id !== wallet && tx.target_wallet_id !== wallet) return false;
       if (status !== 'all' && (tx.status || 'Lunas') !== status) return false;
@@ -1222,6 +1244,7 @@ function renderDocuments() {
   const type = $('doc-filter-type').value;
 
   const docs = state.documents.filter((d) => {
+    if (state.selectedDate && toLocalDateKey(d.uploaded_at || d.created_at) !== state.selectedDate) return false;
     if (type !== 'all' && d.doc_type !== type) return false;
     if (q) {
       const hay = `${d.title} ${d.file_name} ${d.notes}`.toLowerCase();
@@ -1604,14 +1627,16 @@ function bindEvents() {
   $('btn-close-sidebar').addEventListener('click', () => $('sidebar').classList.remove('open'));
   $('btn-logout').addEventListener('click', logout);
 
-  // Date / Month Filter
-  $('global-month-filter').value = new Date().toISOString().slice(0, 10);
-  $('global-month-filter').addEventListener('change', (e) => {
-    state.selectedMonth = String(e.target.value || '').slice(0, 7);
-    renderDashboard();
-    renderTransactions();
-    renderBudgets();
-  });
+  // Date Filter
+  $('global-month-filter').value = state.selectedDate;
+  const onGlobalDateChange = (e) => {
+    const val = String(e.target.value || '').trim();
+    state.selectedDate = val;
+    if (val) state.selectedMonth = val.slice(0, 7);
+    renderAll();
+  };
+  $('global-month-filter').addEventListener('change', onGlobalDateChange);
+  $('global-month-filter').addEventListener('input', onGlobalDateChange);
 
   // Modal Close
   document.querySelectorAll('[data-close-modal]').forEach((btn) => {

@@ -251,6 +251,16 @@ body {
   resize: vertical;
 }
 
+input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  display: block;
+  box-sizing: border-box;
+}
+
 .field input:focus,
 .field select:focus,
 .field textarea:focus {
