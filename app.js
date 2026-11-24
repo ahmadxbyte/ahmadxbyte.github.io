@@ -650,9 +650,16 @@ function logout() {
   $('auth-view').classList.remove('hidden');
 }
 
+const ACTIVE_VIEW_KEY = 'mm_active_view';
+
 async function enterApp() {
   $('auth-view').classList.add('hidden');
   $('app-view').classList.remove('hidden');
+  const savedView = localStorage.getItem(ACTIVE_VIEW_KEY);
+  const validViews = ['dashboard', 'transactions', 'wallets', 'budgets', 'documents', 'settings'];
+  if (savedView && validViews.includes(savedView)) {
+    switchView(savedView);
+  }
   renderUserProfile();
   await loadAllData();
 }
@@ -1268,6 +1275,7 @@ function closeModal(id) { $(id).classList.add('hidden'); }
 
 function switchView(viewName) {
   state.currentView = viewName;
+  localStorage.setItem(ACTIVE_VIEW_KEY, viewName);
   document.querySelectorAll('.nav-item, .bottom-nav-btn').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.view === viewName);
   });
@@ -1600,7 +1608,22 @@ function bindEvents() {
     btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
   });
 
-  // Transaction Actions
+  // Transaction & Sync Actions
+  $('btn-sync-data').addEventListener('click', async () => {
+    const btn = $('btn-sync-data');
+    if (btn.dataset.busy === '1') return;
+    btn.dataset.busy = '1';
+    btn.disabled = true;
+    showLoading('Menyinkronkan data...');
+    try {
+      await loadAllData();
+      showToast('Data berhasil disinkronkan.', 'success');
+    } finally {
+      hideLoading();
+      delete btn.dataset.busy;
+      btn.disabled = false;
+    }
+  });
   $('btn-quick-tx').addEventListener('click', () => openTxModal());
   $('btn-add-tx').addEventListener('click', () => openTxModal());
   $('tx-type').addEventListener('change', toggleTransferFields);
