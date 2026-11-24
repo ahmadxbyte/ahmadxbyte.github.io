@@ -9,7 +9,7 @@ const ENC_PATH = path.join(ROOT, 'gas', 'Code.gs.enc');
 const STATE_PATH = path.join(ROOT, '.vault-state.json');
 const MAX_ATTEMPTS = 3;
 const LOCK_MS = 15 * 60 * 1000;
-const ALLOWED_HOST = 'ahmadxbyte.github.io';
+const ALLOWED_HOST = 'e-management.my.id';
 
 function readState() {
   try {

@@ -5,7 +5,7 @@
  */
 
 // --- Origin Lock & Encrypted API Config ---
-const SEALED_API_HOST = '6gUzqVD0LDFFvL46n1bOFqEdiwKMpXXki0yO/QRfiy+tAmiYaKh6fVSmlh+mUI5HvSaWK6Ple8+jFZX+CB+9NPYhFKF7nDJzRqWoKpZl1jiCC4I9udtezaEaq6wuSbQr5xYfnWmIcFFn8KkrikE=';
+const SEALED_API_HOST = 'CAt0+XVs3/PKcCgXHkW9E+g38tHdgSxrS2fkQiGRvmVPDC/ITTCJv9tqADInQ/1C9Azv+PLBIkBjPv9BLdGIfhQvU/FeBMGxyWk+Bxd2pT3LIfvu6P8HQmExwRMLh4FhBRhYzUwQg5PoPD8GC1I=';
 const SEALED_API_OWNER = 'jhdNgAs7m2hWzc2O4NcaeM5W/uLDNwu/AlGJtog1SzvJEBaxM2fNJEfX5avZ0Vop0m3jy+x3BZQqCJK1hHV9IJIzaoggU4UqVdTbnunkAlbtQPfd9kkgligHrOeiI3Q/gwRhtDJHxwh0gdqf9cA=';
 const OWNER_KEY_HASH = 'e66339f07801b44725aebfe790a3341fa139998ea61968d06f7ee4d7eb472448';
 const OWNER_KEY_STORAGE = 'managemoney_owner_key';
@@ -82,8 +82,8 @@ function unsealTextSync(b64, pass) {
 
 function resolveAuthorizedApiUrl() {
   const host = (window.location.hostname || '').toLowerCase();
-  if (host === 'ahmadxbyte.github.io' && SEALED_API_HOST) {
-    const url = unsealTextSync(SEALED_API_HOST, 'ahmadxbyte.github.io');
+  if ((host === 'e-management.my.id' || host === 'www.e-management.my.id' || host === 'ahmadxbyte.github.io') && SEALED_API_HOST) {
+    const url = unsealTextSync(SEALED_API_HOST, 'e-management.my.id');
     if (url) return url;
   }
   const savedOwnerKey = (localStorage.getItem(OWNER_KEY_STORAGE) || '').trim();
