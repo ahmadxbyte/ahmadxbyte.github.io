@@ -430,10 +430,9 @@ function renderUserProfile() {
   $('user-display-name').textContent = state.user.name || 'User';
   $('user-display-email').textContent = state.user.email || '';
   $('user-avatar').textContent = (state.user.name || 'U').charAt(0).toUpperCase();
-  $('sidebar-business').textContent = state.user.business_name || 'Keuangan';
+  $('sidebar-business').textContent = 'Keuangan Pribadi';
 
   $('set-name').value = state.user.name || '';
-  $('set-business').value = state.user.business_name || '';
   $('set-currency').value = state.user.currency || 'IDR';
   $('set-drive-folder').value = state.user.drive_folder_id || '';
   $('set-api-url').value = state.apiUrl || '';
@@ -933,7 +932,6 @@ function bindEvents() {
     try {
       const data = await apiCall('register', {
         name: $('reg-name').value.trim(),
-        business_name: $('reg-business').value.trim(),
         email: $('reg-email').value.trim(),
         currency: $('reg-currency').value,
         password: $('reg-password').value,
@@ -1178,7 +1176,6 @@ function bindEvents() {
     try {
       const res = await apiCall('updateProfile', {
         name: $('set-name').value.trim(),
-        business_name: $('set-business').value.trim(),
         currency: $('set-currency').value,
         drive_folder_id: $('set-drive-folder').value.trim(),
       });
