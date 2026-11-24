@@ -1,0 +1,1337 @@
+/**
+ * ManageMoney Frontend Controller
+ * Mendukung Google Apps Script Web App (Google Sheet + Google Drive)
+ * serta Mode Demo Lokal (localStorage) otomatis bila URL API belum diisi.
+ */
+
+// --- Origin Lock & Encrypted API Config ---
+const SEALED_API_HOST = '6gUzqVD0LDFFvL46n1bOFqEdiwKMpXXki0yO/QRfiy+tAmiYaKh6fVSmlh+mUI5HvSaWK6Ple8+jFZX+CB+9NPYhFKF7nDJzRqWoKpZl1jiCC4I9udtezaEaq6wuSbQr5xYfnWmIcFFn8KkrikE=';
+const SEALED_API_OWNER = 'jhdNgAs7m2hWzc2O4NcaeM5W/uLDNwu/AlGJtog1SzvJEBaxM2fNJEfX5avZ0Vop0m3jy+x3BZQqCJK1hHV9IJIzaoggU4UqVdTbnunkAlbtQPfd9kkgligHrOeiI3Q/gwRhtDJHxwh0gdqf9cA=';
+const OWNER_KEY_HASH = 'e66339f07801b44725aebfe790a3341fa139998ea61968d06f7ee4d7eb472448';
+const OWNER_KEY_STORAGE = 'managemoney_owner_key';
+
+function sha256BytesSync(str) {
+  const utf8 = unescape(encodeURIComponent(str));
+  const words = [];
+  for (let i = 0; i < utf8.length; i++) {
+    words[i >> 2] |= (utf8.charCodeAt(i) & 0xff) << (24 - (i % 4) * 8);
+  }
+  const bitLen = utf8.length * 8;
+  words[bitLen >> 5] |= 0x80 << (24 - (bitLen % 32));
+  words[(((bitLen + 64) >> 9) << 4) + 15] = bitLen;
+
+  const K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+  ];
+  const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+  const rotr = (n, x) => (x >>> n) | (x << (32 - n));
+
+  for (let i = 0; i < words.length; i += 16) {
+    const w = new Array(64);
+    for (let t = 0; t < 16; t++) w[t] = words[i + t] | 0;
+    for (let t = 16; t < 64; t++) {
+      const s0 = rotr(7, w[t - 15]) ^ rotr(18, w[t - 15]) ^ (w[t - 15] >>> 3);
+      const s1 = rotr(17, w[t - 2]) ^ rotr(19, w[t - 2]) ^ (w[t - 2] >>> 10);
+      w[t] = (w[t - 16] + s0 + w[t - 7] + s1) | 0;
+    }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let t = 0; t < 64; t++) {
+      const S1 = rotr(6, e) ^ rotr(11, e) ^ rotr(25, e);
+      const ch = (e & f) ^ (~e & g);
+      const temp1 = (h + S1 + ch + K[t] + w[t]) | 0;
+      const S0 = rotr(2, a) ^ rotr(13, a) ^ rotr(22, a);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (S0 + maj) | 0;
+      h = g; g = f; f = e; e = (d + temp1) | 0;
+      d = c; c = b; b = a; a = (temp1 + temp2) | 0;
+    }
+    H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+    H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+  }
+  const bytes = [];
+  for (let i = 0; i < 8; i++) {
+    bytes.push((H[i] >>> 24) & 0xff, (H[i] >>> 16) & 0xff, (H[i] >>> 8) & 0xff, H[i] & 0xff);
+  }
+  return bytes;
+}
+
+function sha256HexSync(str) {
+  return sha256BytesSync(str).map((b) => ('0' + b.toString(16)).slice(-2)).join('');
+}
+
+function unsealTextSync(b64, pass) {
+  try {
+    if (!b64 || !pass) return '';
+    const raw = atob(b64);
+    const key = sha256BytesSync(pass);
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i) ^ key[i % key.length];
+    const decoded = new TextDecoder().decode(bytes);
+    return decoded.startsWith('https://script.google.com/') ? decoded : '';
+  } catch (e) {
+    return '';
+  }
+}
+
+function resolveAuthorizedApiUrl() {
+  const host = (window.location.hostname || '').toLowerCase();
+  if (host === 'ahmadxbyte.github.io' && SEALED_API_HOST) {
+    const url = unsealTextSync(SEALED_API_HOST, 'ahmadxbyte.github.io');
+    if (url) return url;
+  }
+  const savedOwnerKey = (localStorage.getItem(OWNER_KEY_STORAGE) || '').trim();
+  if (savedOwnerKey && OWNER_KEY_HASH && sha256HexSync(savedOwnerKey) === OWNER_KEY_HASH) {
+    const url = unsealTextSync(SEALED_API_OWNER, savedOwnerKey);
+    if (url) return url;
+  }
+  return '';
+}
+
+const DEFAULT_API_URL = resolveAuthorizedApiUrl();
+const STORAGE_KEYS = {
+  apiUrl: 'mm_api_url',
+  token: 'mm_auth_token',
+  user: 'mm_auth_user',
+  demoDb: 'mm_demo_db_v1',
+};
+
+const state = {
+  apiUrl: localStorage.getItem(STORAGE_KEYS.apiUrl) || DEFAULT_API_URL,
+  token: localStorage.getItem(STORAGE_KEYS.token) || '',
+  user: JSON.parse(localStorage.getItem(STORAGE_KEYS.user) || 'null'),
+  currentView: 'dashboard',
+  selectedMonth: new Date().toISOString().slice(0, 7),
+  wallets: [],
+  transactions: [],
+  budgets: [],
+  documents: [],
+};
+
+// --- Utilities ---
+const $ = (id) => document.getElementById(id);
+
+function showToast(message, type = 'info') {
+  const container = $('toast-container');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = message;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 3600);
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatMoney(amount) {
+  const num = Number(amount || 0);
+  const currency = (state.user && state.user.currency) || 'IDR';
+  const locale = currency === 'IDR' ? 'id-ID' : 'en-US';
+  return new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency,
+    maximumFractionDigits: currency === 'IDR' ? 0 : 2,
+  }).format(num);
+}
+
+function formatDate(iso) {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso).slice(0, 10);
+  return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function isOnlineMode() {
+  return Boolean(state.apiUrl && state.apiUrl.trim().startsWith('http'));
+}
+
+async function sha256Hex(str) {
+  const data = new TextEncoder().encode(str);
+  const buf = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function readFileAsBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      const comma = result.indexOf(',');
+      resolve({
+        dataUrl: result,
+        base64: comma !== -1 ? result.slice(comma + 1) : result,
+        mimeType: file.type || 'application/octet-stream',
+        filename: file.name,
+      });
+    };
+    reader.onerror = () => reject(new Error('Gagal membaca file.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function prepareUploadFile(file) {
+  if (!file) return null;
+  if (file.type && file.type.startsWith('image/') && file.size > 450 * 1024) {
+    // Kompres gambar ringan agar upload ke Apps Script cepat
+    const raw = await readFileAsBase64(file);
+    const img = new Image();
+    await new Promise((res, rej) => {
+      img.onload = res;
+      img.onerror = rej;
+      img.src = raw.dataUrl;
+    });
+    const maxDim = 1400;
+    let { width, height } = img;
+    if (width > maxDim || height > maxDim) {
+      const ratio = Math.min(maxDim / width, maxDim / height);
+      width = Math.round(width * ratio);
+      height = Math.round(height * ratio);
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+    return {
+      dataUrl,
+      base64: dataUrl.split(',')[1],
+      mimeType: 'image/jpeg',
+      filename: file.name.replace(/\.[^.]+$/, '') + '.jpg',
+    };
+  }
+  return readFileAsBase64(file);
+}
+
+// --- API Layer (Google Apps Script + Local Demo Fallback) ---
+function getDemoDb() {
+  const raw = localStorage.getItem(STORAGE_KEYS.demoDb);
+  if (raw) return JSON.parse(raw);
+  const initial = { users: [], wallets: [], transactions: [], budgets: [], documents: [] };
+  localStorage.setItem(STORAGE_KEYS.demoDb, JSON.stringify(initial));
+  return initial;
+}
+
+function saveDemoDb(db) {
+  localStorage.setItem(STORAGE_KEYS.demoDb, JSON.stringify(db));
+}
+
+async function localDemoApi(action, payload = {}) {
+  const db = getDemoDb();
+  const now = new Date().toISOString();
+
+  if (action === 'ping') return { status: 'running (demo lokal)' };
+
+  if (action === 'register') {
+    const email = String(payload.email || '').trim().toLowerCase();
+    const password = String(payload.password || '');
+    const name = String(payload.name || '').trim();
+    if (!email || password.length < 6 || !name) {
+      throw new Error('Nama, email valid, dan password minimal 6 karakter wajib diisi.');
+    }
+    if (db.users.some((u) => u.email === email)) {
+      throw new Error('Email sudah terdaftar di mode lokal.');
+    }
+    const id = 'u_' + Math.random().toString(36).slice(2, 10);
+    const salt = Math.random().toString(36).slice(2, 10);
+    const password_hash = await sha256Hex(`${salt}:${password}`);
+    const user = {
+      id,
+      email,
+      name,
+      business_name: String(payload.business_name || '').trim(),
+      currency: String(payload.currency || 'IDR').toUpperCase(),
+      drive_folder_id: '',
+      salt,
+      password_hash,
+      created_at: now,
+    };
+    db.users.push(user);
+    const defaultWalletId = 'w_' + Math.random().toString(36).slice(2, 10);
+    db.wallets.push({
+      id: defaultWalletId,
+      user_id: id,
+      name: 'Kas Tunai',
+      type: 'cash',
+      initial_balance: 1000000,
+      account_number: '',
+      notes: 'Dompet awal mode demo',
+      created_at: now,
+      updated_at: now,
+    });
+    saveDemoDb(db);
+    const { password_hash: _, salt: __, ...safeUser } = user;
+    return { token: `demo_${id}`, user: safeUser };
+  }
+
+  if (action === 'login') {
+    const email = String(payload.email || '').trim().toLowerCase();
+    const password = String(payload.password || '');
+    const user = db.users.find((u) => u.email === email);
+    if (!user) throw new Error('Email atau password salah.');
+    const hash = await sha256Hex(`${user.salt}:${password}`);
+    if (hash !== user.password_hash) throw new Error('Email atau password salah.');
+    const { password_hash: _, salt: __, ...safeUser } = user;
+    return { token: `demo_${user.id}`, user: safeUser };
+  }
+
+  const userId = state.token.replace('demo_', '');
+  if (!userId) throw new Error('Sesi tidak valid.');
+
+  if (action === 'updateProfile') {
+    const idx = db.users.findIndex((u) => u.id === userId);
+    if (idx === -1) throw new Error('User tidak ditemukan.');
+    db.users[idx] = { ...db.users[idx], ...payload, updated_at: now };
+    saveDemoDb(db);
+    const { password_hash: _, salt: __, ...safeUser } = db.users[idx];
+    return { user: safeUser };
+  }
+
+  if (action === 'getAll') {
+    return {
+      wallets: db.wallets.filter((r) => r.user_id === userId),
+      transactions: db.transactions.filter((r) => r.user_id === userId),
+      budgets: db.budgets.filter((r) => r.user_id === userId),
+      documents: db.documents.filter((r) => r.user_id === userId),
+    };
+  }
+
+  if (action === 'upsertItem') {
+    const mod = payload.module;
+    const item = payload.item || {};
+    const list = db[mod];
+    if (!Array.isArray(list)) throw new Error('Module tidak dikenal.');
+    if (item.id) {
+      const idx = list.findIndex((r) => r.id === item.id && r.user_id === userId);
+      if (idx !== -1) {
+        list[idx] = { ...list[idx], ...item, user_id: userId, updated_at: now };
+        saveDemoDb(db);
+        return { item: list[idx] };
+      }
+    }
+    const created = {
+      ...item,
+      id: item.id || `${mod.slice(0, 3)}_${Math.random().toString(36).slice(2, 10)}`,
+      user_id: userId,
+      created_at: now,
+      updated_at: now,
+    };
+    list.push(created);
+    saveDemoDb(db);
+    return { item: created };
+  }
+
+  if (action === 'deleteItem') {
+    const { module: mod, id } = payload;
+    db[mod] = (db[mod] || []).filter((r) => !(r.id === id && r.user_id === userId));
+    saveDemoDb(db);
+    return { deleted: id };
+  }
+
+  if (action === 'uploadDocument') {
+    const doc = {
+      id: 'doc_' + Math.random().toString(36).slice(2, 10),
+      user_id: userId,
+      doc_type: payload.doc_type || 'kwitansi',
+      title: payload.title || payload.filename,
+      transaction_id: payload.transaction_id || '',
+      file_name: payload.filename,
+      mime_type: payload.mimeType,
+      drive_url: `data:${payload.mimeType};base64,${payload.base64}`,
+      drive_file_id: 'local',
+      notes: payload.notes || '',
+      uploaded_by: state.user?.email || 'local',
+      uploaded_at: now,
+      created_at: now,
+    };
+    db.documents.push(doc);
+    saveDemoDb(db);
+    return { url: doc.drive_url, uploaded_at: now, document: doc };
+  }
+
+  throw new Error('Action tidak dikenal.');
+}
+
+async function apiCall(action, payload = {}) {
+  if (!isOnlineMode()) {
+    return localDemoApi(action, payload);
+  }
+  const res = await fetch(state.apiUrl.trim(), {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action, token: state.token, payload }),
+  });
+  const json = await res.json();
+  if (!json.ok) {
+    if (json.code === 'UNAUTHORIZED') {
+      logout();
+    }
+    throw new Error(json.error || 'Terjadi kesalahan server.');
+  }
+  return json.data;
+}
+
+// --- Auth & Session ---
+function updateModeIndicators() {
+  const online = isOnlineMode();
+  const banner = $('mode-banner');
+  if (online) {
+    banner.className = 'mode-banner online';
+    banner.textContent = 'Terhubung ke Google Sheet & Google Drive (Apps Script).';
+  } else {
+    banner.className = 'mode-banner';
+    banner.textContent = 'Mode Demo Lokal aktif (data di browser). Isi URL Apps Script untuk sinkron ke Google Sheet & Drive.';
+  }
+  const badge = $('sync-badge');
+  badge.className = online ? 'sync-badge online' : 'sync-badge';
+  badge.textContent = online ? 'Google Sheet Aktif' : 'Mode Demo Lokal';
+}
+
+function setSession(token, user) {
+  state.token = token;
+  state.user = user;
+  localStorage.setItem(STORAGE_KEYS.token, token);
+  localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(user));
+}
+
+function logout() {
+  state.token = '';
+  state.user = null;
+  state.wallets = [];
+  state.transactions = [];
+  state.budgets = [];
+  state.documents = [];
+  localStorage.removeItem(STORAGE_KEYS.token);
+  localStorage.removeItem(STORAGE_KEYS.user);
+  $('app-view').classList.add('hidden');
+  $('auth-view').classList.remove('hidden');
+}
+
+async function enterApp() {
+  $('auth-view').classList.add('hidden');
+  $('app-view').classList.remove('hidden');
+  renderUserProfile();
+  await loadAllData();
+}
+
+function renderUserProfile() {
+  if (!state.user) return;
+  $('user-display-name').textContent = state.user.name || 'User';
+  $('user-display-email').textContent = state.user.email || '';
+  $('user-avatar').textContent = (state.user.name || 'U').charAt(0).toUpperCase();
+  $('sidebar-business').textContent = state.user.business_name || 'Keuangan';
+
+  $('set-name').value = state.user.name || '';
+  $('set-business').value = state.user.business_name || '';
+  $('set-currency').value = state.user.currency || 'IDR';
+  $('set-drive-folder').value = state.user.drive_folder_id || '';
+  $('set-api-url').value = state.apiUrl || '';
+}
+
+async function loadAllData() {
+  try {
+    const data = await apiCall('getAll');
+    state.wallets = data.wallets || [];
+    state.transactions = data.transactions || [];
+    state.budgets = data.budgets || [];
+    state.documents = data.documents || [];
+    renderAll();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+// --- Calculations ---
+function computeWalletBalances() {
+  const balances = {};
+  state.wallets.forEach((w) => {
+    balances[w.id] = Number(w.initial_balance || 0);
+  });
+  state.transactions.forEach((tx) => {
+    const amt = Number(tx.amount || 0);
+    if (tx.type === 'income' && balances[tx.wallet_id] !== undefined) {
+      balances[tx.wallet_id] += amt;
+    } else if (tx.type === 'expense' && balances[tx.wallet_id] !== undefined) {
+      balances[tx.wallet_id] -= amt;
+    } else if (tx.type === 'transfer') {
+      if (balances[tx.wallet_id] !== undefined) balances[tx.wallet_id] -= amt;
+      if (balances[tx.target_wallet_id] !== undefined) balances[tx.target_wallet_id] += amt;
+    }
+  });
+  return balances;
+}
+
+function getWalletName(id) {
+  const w = state.wallets.find((item) => item.id === id);
+  return w ? w.name : '-';
+}
+
+// --- Rendering ---
+function renderAll() {
+  updateModeIndicators();
+  populateWalletSelects();
+  renderDashboard();
+  renderTransactions();
+  renderWallets();
+  renderBudgets();
+  renderDocuments();
+}
+
+function populateWalletSelects() {
+  const options = state.wallets.map((w) => `<option value="${escapeHtml(w.id)}">${escapeHtml(w.name)}</option>`).join('');
+  $('tx-wallet').innerHTML = options || '<option value="">Belum ada dompet</option>';
+  $('tx-target-wallet').innerHTML = options || '<option value="">Belum ada dompet</option>';
+  const currentFilter = $('tx-filter-wallet').value;
+  $('tx-filter-wallet').innerHTML = '<option value="all">Semua Dompet</option>' + options;
+  if (currentFilter) $('tx-filter-wallet').value = currentFilter;
+}
+
+function renderDashboard() {
+  const balances = computeWalletBalances();
+  const totalBalance = Object.values(balances).reduce((sum, v) => sum + v, 0);
+  const month = state.selectedMonth;
+  const monthTxs = state.transactions.filter((t) => String(t.date || '').startsWith(month));
+
+  const incomes = monthTxs.filter((t) => t.type === 'income');
+  const expenses = monthTxs.filter((t) => t.type === 'expense');
+  const totalIncome = incomes.reduce((s, t) => s + Number(t.amount || 0), 0);
+  const totalExpense = expenses.reduce((s, t) => s + Number(t.amount || 0), 0);
+  const net = totalIncome - totalExpense;
+
+  $('kpi-total-balance').textContent = formatMoney(totalBalance);
+  $('kpi-wallet-count').textContent = `${state.wallets.length} dompet aktif`;
+  $('kpi-income').textContent = formatMoney(totalIncome);
+  $('kpi-income-count').textContent = `${incomes.length} transaksi`;
+  $('kpi-expense').textContent = formatMoney(totalExpense);
+  $('kpi-expense-count').textContent = `${expenses.length} transaksi`;
+  $('kpi-net').textContent = formatMoney(net);
+  $('kpi-net').className = `kpi-value mono ${net >= 0 ? 'text-emerald' : 'text-rose'}`;
+  $('kpi-doc-count').textContent = `${state.documents.length} bukti di arsip`;
+
+  renderCashflowChart();
+  renderCategoryBreakdown(expenses, totalExpense);
+  renderRecentTransactions();
+}
+
+function renderCashflowChart() {
+  const container = $('cashflow-chart');
+  const months = [];
+  const base = new Date(`${state.selectedMonth}-01T00:00:00`);
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(base.getFullYear(), base.getMonth() - i, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const label = d.toLocaleDateString('id-ID', { month: 'short' });
+    const txs = state.transactions.filter((t) => String(t.date || '').startsWith(key));
+    const inc = txs.filter((t) => t.type === 'income').reduce((s, t) => s + Number(t.amount || 0), 0);
+    const exp = txs.filter((t) => t.type === 'expense').reduce((s, t) => s + Number(t.amount || 0), 0);
+    months.push({ label, inc, exp });
+  }
+  const maxVal = Math.max(1, ...months.flatMap((m) => [m.inc, m.exp]));
+  container.innerHTML = months
+    .map((m) => {
+      const incH = Math.max(4, Math.round((m.inc / maxVal) * 140));
+      const expH = Math.max(4, Math.round((m.exp / maxVal) * 140));
+      return `
+        <div class="chart-col" title="${m.label}: Masuk ${formatMoney(m.inc)} | Keluar ${formatMoney(m.exp)}">
+          <div class="bar-pair">
+            <div class="bar income" style="height:${incH}px"></div>
+            <div class="bar expense" style="height:${expH}px"></div>
+          </div>
+          <span class="chart-label">${escapeHtml(m.label)}</span>
+        </div>
+      `;
+    })
+    .join('');
+}
+
+function renderCategoryBreakdown(expenses, totalExpense) {
+  const container = $('category-breakdown');
+  if (!expenses.length) {
+    container.innerHTML = '<p class="muted">Belum ada pengeluaran pada bulan ini.</p>';
+    return;
+  }
+  const grouped = {};
+  expenses.forEach((t) => {
+    const cat = t.category || 'Lainnya';
+    grouped[cat] = (grouped[cat] || 0) + Number(t.amount || 0);
+  });
+  const sorted = Object.entries(grouped).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  container.innerHTML = sorted
+    .map(([cat, amt]) => {
+      const pct = totalExpense > 0 ? Math.round((amt / totalExpense) * 100) : 0;
+      return `
+        <div class="breakdown-item">
+          <div class="breakdown-top">
+            <span>${escapeHtml(cat)}</span>
+            <span class="mono">${formatMoney(amt)} (${pct}%)</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${pct}%"></div>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+}
+
+function renderRecentTransactions() {
+  const body = $('recent-tx-body');
+  const recent = [...state.transactions]
+    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))
+    .slice(0, 5);
+  if (!recent.length) {
+    body.innerHTML = '<tr><td colspan="7" class="muted">Belum ada transaksi tercatat.</td></tr>';
+    return;
+  }
+  body.innerHTML = recent
+    .map((tx) => {
+      const sign = tx.type === 'income' ? '+' : tx.type === 'expense' ? '-' : '';
+      const cls = tx.type === 'income' ? 'text-emerald' : tx.type === 'expense' ? 'text-rose' : '';
+      const receipt = tx.receipt_url
+        ? `<button type="button" class="btn-link" data-preview-url="${escapeHtml(tx.receipt_url)}" data-preview-title="${escapeHtml(tx.title)}">Lihat</button>`
+        : '<span class="muted">-</span>';
+      return `
+        <tr>
+          <td>${formatDate(tx.date)}</td>
+          <td><strong>${escapeHtml(tx.title)}</strong></td>
+          <td>${escapeHtml(tx.category || '-')}</td>
+          <td>${escapeHtml(getWalletName(tx.wallet_id))}</td>
+          <td><span class="badge ${tx.status === 'Pending' ? 'pending' : 'neutral'}">${escapeHtml(tx.status || 'Lunas')}</span></td>
+          <td>${receipt}</td>
+          <td class="text-right mono ${cls}">${sign}${formatMoney(tx.amount)}</td>
+        </tr>
+      `;
+    })
+    .join('');
+}
+
+function getFilteredTransactions() {
+  const q = ($('tx-search').value || '').trim().toLowerCase();
+  const type = $('tx-filter-type').value;
+  const wallet = $('tx-filter-wallet').value;
+  const status = $('tx-filter-status').value;
+  const month = state.selectedMonth;
+
+  return state.transactions
+    .filter((tx) => {
+      if (month && !String(tx.date || '').startsWith(month)) return false;
+      if (type !== 'all' && tx.type !== type) return false;
+      if (wallet !== 'all' && tx.wallet_id !== wallet && tx.target_wallet_id !== wallet) return false;
+      if (status !== 'all' && (tx.status || 'Lunas') !== status) return false;
+      if (q) {
+        const hay = `${tx.title} ${tx.category} ${tx.notes}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+}
+
+function renderTransactions() {
+  const body = $('tx-table-body');
+  const list = getFilteredTransactions();
+  if (!list.length) {
+    body.innerHTML = '<tr><td colspan="9" class="muted">Tidak ada transaksi yang cocok dengan filter.</td></tr>';
+    return;
+  }
+  const typeLabels = { income: 'Pemasukan', expense: 'Pengeluaran', transfer: 'Transfer' };
+  body.innerHTML = list
+    .map((tx) => {
+      const sign = tx.type === 'income' ? '+' : tx.type === 'expense' ? '-' : '';
+      const cls = tx.type === 'income' ? 'text-emerald' : tx.type === 'expense' ? 'text-rose' : '';
+      const walletLabel = tx.type === 'transfer'
+        ? `${getWalletName(tx.wallet_id)} → ${getWalletName(tx.target_wallet_id)}`
+        : getWalletName(tx.wallet_id);
+      const receipt = tx.receipt_url
+        ? `<button type="button" class="btn-link" data-preview-url="${escapeHtml(tx.receipt_url)}" data-preview-title="${escapeHtml(tx.title)}">Kwitansi</button>`
+        : '<span class="muted">-</span>';
+      return `
+        <tr>
+          <td>${formatDate(tx.date)}</td>
+          <td><span class="badge ${escapeHtml(tx.type)}">${typeLabels[tx.type] || tx.type}</span></td>
+          <td>
+            <strong>${escapeHtml(tx.title)}</strong>
+            ${tx.notes ? `<div class="muted">${escapeHtml(tx.notes)}</div>` : ''}
+          </td>
+          <td>${escapeHtml(tx.category || '-')}</td>
+          <td>${escapeHtml(walletLabel)}</td>
+          <td><span class="badge ${tx.status === 'Pending' ? 'pending' : 'neutral'}">${escapeHtml(tx.status || 'Lunas')}</span></td>
+          <td>${receipt}</td>
+          <td class="text-right mono ${cls}">${sign}${formatMoney(tx.amount)}</td>
+          <td class="text-right">
+            <button type="button" class="btn-link" data-edit-tx="${escapeHtml(tx.id)}">Edit</button>
+            <button type="button" class="btn-link text-rose" data-del-tx="${escapeHtml(tx.id)}">Hapus</button>
+          </td>
+        </tr>
+      `;
+    })
+    .join('');
+}
+
+function renderWallets() {
+  const grid = $('wallets-grid');
+  const balances = computeWalletBalances();
+  if (!state.wallets.length) {
+    grid.innerHTML = '<p class="muted">Belum ada dompet. Klik + Tambah Dompet untuk memulai.</p>';
+    return;
+  }
+  const typeNames = { cash: 'Kas Tunai', bank: 'Rekening Bank', ewallet: 'E-Wallet', credit: 'Kartu Kredit' };
+  grid.innerHTML = state.wallets
+    .map((w) => {
+      const bal = balances[w.id] ?? 0;
+      return `
+        <article class="entity-card">
+          <div class="entity-head">
+            <div>
+              <span class="badge neutral">${typeNames[w.type] || w.type}</span>
+              <h4 style="margin-top:6px">${escapeHtml(w.name)}</h4>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn-link" data-edit-wallet="${escapeHtml(w.id)}">Edit</button>
+              <button type="button" class="btn-link text-rose" data-del-wallet="${escapeHtml(w.id)}">Hapus</button>
+            </div>
+          </div>
+          <strong class="mono" style="font-size:1.35rem">${formatMoney(bal)}</strong>
+          <div class="muted">${w.account_number ? 'No: ' + escapeHtml(w.account_number) : 'Saldo awal: ' + formatMoney(w.initial_balance)}</div>
+          ${w.notes ? `<div class="muted">${escapeHtml(w.notes)}</div>` : ''}
+        </article>
+      `;
+    })
+    .join('');
+}
+
+function renderBudgets() {
+  const grid = $('budgets-grid');
+  const monthBudgets = state.budgets.filter((b) => !b.month || b.month === state.selectedMonth);
+  if (!monthBudgets.length) {
+    grid.innerHTML = '<p class="muted">Belum ada anggaran untuk bulan ini.</p>';
+    return;
+  }
+  grid.innerHTML = monthBudgets
+    .map((b) => {
+      const spent = state.transactions
+        .filter((t) => t.type === 'expense' && String(t.date || '').startsWith(b.month || state.selectedMonth) && (t.category || '').toLowerCase() === (b.category || '').toLowerCase())
+        .reduce((s, t) => s + Number(t.amount || 0), 0);
+      const limit = Number(b.limit_amount || 0);
+      const pct = limit > 0 ? Math.min(100, Math.round((spent / limit) * 100)) : 0;
+      const fillCls = spent > limit ? 'danger' : pct >= 80 ? 'warn' : '';
+      return `
+        <article class="entity-card">
+          <div class="entity-head">
+            <div>
+              <span class="badge neutral">${escapeHtml(b.month || state.selectedMonth)}</span>
+              <h4 style="margin-top:6px">${escapeHtml(b.category)}</h4>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn-link" data-edit-budget="${escapeHtml(b.id)}">Edit</button>
+              <button type="button" class="btn-link text-rose" data-del-budget="${escapeHtml(b.id)}">Hapus</button>
+            </div>
+          </div>
+          <div class="breakdown-top">
+            <span>Terpakai: <strong class="mono">${formatMoney(spent)}</strong></span>
+            <span class="mono">Batas: ${formatMoney(limit)}</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill ${fillCls}" style="width:${pct}%"></div>
+          </div>
+          <div class="muted">${spent > limit ? 'Melebihi anggaran!' : `Sisa ${formatMoney(limit - spent)} (${100 - pct}%)`}</div>
+        </article>
+      `;
+    })
+    .join('');
+}
+
+function renderDocuments() {
+  const grid = $('documents-grid');
+  const q = ($('doc-search').value || '').trim().toLowerCase();
+  const type = $('doc-filter-type').value;
+
+  const docs = state.documents.filter((d) => {
+    if (type !== 'all' && d.doc_type !== type) return false;
+    if (q) {
+      const hay = `${d.title} ${d.file_name} ${d.notes}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (!docs.length) {
+    grid.innerHTML = '<p class="muted">Belum ada bukti kwitansi atau dokumentasi yang diupload.</p>';
+    return;
+  }
+
+  grid.innerHTML = docs
+    .map((d) => {
+      const isImg = String(d.mime_type || '').startsWith('image/') || String(d.drive_url || '').startsWith('data:image/');
+      const thumb = isImg && String(d.drive_url || '').startsWith('data:image/')
+        ? `<img src="${escapeHtml(d.drive_url)}" alt="${escapeHtml(d.title)}" />`
+        : `<div class="muted" style="text-align:center;padding:16px"><strong>${isImg ? 'Foto Kwitansi (Drive)' : 'Dokumen PDF / File'}</strong><div style="font-size:0.78rem;margin-top:4px">${escapeHtml(d.file_name)}</div></div>`;
+      return `
+        <article class="doc-card">
+          <div class="doc-thumb" data-preview-url="${escapeHtml(d.drive_url)}" data-preview-title="${escapeHtml(d.title)}">
+            ${thumb}
+          </div>
+          <div class="doc-body">
+            <div><span class="badge ${d.doc_type === 'kwitansi' ? 'income' : 'transfer'}">${escapeHtml(d.doc_type || 'kwitansi')}</span></div>
+            <strong>${escapeHtml(d.title)}</strong>
+            <span class="muted">${formatDate(d.uploaded_at)}</span>
+            ${d.notes ? `<p class="muted">${escapeHtml(d.notes)}</p>` : ''}
+            <div class="doc-actions">
+              <button type="button" class="btn-link" data-preview-url="${escapeHtml(d.drive_url)}" data-preview-title="${escapeHtml(d.title)}">Buka</button>
+              <button type="button" class="btn-link text-rose" data-del-doc="${escapeHtml(d.id)}">Hapus</button>
+            </div>
+          </div>
+        </article>
+      `;
+    })
+    .join('');
+}
+
+// --- Modal & Form Handlers ---
+function openModal(id) { $(id).classList.remove('hidden'); }
+function closeModal(id) { $(id).classList.add('hidden'); }
+
+function switchView(viewName) {
+  state.currentView = viewName;
+  document.querySelectorAll('.nav-item, .bottom-nav-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.view === viewName);
+  });
+  document.querySelectorAll('.view-section').forEach((sec) => {
+    sec.classList.toggle('hidden', sec.id !== `view-${viewName}`);
+  });
+  const titles = {
+    dashboard: ['Ringkasan Keuangan', 'Pantau arus kas, saldo dompet, dan bukti kwitansi Anda.'],
+    transactions: ['Daftar Transaksi', 'Catat pemasukan, pengeluaran, transfer, serta foto kwitansi.'],
+    wallets: ['Dompet & Rekening', 'Kelola sumber dana dan pantau saldo otomatis.'],
+    budgets: ['Anggaran Bulanan', 'Kendalikan batas pengeluaran tiap kategori.'],
+    documents: ['Kwitansi & Dokumentasi', 'Arsip foto nota, struk, dan dokumentasi di Google Drive.'],
+    settings: ['Pengaturan', 'Profil akun, folder Google Drive, dan koneksi Google Apps Script.'],
+  };
+  const [t, sub] = titles[viewName] || ['ManageMoney', ''];
+  $('page-title').textContent = t;
+  $('page-subtitle').textContent = sub;
+  $('sidebar').classList.remove('open');
+}
+
+function openTxModal(existing = null) {
+  $('tx-form').reset();
+  $('tx-id').value = existing ? existing.id : '';
+  $('modal-tx-title').textContent = existing ? 'Edit Transaksi' : 'Catat Transaksi';
+  $('tx-type').value = existing ? existing.type : 'expense';
+  $('tx-date').value = existing ? String(existing.date).slice(0, 10) : new Date().toISOString().slice(0, 10);
+  $('tx-title').value = existing ? existing.title : '';
+  $('tx-amount').value = existing ? existing.amount : '';
+  $('tx-category').value = existing ? existing.category : '';
+  $('tx-wallet').value = existing ? existing.wallet_id : (state.wallets[0]?.id || '');
+  $('tx-target-wallet').value = existing ? (existing.target_wallet_id || '') : (state.wallets[1]?.id || state.wallets[0]?.id || '');
+  $('tx-status').value = existing ? (existing.status || 'Lunas') : 'Lunas';
+  $('tx-notes').value = existing ? (existing.notes || '') : '';
+  toggleTransferFields();
+
+  const preview = $('tx-receipt-preview');
+  if (existing && existing.receipt_url) {
+    preview.classList.remove('hidden');
+    preview.innerHTML = `<span>Bukti tersimpan:</span> <a href="${escapeHtml(existing.receipt_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(existing.receipt_name || 'Lihat Kwitansi')}</a>`;
+  } else {
+    preview.classList.add('hidden');
+    preview.innerHTML = '';
+  }
+  openModal('modal-tx');
+}
+
+function toggleTransferFields() {
+  const isTransfer = $('tx-type').value === 'transfer';
+  $('tx-target-wallet-wrap').classList.toggle('hidden', !isTransfer);
+  $('tx-status-wrap').classList.toggle('hidden', isTransfer);
+}
+
+function openPreviewModal(url, title) {
+  $('preview-title').textContent = title || 'Pratinjau Dokumen';
+  $('preview-external-link').href = url;
+  const body = $('preview-body');
+  if (String(url).startsWith('data:image/')) {
+    body.innerHTML = `<img src="${escapeHtml(url)}" alt="${escapeHtml(title)}" />`;
+  } else if (String(url).includes('drive.google.com')) {
+    const match = String(url).match(/\/d\/([a-zA-Z0-9_-]+)/);
+    if (match && match[1]) {
+      body.innerHTML = `<iframe src="https://drive.google.com/file/d/${match[1]}/preview" style="width:100%;height:420px;border:none;border-radius:8px;"></iframe>`;
+    } else {
+      body.innerHTML = '<p class="muted">Klik tombol di bawah untuk membuka file di Google Drive.</p>';
+    }
+  } else {
+    body.innerHTML = '<p class="muted">Klik tombol di bawah untuk membuka dokumen.</p>';
+  }
+  openModal('modal-preview');
+}
+
+function exportTransactionsCsv() {
+  const rows = getFilteredTransactions();
+  if (!rows.length) return showToast('Tidak ada data untuk diekspor.', 'error');
+  const headers = ['Tanggal', 'Tipe', 'Keterangan', 'Kategori', 'Dompet', 'Nominal', 'Status', 'Link Kwitansi', 'Catatan'];
+  const csvRows = [
+    headers.join(','),
+    ...rows.map((r) => [
+      r.date,
+      r.type,
+      `"${String(r.title || '').replace(/"/g, '""')}"`,
+      `"${String(r.category || '').replace(/"/g, '""')}"`,
+      `"${getWalletName(r.wallet_id).replace(/"/g, '""')}"`,
+      r.amount,
+      r.status || 'Lunas',
+      `"${String(r.receipt_url || '')}"`,
+      `"${String(r.notes || '').replace(/"/g, '""')}"`,
+    ].join(',')),
+  ];
+  const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `managemoney_${state.selectedMonth}.csv`;
+  a.click();
+}
+
+// --- Event Listeners ---
+function bindEvents() {
+  // Auth Tabs
+  document.querySelectorAll('.auth-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.auth-tab').forEach((t) => t.classList.remove('active'));
+      tab.classList.add('active');
+      const isLogin = tab.dataset.authTab === 'login';
+      $('login-form').classList.toggle('hidden', !isLogin);
+      $('register-form').classList.toggle('hidden', isLogin);
+    });
+  });
+
+  $('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const data = await apiCall('login', {
+        email: $('login-email').value.trim(),
+        password: $('login-password').value,
+      });
+      setSession(data.token, data.user);
+      showToast('Berhasil masuk!', 'success');
+      await enterApp();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
+  $('register-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const data = await apiCall('register', {
+        name: $('reg-name').value.trim(),
+        business_name: $('reg-business').value.trim(),
+        email: $('reg-email').value.trim(),
+        currency: $('reg-currency').value,
+        password: $('reg-password').value,
+      });
+      setSession(data.token, data.user);
+      showToast('Akun berhasil dibuat!', 'success');
+      await enterApp();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
+  $('btn-open-api-config').addEventListener('click', () => {
+    $('auth-api-url').value = localStorage.getItem(STORAGE_KEYS.apiUrl) || '';
+    $('auth-owner-key').value = localStorage.getItem(OWNER_KEY_STORAGE) || '';
+    openModal('modal-api');
+  });
+
+  $('auth-api-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const customUrl = $('auth-api-url').value.trim();
+    const ownerKey = $('auth-owner-key').value.trim();
+    if (ownerKey) localStorage.setItem(OWNER_KEY_STORAGE, ownerKey);
+    else localStorage.removeItem(OWNER_KEY_STORAGE);
+
+    if (customUrl) {
+      localStorage.setItem(STORAGE_KEYS.apiUrl, customUrl);
+      state.apiUrl = customUrl;
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.apiUrl);
+      state.apiUrl = resolveAuthorizedApiUrl();
+    }
+    updateModeIndicators();
+    closeModal('modal-api');
+    showToast('Konfigurasi API disimpan.', 'success');
+  });
+
+  // Navigation (Sidebar + Mobile Bottom Nav)
+  document.querySelectorAll('.nav-item, .bottom-nav-btn').forEach((btn) => {
+    btn.addEventListener('click', () => switchView(btn.dataset.view));
+  });
+  document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+    btn.addEventListener('click', toggleTheme);
+  });
+  document.querySelectorAll('[data-jump-view]').forEach((btn) => {
+    btn.addEventListener('click', () => switchView(btn.dataset.jumpView));
+  });
+  $('btn-open-sidebar').addEventListener('click', () => $('sidebar').classList.add('open'));
+  $('btn-close-sidebar').addEventListener('click', () => $('sidebar').classList.remove('open'));
+  $('btn-logout').addEventListener('click', logout);
+
+  // Month Filter
+  $('global-month-filter').value = state.selectedMonth;
+  $('global-month-filter').addEventListener('change', (e) => {
+    state.selectedMonth = e.target.value;
+    renderDashboard();
+    renderTransactions();
+    renderBudgets();
+  });
+
+  // Modal Close
+  document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+    btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+  });
+
+  // Transaction Actions
+  $('btn-quick-tx').addEventListener('click', () => openTxModal());
+  $('btn-add-tx').addEventListener('click', () => openTxModal());
+  $('tx-type').addEventListener('change', toggleTransferFields);
+  ['tx-search', 'tx-filter-type', 'tx-filter-wallet', 'tx-filter-status'].forEach((id) => {
+    $(id).addEventListener('input', renderTransactions);
+    $(id).addEventListener('change', renderTransactions);
+  });
+  $('btn-export-csv').addEventListener('click', exportTransactionsCsv);
+
+  $('tx-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('btn-save-tx');
+    btn.disabled = true;
+    btn.textContent = 'Menyimpan...';
+    try {
+      const existingId = $('tx-id').value;
+      const existing = state.transactions.find((t) => t.id === existingId);
+      let receiptUrl = existing ? (existing.receipt_url || '') : '';
+      let receiptName = existing ? (existing.receipt_name || '') : '';
+      let receiptUploadedAt = existing ? (existing.receipt_uploaded_at || '') : '';
+
+      const fileInput = $('tx-receipt-file');
+      if (fileInput.files && fileInput.files[0]) {
+        btn.textContent = 'Mengupload Kwitansi...';
+        const prepared = await prepareUploadFile(fileInput.files[0]);
+        const uploadRes = await apiCall('uploadDocument', {
+          ...prepared,
+          doc_type: 'kwitansi',
+          title: `Kwitansi: ${$('tx-title').value.trim()}`,
+          transaction_id: existingId || '',
+          notes: $('tx-notes').value.trim(),
+        });
+        receiptUrl = uploadRes.url;
+        receiptName = prepared.filename;
+        receiptUploadedAt = uploadRes.uploaded_at;
+        if (uploadRes.document) state.documents.push(uploadRes.document);
+      }
+
+      const item = {
+        id: existingId || undefined,
+        type: $('tx-type').value,
+        date: $('tx-date').value,
+        title: $('tx-title').value.trim(),
+        amount: Number($('tx-amount').value || 0),
+        category: $('tx-category').value.trim(),
+        wallet_id: $('tx-wallet').value,
+        target_wallet_id: $('tx-type').value === 'transfer' ? $('tx-target-wallet').value : '',
+        status: $('tx-type').value === 'transfer' ? 'Lunas' : $('tx-status').value,
+        notes: $('tx-notes').value.trim(),
+        receipt_url: receiptUrl,
+        receipt_name: receiptName,
+        receipt_uploaded_at: receiptUploadedAt,
+      };
+      const res = await apiCall('upsertItem', { module: 'transactions', item });
+      const idx = state.transactions.findIndex((t) => t.id === res.item.id);
+      if (idx !== -1) state.transactions[idx] = res.item;
+      else state.transactions.push(res.item);
+
+      closeModal('modal-tx');
+      renderAll();
+      showToast('Transaksi berhasil disimpan.', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Simpan Transaksi';
+    }
+  });
+
+  // Wallet Actions
+  $('btn-add-wallet').addEventListener('click', () => {
+    $('wallet-form').reset();
+    $('wallet-id').value = '';
+    $('modal-wallet-title').textContent = 'Tambah Dompet';
+    openModal('modal-wallet');
+  });
+
+  $('wallet-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const item = {
+        id: $('wallet-id').value || undefined,
+        name: $('wallet-name').value.trim(),
+        type: $('wallet-type').value,
+        initial_balance: Number($('wallet-initial').value || 0),
+        account_number: $('wallet-number').value.trim(),
+        notes: $('wallet-notes').value.trim(),
+      };
+      const res = await apiCall('upsertItem', { module: 'wallets', item });
+      const idx = state.wallets.findIndex((w) => w.id === res.item.id);
+      if (idx !== -1) state.wallets[idx] = res.item;
+      else state.wallets.push(res.item);
+      closeModal('modal-wallet');
+      renderAll();
+      showToast('Dompet disimpan.', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
+  // Budget Actions
+  $('btn-add-budget').addEventListener('click', () => {
+    $('budget-form').reset();
+    $('budget-id').value = '';
+    $('budget-month').value = state.selectedMonth;
+    $('modal-budget-title').textContent = 'Atur Anggaran';
+    openModal('modal-budget');
+  });
+
+  $('budget-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const item = {
+        id: $('budget-id').value || undefined,
+        category: $('budget-category').value.trim(),
+        month: $('budget-month').value,
+        limit_amount: Number($('budget-limit').value || 0),
+        notes: $('budget-notes').value.trim(),
+      };
+      const res = await apiCall('upsertItem', { module: 'budgets', item });
+      const idx = state.budgets.findIndex((b) => b.id === res.item.id);
+      if (idx !== -1) state.budgets[idx] = res.item;
+      else state.budgets.push(res.item);
+      closeModal('modal-budget');
+      renderBudgets();
+      showToast('Anggaran disimpan.', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
+  // Document Upload Actions
+  $('btn-add-doc').addEventListener('click', () => {
+    $('doc-form').reset();
+    $('doc-tx-id').innerHTML = '<option value="">-- Tidak ditautkan --</option>' +
+      state.transactions.map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.date)} — ${escapeHtml(t.title)}</option>`).join('');
+    openModal('modal-doc');
+  });
+
+  ['doc-search', 'doc-filter-type'].forEach((id) => {
+    $(id).addEventListener('input', renderDocuments);
+    $(id).addEventListener('change', renderDocuments);
+  });
+
+  $('doc-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const file = $('doc-file').files[0];
+    if (!file) return showToast('Pilih file terlebih dahulu.', 'error');
+    const btn = $('btn-upload-doc');
+    btn.disabled = true;
+    btn.textContent = 'Mengupload...';
+    try {
+      const prepared = await prepareUploadFile(file);
+      const res = await apiCall('uploadDocument', {
+        ...prepared,
+        doc_type: $('doc-type').value,
+        title: $('doc-title').value.trim(),
+        transaction_id: $('doc-tx-id').value,
+        notes: $('doc-notes').value.trim(),
+      });
+      if (res.document) state.documents.push(res.document);
+      closeModal('modal-doc');
+      renderAll();
+      showToast('Dokumen berhasil diupload!', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Upload ke Drive';
+    }
+  });
+
+  // Settings Actions
+  $('profile-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const res = await apiCall('updateProfile', {
+        name: $('set-name').value.trim(),
+        business_name: $('set-business').value.trim(),
+        currency: $('set-currency').value,
+        drive_folder_id: $('set-drive-folder').value.trim(),
+      });
+      state.user = res.user;
+      localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(res.user));
+      renderUserProfile();
+      renderAll();
+      showToast('Profil diperbarui.', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
+  $('api-settings-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    state.apiUrl = $('set-api-url').value.trim();
+    localStorage.setItem(STORAGE_KEYS.apiUrl, state.apiUrl);
+    updateModeIndicators();
+    showToast('URL Apps Script disimpan. Silakan login ulang jika berpindah mode.', 'success');
+  });
+
+  $('btn-test-api').addEventListener('click', async () => {
+    try {
+      const res = await apiCall('ping');
+      showToast(`Koneksi OK: ${res.status || 'running'}`, 'success');
+    } catch (err) {
+      showToast(`Gagal terhubung: ${err.message}`, 'error');
+    }
+  });
+
+  $('btn-reset-demo').addEventListener('click', () => {
+    if (!confirm('Hapus semua data demo lokal di browser?')) return;
+    localStorage.removeItem(STORAGE_KEYS.demoDb);
+    logout();
+    showToast('Data demo lokal direset.', 'success');
+  });
+
+  // Delegated Edit / Delete / Preview clicks
+  document.addEventListener('click', async (e) => {
+    const previewBtn = e.target.closest('[data-preview-url]');
+    if (previewBtn) {
+      openPreviewModal(previewBtn.dataset.previewUrl, previewBtn.dataset.previewTitle);
+      return;
+    }
+
+    const editTx = e.target.closest('[data-edit-tx]');
+    if (editTx) {
+      const tx = state.transactions.find((t) => t.id === editTx.dataset.editTx);
+      if (tx) openTxModal(tx);
+      return;
+    }
+
+    const delTx = e.target.closest('[data-del-tx]');
+    if (delTx && confirm('Hapus transaksi ini?')) {
+      try {
+        await apiCall('deleteItem', { module: 'transactions', id: delTx.dataset.delTx });
+        state.transactions = state.transactions.filter((t) => t.id !== delTx.dataset.delTx);
+        renderAll();
+        showToast('Transaksi dihapus.', 'success');
+      } catch (err) { showToast(err.message, 'error'); }
+      return;
+    }
+
+    const editW = e.target.closest('[data-edit-wallet]');
+    if (editW) {
+      const w = state.wallets.find((item) => item.id === editW.dataset.editWallet);
+      if (w) {
+        $('wallet-id').value = w.id;
+        $('wallet-name').value = w.name;
+        $('wallet-type').value = w.type || 'cash';
+        $('wallet-initial').value = w.initial_balance || 0;
+        $('wallet-number').value = w.account_number || '';
+        $('wallet-notes').value = w.notes || '';
+        $('modal-wallet-title').textContent = 'Edit Dompet';
+        openModal('modal-wallet');
+      }
+      return;
+    }
+
+    const delW = e.target.closest('[data-del-wallet]');
+    if (delW && confirm('Hapus dompet ini?')) {
+      try {
+        await apiCall('deleteItem', { module: 'wallets', id: delW.dataset.delWallet });
+        state.wallets = state.wallets.filter((w) => w.id !== delW.dataset.delWallet);
+        renderAll();
+        showToast('Dompet dihapus.', 'success');
+      } catch (err) { showToast(err.message, 'error'); }
+      return;
+    }
+
+    const editB = e.target.closest('[data-edit-budget]');
+    if (editB) {
+      const b = state.budgets.find((item) => item.id === editB.dataset.editBudget);
+      if (b) {
+        $('budget-id').value = b.id;
+        $('budget-category').value = b.category;
+        $('budget-month').value = b.month || state.selectedMonth;
+        $('budget-limit').value = b.limit_amount || 0;
+        $('budget-notes').value = b.notes || '';
+        $('modal-budget-title').textContent = 'Edit Anggaran';
+        openModal('modal-budget');
+      }
+      return;
+    }
+
+    const delB = e.target.closest('[data-del-budget]');
+    if (delB && confirm('Hapus anggaran ini?')) {
+      try {
+        await apiCall('deleteItem', { module: 'budgets', id: delB.dataset.delBudget });
+        state.budgets = state.budgets.filter((b) => b.id !== delB.dataset.delBudget);
+        renderBudgets();
+        showToast('Anggaran dihapus.', 'success');
+      } catch (err) { showToast(err.message, 'error'); }
+      return;
+    }
+
+    const delDoc = e.target.closest('[data-del-doc]');
+    if (delDoc && confirm('Hapus catatan dokumen ini dari daftar?')) {
+      try {
+        await apiCall('deleteItem', { module: 'documents', id: delDoc.dataset.delDoc });
+        state.documents = state.documents.filter((d) => d.id !== delDoc.dataset.delDoc);
+        renderAll();
+        showToast('Dokumen dihapus.', 'success');
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+  });
+}
+
+// --- Theme Management (Neumorphism Light / Dark) ---
+const THEME_KEY = 'mm_theme';
+
+function applyTheme(theme) {
+  const active = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', active);
+  localStorage.setItem(THEME_KEY, active);
+  document.querySelectorAll('[data-theme-label]').forEach((el) => {
+    el.textContent = active === 'dark' ? '☀ Terang' : '☾ Gelap';
+  });
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme') || 'light';
+  applyTheme(current === 'dark' ? 'light' : 'dark');
+}
+
+// --- Bootstrap ---
+(function init() {
+  const savedTheme = localStorage.getItem(THEME_KEY) ||
+    (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  applyTheme(savedTheme);
+  bindEvents();
+  updateModeIndicators();
+  if (state.token && state.user) {
+    enterApp();
+  }
+})();
