@@ -780,8 +780,114 @@ function getTierRank() {
   return TIER_LIMITS[getUserTier()].rank;
 }
 
+const DEFAULT_PRICING = {
+  promo_banner: '',
+  small: { price: 79000, promo_price: 0, promo_label: '', max_wallets: 3 },
+  medium: { price: 149000, promo_price: 0, promo_label: 'POPULER', max_wallets: 5 },
+  extra: { price: 249000, promo_price: 0, promo_label: 'LENGKAP', max_wallets: 10 },
+};
+
+let currentPricing = JSON.parse(localStorage.getItem('mm_pricing_cache') || 'null') || DEFAULT_PRICING;
+
+function getPricingForTier(tier) {
+  return currentPricing[tier] || DEFAULT_PRICING[tier] || DEFAULT_PRICING.small;
+}
+
+function renderPricingShowcase() {
+  const grid = $('pricing-grid');
+  const banner = $('pricing-promo-banner');
+  if (!grid) return;
+
+  if (banner) {
+    const bText = String(currentPricing.promo_banner || '').trim();
+    banner.textContent = bText;
+    banner.classList.toggle('hidden', !bText);
+  }
+
+  const tiers = [
+    {
+      key: 'small',
+      name: 'Paket Small',
+      duration: '12 + 3 Bulan (15 Bulan)',
+      features: [
+        'Ringkasan Kas & Arus Kas Bersih',
+        'Catat Transaksi & Transfer',
+        `Maksimal ${getPricingForTier('small').max_wallets} Dompet / Rekening`,
+        'Fitur Hide / Show Saldo',
+        'Tema Neumorphism (Terang/Gelap)',
+      ],
+    },
+    {
+      key: 'medium',
+      name: 'Paket Medium',
+      duration: '16 + 2 Bulan (18 Bulan)',
+      features: [
+        'Semua fitur Paket Small',
+        `Maksimal ${getPricingForTier('medium').max_wallets} Dompet / Rekening`,
+        'Anggaran Bulanan & Tabungan Target',
+        'Kwitansi Google Drive & Export Excel/PDF',
+        'Akses Semua 4 Tema Tampilan',
+      ],
+    },
+    {
+      key: 'extra',
+      name: 'Paket Extra',
+      duration: '20 + 4 Bulan (24 Bulan)',
+      isExtra: true,
+      features: [
+        'Semua fitur Paket Medium',
+        `Maksimal ${getPricingForTier('extra').max_wallets} Dompet / Rekening`,
+        'Analisa 50 Saham IDX (Blue Chip + ANTM)',
+        'Sinyal Teknikal (MA20, MA50, RSI14, Vol)',
+        'Prioritas Update & Full Fitur',
+      ],
+    },
+  ];
+
+  grid.innerHTML = tiers.map((t) => {
+    const cfg = getPricingForTier(t.key);
+    const hasPromo = Number(cfg.promo_price) > 0 && Number(cfg.promo_price) < Number(cfg.price);
+    const finalPrice = hasPromo ? Number(cfg.promo_price) : Number(cfg.price);
+    const waMsg = encodeURIComponent(`Halo Admin, saya ingin membeli ${t.name} E-Management Money (${formatMoney(finalPrice)}).`);
+    return `
+      <article class="pricing-card ${t.isExtra ? 'is-extra' : ''}">
+        ${cfg.promo_label ? `<span class="pricing-ribbon">${escapeHtml(cfg.promo_label)}</span>` : ''}
+        <div class="pricing-card-head">
+          <h4>${escapeHtml(t.name)}</h4>
+          <span class="pricing-sub">${escapeHtml(t.duration)}</span>
+        </div>
+        <div class="price-block">
+          ${hasPromo ? `<span class="price-strike mono">${formatMoney(cfg.price)}</span>` : ''}
+          <strong class="price-tag mono ${hasPromo ? 'is-promo' : ''}">${formatMoney(finalPrice)}</strong>
+        </div>
+        <ul class="pricing-features">
+          ${t.features.map((f) => `<li>${escapeHtml(f)}</li>`).join('')}
+        </ul>
+        <a href="https://wa.me/6289509901360?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="btn ${t.isExtra ? 'btn-primary' : 'btn-outline'} btn-block pricing-cta">Beli via WhatsApp</a>
+      </article>
+    `;
+  }).join('');
+}
+
+async function loadPublicPricing() {
+  renderPricingShowcase();
+  if (!isOnlineMode()) return;
+  try {
+    const res = await apiCall('publicPricing');
+    if (res && res.pricing) {
+      currentPricing = res.pricing;
+      localStorage.setItem('mm_pricing_cache', JSON.stringify(currentPricing));
+      renderPricingShowcase();
+      applyTierVisibility();
+    }
+  } catch {
+    // Gunakan cache/default jika offline
+  }
+}
+
 function getMaxWallets() {
-  return TIER_LIMITS[getUserTier()].maxWallets;
+  const tier = getUserTier();
+  return Number(getPricingForTier(tier).max_wallets || TIER_LIMITS[tier].maxWallets);
 }
 
 function applyTierVisibility() {
@@ -2868,7 +2974,13 @@ async function loadAdminDashboard(showToastOnOk = true) {
       users: data.users || [],
       licenses: data.licenses || [],
       payments: data.payments || [],
+      pricing: data.pricing || currentPricing,
     };
+    if (data.pricing) {
+      currentPricing = data.pricing;
+      localStorage.setItem('mm_pricing_cache', JSON.stringify(currentPricing));
+      renderPricingShowcase();
+    }
     sessionStorage.setItem(ADMIN_SESSION_KEY, adminKeySession);
     $('admin-login-box').classList.add('hidden');
     $('admin-content').classList.remove('hidden');
@@ -2991,6 +3103,21 @@ function renderAdminDashboard() {
         `).join('')
       : '<tr><td colspan="4" class="muted text-center">Belum ada riwayat pembayaran.</td></tr>';
   }
+
+  const p = adminData.pricing || currentPricing || DEFAULT_PRICING;
+  if ($('adm-promo-banner')) $('adm-promo-banner').value = p.promo_banner || '';
+  const mapTierInputs = [
+    ['small', 'sml'],
+    ['medium', 'med'],
+    ['extra', 'ext'],
+  ];
+  mapTierInputs.forEach(([k, suf]) => {
+    const cfg = p[k] || DEFAULT_PRICING[k];
+    if ($(`adm-price-${suf}`)) $(`adm-price-${suf}`).value = formatRupiahDigits(cfg.price || 0);
+    if ($(`adm-promo-${suf}`)) $(`adm-promo-${suf}`).value = formatRupiahDigits(cfg.promo_price || 0);
+    if ($(`adm-label-${suf}`)) $(`adm-label-${suf}`).value = cfg.promo_label || '';
+    if ($(`adm-wallets-${suf}`)) $(`adm-wallets-${suf}`).value = String(cfg.max_wallets || DEFAULT_PRICING[k].max_wallets);
+  });
 }
 
 function bindAdminEvents() {
@@ -3129,6 +3256,46 @@ function bindAdminEvents() {
     });
   });
 
+  if ($('admin-pricing-form')) {
+    $('admin-pricing-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button[type="submit"]');
+      await withSubmitLock(btn, 'Menyimpan...', async () => {
+        try {
+          const pricing = {
+            promo_banner: $('adm-promo-banner').value.trim(),
+            small: {
+              price: parseRupiah($('adm-price-sml').value),
+              promo_price: parseRupiah($('adm-promo-sml').value),
+              promo_label: $('adm-label-sml').value.trim(),
+              max_wallets: Math.max(1, Number($('adm-wallets-sml').value || 3)),
+            },
+            medium: {
+              price: parseRupiah($('adm-price-med').value),
+              promo_price: parseRupiah($('adm-promo-med').value),
+              promo_label: $('adm-label-med').value.trim(),
+              max_wallets: Math.max(1, Number($('adm-wallets-med').value || 5)),
+            },
+            extra: {
+              price: parseRupiah($('adm-price-ext').value),
+              promo_price: parseRupiah($('adm-promo-ext').value),
+              promo_label: $('adm-label-ext').value.trim(),
+              max_wallets: Math.max(1, Number($('adm-wallets-ext').value || 10)),
+            },
+          };
+          const res = await apiCall('adminSavePricing', { admin_key: adminKeySession, pricing });
+          currentPricing = res.pricing || pricing;
+          adminData.pricing = currentPricing;
+          localStorage.setItem('mm_pricing_cache', JSON.stringify(currentPricing));
+          renderPricingShowcase();
+          showToast('Pengaturan harga & paket disimpan.', 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+    });
+  }
+
   $('admin-key-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const newKey = $('admin-new-key').value.trim();
@@ -3221,6 +3388,7 @@ function bindAdminEvents() {
   bindEvents();
   bindAdminEvents();
   updateModeIndicators();
+  loadPublicPricing();
   if (isAdminRouteActive()) {
     showAdminView();
   } else if (state.token && state.user) {

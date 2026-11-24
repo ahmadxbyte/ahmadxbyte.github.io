@@ -21,12 +21,13 @@
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <!-- AUTH VIEW -->
-  <section id="auth-view" class="auth-wrapper">
+  <section id="auth-view" class="auth-wrapper with-pricing">
     <div class="auth-topbar">
       <button type="button" class="theme-toggle" data-theme-toggle aria-label="Ganti Tema">
         <span data-theme-label>Mode Gelap</span>
       </button>
     </div>
+    <div class="auth-split">
     <div class="auth-card">
       <div class="auth-brand">
         <div class="brand-badge" aria-hidden="true">
@@ -101,6 +102,22 @@
         </div>
         <button type="submit" class="btn btn-primary btn-block">Buat Akun Baru</button>
       </form>
+    </div>
+
+    <!-- PRICING & CARA PEMBELIAN -->
+    <div id="pricing-showcase" class="pricing-showcase">
+      <article class="panel">
+        <h3>Cara Pembelian &amp; Aktivasi</h3>
+        <ol class="howto-list">
+          <li>Pilih paket di bawah lalu klik <strong>Beli via WhatsApp</strong> ke Admin <strong>Ahmad Husain (0895-0990-1360)</strong>.</li>
+          <li>Lakukan pembayaran sesuai paket yang dipilih (Transfer / QRIS).</li>
+          <li>Admin akan mengirimkan <strong>1 Kode Lisensi</strong> unik ke WhatsApp Anda.</li>
+          <li>Masukkan Kode Lisensi pada form <strong>Daftar Akun</strong> lalu klik <strong>Buat Akun Baru</strong>.</li>
+        </ol>
+      </article>
+      <div id="pricing-promo-banner" class="promo-banner hidden"></div>
+      <div id="pricing-grid" class="pricing-grid"></div>
+    </div>
     </div>
   </section>
 
@@ -830,30 +847,78 @@
 
         <section id="admin-tab-settings" class="admin-tab-panel hidden">
           <div class="settings-grid">
-            <article class="panel">
-              <h3>Ganti Admin Key</h3>
-              <p class="muted">Simpan Admin Key baru dengan aman (minimal 6 karakter).</p>
-              <form id="admin-key-form" class="stack-form" style="margin-top:10px">
-                <div class="field">
-                  <label for="admin-new-key">Admin Key Baru</label>
-                  <input id="admin-new-key" type="password" minlength="6" required placeholder="Minimal 6 karakter" />
-                </div>
-                <button type="submit" class="btn btn-primary">Simpan Admin Key</button>
-              </form>
-            </article>
-            <article class="panel">
-              <h3>Tema Tampilan Admin Panel</h3>
-              <p class="muted">Pilih salah satu dari 4 tema yang tersedia di E-Management Money.</p>
-              <div class="field" style="margin-top:10px">
-                <label for="admin-settings-ui-style">Gaya Antarmuka</label>
-                <select id="admin-settings-ui-style" data-searchable="true">
-                  <option value="neumorphism">Neumorphism (Soft Tactile)</option>
-                  <option value="liquidglass">Apple Liquid Glass (Glassmorphism)</option>
-                  <option value="handdrawn">Hand-drawn (Sketchbook)</option>
-                  <option value="terminal">Terminal (Hacker / Programmer)</option>
-                </select>
+            <form id="admin-pricing-form" class="panel stack-form">
+              <h3>Atur Harga, Promo &amp; Limit Paket</h3>
+              <div class="field">
+                <label for="adm-promo-banner">Banner Promo (Opsional)</label>
+                <input id="adm-promo-banner" type="text" placeholder="Contoh: PROMO SPESIAL BULAN INI — Diskon hingga 30%!" />
               </div>
-            </article>
+
+              <div class="pricing-tier-box">
+                <strong>Paket Small (12 + 3 Bulan)</strong>
+                <div class="field-row">
+                  <div class="field"><label for="adm-price-sml">Harga Normal (Rp)</label><input id="adm-price-sml" type="text" inputmode="numeric" data-rupiah-input /></div>
+                  <div class="field"><label for="adm-promo-sml">Harga Promo (0 = Normal)</label><input id="adm-promo-sml" type="text" inputmode="numeric" data-rupiah-input /></div>
+                </div>
+                <div class="field-row">
+                  <div class="field"><label for="adm-label-sml">Label Ribbon (Opsional)</label><input id="adm-label-sml" type="text" placeholder="Contoh: HEMAT" /></div>
+                  <div class="field"><label for="adm-wallets-sml">Max Dompet</label><input id="adm-wallets-sml" type="number" min="1" placeholder="3" /></div>
+                </div>
+              </div>
+
+              <div class="pricing-tier-box">
+                <strong>Paket Medium (16 + 2 Bulan)</strong>
+                <div class="field-row">
+                  <div class="field"><label for="adm-price-med">Harga Normal (Rp)</label><input id="adm-price-med" type="text" inputmode="numeric" data-rupiah-input /></div>
+                  <div class="field"><label for="adm-promo-med">Harga Promo (0 = Normal)</label><input id="adm-promo-med" type="text" inputmode="numeric" data-rupiah-input /></div>
+                </div>
+                <div class="field-row">
+                  <div class="field"><label for="adm-label-med">Label Ribbon (Opsional)</label><input id="adm-label-med" type="text" placeholder="Contoh: POPULER" /></div>
+                  <div class="field"><label for="adm-wallets-med">Max Dompet</label><input id="adm-wallets-med" type="number" min="1" placeholder="5" /></div>
+                </div>
+              </div>
+
+              <div class="pricing-tier-box">
+                <strong>Paket Extra (20 + 4 Bulan)</strong>
+                <div class="field-row">
+                  <div class="field"><label for="adm-price-ext">Harga Normal (Rp)</label><input id="adm-price-ext" type="text" inputmode="numeric" data-rupiah-input /></div>
+                  <div class="field"><label for="adm-promo-ext">Harga Promo (0 = Normal)</label><input id="adm-promo-ext" type="text" inputmode="numeric" data-rupiah-input /></div>
+                </div>
+                <div class="field-row">
+                  <div class="field"><label for="adm-label-ext">Label Ribbon (Opsional)</label><input id="adm-label-ext" type="text" placeholder="Contoh: LENGKAP" /></div>
+                  <div class="field"><label for="adm-wallets-ext">Max Dompet</label><input id="adm-wallets-ext" type="number" min="1" placeholder="10" /></div>
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-primary">Simpan Harga &amp; Paket</button>
+            </form>
+
+            <div class="stack-form" style="gap:16px">
+              <article class="panel">
+                <h3>Ganti Admin Key</h3>
+                <p class="muted">Simpan Admin Key baru dengan aman (minimal 6 karakter).</p>
+                <form id="admin-key-form" class="stack-form" style="margin-top:10px">
+                  <div class="field">
+                    <label for="admin-new-key">Admin Key Baru</label>
+                    <input id="admin-new-key" type="password" minlength="6" required placeholder="Minimal 6 karakter" />
+                  </div>
+                  <button type="submit" class="btn btn-primary">Simpan Admin Key</button>
+                </form>
+              </article>
+              <article class="panel">
+                <h3>Tema Tampilan Admin Panel</h3>
+                <p class="muted">Pilih salah satu dari 4 tema yang tersedia di E-Management Money.</p>
+                <div class="field" style="margin-top:10px">
+                  <label for="admin-settings-ui-style">Gaya Antarmuka</label>
+                  <select id="admin-settings-ui-style" data-searchable="true">
+                    <option value="neumorphism">Neumorphism (Soft Tactile)</option>
+                    <option value="liquidglass">Apple Liquid Glass (Glassmorphism)</option>
+                    <option value="handdrawn">Hand-drawn (Sketchbook)</option>
+                    <option value="terminal">Terminal (Hacker / Programmer)</option>
+                  </select>
+                </div>
+              </article>
+            </div>
           </div>
         </section>
       </main>
