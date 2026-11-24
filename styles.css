@@ -254,11 +254,14 @@ body {
 input[type="date"] {
   -webkit-appearance: none;
   appearance: none;
-  width: 100% !important;
-  max-width: 100% !important;
-  min-width: 0 !important;
-  display: block;
+  max-width: 100%;
+  min-width: 0;
   box-sizing: border-box;
+}
+
+.field input[type="date"] {
+  width: 100%;
+  display: block;
 }
 
 .field input:focus,
@@ -1773,8 +1776,8 @@ input[type="date"] {
     flex-shrink: 0;
     gap: 10px;
   }
-  .month-picker {
-    flex: 0 0 auto;
+  .topbar-actions .month-picker {
+    flex: 0 0 170px;
     width: 170px;
   }
   .kpi-grid {
@@ -1786,10 +1789,10 @@ input[type="date"] {
     grid-column: auto;
   }
   .dashboard-grid {
-    grid-template-columns: 1.35fr 1fr;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   }
   .settings-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
   .toolbar {
     flex-direction: row;
