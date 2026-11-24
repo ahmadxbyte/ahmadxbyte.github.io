@@ -749,14 +749,23 @@
         <section id="admin-tab-licenses" class="admin-tab-panel hidden">
           <article class="panel" style="margin-bottom:16px">
             <h3>Buat Kode Lisensi Baru</h3>
-            <form id="admin-gen-form" class="toolbar" style="margin-top:10px;margin-bottom:0">
-              <div class="toolbar-filters">
-                <select id="admin-gen-tier" data-searchable="true">
-                  <option value="small">Paket Small (15 Bln / Max 3 Dompet)</option>
-                  <option value="medium">Paket Medium (18 Bln / Max 5 Dompet)</option>
-                  <option value="extra">Paket Extra (24 Bln / Max 10 Dompet)</option>
-                </select>
-                <input id="admin-gen-count" type="number" min="1" max="50" value="5" placeholder="Jumlah" />
+            <form id="admin-gen-form" class="stack-form" style="margin-top:12px">
+              <div class="field-row">
+                <div class="field">
+                  <label for="admin-gen-tier">Paket Lisensi</label>
+                  <select id="admin-gen-tier" data-searchable="true">
+                    <option value="small">Paket Small (15 Bln / Max 3 Dompet)</option>
+                    <option value="medium">Paket Medium (18 Bln / Max 5 Dompet)</option>
+                    <option value="extra">Paket Extra (24 Bln / Max 10 Dompet)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="admin-gen-count">Jumlah Kode</label>
+                  <input id="admin-gen-count" type="number" min="1" max="50" value="5" placeholder="Jumlah" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="admin-lic-filter">Filter Status Daftar Kode</label>
                 <select id="admin-lic-filter" data-searchable="true">
                   <option value="all">Semua Status</option>
                   <option value="unused">Unused</option>
@@ -764,8 +773,8 @@
                   <option value="in-active">In-Active</option>
                 </select>
               </div>
-              <div class="toolbar-actions">
-                <button type="submit" class="btn btn-primary">Generate Kode</button>
+              <div class="btn-row">
+                <button type="submit" class="btn btn-primary" style="flex:1">Generate Kode</button>
                 <button type="button" id="btn-admin-del-unused" class="btn btn-danger-outline">Hapus Unused</button>
               </div>
             </form>

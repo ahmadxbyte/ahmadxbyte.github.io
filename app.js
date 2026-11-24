@@ -3124,7 +3124,7 @@ function bindAdminEvents() {
   const adminTitles = {
     users: 'Manajemen User',
     licenses: 'Kode Lisensi',
-    payments: 'Konfirmasi Pembayaran',
+    payments: 'Konfirmasi Bayar',
     settings: 'Pengaturan Admin',
   };
 
