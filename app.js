@@ -349,6 +349,15 @@ function formatDate(iso) {
   return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
+function formatDateTime(iso) {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso).slice(0, 16);
+  const datePart = d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+  const timePart = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false });
+  return `${datePart}, ${timePart}`;
+}
+
 function isOnlineMode() {
   return Boolean(state.apiUrl && state.apiUrl.trim().startsWith('http'));
 }
@@ -1255,7 +1264,7 @@ function renderDocuments() {
           <div class="doc-body">
             <div><span class="badge ${d.doc_type === 'kwitansi' ? 'income' : 'transfer'}">${escapeHtml(d.doc_type || 'kwitansi')}</span></div>
             <strong>${escapeHtml(d.title)}</strong>
-            <span class="muted" style="font-size:0.75rem">${formatDate(d.uploaded_at)}</span>
+            <span class="muted" style="font-size:0.75rem">${formatDateTime(d.uploaded_at)}</span>
             ${d.notes ? `<p class="muted" style="font-size:0.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(d.notes)}</p>` : ''}
             <div class="doc-actions">
               <button type="button" class="btn-link" data-preview-doc="${escapeHtml(d.id)}">Buka</button>
@@ -1346,7 +1355,7 @@ async function openPreviewModal(url, title, docObj = null) {
       <div><strong>Jenis:</strong> ${escapeHtml(docObj.doc_type === 'kwitansi' ? 'Bukti Kwitansi' : 'Dokumentasi Keuangan')}</div>
       <div><strong>Judul:</strong> ${escapeHtml(docObj.title || '-')}</div>
       <div><strong>Nama File:</strong> ${escapeHtml(docObj.file_name || '-')}</div>
-      <div><strong>Tanggal Upload:</strong> ${formatDate(docObj.uploaded_at)}</div>
+      <div><strong>Tanggal Upload:</strong> ${formatDateTime(docObj.uploaded_at)}</div>
       ${linkedTx ? `<div><strong>Transaksi:</strong> ${escapeHtml(linkedTx.title)} (${formatMoney(linkedTx.amount)})</div>` : ''}
       ${docObj.notes ? `<div><strong>Catatan:</strong> ${escapeHtml(docObj.notes)}</div>` : ''}
     `;
