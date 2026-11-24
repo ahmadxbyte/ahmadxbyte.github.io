@@ -1171,13 +1171,16 @@ input[type="date"] {
   box-shadow: var(--neu-shadow-out);
   border-radius: 22px;
   padding: 8px 6px;
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  display: flex;
+  align-items: stretch;
+  justify-content: space-around;
   gap: 4px;
   z-index: 1050;
 }
 
 .bottom-nav-btn {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;

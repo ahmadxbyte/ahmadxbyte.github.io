@@ -1965,7 +1965,7 @@ function renderStocks() {
         ? list.find((s) => s.symbol === 'BTC-USD')
         : list.find((s) => s.symbol === 'NVDA');
     $('stock-kpi-antm').textContent = highlight
-      ? `${highlight.symbol.replace('.JK', '').replace('-USD', '')}: ${convertToUserCurrency(highlight.price, ds.isUsd)} (${highlight.changePct >= 0 ? '+' : ''}${highlight.changePct}% • ${highlight.signal.toUpperCase()})`
+      ? `${highlight.symbol.replace('.JK', '').replace('-USD', '')}: ${convertToUserCurrency(highlight.price, ds.isUsd)} (${highlight.changePct >= 0 ? '+' : ''}${highlight.changePct}% • ${highlight.signal.toUpperCase()}) • ${state.marketUpdatedAt[mKey] || ''}`
       : `Diperbarui: ${state.marketUpdatedAt[mKey] || 'Baru saja'}`;
   } else {
     $('stock-kpi-summary').textContent = 'Siap Dipindai';
@@ -2049,7 +2049,7 @@ async function scanAllStocks() {
         bar.style.width = `${pct}%`;
         pctEl.textContent = `${pct}%`;
         label.textContent = `Memindai batch ${i + 1} dari ${chunks.length} (${chunks[i].length} aset)...`;
-        const res = await apiCall('analyzeStocks', { symbols: chunks[i] });
+        const res = await apiCall('analyzeStocks', { symbols: chunks[i], force: true });
         if (res && res.usdIdrRate) {
           state.usdIdrRate = Number(res.usdIdrRate) || 16000;
           localStorage.setItem('mm_usdidr_rate', String(state.usdIdrRate));
