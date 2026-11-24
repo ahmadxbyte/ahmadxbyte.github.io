@@ -1905,3 +1905,127 @@ body {
   box-shadow: var(--hd-shadow-sm);
   color: var(--text);
 }
+
+/* =========================================================
+   TERMINAL (HACKER / PROGRAMMER) THEME
+   ========================================================= */
+[data-ui-style="terminal"] {
+  --bg: #edf5ef;
+  --surface: #f5faf6;
+  --surface-alt: #e3efe6;
+  --text: #062818;
+  --muted: #2f6b4f;
+  --primary: #059669;
+  --primary-dark: #047857;
+  --term-border: rgba(5, 150, 105, 0.42);
+  --term-glow: 0 0 16px rgba(5, 150, 105, 0.12);
+  --radius: 6px;
+}
+
+[data-ui-style="terminal"][data-theme="dark"] {
+  --bg: #050a07;
+  --surface: #0a120d;
+  --surface-alt: #0f1b14;
+  --text: #4ade80;
+  --muted: #22c55e;
+  --primary: #22c55e;
+  --primary-dark: #16a34a;
+  --primary-soft: rgba(34, 197, 94, 0.16);
+  --rose: #fb7185;
+  --amber: #facc15;
+  --indigo: #38bdf8;
+  --term-border: rgba(74, 222, 128, 0.35);
+  --term-glow: 0 0 20px rgba(34, 197, 94, 0.14);
+}
+
+[data-ui-style="terminal"] body {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9rem;
+  background-color: var(--bg);
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(34, 197, 94, 0.03) 0px,
+    rgba(34, 197, 94, 0.03) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+[data-ui-style="terminal"] .auth-card,
+[data-ui-style="terminal"] .kpi-card:not(.highlight),
+[data-ui-style="terminal"] .panel,
+[data-ui-style="terminal"] .entity-card,
+[data-ui-style="terminal"] .doc-card,
+[data-ui-style="terminal"] .modal-card,
+[data-ui-style="terminal"] .sidebar,
+[data-ui-style="terminal"] .mobile-bottom-nav,
+[data-ui-style="terminal"] .ss-dropdown {
+  background: var(--surface);
+  border: 1px solid var(--term-border);
+  border-radius: 6px;
+  box-shadow: var(--term-glow);
+}
+
+[data-ui-style="terminal"] .kpi-card.highlight {
+  border: 1px solid var(--primary);
+  border-radius: 6px;
+  box-shadow: var(--term-glow);
+}
+
+[data-ui-style="terminal"] .atm-card {
+  border: 1px solid var(--term-border);
+  border-radius: 8px;
+  box-shadow: var(--term-glow);
+}
+
+[data-ui-style="terminal"] .btn,
+[data-ui-style="terminal"] .icon-btn,
+[data-ui-style="terminal"] .theme-toggle,
+[data-ui-style="terminal"] .doc-edit-btn {
+  background: var(--surface-alt);
+  border: 1px solid var(--term-border);
+  border-radius: 6px;
+  box-shadow: none;
+  letter-spacing: 0.03em;
+}
+
+[data-ui-style="terminal"] .btn-primary {
+  background: var(--primary);
+  color: #03150b;
+  border-color: var(--primary);
+}
+
+[data-ui-style="terminal"] .field input,
+[data-ui-style="terminal"] .field select,
+[data-ui-style="terminal"] .field textarea,
+[data-ui-style="terminal"] .month-picker,
+[data-ui-style="terminal"] .toolbar-filters input,
+[data-ui-style="terminal"] .ss-trigger,
+[data-ui-style="terminal"] .ss-search,
+[data-ui-style="terminal"] .chart-bars,
+[data-ui-style="terminal"] .progress-track,
+[data-ui-style="terminal"] .preview-body,
+[data-ui-style="terminal"] .preview-details,
+[data-ui-style="terminal"] .receipt-preview,
+[data-ui-style="terminal"] .auth-tabs,
+[data-ui-style="terminal"] .mode-banner,
+[data-ui-style="terminal"] .notify-icon {
+  background: var(--bg);
+  border: 1px solid var(--term-border);
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+[data-ui-style="terminal"] .nav-item,
+[data-ui-style="terminal"] .bottom-nav-btn {
+  border-radius: 6px;
+}
+
+[data-ui-style="terminal"] .nav-item.active,
+[data-ui-style="terminal"] .bottom-nav-btn.active,
+[data-ui-style="terminal"] .auth-tab.active {
+  background: var(--primary-soft);
+  border: 1px solid var(--primary);
+  box-shadow: var(--term-glow);
+  color: var(--text);
+}
