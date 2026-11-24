@@ -654,10 +654,56 @@ function renderUserProfile() {
   $('set-api-url').value = state.apiUrl || '';
 }
 
+const WALLET_ORDER_KEY = 'mm_wallet_order';
+
+function applyWalletOrder() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(WALLET_ORDER_KEY) || '[]');
+    if (!Array.isArray(saved) || !saved.length) return;
+    const rank = new Map(saved.map((id, idx) => [id, idx]));
+    state.wallets.sort((a, b) => {
+      const ra = rank.has(a.id) ? rank.get(a.id) : 9999;
+      const rb = rank.has(b.id) ? rank.get(b.id) : 9999;
+      return ra - rb;
+    });
+  } catch {
+    // Abaikan jika order tidak valid
+  }
+}
+
+function saveWalletOrder() {
+  localStorage.setItem(WALLET_ORDER_KEY, JSON.stringify(state.wallets.map((w) => w.id)));
+}
+
+function rotateWalletOrder(dir = 1) {
+  if (state.wallets.length <= 1) return;
+  if (dir > 0) {
+    const first = state.wallets.shift();
+    state.wallets.push(first);
+  } else {
+    const last = state.wallets.pop();
+    state.wallets.unshift(last);
+  }
+  saveWalletOrder();
+  populateWalletSelects();
+  renderWallets();
+}
+
+function promoteWalletToPrimary(walletId) {
+  const idx = state.wallets.findIndex((w) => w.id === walletId);
+  if (idx <= 0) return;
+  const [picked] = state.wallets.splice(idx, 1);
+  state.wallets.unshift(picked);
+  saveWalletOrder();
+  populateWalletSelects();
+  renderWallets();
+}
+
 async function loadAllData() {
   try {
     const data = await apiCall('getAll');
     state.wallets = data.wallets || [];
+    applyWalletOrder();
     state.transactions = data.transactions || [];
     state.budgets = data.budgets || [];
     state.documents = data.documents || [];
@@ -931,22 +977,40 @@ function renderWallets() {
     grid.innerHTML = '<p class="muted">Belum ada dompet. Klik + Tambah Dompet untuk memulai.</p>';
     return;
   }
+  grid.className = 'atm-stack-wrap';
   const chipSvg = '<svg viewBox="0 0 36 26" width="34" height="24" fill="none"><rect x="1" y="1" width="34" height="24" rx="5" fill="#fbbf24" fill-opacity="0.9" stroke="#fde68a"/><path d="M12 1v24M24 1v24M1 13h11M24 13h11" stroke="#b45309" stroke-width="1.3"/></svg>';
   const waveSvg = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="2" stroke-linecap="round"><path d="M8.5 16.5a6 6 0 0 0 0-9M12 19a9.5 9.5 0 0 0 0-14M5 14a3 3 0 0 0 0-4"/></svg>';
   const editSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
   const delSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
 
-  grid.innerHTML = state.wallets
-    .map((w) => {
+  // Render back-to-front so index 0 (Dompet Utama) sits at the front/bottom of the staircase
+  const displayOrder = [...state.wallets].reverse();
+  const count = displayOrder.length;
+  const stepPx = 54;
+  const cardHeight = 190;
+  const stackHeight = cardHeight + (count - 1) * stepPx;
+
+  const cardsHtml = displayOrder
+    .map((w, stackIdx) => {
+      const isPrimary = stackIdx === count - 1;
+      const distFromFront = count - 1 - stackIdx;
+      const scale = Math.max(0.88, 1 - distFromFront * 0.03);
+      const topOffset = stackIdx * stepPx;
       const bal = balances[w.id] ?? 0;
       const bankRaw = String(w.bank_name || (w.type === 'cash' ? 'CASH' : 'BANK')).toUpperCase();
       const bankSlug = bankRaw.replace(/\s+/g, '').toLowerCase();
       const bankClass = ['bri', 'bca', 'jago', 'seabank', 'dana', 'gopay', 'ovo', 'cash'].includes(bankSlug) ? `bank-${bankSlug}` : '';
       const accNum = w.account_number ? escapeHtml(w.account_number) : '•••• ••••';
       return `
-        <article class="atm-card ${bankClass}">
+        <article class="atm-card is-stacked ${bankClass}"
+          data-wallet-card="${escapeHtml(w.id)}"
+          data-is-primary="${isPrimary ? '1' : '0'}"
+          style="top:${topOffset}px;z-index:${stackIdx + 1};transform:scale(${scale});transform-origin:top center;">
           <div class="atm-top">
-            <span class="atm-bank-badge">${escapeHtml(bankRaw)}</span>
+            <div class="atm-peek-info">
+              <span class="atm-bank-badge">${escapeHtml(bankRaw)}</span>
+              ${isPrimary ? '<span class="atm-primary-pill">Dompet Utama</span>' : `<span>${escapeHtml(w.name)} • <span class="mono">${formatMoney(bal)}</span></span>`}
+            </div>
             <div class="atm-actions">
               <button type="button" class="atm-icon-btn" data-edit-wallet="${escapeHtml(w.id)}" aria-label="Edit">${editSvg}</button>
               <button type="button" class="atm-icon-btn" data-del-wallet="${escapeHtml(w.id)}" aria-label="Hapus">${delSvg}</button>
@@ -968,6 +1032,83 @@ function renderWallets() {
       `;
     })
     .join('');
+
+  const prevSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>';
+  const nextSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
+
+  grid.innerHTML = `
+    <div class="atm-stack" style="height:${stackHeight}px">${cardsHtml}</div>
+    ${count > 1 ? `
+      <div class="atm-stack-controls">
+        <button type="button" class="icon-btn" id="btn-wallet-prev" aria-label="Kartu Sebelumnya">${prevSvg}</button>
+        <span>Geser kartu kiri/kanan atau ketuk kartu untuk ganti Dompet Utama</span>
+        <button type="button" class="icon-btn" id="btn-wallet-next" aria-label="Kartu Berikutnya">${nextSvg}</button>
+      </div>
+    ` : ''}
+  `;
+
+  if (count > 1) {
+    const prevBtn = $('btn-wallet-prev');
+    const nextBtn = $('btn-wallet-next');
+    if (prevBtn) prevBtn.onclick = () => rotateWalletOrder(-1);
+    if (nextBtn) nextBtn.onclick = () => rotateWalletOrder(1);
+
+    const primaryCard = grid.querySelector('.atm-card[data-is-primary="1"]');
+    if (primaryCard) {
+      let startX = 0;
+      let deltaX = 0;
+      let dragging = false;
+
+      const onStart = (clientX) => {
+        startX = clientX;
+        deltaX = 0;
+        dragging = true;
+        primaryCard.classList.add('is-dragging');
+      };
+      const onMove = (clientX) => {
+        if (!dragging) return;
+        deltaX = clientX - startX;
+        const rot = Math.max(-10, Math.min(10, deltaX * 0.04));
+        primaryCard.style.transform = `translateX(${deltaX}px) rotate(${rot}deg)`;
+      };
+      const onEnd = () => {
+        if (!dragging) return;
+        dragging = false;
+        primaryCard.classList.remove('is-dragging');
+        if (Math.abs(deltaX) > 48) {
+          const dir = deltaX < 0 ? 1 : -1;
+          primaryCard.style.transform = `translateX(${deltaX < 0 ? -120 : 120}px) rotate(${deltaX < 0 ? -6 : 6}deg)`;
+          primaryCard.style.opacity = '0.45';
+          setTimeout(() => rotateWalletOrder(dir), 110);
+        } else {
+          primaryCard.style.transform = 'scale(1)';
+        }
+      };
+
+      primaryCard.addEventListener('touchstart', (ev) => {
+        if (ev.target.closest('button')) return;
+        onStart(ev.touches[0].clientX);
+      }, { passive: true });
+      primaryCard.addEventListener('touchmove', (ev) => {
+        if (dragging) onMove(ev.touches[0].clientX);
+      }, { passive: true });
+      primaryCard.addEventListener('touchend', onEnd);
+
+      primaryCard.addEventListener('mousedown', (ev) => {
+        if (ev.target.closest('button')) return;
+        onStart(ev.clientX);
+      });
+      window.addEventListener('mousemove', (ev) => onMove(ev.clientX));
+      window.addEventListener('mouseup', onEnd, { once: true });
+    }
+
+    grid.querySelectorAll('.atm-card[data-is-primary="0"]').forEach((card) => {
+      card.addEventListener('click', (ev) => {
+        if (ev.target.closest('button')) return;
+        promoteWalletToPrimary(card.dataset.walletCard);
+      });
+    });
+  }
 }
 
 function renderBudgets() {

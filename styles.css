@@ -853,6 +853,7 @@ body {
 .toolbar-filters input[type="search"] {
   grid-column: 1 / -1;
 }
+.toolbar-filters > :nth-child(2):last-child,
 .toolbar-filters > :nth-child(4):last-child {
   grid-column: 1 / -1;
 }
@@ -1434,6 +1435,70 @@ body {
 .atm-name {
   font-weight: 700;
   font-size: 0.9rem;
+}
+
+/* Stacked Apple Wallet Staircase */
+.atm-stack-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+}
+
+.atm-stack {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.atm-card.is-stacked {
+  position: absolute;
+  left: 0;
+  right: 0;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), top 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+  box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.18), 0 12px 28px rgba(0, 0, 0, 0.22);
+}
+
+.atm-card.is-stacked.is-dragging {
+  transition: none;
+  cursor: grabbing;
+}
+
+.atm-peek-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  opacity: 0.95;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.atm-primary-pill {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.atm-stack-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 0.82rem;
+  color: var(--muted);
 }
 
 /* =========================================================
