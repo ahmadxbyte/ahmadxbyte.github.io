@@ -725,7 +725,7 @@ function promoteWalletToPrimary(walletId) {
   renderWallets();
 }
 
-async function loadAllData() {
+async function loadAllData(rethrow = false) {
   try {
     const data = await apiCall('getAll');
     state.wallets = data.wallets || [];
@@ -740,6 +740,7 @@ async function loadAllData() {
     }
     renderAll();
   } catch (err) {
+    if (rethrow) throw err;
     showToast(err.message, 'error');
   }
 }
@@ -1614,12 +1615,22 @@ function bindEvents() {
     if (btn.dataset.busy === '1') return;
     btn.dataset.busy = '1';
     btn.disabled = true;
-    showLoading('Menyinkronkan data...');
+    const icon = btn.querySelector('svg');
+    if (icon) icon.classList.add('loading-spinner');
+    showLoading('Menyinkronkan Data...', 'Mengambil data terbaru dari server, mohon tunggu...');
     try {
-      await loadAllData();
+      await Promise.all([
+        loadAllData(true),
+        new Promise((resolve) => setTimeout(resolve, 450)),
+      ]);
+      hideLoading();
       showToast('Data berhasil disinkronkan.', 'success');
+    } catch (err) {
+      hideLoading();
+      showToast(err.message, 'error');
     } finally {
       hideLoading();
+      if (icon) icon.classList.remove('loading-spinner');
       delete btn.dataset.busy;
       btn.disabled = false;
     }
