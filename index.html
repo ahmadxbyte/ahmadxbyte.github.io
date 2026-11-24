@@ -712,7 +712,35 @@
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <!-- MODAL: NOTIFICATION -->
+  <div id="modal-notify" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card sm">
+      <div class="notify-modal-body">
+        <div id="notify-icon" class="notify-icon info"></div>
+        <h3 id="notify-title">Informasi</h3>
+        <p id="notify-message" class="muted"></p>
+        <button type="button" id="btn-notify-ok" class="btn btn-primary btn-block" style="margin-top:8px">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRMATION -->
+  <div id="modal-confirm" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card sm">
+      <div class="notify-modal-body">
+        <div class="notify-icon warning">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
+        <h3 id="confirm-title">Konfirmasi</h3>
+        <p id="confirm-message" class="muted"></p>
+        <div class="btn-row" style="width:100%;margin-top:10px">
+          <button type="button" id="btn-confirm-cancel" class="btn btn-outline" style="flex:1">Batal</button>
+          <button type="button" id="btn-confirm-ok" class="btn btn-primary" style="flex:1">Ya, Lanjutkan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>

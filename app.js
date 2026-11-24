@@ -119,43 +119,51 @@ const state = {
 // --- Utilities ---
 const $ = (id) => document.getElementById(id);
 
+let notifyTimer = null;
+
 function showToast(message, type = 'info') {
-  if (typeof Swal !== 'undefined') {
-    const icon = type === 'success' ? 'success' : type === 'error' ? 'error' : 'info';
-    const title = type === 'success' ? 'Berhasil' : type === 'error' ? 'Oops!' : 'Informasi';
-    Swal.fire({
-      icon,
-      title,
-      text: message,
-      timer: type === 'error' ? undefined : 2000,
-      timerProgressBar: type !== 'error',
-      showConfirmButton: type === 'error',
-      confirmButtonText: 'OK',
-    });
-    return;
+  const modal = $('modal-notify');
+  const iconBox = $('notify-icon');
+  const titleEl = $('notify-title');
+  const msgEl = $('notify-message');
+  const okBtn = $('btn-notify-ok');
+
+  const icons = {
+    success: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+    error: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+    info: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+  };
+  const kind = type === 'success' ? 'success' : type === 'error' ? 'error' : 'info';
+  iconBox.className = `notify-icon ${kind}`;
+  iconBox.innerHTML = icons[kind];
+  titleEl.textContent = kind === 'success' ? 'Berhasil' : kind === 'error' ? 'Gagal' : 'Informasi';
+  msgEl.textContent = message;
+
+  if (notifyTimer) clearTimeout(notifyTimer);
+  modal.classList.remove('hidden');
+  okBtn.onclick = () => modal.classList.add('hidden');
+  if (kind !== 'error') {
+    notifyTimer = setTimeout(() => modal.classList.add('hidden'), 2200);
   }
-  const container = $('toast-container');
-  const el = document.createElement('div');
-  el.className = `toast ${type}`;
-  el.textContent = message;
-  container.appendChild(el);
-  setTimeout(() => el.remove(), 3600);
 }
 
-async function confirmAction(title, text) {
-  if (typeof Swal !== 'undefined') {
-    const res = await Swal.fire({
-      icon: 'warning',
-      title,
-      text,
-      showCancelButton: true,
-      confirmButtonText: 'Ya, Lanjutkan',
-      cancelButtonText: 'Batal',
-      reverseButtons: true,
-    });
-    return Boolean(res.isConfirmed);
-  }
-  return window.confirm(text || title);
+function confirmAction(title, text) {
+  return new Promise((resolve) => {
+    const modal = $('modal-confirm');
+    $('confirm-title').textContent = title || 'Konfirmasi';
+    $('confirm-message').textContent = text || '';
+    modal.classList.remove('hidden');
+
+    const cleanup = (result) => {
+      modal.classList.add('hidden');
+      $('btn-confirm-ok').onclick = null;
+      $('btn-confirm-cancel').onclick = null;
+      resolve(result);
+    };
+
+    $('btn-confirm-ok').onclick = () => cleanup(true);
+    $('btn-confirm-cancel').onclick = () => cleanup(false);
+  });
 }
 
 function escapeHtml(str) {

@@ -1240,41 +1240,30 @@ body {
   }
 }
 
-/* SweetAlert2 Neumorphism Theme */
-.swal2-popup {
-  background: var(--surface) !important;
-  color: var(--text) !important;
-  border: var(--neu-border) !important;
-  border-radius: 22px !important;
-  box-shadow: var(--neu-shadow-out) !important;
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+/* Native Neumorphic Notification & Confirm Modals */
+.notify-modal-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 6px 4px;
 }
-.swal2-title {
-  color: var(--text) !important;
-  font-size: 1.15rem !important;
-  font-weight: 800 !important;
+
+.notify-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--neu-shadow-in);
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
 }
-.swal2-html-container {
-  color: var(--muted) !important;
-  font-size: 0.9rem !important;
-}
-.swal2-confirm {
-  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%) !important;
-  color: #ffffff !important;
-  border-radius: 12px !important;
-  font-weight: 700 !important;
-  padding: 10px 20px !important;
-  box-shadow: var(--neu-shadow-sm) !important;
-}
-.swal2-cancel {
-  background: var(--surface) !important;
-  color: var(--text) !important;
-  border: var(--neu-border) !important;
-  border-radius: 12px !important;
-  font-weight: 700 !important;
-  padding: 10px 20px !important;
-  box-shadow: var(--neu-shadow-sm) !important;
-}
+.notify-icon.success { color: var(--primary); }
+.notify-icon.error { color: var(--rose); }
+.notify-icon.warning { color: var(--amber); }
+.notify-icon.info { color: var(--indigo); }
 
 /* Tablet & Desktop Breakpoints */
 @media (min-width: 640px) {
