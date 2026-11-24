@@ -1567,7 +1567,12 @@ async function scanAllStocks() {
       renderStocks();
       showToast(`Analisa ${collected.length} saham IDX selesai.`, 'success');
     } catch (err) {
-      showToast(err.message, 'error');
+      const msg = String(err.message || '');
+      if (msg.includes('UrlFetchApp') || msg.includes('script.external_request')) {
+        showToast('Izin UrlFetchApp belum diaktifkan di Google Apps Script. Buka editor GAS -> pilih fungsi authorizeExternalRequest -> klik Run -> izinkan akses -> lalu Deploy New Version.', 'error');
+      } else {
+        showToast(msg, 'error');
+      }
     } finally {
       setTimeout(() => wrap.classList.add('hidden'), 1200);
     }
