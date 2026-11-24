@@ -3337,21 +3337,37 @@ function bindEvents() {
 
         $('modal-sub-detail-title').textContent = `Detail Cicilan: ${s.title}`;
         $('sub-detail-body').innerHTML = `
-          <div class="goal-analysis-box">
-            <div><strong>Target:</strong> <span class="mono">${formatMoney(target)}</span> • <strong>Terkumpul:</strong> <span class="mono text-emerald">${formatMoney(paid)}</span></div>
-            <div><strong>Sisa Tagihan:</strong> <span class="mono text-rose">${formatMoney(remaining)}</span>${s.due_date ? ` • <strong>Jatuh Tempo:</strong> ${formatDate(s.due_date)}` : ''}</div>
-            <div><strong>Anggota (${emails.length}):</strong> ${escapeHtml(emails.join(', '))}</div>
-            ${s.notes ? `<div><strong>Catatan:</strong> ${escapeHtml(s.notes)}</div>` : ''}
+          <div class="sub-detail-grid">
+            <div class="sub-detail-box">
+              <span>Target Tagihan</span>
+              <strong class="mono">${formatMoney(target)}</strong>
+            </div>
+            <div class="sub-detail-box">
+              <span>Terkumpul</span>
+              <strong class="mono text-emerald">${formatMoney(paid)}</strong>
+            </div>
+            <div class="sub-detail-box">
+              <span>Sisa Tagihan</span>
+              <strong class="mono text-rose">${formatMoney(remaining)}</strong>
+            </div>
+            <div class="sub-detail-box">
+              <span>Jatuh Tempo</span>
+              <strong>${s.due_date ? formatDate(s.due_date) : '-'}</strong>
+            </div>
           </div>
-          <div class="sub-pay-list" style="max-height:50vh;overflow-y:auto">
+          <div class="goal-analysis-box">
+            <div style="font-weight:700;margin-bottom:4px">Anggota (${emails.length})</div>
+            <div class="sub-detail-pills">${emails.map((em) => `<span class="badge neutral">${escapeHtml(em)}</span>`).join('')}</div>
+            ${s.notes ? `<div class="muted" style="margin-top:6px">Catatan: ${escapeHtml(s.notes)}</div>` : ''}
+          </div>
+          <div class="sub-pay-list" style="max-height:44vh;overflow-y:auto">
             ${payments.length ? payments.map((p) => `
               <div class="sub-pay-row">
-                <div>
+                <div style="min-width:0">
                   <strong>${escapeHtml(p.payer_name || p.payer_email)}</strong>
-                  <div class="muted" style="font-size:0.74rem">${escapeHtml(p.payer_email || '')} • ${formatDate(String(p.paid_at || '').slice(0, 10))}</div>
-                  ${p.notes ? `<div class="muted" style="font-size:0.75rem">${escapeHtml(p.notes)}</div>` : ''}
+                  <div class="muted" style="font-size:0.74rem">${formatDate(String(p.paid_at || '').slice(0, 10))}${p.notes ? ` • ${escapeHtml(p.notes)}` : ''}</div>
                 </div>
-                <div style="text-align:right">
+                <div style="text-align:right;flex-shrink:0">
                   <strong class="mono text-emerald">${formatMoney(p.amount)}</strong>
                   ${p.receipt_url ? `<div><button type="button" class="btn-link" style="font-size:0.76rem" data-preview-url="${escapeHtml(p.receipt_url)}" data-preview-title="Bukti: ${escapeHtml(p.payer_name || p.payer_email)}">Lihat Bukti</button></div>` : ''}
                 </div>

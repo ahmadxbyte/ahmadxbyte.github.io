@@ -2443,3 +2443,29 @@ input[type="date"] {
   font-weight: 600;
   margin: 6px 0;
 }
+.sub-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.sub-detail-box {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.sub-detail-box span {
+  font-size: 0.72rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.sub-detail-box strong {
+  font-size: 0.92rem;
+}
+.sub-detail-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
