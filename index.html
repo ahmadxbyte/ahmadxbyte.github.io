@@ -1334,6 +1334,28 @@
     </div>
   </div>
 
+  <!-- MODAL: ADMIN RESET USER PASSWORD -->
+  <div id="modal-admin-reset-pw" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card sm">
+      <div class="modal-header">
+        <h3>Reset Password User</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-admin-reset-pw" aria-label="Tutup"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <form id="admin-reset-pw-form" class="stack-form">
+        <input type="hidden" id="admin-reset-pw-user-id" />
+        <p class="muted" style="font-size:0.84rem">User: <strong id="admin-reset-pw-email">-</strong></p>
+        <div class="field">
+          <label for="admin-reset-pw-input">Password Baru</label>
+          <input id="admin-reset-pw-input" type="password" minlength="6" required placeholder="Minimal 6 karakter" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close-modal="modal-admin-reset-pw">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Password Baru</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL: DOCUMENT UPLOAD -->
   <div id="modal-doc" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-card sm">

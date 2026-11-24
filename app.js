@@ -3768,6 +3768,7 @@ function renderAdminDashboard() {
               <td class="mono">${escapeHtml(u.license_code || '-')}</td>
               <td class="text-right">
                 <div class="btn-row" style="justify-content:flex-end">
+                  <button type="button" class="btn-link" data-admin-reset-pw="${escapeHtml(u.id)}" data-user-email="${escapeHtml(u.email)}">Reset PW</button>
                   <button type="button" class="btn-link" data-admin-status="${escapeHtml(u.id)}" data-next-status="${nextSt}">${st === 'active' ? 'Nonaktifkan' : 'Aktifkan'}</button>
                   <button type="button" class="btn-link text-rose" data-admin-del-user="${escapeHtml(u.id)}">Hapus</button>
                 </div>
@@ -4033,7 +4034,38 @@ function bindAdminEvents() {
     });
   });
 
+  if ($('admin-reset-pw-form')) {
+    $('admin-reset-pw-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const userId = $('admin-reset-pw-user-id').value;
+      const newPassword = $('admin-reset-pw-input').value;
+      if (!userId || newPassword.length < 6) return;
+      const btn = e.target.querySelector('button[type="submit"]');
+      await withSubmitLock(btn, 'Menyimpan...', async () => {
+        try {
+          const res = await apiCall('adminResetUserPassword', {
+            admin_key: adminKeySession,
+            user_id: userId,
+            new_password: newPassword,
+          });
+          closeModal('modal-admin-reset-pw');
+          showToast(`Password user ${res.email || ''} berhasil direset.`, 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+    });
+  }
+
   $('admin-view').addEventListener('click', async (e) => {
+    const resetPwBtn = e.target.closest('[data-admin-reset-pw]');
+    if (resetPwBtn) {
+      $('admin-reset-pw-form').reset();
+      $('admin-reset-pw-user-id').value = resetPwBtn.dataset.adminResetPw;
+      $('admin-reset-pw-email').textContent = resetPwBtn.dataset.userEmail || '-';
+      openModal('modal-admin-reset-pw');
+      return;
+    }
     const copyBtn = e.target.closest('[data-copy-code]');
     if (copyBtn) {
       await navigator.clipboard.writeText(copyBtn.dataset.copyCode);
