@@ -568,7 +568,7 @@ body {
 /* Main Content (with bottom padding on mobile for bottom nav) */
 .main-content {
   flex: 1;
-  padding: 16px 14px calc(114px + env(safe-area-inset-bottom));
+  padding: 16px 14px calc(92px + env(safe-area-inset-bottom));
   max-width: 1320px;
   margin: 0 auto;
   width: 100%;
@@ -1112,7 +1112,7 @@ body {
   position: fixed;
   left: 14px;
   right: 14px;
-  bottom: calc(24px + env(safe-area-inset-bottom));
+  bottom: max(12px, env(safe-area-inset-bottom));
   background: var(--surface);
   border: var(--neu-border);
   box-shadow: var(--neu-shadow-out);
