@@ -120,12 +120,42 @@ const state = {
 const $ = (id) => document.getElementById(id);
 
 function showToast(message, type = 'info') {
+  if (typeof Swal !== 'undefined') {
+    const icon = type === 'success' ? 'success' : type === 'error' ? 'error' : 'info';
+    const title = type === 'success' ? 'Berhasil' : type === 'error' ? 'Oops!' : 'Informasi';
+    Swal.fire({
+      icon,
+      title,
+      text: message,
+      timer: type === 'error' ? undefined : 2000,
+      timerProgressBar: type !== 'error',
+      showConfirmButton: type === 'error',
+      confirmButtonText: 'OK',
+    });
+    return;
+  }
   const container = $('toast-container');
   const el = document.createElement('div');
   el.className = `toast ${type}`;
   el.textContent = message;
   container.appendChild(el);
   setTimeout(() => el.remove(), 3600);
+}
+
+async function confirmAction(title, text) {
+  if (typeof Swal !== 'undefined') {
+    const res = await Swal.fire({
+      icon: 'warning',
+      title,
+      text,
+      showCancelButton: true,
+      confirmButtonText: 'Ya, Lanjutkan',
+      cancelButtonText: 'Batal',
+      reverseButtons: true,
+    });
+    return Boolean(res.isConfirmed);
+  }
+  return window.confirm(text || title);
 }
 
 function escapeHtml(str) {
@@ -1495,8 +1525,8 @@ function bindEvents() {
     }
   });
 
-  $('btn-reset-demo').addEventListener('click', () => {
-    if (!confirm('Hapus semua data demo lokal di browser?')) return;
+  $('btn-reset-demo').addEventListener('click', async () => {
+    if (!(await confirmAction('Reset Data Demo?', 'Semua data demo lokal di browser akan dihapus.'))) return;
     localStorage.removeItem(STORAGE_KEYS.demoDb);
     logout();
     showToast('Data demo lokal direset.', 'success');
@@ -1518,7 +1548,7 @@ function bindEvents() {
     }
 
     const delTx = e.target.closest('[data-del-tx]');
-    if (delTx && confirm('Hapus transaksi ini?')) {
+    if (delTx && (await confirmAction('Hapus Transaksi?', 'Transaksi yang dihapus tidak dapat dikembalikan.'))) {
       try {
         await apiCall('deleteItem', { module: 'transactions', id: delTx.dataset.delTx });
         state.transactions = state.transactions.filter((t) => t.id !== delTx.dataset.delTx);
@@ -1547,7 +1577,7 @@ function bindEvents() {
     }
 
     const delW = e.target.closest('[data-del-wallet]');
-    if (delW && confirm('Hapus dompet ini?')) {
+    if (delW && (await confirmAction('Hapus Dompet?', 'Dompet ini akan dihapus dari daftar Anda.'))) {
       try {
         await apiCall('deleteItem', { module: 'wallets', id: delW.dataset.delWallet });
         state.wallets = state.wallets.filter((w) => w.id !== delW.dataset.delWallet);
@@ -1574,7 +1604,7 @@ function bindEvents() {
     }
 
     const delB = e.target.closest('[data-del-budget]');
-    if (delB && confirm('Hapus anggaran ini?')) {
+    if (delB && (await confirmAction('Hapus Anggaran?', 'Anggaran kategori ini akan dihapus.'))) {
       try {
         await apiCall('deleteItem', { module: 'budgets', id: delB.dataset.delBudget });
         state.budgets = state.budgets.filter((b) => b.id !== delB.dataset.delBudget);
@@ -1585,7 +1615,7 @@ function bindEvents() {
     }
 
     const delDoc = e.target.closest('[data-del-doc]');
-    if (delDoc && confirm('Hapus catatan dokumen ini dari daftar?')) {
+    if (delDoc && (await confirmAction('Hapus Dokumen?', 'Catatan dokumen ini akan dihapus dari daftar.'))) {
       try {
         await apiCall('deleteItem', { module: 'documents', id: delDoc.dataset.delDoc });
         state.documents = state.documents.filter((d) => d.id !== delDoc.dataset.delDoc);

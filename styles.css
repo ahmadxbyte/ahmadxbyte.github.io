@@ -1240,6 +1240,42 @@ body {
   }
 }
 
+/* SweetAlert2 Neumorphism Theme */
+.swal2-popup {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border: var(--neu-border) !important;
+  border-radius: 22px !important;
+  box-shadow: var(--neu-shadow-out) !important;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+}
+.swal2-title {
+  color: var(--text) !important;
+  font-size: 1.15rem !important;
+  font-weight: 800 !important;
+}
+.swal2-html-container {
+  color: var(--muted) !important;
+  font-size: 0.9rem !important;
+}
+.swal2-confirm {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%) !important;
+  color: #ffffff !important;
+  border-radius: 12px !important;
+  font-weight: 700 !important;
+  padding: 10px 20px !important;
+  box-shadow: var(--neu-shadow-sm) !important;
+}
+.swal2-cancel {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border: var(--neu-border) !important;
+  border-radius: 12px !important;
+  font-weight: 700 !important;
+  padding: 10px 20px !important;
+  box-shadow: var(--neu-shadow-sm) !important;
+}
+
 /* Tablet & Desktop Breakpoints */
 @media (min-width: 640px) {
   .field-row {
