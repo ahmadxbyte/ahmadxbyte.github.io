@@ -1060,7 +1060,7 @@ function renderWallets() {
     ${count > 1 ? `
       <div class="atm-stack-controls">
         <button type="button" class="icon-btn" id="btn-wallet-prev" aria-label="Kartu Sebelumnya">${prevSvg}</button>
-        <span>Geser kartu kiri/kanan atau ketuk kartu untuk ganti Dompet Utama</span>
+        <span>Geser / ketuk kartu</span>
         <button type="button" class="icon-btn" id="btn-wallet-next" aria-label="Kartu Berikutnya">${nextSvg}</button>
       </div>
     ` : ''}
