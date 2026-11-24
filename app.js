@@ -811,8 +811,8 @@ async function enterApp() {
     switchView(savedView);
   }
   renderUserProfile();
-  await loadAllData();
   restoreSavedSubtabs();
+  await loadAllData();
 }
 
 const TIER_LIMITS = {
