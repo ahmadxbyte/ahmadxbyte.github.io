@@ -1,5 +1,5 @@
 /**
- * ManageMoney Frontend Controller
+ * Manage My Money Frontend Controller
  * Mendukung Google Apps Script Web App (Google Sheet + Google Drive)
  * serta Mode Demo Lokal (localStorage) otomatis bila URL API belum diisi.
  */
@@ -650,8 +650,8 @@ function renderTransactions() {
       const sign = tx.type === 'income' ? '+' : tx.type === 'expense' ? '-' : '';
       const cls = tx.type === 'income' ? 'text-emerald' : tx.type === 'expense' ? 'text-rose' : '';
       const walletLabel = tx.type === 'transfer'
-        ? `${getWalletName(tx.wallet_id)} → ${getWalletName(tx.target_wallet_id)}`
-        : getWalletName(tx.wallet_id);
+        ? `${escapeHtml(getWalletName(tx.wallet_id))} <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin:0 2px"><path d="M5 12h14M13 5l7 7-7 7"/></svg> ${escapeHtml(getWalletName(tx.target_wallet_id))}`
+        : escapeHtml(getWalletName(tx.wallet_id));
       const receipt = tx.receipt_url
         ? `<button type="button" class="btn-link" data-preview-url="${escapeHtml(tx.receipt_url)}" data-preview-title="${escapeHtml(tx.title)}">Kwitansi</button>`
         : '<span class="muted">-</span>';
@@ -817,7 +817,7 @@ function switchView(viewName) {
     documents: ['Kwitansi & Dokumentasi', 'Arsip foto nota, struk, dan dokumentasi di Google Drive.'],
     settings: ['Pengaturan', 'Profil akun, folder Google Drive, dan koneksi Google Apps Script.'],
   };
-  const [t, sub] = titles[viewName] || ['ManageMoney', ''];
+  const [t, sub] = titles[viewName] || ['Manage My Money', ''];
   $('page-title').textContent = t;
   $('page-subtitle').textContent = sub;
   $('sidebar').classList.remove('open');
@@ -1311,8 +1311,12 @@ function applyTheme(theme) {
   const active = theme === 'dark' ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', active);
   localStorage.setItem(THEME_KEY, active);
-  document.querySelectorAll('[data-theme-label]').forEach((el) => {
-    el.textContent = active === 'dark' ? '☀ Terang' : '☾ Gelap';
+  const sunSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+  const moonSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+  document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+    btn.innerHTML = active === 'dark'
+      ? `${sunSvg}<span>Terang</span>`
+      : `${moonSvg}<span>Gelap</span>`;
   });
 }
 
