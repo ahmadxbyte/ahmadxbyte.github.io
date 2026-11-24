@@ -1020,9 +1020,14 @@ function renderDocuments() {
       if (isImg && String(d.drive_url || '').startsWith('data:image/')) {
         thumb = `<img src="${escapeHtml(d.drive_url)}" alt="${escapeHtml(d.title)}" />`;
       } else if (isImg && fileId) {
-        const lh3Url = `https://lh3.googleusercontent.com/d/${encodeURIComponent(fileId)}=w600`;
-        const driveThumbUrl = `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w600`;
-        thumb = `<img src="${lh3Url}" referrerpolicy="no-referrer" alt="${escapeHtml(d.title)}" data-fallback="${driveThumbUrl}" onerror="if(this.dataset.step!=='2'){this.dataset.step='2';this.src=this.dataset.fallback;}else{this.style.display='none';this.nextElementSibling.style.display='block';}" /><div style="display:none">${fallbackHtml}</div>`;
+        const fid = encodeURIComponent(fileId);
+        const lh3Url = `https://lh3.googleusercontent.com/d/${fid}=w600`;
+        const driveThumbUrl = `https://drive.google.com/thumbnail?id=${fid}&sz=w600`;
+        const previewIframe = `<iframe src="https://drive.google.com/file/d/${fid}/preview" loading="lazy" style="width:100%;height:100%;border:none;pointer-events:none;"></iframe>`;
+        thumb = `<img src="${driveThumbUrl}" alt="${escapeHtml(d.title)}" data-alt="${lh3Url}" onerror="if(this.dataset.step!=='2'){this.dataset.step='2';this.src=this.dataset.alt;}else{this.outerHTML=this.dataset.iframe;}" data-iframe="${escapeHtml(previewIframe)}" />`;
+      } else if (fileId) {
+        const fid = encodeURIComponent(fileId);
+        thumb = `<iframe src="https://drive.google.com/file/d/${fid}/preview" loading="lazy" style="width:100%;height:100%;border:none;pointer-events:none;"></iframe>`;
       }
       return `
         <article class="doc-card">
