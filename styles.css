@@ -2096,14 +2096,15 @@ input[type="date"] {
 }
 .subtab-btn {
   min-height: 40px;
-  padding: 8px 14px;
-  border: none;
+  padding: 8px 10px;
+  border: 1px solid transparent;
   border-radius: 10px;
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 0.88rem;
+  font-size: 0.84rem;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
   transition: 0.15s ease;
 }
