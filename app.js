@@ -728,7 +728,58 @@ async function localDemoApi(action, payload = {}) {
   throw new Error('Action tidak dikenal.');
 }
 
+function isDemoPreview() {
+  return state.token === 'demo_preview_small' || Boolean(state.user && state.user.is_demo_readonly);
+}
+
+function getDemoPreviewData() {
+  const today = new Date();
+  const ym = (offsetMonths = 0) => {
+    const d = new Date(today.getFullYear(), today.getMonth() + offsetMonths, 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  };
+  const dStr = (offsetDays = 0) => new Date(Date.now() + offsetDays * 86400000).toISOString().slice(0, 10);
+  return {
+    user: {
+      id: 'demo_small',
+      email: 'demo.small@e-management.my.id',
+      name: 'Akun Demo (Readonly)',
+      currency: 'IDR',
+      tier: 'small',
+      is_demo_readonly: true,
+    },
+    wallets: [
+      { id: 'dw_1', user_id: 'demo_small', name: 'BCA Pribadi', type: 'bank', bank_name: 'BCA', initial_balance: 3200000, account_number: '88201234', notes: 'Rekening gaji' },
+      { id: 'dw_2', user_id: 'demo_small', name: 'SEA BANK', type: 'bank', bank_name: 'SEA BANK', initial_balance: 1500000, account_number: '90124455', notes: 'Tabungan harian' },
+      { id: 'dw_3', user_id: 'demo_small', name: 'Kas Dompet', type: 'cash', bank_name: 'CASH', initial_balance: 350000, account_number: '', notes: 'Uang tunai' },
+    ],
+    transactions: [
+      { id: 'dt_1', type: 'income', date: `${ym(0)}-01`, title: 'Gaji Bulanan', category: 'Gaji & Pendapatan', wallet_id: 'dw_1', payment_method: 'Transfer', amount: 6500000, status: 'Lunas', notes: 'Contoh pemasukan' },
+      { id: 'dt_2', type: 'expense', date: dStr(0), title: 'Makan Siang & Kopi', category: 'Makan & Minum', wallet_id: 'dw_3', payment_method: 'Cash', amount: 65000, status: 'Lunas', notes: '' },
+      { id: 'dt_3', type: 'expense', date: dStr(-1), title: 'Bensin & Tol', category: 'Transportasi & BBM', wallet_id: 'dw_2', payment_method: 'QRIS', amount: 120000, status: 'Lunas', notes: '' },
+      { id: 'dt_4', type: 'expense', date: dStr(-2), title: 'Belanja Kebutuhan', category: 'Belanja Harian', wallet_id: 'dw_1', payment_method: 'Debit', amount: 340000, status: 'Lunas', notes: '' },
+      { id: 'dt_5', type: 'expense', date: dStr(-4), title: 'Tagihan Listrik & Internet', category: 'Tagihan & Utilitas', wallet_id: 'dw_1', payment_method: 'Transfer', amount: 520000, status: 'Lunas', notes: '' },
+      { id: 'dt_6', type: 'transfer', date: dStr(-3), title: 'Topup SEA BANK', category: 'Lainnya', wallet_id: 'dw_1', target_wallet_id: 'dw_2', payment_method: 'Transfer', amount: 500000, status: 'Lunas', notes: '' },
+      { id: 'dt_7', type: 'income', date: `${ym(-1)}-01`, title: 'Gaji Bulan Lalu', category: 'Gaji & Pendapatan', wallet_id: 'dw_1', payment_method: 'Transfer', amount: 6200000, status: 'Lunas', notes: '' },
+      { id: 'dt_8', type: 'expense', date: `${ym(-1)}-15`, title: 'Pengeluaran Bulanan', category: 'Makan & Minum', wallet_id: 'dw_2', payment_method: 'QRIS', amount: 1850000, status: 'Lunas', notes: '' },
+    ],
+    budgets: [],
+    goals: [],
+    documents: [],
+    subscriptions: [],
+    subscription_payments: [],
+    subscription_invites: [],
+    notifications: [],
+  };
+}
+
 async function apiCall(action, payload = {}) {
+  if (isDemoPreview()) {
+    if (action === 'getAll') return getDemoPreviewData();
+    if (action === 'ping') return { status: 'demo readonly' };
+    if (action === 'publicPricing') return { pricing: DEFAULT_PRICING };
+    throw new Error('Mode Demo Readonly: Daftar paket untuk menyimpan atau mengubah data.');
+  }
   if (!isOnlineMode()) {
     return localDemoApi(action, payload);
   }
@@ -756,8 +807,13 @@ function updateModeIndicators() {
     banner.textContent = 'Mode Demo Lokal aktif (data di browser). Isi URL Server untuk sinkronisasi online.';
   }
   const badge = $('sync-badge');
-  badge.className = online ? 'sync-badge online' : 'sync-badge';
-  badge.textContent = online ? 'Cloud Sync Aktif' : 'Mode Demo Lokal';
+  if (isDemoPreview()) {
+    badge.className = 'sync-badge';
+    badge.textContent = 'Demo Readonly (Small)';
+  } else {
+    badge.className = online ? 'sync-badge online' : 'sync-badge';
+    badge.textContent = online ? 'Cloud Sync Aktif' : 'Mode Demo Lokal';
+  }
 }
 
 function setSession(token, user) {
@@ -2464,6 +2520,13 @@ function bindEvents() {
     });
   });
 
+  $('btn-demo-preview')?.addEventListener('click', async () => {
+    const demo = getDemoPreviewData();
+    setSession('demo_preview_small', demo.user);
+    await enterApp();
+    showToast('Anda sedang melihat Demo Paket Small (Mode Readonly — semua perubahan data dinonaktifkan).', 'info', { sticky: true, title: 'Demo Paket Small' });
+  });
+
   $('register-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = e.target.querySelector('button[type="submit"]');
@@ -3176,6 +3239,10 @@ function bindEvents() {
   });
 
   $('btn-reset-demo').addEventListener('click', async () => {
+    if (isDemoPreview()) {
+      showToast('Mode Demo Readonly: Daftar paket untuk menyimpan atau mengubah data.', 'info');
+      return;
+    }
     if (!(await confirmAction('Reset Semua Data Akun?', 'Seluruh data transaksi, dompet, anggaran, target tabungan, dan catatan dokumen akun ini akan dihapus. File fisik di Google Drive Anda TIDAK akan dihapus.'))) return;
     showLoading('Mereset data akun...');
     try {
