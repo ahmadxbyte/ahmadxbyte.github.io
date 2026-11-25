@@ -8,15 +8,22 @@
   "theme_color": "#dc2626",
   "icons": [
     {
-      "src": "/adminLogin/apple-touch-icon.png?v=2",
+      "src": "/adminLogin/apple-touch-icon.png",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/assets/admin-icon.svg?v=2",
-      "sizes": "any",
-      "type": "image/svg+xml"
+      "src": "/adminLogin/admin-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/adminLogin/admin-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
