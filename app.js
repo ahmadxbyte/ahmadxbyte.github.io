@@ -5721,7 +5721,11 @@ function bindSmartFeatureHandlers() {
     toggleTransferFields();
     updatePaymentMethodsByWallet(payMethod || p.payment_method || '');
     [$('tx-type'), $('tx-category'), $('tx-wallet')].forEach(syncSearchSelect);
-    showToast(toastMsg, 'success');
+    if (p.wallet_name && !matchW) {
+      showToast(`${toastMsg} (Dompet "${p.wallet_name}" tidak ditemukan di daftar Dompet, pilih manual).`, 'success');
+    } else {
+      showToast(toastMsg, 'success');
+    }
   };
 
   const parseAndFillTxFromText = async (text, btn, isOcr = false) => {
