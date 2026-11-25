@@ -90,6 +90,7 @@ body {
 
 .text-emerald { color: var(--primary); }
 .text-rose { color: var(--rose); }
+.text-amber { color: var(--amber); }
 .text-right { text-align: right; }
 
 /* Neumorphic Buttons */
@@ -1836,6 +1837,9 @@ input[type="date"] {
   .kpi-grid {
     grid-template-columns: repeat(4, 1fr);
     gap: 16px;
+  }
+  #dash-panel-kas .kpi-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
   #goals-summary {
     grid-template-columns: repeat(3, 1fr);

@@ -1466,6 +1466,46 @@ function renderDashboard() {
   $('kpi-net').className = `kpi-value mono ${net >= 0 ? 'text-emerald' : 'text-rose'}`;
   $('kpi-doc-count').textContent = typeof t === 'function' ? t('dash.kpi.doc_count', { count: dateDocs.length }) : `${dateDocs.length} bukti di arsip`;
 
+  const statusEl = $('kpi-daily-status');
+  const statusSubEl = $('kpi-daily-status-sub');
+  if (statusEl && statusSubEl) {
+    const dayTotals = Object.create(null);
+    for (let i = 0; i < state.transactions.length; i++) {
+      const tx = state.transactions[i];
+      if (tx.type === 'expense') {
+        const k = toLocalDateKey(tx.date);
+        if (k) dayTotals[k] = (dayTotals[k] || 0) + Number(tx.amount || 0);
+      }
+    }
+    const dayVals = Object.values(dayTotals).filter((v) => v > 0);
+    const avgDailyExp = dayVals.length
+      ? dayVals.reduce((s, v) => s + v, 0) / dayVals.length
+      : 150000;
+    const curMonth = (selDate || state.selectedMonth || '').slice(0, 7);
+    const monthlyBudget = state.budgets
+      .filter((b) => !b.month || b.month === curMonth)
+      .reduce((s, b) => s + Number(b.limit_amount || 0), 0);
+    const dailyRef = monthlyBudget > 0 ? Math.max(50000, monthlyBudget / 30) : Math.max(50000, avgDailyExp);
+
+    let statusKey = 'dash.status.hemat';
+    let statusCls = 'text-emerald';
+    if (totalExpense > 0) {
+      const ratio = totalExpense / dailyRef;
+      if (ratio > 1.25) {
+        statusKey = 'dash.status.boros';
+        statusCls = 'text-rose';
+      } else if (ratio > 0.75) {
+        statusKey = 'dash.status.normal';
+        statusCls = 'text-amber';
+      }
+    }
+    statusEl.textContent = typeof t === 'function' ? t(statusKey) : statusKey.split('.').pop();
+    statusEl.className = `kpi-value ${statusCls}`;
+    statusSubEl.textContent = totalExpense === 0
+      ? (typeof t === 'function' ? t('dash.status.no_exp') : '0 pengeluaran')
+      : (typeof t === 'function' ? t('dash.status.vs_avg', { avg: formatMoney(Math.round(dailyRef)) }) : `Rata-rata ${formatMoney(Math.round(dailyRef))}/hr`);
+  }
+
   renderCashflowChart();
   renderCategoryBreakdown(expenses, totalExpense);
   renderRecentTransactions();
