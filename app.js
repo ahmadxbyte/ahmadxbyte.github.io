@@ -2671,6 +2671,10 @@ function openTxModal(existing = null) {
   toggleTransferFields();
   updatePaymentMethodsByWallet(existing ? (existing.payment_method || '') : '');
   [$('tx-type'), $('tx-category'), $('tx-wallet'), $('tx-target-wallet'), $('tx-status')].forEach(syncSearchSelect);
+  if ($('tx-ai-bar')) {
+    $('tx-ai-bar').classList.toggle('hidden', getTierRank() < 3 || Boolean(existing));
+  }
+  if ($('tx-ai-input')) $('tx-ai-input').value = '';
   renderTxPresets();
 
   const preview = $('tx-receipt-preview');
