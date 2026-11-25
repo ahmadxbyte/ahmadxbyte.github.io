@@ -1254,6 +1254,39 @@ input[type="date"] {
   box-shadow: var(--neu-shadow-in);
 }
 
+.bottom-nav-add {
+  flex: 0 0 50px;
+  height: 46px;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 16px;
+  background: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.bottom-nav-add:active {
+  transform: scale(0.94);
+}
+
+@media (max-width: 899px) {
+  .desktop-only-btn {
+    display: none !important;
+  }
+  .topbar {
+    margin-bottom: 14px;
+    gap: 8px;
+  }
+  .topbar h2 {
+    font-size: 1.18rem;
+  }
+}
+
 /* Hide hamburger button on mobile (bottom nav is primary) */
 #btn-open-sidebar {
   display: none !important;

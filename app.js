@@ -1083,10 +1083,6 @@ const ACTIVE_VIEW_KEY = 'mm_active_view';
 
 function restoreSavedSubtabs() {
   const rank = getTierRank();
-  const dTab = localStorage.getItem('mm_dash_tab');
-  if (dTab === 'saham' && rank >= 3) {
-    document.querySelector('[data-dash-tab="saham"]')?.click();
-  }
   const mTab = localStorage.getItem('mm_market_tab');
   if (mTab && ['idx', 'global', 'crypto'].includes(mTab)) {
     document.querySelector(`[data-market-tab="${mTab}"]`)?.click();
@@ -1104,8 +1100,8 @@ function restoreSavedSubtabs() {
     document.querySelector('[data-doc-tab="subs"]')?.click();
   }
   const wTab = localStorage.getItem('mm_wallets_tab');
-  if (wTab === 'portfolio' && rank >= 3) {
-    document.querySelector('[data-wallets-tab="portfolio"]')?.click();
+  if ((wTab === 'portfolio' || wTab === 'market') && rank >= 3) {
+    document.querySelector(`[data-wallets-tab="${wTab}"]`)?.click();
   }
 }
 
@@ -1197,7 +1193,7 @@ function renderPricingShowcase() {
         'Insight Keuangan & Perbandingan Bulan Lalu',
         'Kwitansi Google Drive Pribadi & Export Excel/PDF',
         'Langganan Bersama (Invite 1 User & Notif HP)',
-        'Akses Semua 5 Tema (Neumorphism, Glass, Sketch, Terminal, Anime)',
+        'Akses Semua 5 Tema (Neumorphism, Glass, Sketch, Terminal, Manga)',
       ],
     },
     {
@@ -1210,7 +1206,7 @@ function renderPricingShowcase() {
         `Maksimal ${getPricingForTier('extra').max_wallets} Dompet / Rekening`,
         'Financial Health & Dana Darurat Meter',
         'Tracking Nilai Portofolio (RDPU, Saham, Crypto)',
-        'Asisten AI Keuangan & Catat Cepat AI (Kiwi)',
+        'Asisten AI Keuangan (Gemini & Kiwi) + Scan Foto Struk AI',
         'Analisa 50 Saham IDX, 50 Saham Luar & 50 Crypto',
         'Konversi Harga Pasar ke Mata Uang Profil',
         'Multi-Bahasa (Indonesia, English, 日本語)',
@@ -1275,18 +1271,8 @@ function applyTierVisibility() {
   document.querySelectorAll('[data-view="budgets"], [data-view="documents"]').forEach((el) => {
     el.classList.toggle('hidden', rank < 2);
   });
-
-  // Sub-tab Analisa Saham IDX hanya Extra (rank >= 3)
-  const stockTabBtn = document.querySelector('[data-dash-tab="saham"]');
-  if (stockTabBtn) {
-    stockTabBtn.classList.toggle('hidden', rank < 3);
-    if (rank < 3 && stockTabBtn.classList.contains('active')) {
-      const kasBtn = document.querySelector('[data-dash-tab="kas"]');
-      if (kasBtn) kasBtn.click();
-    }
-  }
-  const dashSubtabs = document.querySelector('#view-dashboard .subtabs');
-  if (dashSubtabs) dashSubtabs.classList.toggle('hidden', rank < 3);
+  const txSubtabs = $('tx-subtabs');
+  if (txSubtabs) txSubtabs.classList.toggle('hidden', rank < 2);
 
   const docSubtabs = $('doc-subtabs');
   if (docSubtabs) {
@@ -2659,7 +2645,8 @@ function switchView(viewName) {
   state.currentView = viewName;
   localStorage.setItem(ACTIVE_VIEW_KEY, viewName);
   document.querySelectorAll('.nav-item, .bottom-nav-btn').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.view === viewName);
+    const isMatch = btn.dataset.view === viewName || (viewName === 'documents' && btn.classList.contains('bottom-nav-btn') && btn.dataset.view === 'transactions');
+    btn.classList.toggle('active', isMatch);
   });
   document.querySelectorAll('.view-section').forEach((sec) => {
     sec.classList.toggle('hidden', sec.id !== `view-${viewName}`);
@@ -3131,6 +3118,7 @@ function bindEvents() {
   });
 
   $('btn-quick-tx').addEventListener('click', () => openTxModal());
+  $('btn-mobile-fab-tx')?.addEventListener('click', () => openTxModal());
   $('btn-add-tx').addEventListener('click', () => openTxModal());
   $('tx-type').addEventListener('change', toggleTransferFields);
   $('tx-wallet').addEventListener('change', () => updatePaymentMethodsByWallet());
@@ -3446,6 +3434,7 @@ function bindEvents() {
       document.querySelectorAll('[data-wallets-tab]').forEach((b) => b.classList.toggle('active', b === btn));
       $('wallets-panel-list').classList.toggle('hidden', target !== 'list');
       $('wallets-panel-portfolio').classList.toggle('hidden', target !== 'portfolio');
+      $('dash-panel-saham')?.classList.toggle('hidden', target !== 'market');
     });
   });
 
