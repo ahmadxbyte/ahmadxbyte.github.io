@@ -732,6 +732,10 @@
           </div>
 
           <nav class="sidebar-nav" aria-label="Menu Admin">
+            <button type="button" class="nav-item" data-admin-tab="masters">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+              <span>Data Master</span>
+            </button>
             <button type="button" class="nav-item active" data-admin-tab="users">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
               <span>Manajemen User</span>
@@ -784,6 +788,28 @@
               </div>
             </div>
           </header>
+
+          <section id="admin-tab-masters" class="admin-tab-panel hidden">
+            <article class="panel">
+              <h3>Kelola Data Master (Dinamis)</h3>
+              <p class="muted">Atur daftar Bank/E-Wallet/Investasi, Kategori, dan Cara Bayar (1 item per baris). Perubahan otomatis sinkron ke seluruh user.</p>
+              <form id="admin-masters-form" class="stack-form" style="margin-top:12px">
+                <div class="field">
+                  <label for="adm-master-banks">Master Bank / E-Wallet / Investasi</label>
+                  <textarea id="adm-master-banks" rows="5" placeholder="BRI&#10;BCA&#10;JAGO&#10;RDPU"></textarea>
+                </div>
+                <div class="field">
+                  <label for="adm-master-categories">Master Kategori Transaksi &amp; Anggaran</label>
+                  <textarea id="adm-master-categories" rows="5" placeholder="Gaji &amp; Pendapatan&#10;Makan &amp; Minum"></textarea>
+                </div>
+                <div class="field">
+                  <label for="adm-master-paymethods">Master Cara Bayar (Bank / E-Wallet)</label>
+                  <textarea id="adm-master-paymethods" rows="3" placeholder="Transfer&#10;QRIS&#10;Tarik Tunai"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Simpan Data Master</button>
+              </form>
+            </article>
+          </section>
 
           <section id="admin-tab-users" class="admin-tab-panel">
             <div class="kpi-grid">
@@ -1037,25 +1063,6 @@
                       <option value="terminal">Terminal (Hacker / Programmer)</option>
                     </select>
                   </div>
-                </article>
-                <article class="panel">
-                  <h3>Kelola Data Master (Dinamis)</h3>
-                  <p class="muted">Atur daftar Bank/E-Wallet, Kategori, dan Cara Bayar (1 item per baris). Perubahan otomatis sinkron ke seluruh user.</p>
-                  <form id="admin-masters-form" class="stack-form" style="margin-top:10px">
-                    <div class="field">
-                      <label for="adm-master-banks">Master Bank / E-Wallet / Investasi</label>
-                      <textarea id="adm-master-banks" rows="4" placeholder="BRI&#10;BCA&#10;JAGO&#10;RDPU"></textarea>
-                    </div>
-                    <div class="field">
-                      <label for="adm-master-categories">Master Kategori Transaksi &amp; Anggaran</label>
-                      <textarea id="adm-master-categories" rows="4" placeholder="Gaji &amp; Pendapatan&#10;Makan &amp; Minum"></textarea>
-                    </div>
-                    <div class="field">
-                      <label for="adm-master-paymethods">Master Cara Bayar (Bank / E-Wallet)</label>
-                      <textarea id="adm-master-paymethods" rows="3" placeholder="Transfer&#10;QRIS&#10;Tarik Tunai"></textarea>
-                    </div>
-                    <button type="submit" class="btn btn-primary">Simpan Data Master</button>
-                  </form>
                 </article>
               </div>
             </div>

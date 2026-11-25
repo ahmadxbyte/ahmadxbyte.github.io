@@ -4324,6 +4324,7 @@ function renderAdminDashboard() {
 
 function bindAdminEvents() {
   const adminTitles = {
+    masters: 'Data Master',
     users: 'Manajemen User',
     licenses: 'Kode Lisensi',
     payments: 'Konfirmasi Bayar',
