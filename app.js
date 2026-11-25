@@ -4230,12 +4230,14 @@ async function loadAdminDashboard(showToastOnOk = true) {
     if (data.pricing) {
       currentPricing = data.pricing;
       localStorage.setItem('mm_pricing_cache', JSON.stringify(currentPricing));
+      applyDynamicMasters();
       renderPricingShowcase();
     }
     sessionStorage.setItem(ADMIN_SESSION_KEY, adminKeySession);
     $('admin-login-box').classList.add('hidden');
     $('admin-content').classList.remove('hidden');
     renderAdminDashboard();
+    renderAdminMastersTable();
     if (showToastOnOk) showToast('Data admin dimuat.', 'success');
   } catch (err) {
     adminKeySession = '';
