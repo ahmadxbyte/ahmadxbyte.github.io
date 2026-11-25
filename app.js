@@ -5614,7 +5614,7 @@ function bindSmartFeatureHandlers() {
     const url = URL.createObjectURL(file);
     img.onload = () => {
       try {
-        const maxW = 1280;
+        const maxW = 1024;
         const scale = img.width > maxW ? (maxW / img.width) : 1;
         const w = Math.max(1, Math.round(img.width * scale));
         const h = Math.max(1, Math.round(img.height * scale));
@@ -5623,7 +5623,7 @@ function bindSmartFeatureHandlers() {
         canvas.height = h;
         canvas.getContext('2d').drawImage(img, 0, 0, w, h);
         URL.revokeObjectURL(url);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
         resolve(dataUrl.split(',')[1] || '');
       } catch (err) {
         URL.revokeObjectURL(url);
