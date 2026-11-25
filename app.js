@@ -5560,16 +5560,54 @@ function bindSmartFeatureHandlers() {
         });
         const rawP = res.parsed || {};
         const p = (rawP.arguments && typeof rawP.arguments === 'object') ? rawP.arguments : rawP;
-        let amt = Number(String(p.amount || '').replace(/[^\d.]/g, '')) || 0;
-        if (amt <= 0) {
-          const mJt = text.match(/(\d+(?:[.,]\d+)?)\s*(?:jt|juta)\b/i);
-          const mRb = text.match(/(\d+(?:[.,]\d+)?)\s*(?:rb|ribu|k)\b/i);
-          const mNum = text.match(/\b(\d{1,3}(?:[.,]\d{3})+|\d{4,})\b/);
-          if (mJt) amt = Math.round(parseFloat(mJt[1].replace(',', '.')) * 1000000);
-          else if (mRb) amt = Math.round(parseFloat(mRb[1].replace(',', '.')) * 1000);
-          else if (mNum) amt = parseInt(mNum[1].replace(/[.,]/g, ''), 10);
+
+        // 1. Nominal deterministik dari teks (prioritas utama agar 26k/25rb tidak meleset)
+        const mJt = text.match(/(\d+(?:[.,]\d+)?)\s*(?:jt|juta)\b/i);
+        const mRb = text.match(/(\d+(?:[.,]\d+)?)\s*(?:rb|ribu|k)\b/i);
+        const mNum = text.match(/\b(\d{1,3}(?:[.,]\d{3})+|\d{4,})\b/);
+        let amt = 0;
+        if (mJt) amt = Math.round(parseFloat(mJt[1].replace(',', '.')) * 1000000);
+        else if (mRb) amt = Math.round(parseFloat(mRb[1].replace(',', '.')) * 1000);
+        else if (mNum) amt = parseInt(mNum[1].replace(/[.,]/g, ''), 10);
+        if (amt <= 0) amt = Number(String(p.amount || '').replace(/[^\d.]/g, '')) || 0;
+
+        // 2. Dompet deterministik dari teks (cocokkan nama dompet / kata kunci di state.wallets)
+        const lowerText = text.toLowerCase();
+        let matchW = state.wallets.find((w) => {
+          const wn = String(w.name || '').trim().toLowerCase();
+          if (!wn) return false;
+          if (lowerText.includes(wn)) return true;
+          return wn.split(/\s+/).some((tok) => tok.length >= 3 && !['bank', 'kas', 'dompet', 'akun'].includes(tok) && new RegExp(`\\b${tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(text));
+        });
+        if (!matchW && p.wallet_name) {
+          matchW = state.wallets.find((w) => w.name.toLowerCase().includes(String(p.wallet_name).toLowerCase()));
         }
-        const title = String(p.title || '').trim() || text.slice(0, 60);
+
+        // 3. Cara bayar deterministik dari teks
+        let payMethod = '';
+        if (/\bqris\b/i.test(text)) payMethod = 'QRIS';
+        else if (/\b(tf|transfer)\b/i.test(text)) payMethod = 'Transfer';
+        else if (/\b(tarik tunai|atm)\b/i.test(text)) payMethod = 'Tarik Tunai';
+        else if (/\b(tunai|cash)\b/i.test(text)) payMethod = 'Tunai';
+        else if (p.payment_method) payMethod = p.payment_method;
+
+        // 4. Judul bersih dari teks asli (hapus token nominal, cara bayar, dan nama dompet)
+        let cleanTitle = text
+          .replace(/(\d+(?:[.,]\d+)?)\s*(?:jt|juta|rb|ribu|k)\b/gi, ' ')
+          .replace(/\b(\d{1,3}(?:[.,]\d{3})+|\d{4,})\b/g, ' ')
+          .replace(/\b(qris|transfer|tf|tarik tunai|atm|tunai|cash|pakai|via|dari|ke)\b/gi, ' ');
+        if (matchW) {
+          String(matchW.name || '').split(/\s+/).forEach((tok) => {
+            if (tok.length >= 3 && !['bank', 'kas', 'dompet', 'akun'].includes(tok.toLowerCase())) {
+              cleanTitle = cleanTitle.replace(new RegExp(`\\b${tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'gi'), ' ');
+            }
+          });
+        }
+        cleanTitle = cleanTitle.replace(/\s+/g, ' ').trim();
+        const title = cleanTitle
+          ? cleanTitle.charAt(0).toUpperCase() + cleanTitle.slice(1)
+          : (String(p.title || '').trim() || text.slice(0, 60));
+
         if (!title && amt <= 0) {
           showToast('AI gagal membaca nominal/keterangan transaksi.', 'error');
           return;
@@ -5577,13 +5615,14 @@ function bindSmartFeatureHandlers() {
         if (p.type && ['expense', 'income', 'transfer'].includes(p.type)) $('tx-type').value = p.type;
         $('tx-title').value = title;
         if (amt > 0) $('tx-amount').value = formatRupiahDigits(Math.round(amt));
-        if (p.category) $('tx-category').value = p.category;
-        if (p.wallet_name) {
-          const matchW = state.wallets.find((w) => w.name.toLowerCase().includes(String(p.wallet_name).toLowerCase()));
-          if (matchW) $('tx-wallet').value = matchW.id;
+        if (p.category) {
+          const cats = getMasterList('categories');
+          const matchCat = cats.find((c) => c.toLowerCase() === String(p.category).toLowerCase());
+          if (matchCat) $('tx-category').value = matchCat;
         }
+        if (matchW) $('tx-wallet').value = matchW.id;
         toggleTransferFields();
-        updatePaymentMethodsByWallet(p.payment_method || '');
+        updatePaymentMethodsByWallet(payMethod);
         [$('tx-type'), $('tx-category'), $('tx-wallet')].forEach(syncSearchSelect);
         showToast('Form diisi oleh Kiwi AI. Cek lalu klik Simpan Transaksi.', 'success');
       } catch (err) {
