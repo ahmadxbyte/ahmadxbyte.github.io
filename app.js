@@ -1567,12 +1567,12 @@ function renderWallets() {
     .map((w, stackIdx) => {
       const isPrimary = stackIdx === count - 1;
       const distFromFront = count - 1 - stackIdx;
-      const scale = Math.max(0.88, 1 - distFromFront * 0.03);
+      const scale = Math.max(0.7, 1 - distFromFront * 0.032);
       const topOffset = stackIdx * stepPx;
       const bal = balances[w.id] ?? 0;
       const bankRaw = String(w.bank_name || (w.type === 'cash' ? 'CASH' : 'BANK')).toUpperCase();
-      const bankSlug = bankRaw.replace(/\s+/g, '').toLowerCase();
-      const bankClass = ['bri', 'bca', 'jago', 'seabank', 'dana', 'gopay', 'ovo', 'cash'].includes(bankSlug) ? `bank-${bankSlug}` : '';
+      const bankSlug = bankRaw.replace(/[^a-z0-9]/gi, '').toLowerCase();
+      const bankClass = ['bri', 'bca', 'jago', 'seabank', 'dana', 'gopay', 'ovo', 'cash', 'rdpupasaruang', 'stockbit', 'cryptocurrency'].includes(bankSlug) ? `bank-${bankSlug}` : '';
       const accNum = w.account_number ? escapeHtml(w.account_number) : '•••• ••••';
       return `
         <article class="atm-card is-stacked ${bankClass}"
@@ -1582,7 +1582,7 @@ function renderWallets() {
           <div class="atm-top">
             <div class="atm-peek-info">
               <span class="atm-bank-badge">${escapeHtml(bankRaw)}</span>
-              ${isPrimary ? '<span class="atm-primary-pill">Dompet Utama</span>' : `<span>${escapeHtml(w.name)} • <span class="mono">${formatBalanceDisplay(bal)}</span></span>`}
+              ${isPrimary ? '<span class="atm-primary-pill">Dompet Utama</span>' : `<span class="atm-peek-label">${escapeHtml(w.name)} • <span class="mono">${formatBalanceDisplay(bal)}</span></span>`}
             </div>
             <div class="atm-actions">
               <button type="button" class="atm-icon-btn" data-edit-wallet="${escapeHtml(w.id)}" aria-label="Edit">${editSvg}</button>

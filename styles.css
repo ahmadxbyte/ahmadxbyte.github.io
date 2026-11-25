@@ -1449,6 +1449,9 @@ input[type="date"] {
 .atm-card.bank-gopay { background: linear-gradient(135deg, #00aa13 0%, #007a4d 100%); }
 .atm-card.bank-ovo { background: linear-gradient(135deg, #4c3494 0%, #2e1065 100%); }
 .atm-card.bank-cash { background: linear-gradient(135deg, #059669 0%, #064e3b 100%); }
+.atm-card.bank-rdpupasaruang { background: linear-gradient(135deg, #0284c7 0%, #075985 100%); }
+.atm-card.bank-stockbit { background: linear-gradient(135deg, #0d9488 0%, #115e59 100%); }
+.atm-card.bank-cryptocurrency { background: linear-gradient(135deg, #7c3aed 0%, #4c1d95 100%); }
 
 .atm-top {
   display: flex;
@@ -1458,6 +1461,7 @@ input[type="date"] {
   z-index: 1;
 }
 .atm-bank-badge {
+  flex-shrink: 0;
   font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -1468,6 +1472,7 @@ input[type="date"] {
 }
 .atm-actions {
   display: flex;
+  flex-shrink: 0;
   gap: 6px;
 }
 .atm-icon-btn {
@@ -1537,7 +1542,12 @@ input[type="date"] {
   touch-action: pan-y;
   user-select: none;
   transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), top 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
-  box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.18), 0 12px 28px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.22), 0 12px 28px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+.atm-card.is-stacked[data-is-primary="0"] {
+  cursor: pointer;
+  touch-action: manipulation;
 }
 
 .atm-card.is-stacked.is-dragging {
@@ -1548,10 +1558,17 @@ input[type="date"] {
 .atm-peek-info {
   display: flex;
   align-items: center;
+  flex: 1;
+  min-width: 0;
   gap: 8px;
   font-size: 0.78rem;
   font-weight: 700;
   opacity: 0.95;
+}
+
+.atm-peek-label {
+  flex: 1;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
