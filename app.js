@@ -589,6 +589,29 @@ async function localDemoApi(action, payload = {}) {
     return { token: `demo_${user.id}`, user: safeUser };
   }
 
+  if (action === 'requestPasswordReset') {
+    const email = String(payload.email || '').trim().toLowerCase();
+    const user = db.users.find((u) => u.email === email);
+    if (!user) throw new Error('Email tersebut tidak terdaftar di mode lokal.');
+    return { sent: true, demoOtp: '123456' };
+  }
+
+  if (action === 'confirmPasswordReset') {
+    const email = String(payload.email || '').trim().toLowerCase();
+    const otp = String(payload.otp || '').trim();
+    const newPassword = String(payload.new_password || '');
+    if (otp !== '123456' || newPassword.length < 6) {
+      throw new Error('Kode OTP demo harus 123456 dan password minimal 6 karakter.');
+    }
+    const idx = db.users.findIndex((u) => u.email === email);
+    if (idx === -1) throw new Error('User tidak ditemukan.');
+    const newSalt = Math.random().toString(36).slice(2, 10);
+    db.users[idx].salt = newSalt;
+    db.users[idx].password_hash = await sha256Hex(`${newSalt}:${newPassword}`);
+    saveDemoDb(db);
+    return { reset: true };
+  }
+
   const userId = state.token.replace('demo_', '');
   if (!userId) throw new Error('Sesi tidak valid.');
 
@@ -927,6 +950,7 @@ function renderPricingShowcase() {
         'Catat Pemasukan, Pengeluaran & Transfer',
         `Maksimal ${getPricingForTier('small').max_wallets} Dompet / Rekening`,
         'Fitur Hide / Show Saldo & Reset Data Aman',
+        'Reset Password via Email (OTP 6 Digit)',
         'Tema Neumorphism (Terang / Gelap)',
       ],
     },
@@ -2557,6 +2581,54 @@ function bindEvents() {
     setSession('demo_preview_small', demo.user);
     await enterApp();
     showToast('Anda sedang melihat Demo Paket Small (Mode Readonly — semua perubahan data dinonaktifkan).', 'info', { sticky: true, title: 'Demo Paket Small' });
+  });
+
+  $('btn-forgot-pw')?.addEventListener('click', () => {
+    $('forgot-step-1').reset();
+    $('forgot-step-2').reset();
+    $('forgot-step-1').classList.remove('hidden');
+    $('forgot-step-2').classList.add('hidden');
+    if ($('login-email').value.trim()) $('forgot-email').value = $('login-email').value.trim();
+    openModal('modal-forgot-pw');
+  });
+
+  $('btn-forgot-back')?.addEventListener('click', () => {
+    $('forgot-step-1').classList.remove('hidden');
+    $('forgot-step-2').classList.add('hidden');
+  });
+
+  $('forgot-step-1')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = $('forgot-email').value.trim();
+    const btn = e.target.querySelector('button[type="submit"]');
+    await withSubmitLock(btn, 'Mengirim...', async () => {
+      try {
+        const res = await apiCall('requestPasswordReset', { email });
+        $('forgot-step-1').classList.add('hidden');
+        $('forgot-step-2').classList.remove('hidden');
+        showToast(res.demoOtp ? `Mode Demo: gunakan OTP ${res.demoOtp}` : `Kode OTP 6 digit telah dikirim ke ${email}.`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  });
+
+  $('forgot-step-2')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = $('forgot-email').value.trim();
+    const otp = $('forgot-otp').value.trim();
+    const new_password = $('forgot-new-pw').value;
+    const btn = e.target.querySelector('button[type="submit"]');
+    await withSubmitLock(btn, 'Menyimpan...', async () => {
+      try {
+        await apiCall('confirmPasswordReset', { email, otp, new_password });
+        closeModal('modal-forgot-pw');
+        $('login-email').value = email;
+        showToast('Password berhasil direset! Silakan masuk dengan password baru.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
   });
 
   $('register-form').addEventListener('submit', async (e) => {
