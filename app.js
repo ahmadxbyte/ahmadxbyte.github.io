@@ -755,7 +755,7 @@ async function localDemoApi(action, payload = {}) {
 }
 
 function isDemoPreview() {
-  return state.token === 'demo_preview_small' || Boolean(state.user && state.user.is_demo_readonly);
+  return state.token === 'demo_preview_extra' || state.token === 'demo_preview_small' || Boolean(state.user && state.user.is_demo_readonly);
 }
 
 function getDemoPreviewData() {
@@ -765,36 +765,88 @@ function getDemoPreviewData() {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
   };
   const dStr = (offsetDays = 0) => new Date(Date.now() + offsetDays * 86400000).toISOString().slice(0, 10);
+  const startMonth = `${ym(0)}-01`;
+  const endMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).toISOString().slice(0, 10);
   return {
     user: {
-      id: 'demo_small',
-      email: 'demo.small@e-management.my.id',
-      name: 'Akun Demo (Readonly)',
+      id: 'demo_extra',
+      email: 'demo.extra@e-management.my.id',
+      name: 'Akun Demo Extra (Preview)',
       currency: 'IDR',
-      tier: 'small',
+      tier: 'extra',
       is_demo_readonly: true,
     },
     wallets: [
-      { id: 'dw_1', user_id: 'demo_small', name: 'BCA Pribadi', type: 'bank', bank_name: 'BCA', initial_balance: 3200000, account_number: '88201234', notes: 'Rekening gaji' },
-      { id: 'dw_2', user_id: 'demo_small', name: 'SEA BANK', type: 'bank', bank_name: 'SEA BANK', initial_balance: 1500000, account_number: '90124455', notes: 'Tabungan harian' },
-      { id: 'dw_3', user_id: 'demo_small', name: 'Kas Dompet', type: 'cash', bank_name: 'CASH', initial_balance: 350000, account_number: '', notes: 'Uang tunai' },
+      { id: 'dw_1', user_id: 'demo_extra', name: 'BCA Pribadi', type: 'bank', bank_name: 'BCA', initial_balance: 8500000, account_number: '88201234', notes: 'Rekening utama' },
+      { id: 'dw_2', user_id: 'demo_extra', name: 'Mandiri Bisnis', type: 'bank', bank_name: 'MANDIRI', initial_balance: 4200000, account_number: '13700891', notes: 'Operasional' },
+      { id: 'dw_3', user_id: 'demo_extra', name: 'SEA BANK', type: 'bank', bank_name: 'SEA BANK', initial_balance: 2750000, account_number: '90124455', notes: 'Dana cair' },
+      { id: 'dw_4', user_id: 'demo_extra', name: 'Bank Jago', type: 'bank', bank_name: 'JAGO', initial_balance: 1900000, account_number: '50219988', notes: 'Kantong investasi' },
+      { id: 'dw_5', user_id: 'demo_extra', name: 'Kas Dompet', type: 'cash', bank_name: 'CASH', initial_balance: 450000, account_number: '', notes: 'Uang tunai' },
     ],
     transactions: [
-      { id: 'dt_1', type: 'income', date: `${ym(0)}-01`, title: 'Gaji Bulanan', category: 'Gaji & Pendapatan', wallet_id: 'dw_1', payment_method: 'Transfer', amount: 6500000, status: 'Lunas', notes: 'Contoh pemasukan' },
-      { id: 'dt_2', type: 'expense', date: dStr(0), title: 'Makan Siang & Kopi', category: 'Makan & Minum', wallet_id: 'dw_3', payment_method: 'Cash', amount: 65000, status: 'Lunas', notes: '' },
-      { id: 'dt_3', type: 'expense', date: dStr(-1), title: 'Bensin & Tol', category: 'Transportasi & BBM', wallet_id: 'dw_2', payment_method: 'QRIS', amount: 120000, status: 'Lunas', notes: '' },
-      { id: 'dt_4', type: 'expense', date: dStr(-2), title: 'Belanja Kebutuhan', category: 'Belanja Harian', wallet_id: 'dw_1', payment_method: 'Debit', amount: 340000, status: 'Lunas', notes: '' },
-      { id: 'dt_5', type: 'expense', date: dStr(-4), title: 'Tagihan Listrik & Internet', category: 'Tagihan & Utilitas', wallet_id: 'dw_1', payment_method: 'Transfer', amount: 520000, status: 'Lunas', notes: '' },
-      { id: 'dt_6', type: 'transfer', date: dStr(-3), title: 'Topup SEA BANK', category: 'Lainnya', wallet_id: 'dw_1', target_wallet_id: 'dw_2', payment_method: 'Transfer', amount: 500000, status: 'Lunas', notes: '' },
-      { id: 'dt_7', type: 'income', date: `${ym(-1)}-01`, title: 'Gaji Bulan Lalu', category: 'Gaji & Pendapatan', wallet_id: 'dw_1', payment_method: 'Transfer', amount: 6200000, status: 'Lunas', notes: '' },
-      { id: 'dt_8', type: 'expense', date: `${ym(-1)}-15`, title: 'Pengeluaran Bulanan', category: 'Makan & Minum', wallet_id: 'dw_2', payment_method: 'QRIS', amount: 1850000, status: 'Lunas', notes: '' },
+      { id: 'dt_1', type: 'income', date: `${ym(0)}-01`, title: 'Gaji & Tunjangan', category: 'Gaji & Pendapatan', wallet_id: 'dw_1', payment_method: 'Transfer', amount: 12500000, status: 'Lunas', notes: 'Pemasukan utama' },
+      { id: 'dt_2', type: 'income', date: dStr(-5), title: 'Project Freelance UI', category: 'Bonus & Hadiah', wallet_id: 'dw_2', payment_method: 'Transfer', amount: 3200000, status: 'Lunas', notes: 'Klien web' },
+      { id: 'dt_3', type: 'expense', date: dStr(0), title: 'Makan Siang & Kopi', category: 'Makan & Minum', wallet_id: 'dw_5', payment_method: 'Cash', amount: 85000, status: 'Lunas', notes: '' },
+      { id: 'dt_4', type: 'expense', date: dStr(-1), title: 'Bensin & Tol', category: 'Transportasi & BBM', wallet_id: 'dw_3', payment_method: 'QRIS', amount: 180000, status: 'Lunas', notes: '' },
+      { id: 'dt_5', type: 'expense', date: dStr(-2), title: 'Belanja Bulanan', category: 'Belanja Harian', wallet_id: 'dw_1', payment_method: 'Debit', amount: 740000, status: 'Lunas', notes: '' },
+      { id: 'dt_6', type: 'expense', date: dStr(-4), title: 'Listrik, Air & Internet', category: 'Tagihan & Utilitas', wallet_id: 'dw_1', payment_method: 'Transfer', amount: 890000, status: 'Lunas', notes: '' },
+      { id: 'dt_7', type: 'transfer', date: dStr(-3), title: 'Sisihkan ke Jago', category: 'Tabungan & Investasi', wallet_id: 'dw_1', target_wallet_id: 'dw_4', payment_method: 'Transfer', amount: 1500000, status: 'Lunas', notes: '' },
+      { id: 'dt_8', type: 'income', date: `${ym(-1)}-01`, title: 'Gaji Bulan Lalu', category: 'Gaji & Pendapatan', wallet_id: 'dw_1', payment_method: 'Transfer', amount: 11800000, status: 'Lunas', notes: '' },
+      { id: 'dt_9', type: 'expense', date: `${ym(-1)}-15`, title: 'Pengeluaran Rutin', category: 'Makan & Minum', wallet_id: 'dw_3', payment_method: 'QRIS', amount: 2450000, status: 'Lunas', notes: '' },
     ],
-    budgets: [],
-    goals: [],
-    documents: [],
-    subscriptions: [],
-    subscription_payments: [],
-    subscription_invites: [],
+    budgets: [
+      { id: 'db_1', category: 'Makan & Minum', month: ym(0), start_date: startMonth, end_date: endMonth, limit_amount: 2000000, notes: 'Jatah makan bulanan' },
+      { id: 'db_2', category: 'Belanja Harian', month: ym(0), start_date: startMonth, end_date: endMonth, limit_amount: 1500000, notes: 'Kebutuhan rumah' },
+      { id: 'db_3', category: 'Tagihan & Utilitas', month: ym(0), start_date: startMonth, end_date: endMonth, limit_amount: 1000000, notes: 'Listrik & WiFi' },
+    ],
+    goals: [
+      { id: 'dg_1', title: 'Dana Darurat (6x Biaya)', target_amount: 30000000, current_amount: 18500000, target_date: dStr(180), wallet_id: 'dw_3', notes: 'Prioritas utama' },
+      { id: 'dg_2', title: 'Upgrade Laptop Kerja', target_amount: 15000000, current_amount: 6200000, target_date: dStr(120), wallet_id: 'dw_4', notes: 'Setor rutin bulanan' },
+    ],
+    shared_goals: [
+      {
+        id: 'sgl_demo1',
+        owner_user_id: 'demo_extra',
+        owner_email: 'demo.extra@e-management.my.id',
+        title: 'Liburan Keluarga Bali',
+        target_amount: 12000000,
+        paid_amount: 5500000,
+        due_date: dStr(90),
+        member_ids: JSON.stringify(['demo_extra', 'u_partner1']),
+        member_emails: JSON.stringify(['demo.extra@e-management.my.id', 'partner@e-management.my.id']),
+        pending_removals: '[]',
+        status: 'berjalan',
+        notes: 'Tabungan bersama tiket & hotel',
+      },
+    ],
+    shared_goal_deposits: [
+      { id: 'sgd_1', subscription_id: 'sgl_demo1', payer_user_id: 'demo_extra', payer_name: 'Akun Demo Extra', payer_email: 'demo.extra@e-management.my.id', amount: 3000000, notes: 'Setoran awal', paid_at: dStr(-10) },
+      { id: 'sgd_2', subscription_id: 'sgl_demo1', payer_user_id: 'u_partner1', payer_name: 'Partner', payer_email: 'partner@e-management.my.id', amount: 2500000, notes: 'Transfer SeaBank', paid_at: dStr(-2) },
+    ],
+    shared_goal_invites: [{ code: 'TRG88X', subscription_id: 'sgl_demo1', status: 'unused' }],
+    documents: [
+      { id: 'dd_1', doc_type: 'kwitansi', title: 'Struk Belanja Bulanan', file_name: 'struk_belanja.jpg', mime_type: 'image/jpeg', drive_url: './apple-touch-icon.png', drive_file_id: 'local', uploaded_by: 'demo.extra@e-management.my.id', uploaded_at: dStr(-2), notes: 'Contoh arsip kwitansi' },
+    ],
+    subscriptions: [
+      {
+        id: 'sub_demo1',
+        owner_user_id: 'demo_extra',
+        owner_email: 'demo.extra@e-management.my.id',
+        title: 'Cicilan WiFi & Streaming',
+        target_amount: 600000,
+        paid_amount: 300000,
+        due_date: dStr(15),
+        member_ids: JSON.stringify(['demo_extra', 'u_partner1']),
+        member_emails: JSON.stringify(['demo.extra@e-management.my.id', 'partner@e-management.my.id']),
+        pending_removals: '[]',
+        status: 'cicilan',
+        notes: 'Patungan bulanan',
+      },
+    ],
+    subscription_payments: [
+      { id: 'sp_1', subscription_id: 'sub_demo1', payer_user_id: 'u_partner1', payer_name: 'Partner', payer_email: 'partner@e-management.my.id', amount: 300000, notes: 'Cicilan ke-1', paid_at: dStr(-3) },
+    ],
+    subscription_invites: [{ code: 'SUB92K', subscription_id: 'sub_demo1', status: 'unused' }],
     notifications: [],
   };
 }
@@ -802,9 +854,10 @@ function getDemoPreviewData() {
 async function apiCall(action, payload = {}) {
   if (isDemoPreview()) {
     if (action === 'getAll') return getDemoPreviewData();
-    if (action === 'ping') return { status: 'demo readonly' };
+    if (action === 'ping') return { status: 'demo preview readonly' };
     if (action === 'publicPricing') return { pricing: DEFAULT_PRICING };
-    throw new Error('Mode Demo Readonly: Daftar paket untuk menyimpan atau mengubah data.');
+    if (action === 'analyzeStocks') return localDemoApi('analyzeStocks', payload);
+    throw new Error('Mode Demo Preview (Readonly): Daftar paket untuk menyimpan atau mengubah data.');
   }
   if (!isOnlineMode()) {
     return localDemoApi(action, payload);
@@ -835,7 +888,7 @@ function updateModeIndicators() {
   const badge = $('sync-badge');
   if (isDemoPreview()) {
     badge.className = 'sync-badge';
-    badge.textContent = 'Demo Readonly (Small)';
+    badge.textContent = 'Demo Extra (Preview Only)';
   } else {
     badge.className = online ? 'sync-badge online' : 'sync-badge';
     badge.textContent = online ? 'Cloud Sync Aktif' : 'Mode Demo Lokal';
@@ -2578,9 +2631,9 @@ function bindEvents() {
 
   $('btn-demo-preview')?.addEventListener('click', async () => {
     const demo = getDemoPreviewData();
-    setSession('demo_preview_small', demo.user);
+    setSession('demo_preview_extra', demo.user);
     await enterApp();
-    showToast('Anda sedang melihat Demo Paket Small (Mode Readonly — semua perubahan data dinonaktifkan).', 'info', { sticky: true, title: 'Demo Paket Small' });
+    showToast('Anda sedang melihat Demo Paket Extra (Preview Only — semua perubahan data dinonaktifkan).', 'info', { sticky: true, title: 'Demo Paket Extra' });
   });
 
   $('btn-forgot-pw')?.addEventListener('click', () => {
@@ -4362,8 +4415,25 @@ async function pollNotifications() {
   } catch {}
 }
 
+function lockInspectAndContextMenu() {
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+  document.addEventListener('keydown', (e) => {
+    const key = String(e.key || '').toUpperCase();
+    const ctrlOrMeta = e.ctrlKey || e.metaKey;
+    if (
+      key === 'F12' ||
+      (ctrlOrMeta && e.shiftKey && ['I', 'J', 'C', 'K'].includes(key)) ||
+      (ctrlOrMeta && e.altKey && ['I', 'J', 'C'].includes(key)) ||
+      (ctrlOrMeta && ['U', 'S'].includes(key))
+    ) {
+      e.preventDefault();
+    }
+  });
+}
+
 // --- Bootstrap ---
 (function init() {
+  lockInspectAndContextMenu();
   lockMobileZoom();
   const savedTheme = localStorage.getItem(THEME_KEY) ||
     (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
