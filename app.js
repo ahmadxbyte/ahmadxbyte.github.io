@@ -291,28 +291,32 @@ function getMasterList(key) {
   return getMasterEntries(key).filter((item) => item.active !== false).map((item) => item.name);
 }
 
+let activeAdminMasterTab = 'banks';
+
 function renderAdminMastersTable() {
   const tbody = $('tbody-admin-masters');
   if (!tbody) return;
-  const filterKind = $('adm-master-filter-kind')?.value || 'all';
   const kindLabels = {
     banks: 'Bank / E-Wallet',
     categories: 'Kategori',
     payment_methods: 'Cara Bayar',
   };
-  const kinds = filterKind === 'all' ? ['banks', 'categories', 'payment_methods'] : [filterKind];
-  const rows = [];
-  kinds.forEach((k) => {
-    getMasterEntries(k).forEach((item, idx) => {
-      rows.push({ kind: k, idx, item });
-    });
+  const activeKind = ['banks', 'categories', 'payment_methods'].includes(activeAdminMasterTab) ? activeAdminMasterTab : 'banks';
+  document.querySelectorAll('[data-admin-master-tab]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.adminMasterTab === activeKind);
   });
+  if ($('adm-master-kind')) $('adm-master-kind').value = activeKind;
+  if ($('admin-master-table-title')) $('admin-master-table-title').textContent = `Daftar Master ${kindLabels[activeKind]}`;
+  if ($('admin-master-form-title') && Number($('adm-master-edit-idx')?.value ?? -1) < 0) {
+    $('admin-master-form-title').textContent = `Tambah Master ${kindLabels[activeKind]}`;
+  }
+
+  const rows = getMasterEntries(activeKind).map((item, idx) => ({ kind: activeKind, idx, item }));
   tbody.innerHTML = rows.length
     ? rows.map(({ kind, idx, item }) => {
         const active = item.active !== false;
         return `
           <tr>
-            <td><span class="badge neutral">${escapeHtml(kindLabels[kind] || kind)}</span></td>
             <td><strong>${escapeHtml(item.name)}</strong></td>
             <td><span class="badge ${active ? 'income' : 'expense'}">${active ? 'Active' : 'In-Active'}</span></td>
             <td class="text-right">
@@ -325,7 +329,7 @@ function renderAdminMastersTable() {
           </tr>
         `;
       }).join('')
-    : '<tr><td colspan="4" class="muted">Belum ada data master.</td></tr>';
+    : '<tr><td colspan="3" class="muted">Belum ada data master.</td></tr>';
 }
 
 function applyDynamicMasters() {
@@ -4559,10 +4563,12 @@ function bindAdminEvents() {
     $('admin-masters-form').reset();
     $('adm-master-edit-idx').value = '-1';
     $('adm-master-edit-kind').value = '';
+    $('adm-master-kind').value = activeAdminMasterTab;
     $('adm-master-status').value = 'active';
-    $('admin-master-form-title').textContent = 'Tambah Data Master';
+    const kindLabels = { banks: 'Bank / E-Wallet', categories: 'Kategori', payment_methods: 'Cara Bayar' };
+    $('admin-master-form-title').textContent = `Tambah Master ${kindLabels[activeAdminMasterTab] || 'Data'}`;
     $('btn-master-cancel')?.classList.add('hidden');
-    [$('adm-master-kind'), $('adm-master-status')].forEach(syncSearchSelect);
+    syncSearchSelect($('adm-master-status'));
   };
 
   const persistAdminMasters = async (nextMasters, successMsg) => {
@@ -4575,8 +4581,15 @@ function bindAdminEvents() {
     showToast(successMsg, 'success');
   };
 
+  document.querySelectorAll('[data-admin-master-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeAdminMasterTab = btn.dataset.adminMasterTab || 'banks';
+      resetMasterForm();
+      renderAdminMastersTable();
+    });
+  });
+
   $('btn-master-cancel')?.addEventListener('click', resetMasterForm);
-  $('adm-master-filter-kind')?.addEventListener('change', renderAdminMastersTable);
 
   if ($('admin-masters-form')) {
     $('admin-masters-form').addEventListener('submit', async (e) => {
@@ -4629,7 +4642,7 @@ function bindAdminEvents() {
       $('adm-master-status').value = item.active !== false ? 'active' : 'inactive';
       $('admin-master-form-title').textContent = `Edit Data Master: ${item.name}`;
       $('btn-master-cancel')?.classList.remove('hidden');
-      [$('adm-master-kind'), $('adm-master-status')].forEach(syncSearchSelect);
+      syncSearchSelect($('adm-master-status'));
       $('adm-master-name').focus();
       return;
     }
