@@ -5502,6 +5502,27 @@ function bindSmartFeatureHandlers() {
     });
   });
 
+  const renderAiFormattedText = (el, rawText) => {
+    if (!el) return;
+    const text = String(rawText || '-').replace(/\r\n/g, '\n').trim();
+    const lines = text.split('\n').map((line) => {
+      let l = line.trim();
+      if (!l) return '';
+      l = l.replace(/^#{1,6}\s+/, '');
+      const isBullet = /^[-*•]\s+/.test(l);
+      if (isBullet) l = l.replace(/^[-*•]\s+/, '');
+      const safe = escapeHtml(l)
+        .replace(/\*\*\*(.+?)\*\*\*/g, '<strong>$1</strong>')
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.+?)\*/g, '$1')
+        .replace(/\*/g, '');
+      return isBullet
+        ? `<div class="ai-line ai-bullet"><span>•</span><span>${safe}</span></div>`
+        : `<div class="ai-line">${safe}</div>`;
+    });
+    el.innerHTML = lines.filter(Boolean).join('');
+  };
+
   const runAiFinanceChat = async (questionText) => {
     const outEl = $('ai-chat-output');
     const btn = $('btn-ai-chat-send');
@@ -5521,7 +5542,7 @@ function bindSmartFeatureHandlers() {
           context: buildAiFinanceContext(),
         });
         outEl.classList.remove('hidden');
-        outEl.textContent = res.reply || '-';
+        renderAiFormattedText(outEl, res.reply || '-');
       } catch (err) {
         showToast(err.message, 'error');
       }
@@ -5566,7 +5587,7 @@ function bindSmartFeatureHandlers() {
           context: { currency: state.user?.currency || 'IDR', portfolios: items },
         });
         outEl.classList.remove('hidden');
-        outEl.textContent = res.reply || '-';
+        renderAiFormattedText(outEl, res.reply || '-');
       } catch (err) {
         showToast(err.message, 'error');
       }

@@ -3149,7 +3149,18 @@ input[type="date"] {
   border: 1px solid var(--divider-color);
   font-size: 0.85rem;
   line-height: 1.55;
-  white-space: pre-wrap;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ai-line {
+  word-break: break-word;
+}
+.ai-bullet {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-left: 2px;
 }
 .ai-portfolio-wrap {
   margin-top: 14px;
