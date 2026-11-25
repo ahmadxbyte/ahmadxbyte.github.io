@@ -1488,19 +1488,21 @@ function renderDashboard() {
     const dailyRef = monthlyBudget > 0 ? Math.max(50000, monthlyBudget / 30) : Math.max(50000, avgDailyExp);
 
     let statusKey = 'dash.status.hemat';
-    let statusCls = 'text-emerald';
+    let cardCls = 'status-hemat';
     if (totalExpense > 0) {
       const ratio = totalExpense / dailyRef;
       if (ratio > 1.25) {
         statusKey = 'dash.status.boros';
-        statusCls = 'text-rose';
+        cardCls = 'status-boros';
       } else if (ratio > 0.75) {
         statusKey = 'dash.status.normal';
-        statusCls = 'text-amber';
+        cardCls = 'status-normal';
       }
     }
+    const statusCard = $('kpi-daily-card');
+    if (statusCard) statusCard.className = `kpi-card ${cardCls}`;
     statusEl.textContent = typeof t === 'function' ? t(statusKey) : statusKey.split('.').pop();
-    statusEl.className = `kpi-value ${statusCls}`;
+    statusEl.className = 'kpi-value';
     statusSubEl.textContent = totalExpense === 0
       ? (typeof t === 'function' ? t('dash.status.no_exp') : '0 pengeluaran')
       : (typeof t === 'function' ? t('dash.status.vs_avg', { avg: formatMoney(Math.round(dailyRef)) }) : `Rata-rata ${formatMoney(Math.round(dailyRef))}/hr`);

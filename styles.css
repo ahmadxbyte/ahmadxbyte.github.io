@@ -708,6 +708,32 @@ input[type="date"] {
 .kpi-card:last-child {
   grid-column: 1 / -1;
 }
+#dash-panel-kas .kpi-card:last-child {
+  grid-column: auto;
+}
+.kpi-card.status-hemat {
+  background: linear-gradient(135deg, #2563eb 0%, #0284c7 100%);
+  color: #ffffff;
+  border: none;
+}
+.kpi-card.status-normal {
+  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+  color: #ffffff;
+  border: none;
+}
+.kpi-card.status-boros {
+  background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+  color: #ffffff;
+  border: none;
+}
+.kpi-card.status-hemat .kpi-label,
+.kpi-card.status-hemat .kpi-sub,
+.kpi-card.status-normal .kpi-label,
+.kpi-card.status-normal .kpi-sub,
+.kpi-card.status-boros .kpi-label,
+.kpi-card.status-boros .kpi-sub {
+  color: rgba(255, 255, 255, 0.88);
+}
 .kpi-card.highlight .kpi-label,
 .kpi-card.highlight .kpi-sub {
   color: rgba(255, 255, 255, 0.85);
