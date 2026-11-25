@@ -260,9 +260,47 @@ function bindRupiahInputs() {
   });
 }
 
-// --- Master Bank & Cara Bayar ---
-const PAYMENT_METHODS_BANK = ['Transfer', 'QRIS', 'Tarik Tunai'];
+// --- Master Bank, Kategori & Cara Bayar (Dinamis dari Admin Panel) ---
+const DEFAULT_MASTERS = {
+  banks: ['BRI', 'BCA', 'JAGO', 'SEA BANK', 'DANA', 'GOPAY', 'OVO', 'CASH', 'RDPU', 'Stockbit', 'Cryptocurrency', 'Lain-Lain'],
+  categories: ['Gaji & Pendapatan', 'Bonus & Hadiah', 'Makan & Minum', 'Belanja Harian', 'Transportasi & BBM', 'Tagihan & Utilitas', 'Kesehatan', 'Hiburan', 'Tabungan & Investasi', 'Lainnya'],
+  payment_methods: ['Transfer', 'QRIS', 'Tarik Tunai'],
+};
+let PAYMENT_METHODS_BANK = DEFAULT_MASTERS.payment_methods.slice();
 const PAYMENT_METHODS_CASH = ['Tunai'];
+
+function getMasterList(key) {
+  const arr = currentPricing?.masters?.[key];
+  if (Array.isArray(arr) && arr.length) return arr;
+  return DEFAULT_MASTERS[key] || [];
+}
+
+function applyDynamicMasters() {
+  const banks = getMasterList('banks');
+  const categories = getMasterList('categories');
+  PAYMENT_METHODS_BANK = getMasterList('payment_methods').slice();
+
+  const bankSel = $('wallet-bank');
+  if (bankSel) {
+    const prev = bankSel.value;
+    bankSel.innerHTML = banks.map((b) => `<option value="${escapeHtml(b)}">${escapeHtml(b === 'CASH' ? 'Cash / Tunai' : b)}</option>`).join('');
+    if (prev && banks.includes(prev)) bankSel.value = prev;
+    syncSearchSelect(bankSel);
+  }
+
+  ['tx-category', 'budget-category', 'rec-category'].forEach((id) => {
+    const sel = $(id);
+    if (!sel) return;
+    const prev = sel.value;
+    sel.innerHTML = categories.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+    if (prev && categories.includes(prev)) sel.value = prev;
+    syncSearchSelect(sel);
+  });
+
+  if ($('adm-master-banks')) $('adm-master-banks').value = banks.join('\n');
+  if ($('adm-master-categories')) $('adm-master-categories').value = categories.join('\n');
+  if ($('adm-master-paymethods')) $('adm-master-paymethods').value = PAYMENT_METHODS_BANK.join('\n');
+}
 
 function isCashWallet(wallet) {
   if (!wallet) return true;
@@ -1135,6 +1173,7 @@ async function loadPublicPricing() {
     if (res && res.pricing) {
       currentPricing = res.pricing;
       localStorage.setItem('mm_pricing_cache', JSON.stringify(currentPricing));
+      applyDynamicMasters();
       renderPricingShowcase();
       applyTierVisibility();
     }
@@ -4340,13 +4379,46 @@ function bindAdminEvents() {
               promo_label: $('adm-label-ext').value.trim(),
               max_wallets: Math.max(1, Number($('adm-wallets-ext').value || 10)),
             },
+            masters: currentPricing.masters || DEFAULT_MASTERS,
           };
           const res = await apiCall('adminSavePricing', { admin_key: adminKeySession, pricing });
           currentPricing = res.pricing || pricing;
           adminData.pricing = currentPricing;
           localStorage.setItem('mm_pricing_cache', JSON.stringify(currentPricing));
+          applyDynamicMasters();
           renderPricingShowcase();
           showToast('Pengaturan harga & paket disimpan.', 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+    });
+  }
+
+  if ($('admin-masters-form')) {
+    $('admin-masters-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const parseLines = (el, fallback) => {
+        const lines = String(el?.value || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+        return lines.length ? lines : fallback.slice();
+      };
+      const btn = e.target.querySelector('button[type="submit"]');
+      await withSubmitLock(btn, 'Menyimpan...', async () => {
+        try {
+          const pricing = {
+            ...currentPricing,
+            masters: {
+              banks: parseLines($('adm-master-banks'), DEFAULT_MASTERS.banks),
+              categories: parseLines($('adm-master-categories'), DEFAULT_MASTERS.categories),
+              payment_methods: parseLines($('adm-master-paymethods'), DEFAULT_MASTERS.payment_methods),
+            },
+          };
+          const res = await apiCall('adminSavePricing', { admin_key: adminKeySession, pricing });
+          currentPricing = res.pricing || pricing;
+          adminData.pricing = currentPricing;
+          localStorage.setItem('mm_pricing_cache', JSON.stringify(currentPricing));
+          applyDynamicMasters();
+          showToast('Data Master berhasil disimpan & disinkronkan.', 'success');
         } catch (err) {
           showToast(err.message, 'error');
         }
@@ -5178,6 +5250,7 @@ function bindSmartFeatureHandlers() {
   applyUiStyle(savedUiStyle);
   bindRupiahInputs();
   initAllSearchSelects();
+  applyDynamicMasters();
   bindEvents();
   bindAdminEvents();
   updateModeIndicators();
