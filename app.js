@@ -5079,7 +5079,23 @@ function renderRecurringReminders() {
   }).join('');
 }
 
+function applyFontSize(size) {
+  const valid = ['small', 'medium', 'large'];
+  const active = valid.includes(size) ? size : 'large';
+  document.documentElement.setAttribute('data-font-size', active);
+  localStorage.setItem('mm_font_size', active);
+  document.querySelectorAll('[data-font-size-btn]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.fontSizeBtn === active);
+  });
+}
+
 function bindSmartFeatureHandlers() {
+  document.querySelectorAll('[data-font-size-btn]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      applyFontSize(btn.dataset.fontSizeBtn);
+    });
+  });
+
   document.querySelectorAll('[data-portfolio-chart]').forEach((btn) => {
     btn.addEventListener('click', () => {
       localStorage.setItem('mm_portfolio_chart_type', btn.dataset.portfolioChart || 'donut');
@@ -5246,8 +5262,10 @@ function bindSmartFeatureHandlers() {
   const savedTheme = localStorage.getItem(THEME_KEY) ||
     (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   const savedUiStyle = localStorage.getItem(UI_STYLE_KEY) || 'neumorphism';
+  const savedFontSize = localStorage.getItem('mm_font_size') || 'large';
   applyTheme(savedTheme);
   applyUiStyle(savedUiStyle);
+  applyFontSize(savedFontSize);
   bindRupiahInputs();
   initAllSearchSelects();
   applyDynamicMasters();
