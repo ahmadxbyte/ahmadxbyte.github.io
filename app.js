@@ -1011,6 +1011,7 @@ function renderPricingShowcase() {
       features: [
         'Ringkasan Kas, Grafik & Arus Kas Bersih',
         'Catat Pemasukan, Pengeluaran & Transfer',
+        'Template Catat Cepat (Quick Presets)',
         `Maksimal ${getPricingForTier('small').max_wallets} Dompet / Rekening`,
         'Fitur Hide / Show Saldo & Reset Data Aman',
         'Reset Password via Email (OTP 6 Digit)',
@@ -1025,6 +1026,8 @@ function renderPricingShowcase() {
         'Semua fitur Paket Small',
         `Maksimal ${getPricingForTier('medium').max_wallets} Dompet / Rekening`,
         'Anggaran (Tanggal Mulai–Akhir) & Tabungan Target',
+        'Pengingat Tagihan & Transaksi Berulang',
+        'Insight Keuangan & Perbandingan Bulan Lalu',
         'Kwitansi Google Drive Pribadi & Export Excel/PDF',
         'Langganan Bersama (Invite 1 User & Notif HP)',
         'Akses Semua 4 Tema (Neumorphism, Glass, Sketch, Terminal)',
@@ -1038,6 +1041,8 @@ function renderPricingShowcase() {
       features: [
         'Semua fitur Paket Medium',
         `Maksimal ${getPricingForTier('extra').max_wallets} Dompet / Rekening`,
+        'Financial Health & Dana Darurat Meter',
+        'Tracking Nilai Portofolio (RDPU, Saham, Crypto)',
         'Analisa 50 Saham IDX, 50 Saham Luar & 50 Crypto',
         'Konversi Harga Pasar ke Mata Uang Profil',
         'Multi-Bahasa (Indonesia, English, 日本語)',
@@ -1132,14 +1137,14 @@ function applyTierVisibility() {
   }
   updateNotifButtonVisibility();
 
-  // Export Excel/PDF, Custom Drive Folder, Tema lengkap hanya Medium+ (rank >= 2)
-  ['btn-export-excel', 'btn-export-pdf', 'settings-drive-wrap', 'settings-backup-wrap'].forEach((id) => {
+  // Export Excel/PDF, Custom Drive Folder, Tema lengkap, Insight & Pengingat Rutin hanya Medium+ (rank >= 2)
+  ['btn-export-excel', 'btn-export-pdf', 'settings-drive-wrap', 'settings-backup-wrap', 'dash-insights-row', 'insight-monthly-panel', 'recurring-panel'].forEach((id) => {
     const el = $(id);
     if (el) el.classList.toggle('hidden', rank < 2);
   });
 
-  // Pengaturan Mata Uang & Bahasa Aplikasi hanya Paket Extra (rank >= 3)
-  ['settings-currency-wrap', 'settings-language-wrap'].forEach((id) => {
+  // Pengaturan Mata Uang, Bahasa, Financial Health & Portofolio hanya Paket Extra (rank >= 3)
+  ['settings-currency-wrap', 'settings-language-wrap', 'insight-health-panel', 'portfolio-panel'].forEach((id) => {
     const el = $(id);
     if (el) el.classList.toggle('hidden', rank < 3);
   });
@@ -1290,9 +1295,12 @@ function renderAll() {
   updateModeIndicators();
   populateWalletSelects();
   renderDashboard();
+  renderDashboardInsights();
   renderTransactions();
   renderWallets();
+  renderPortfolioPanel();
   renderBudgets();
+  renderRecurringReminders();
   renderGoals();
   renderStocks();
   renderDocuments();
@@ -1304,6 +1312,10 @@ function populateWalletSelects() {
   const options = state.wallets.map((w) => `<option value="${escapeHtml(w.id)}">${escapeHtml(w.name)}${w.bank_name ? ` (${escapeHtml(w.bank_name)})` : ''}</option>`).join('');
   $('tx-wallet').innerHTML = options || '<option value="">Belum ada dompet</option>';
   $('tx-target-wallet').innerHTML = options || '<option value="">Belum ada dompet</option>';
+  if ($('rec-wallet')) {
+    $('rec-wallet').innerHTML = options || '<option value="">Belum ada dompet</option>';
+    syncSearchSelect($('rec-wallet'));
+  }
   if ($('goal-wallet')) {
     $('goal-wallet').innerHTML = '<option value="">-- Bebas / Semua Dompet --</option>' + options;
   }
@@ -2431,6 +2443,7 @@ function openTxModal(existing = null) {
   toggleTransferFields();
   updatePaymentMethodsByWallet(existing ? (existing.payment_method || '') : '');
   [$('tx-type'), $('tx-category'), $('tx-wallet'), $('tx-target-wallet'), $('tx-status')].forEach(syncSearchSelect);
+  renderTxPresets();
 
   const preview = $('tx-receipt-preview');
   if (existing && existing.receipt_url) {
@@ -3392,6 +3405,8 @@ function bindEvents() {
       }
     });
   });
+
+  bindSmartFeatureHandlers();
 
   $('password-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -4475,6 +4490,411 @@ function lockInspectAndContextMenu() {
 }
 
 // --- Bootstrap ---
+// --- Smart Features: Quick Presets, Insights, Financial Health, Portfolio & Recurring ---
+const TX_PRESETS_KEY = 'mm_tx_presets_v1';
+const RECURRING_KEY = 'mm_recurring_v1';
+const PORTFOLIO_VALS_KEY = 'mm_portfolio_vals_v1';
+
+const DEFAULT_TX_PRESETS = [
+  { id: 'pre_kopi', type: 'expense', title: 'Kopi & Camilan', category: 'Makan & Minum', amount: 25000 },
+  { id: 'pre_bensin', type: 'expense', title: 'Bensin / Transport', category: 'Transportasi & BBM', amount: 50000 },
+  { id: 'pre_makan', type: 'expense', title: 'Makan Siang', category: 'Makan & Minum', amount: 35000 },
+];
+
+function getTxPresets() {
+  try {
+    const raw = localStorage.getItem(TX_PRESETS_KEY);
+    if (!raw) return DEFAULT_TX_PRESETS;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : DEFAULT_TX_PRESETS;
+  } catch {
+    return DEFAULT_TX_PRESETS;
+  }
+}
+
+function renderTxPresets() {
+  const box = $('tx-preset-chips');
+  if (!box) return;
+  const presets = getTxPresets();
+  box.innerHTML = presets.length
+    ? presets.map((p) => `
+      <span class="preset-chip" data-apply-preset="${escapeHtml(p.id)}">
+        <span>${escapeHtml(p.title)} • ${formatMoney(p.amount)}</span>
+        <button type="button" class="preset-del" data-del-preset="${escapeHtml(p.id)}" aria-label="Hapus">×</button>
+      </span>
+    `).join('')
+    : '<span class="muted" style="font-size:0.76rem">Belum ada template. Isi form lalu klik + Simpan Template.</span>';
+}
+
+function renderDashboardInsights() {
+  const rank = getTierRank();
+  if (rank < 2) return;
+
+  const monthlyEl = $('monthly-insight-body');
+  const healthEl = $('financial-health-body');
+  if (!monthlyEl) return;
+
+  const curMonth = state.selectedMonth || new Date().toISOString().slice(0, 7);
+  const [yr, mo] = curMonth.split('-').map(Number);
+  const prevDate = new Date(yr, (mo || 1) - 2, 1);
+  const prevMonth = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}`;
+
+  let curInc = 0, curExp = 0, prevInc = 0, prevExp = 0;
+  const catTotals = Object.create(null);
+  const expByMonth = Object.create(null);
+
+  for (let i = 0; i < state.transactions.length; i++) {
+    const tx = state.transactions[i];
+    const d = String(tx.date || '');
+    const mKey = d.slice(0, 7);
+    const amt = Number(tx.amount || 0);
+    if (tx.type === 'income') {
+      if (mKey === curMonth) curInc += amt;
+      else if (mKey === prevMonth) prevInc += amt;
+    } else if (tx.type === 'expense') {
+      expByMonth[mKey] = (expByMonth[mKey] || 0) + amt;
+      if (mKey === curMonth) {
+        curExp += amt;
+        const cat = tx.category || 'Lainnya';
+        catTotals[cat] = (catTotals[cat] || 0) + amt;
+      } else if (mKey === prevMonth) {
+        prevExp += amt;
+      }
+    }
+  }
+
+  const expDiffPct = prevExp > 0 ? Math.round(((curExp - prevExp) / prevExp) * 100) : null;
+  const incDiffPct = prevInc > 0 ? Math.round(((curInc - prevInc) / prevInc) * 100) : null;
+  const topCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]).slice(0, 3);
+
+  monthlyEl.innerHTML = `
+    <div class="insight-stats">
+      <div class="insight-stat">
+        <span class="muted">Pengeluaran vs Bulan Lalu</span>
+        <strong class="${expDiffPct === null ? '' : expDiffPct <= 0 ? 'text-emerald' : 'text-rose'}">
+          ${expDiffPct === null ? 'Belum ada pembanding' : `${expDiffPct > 0 ? '+' : ''}${expDiffPct}% (${formatMoney(curExp - prevExp)})`}
+        </strong>
+      </div>
+      <div class="insight-stat">
+        <span class="muted">Pemasukan vs Bulan Lalu</span>
+        <strong class="${incDiffPct === null ? '' : incDiffPct >= 0 ? 'text-emerald' : 'text-rose'}">
+          ${incDiffPct === null ? 'Belum ada pembanding' : `${incDiffPct > 0 ? '+' : ''}${incDiffPct}% (${formatMoney(curInc - prevInc)})`}
+        </strong>
+      </div>
+    </div>
+    <div class="insight-top-cats">
+      <div class="muted" style="font-size:0.78rem;margin-bottom:6px">3 Pengeluaran Terbesar Bulan Ini</div>
+      ${topCats.length
+        ? topCats.map(([cat, amt]) => `<div class="insight-cat-row"><span>${escapeHtml(cat)}</span><strong class="mono">${formatMoney(amt)}</strong></div>`).join('')
+        : '<div class="muted" style="font-size:0.82rem">Belum ada pengeluaran bulan ini.</div>'}
+    </div>
+  `;
+
+  if (rank >= 3 && healthEl) {
+    const balances = computeWalletBalances();
+    const totalLiquid = state.wallets.reduce((sum, w) => {
+      const bank = String(w.bank_name || '').toUpperCase();
+      if (bank === 'STOCKBIT' || bank === 'CRYPTOCURRENCY') return sum;
+      return sum + Math.max(0, Number(balances[w.id] || 0));
+    }, 0);
+    const monthVals = Object.values(expByMonth).filter((v) => v > 0);
+    const avgMonthlyExp = monthVals.length
+      ? monthVals.reduce((s, v) => s + v, 0) / monthVals.length
+      : 0;
+    const runwayMonths = avgMonthlyExp > 0 ? (totalLiquid / avgMonthlyExp) : 0;
+    const savingRate = curInc > 0 ? Math.round(((curInc - curExp) / curInc) * 100) : 0;
+    const runwayPct = Math.min(100, Math.round((runwayMonths / 6) * 100));
+    const statusCls = runwayMonths >= 6 ? 'income' : runwayMonths >= 3 ? 'transfer' : 'pending';
+    const statusText = runwayMonths >= 6 ? 'Aman (≥ 6 Bln)' : runwayMonths >= 3 ? 'Cukup (3–6 Bln)' : 'Perlu Ditingkatkan';
+
+    healthEl.innerHTML = `
+      <div class="insight-stats">
+        <div class="insight-stat">
+          <span class="muted">Saving Rate Bulan Ini</span>
+          <strong class="${savingRate >= 20 ? 'text-emerald' : savingRate >= 0 ? '' : 'text-rose'}">${curInc > 0 ? `${savingRate}%` : '-'}</strong>
+        </div>
+        <div class="insight-stat">
+          <span class="muted">Dana Darurat (Kas &amp; RDPU)</span>
+          <strong>${avgMonthlyExp > 0 ? `${runwayMonths.toFixed(1)} Bulan` : '-'} <span class="badge ${statusCls}">${statusText}</span></strong>
+        </div>
+      </div>
+      <div>
+        <div class="breakdown-top" style="margin-bottom:6px;font-size:0.78rem">
+          <span class="muted">Target Ideal 6 Bulan (${formatMoney(avgMonthlyExp * 6)})</span>
+          <strong class="mono">${formatMoney(totalLiquid)}</strong>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill ${runwayMonths < 3 ? 'warn' : ''}" style="width:${runwayPct}%"></div>
+        </div>
+      </div>
+    `;
+  }
+}
+
+function getPortfolioValues() {
+  try {
+    return JSON.parse(localStorage.getItem(PORTFOLIO_VALS_KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
+}
+
+function renderPortfolioPanel() {
+  const panel = $('portfolio-panel');
+  const listEl = $('portfolio-list');
+  if (!panel || !listEl) return;
+  if (getTierRank() < 3) {
+    panel.classList.add('hidden');
+    return;
+  }
+  const investBanks = ['RDPU PASAR UANG', 'STOCKBIT', 'CRYPTOCURRENCY'];
+  const investWallets = state.wallets.filter((w) => investBanks.includes(String(w.bank_name || '').toUpperCase()));
+  if (!investWallets.length) {
+    panel.classList.add('hidden');
+    return;
+  }
+  panel.classList.remove('hidden');
+  const balances = computeWalletBalances();
+  const savedVals = getPortfolioValues();
+
+  listEl.innerHTML = investWallets.map((w) => {
+    const modal = Number(balances[w.id] || 0);
+    const currentVal = savedVals[w.id] !== undefined ? Number(savedVals[w.id]) : modal;
+    const pnl = currentVal - modal;
+    const pnlPct = modal > 0 ? ((pnl / modal) * 100).toFixed(1) : '0.0';
+    const cls = pnl > 0 ? 'text-emerald' : pnl < 0 ? 'text-rose' : '';
+    return `
+      <div class="portfolio-card">
+        <div class="portfolio-head">
+          <div>
+            <span class="badge neutral">${escapeHtml(w.bank_name || '')}</span>
+            <h4 style="margin-top:6px">${escapeHtml(w.name)}</h4>
+          </div>
+          <div class="text-right">
+            <div class="muted" style="font-size:0.74rem">Estimasi P/L</div>
+            <strong class="mono ${cls}">${pnl >= 0 ? '+' : ''}${formatMoney(pnl)} (${pnl >= 0 ? '+' : ''}${pnlPct}%)</strong>
+          </div>
+        </div>
+        <div class="portfolio-meta">
+          <span class="muted">Modal Tercatat: <strong class="mono">${formatMoney(modal)}</strong></span>
+        </div>
+        <div class="field" style="margin-top:6px">
+          <label style="font-size:0.76rem">Nilai Pasar Saat Ini (Update Manual)</label>
+          <div class="btn-row">
+            <input type="text" inputmode="numeric" class="portfolio-val-input" data-portfolio-input="${escapeHtml(w.id)}" value="${escapeHtml(formatRupiahDigits(currentVal))}" />
+            <button type="button" class="btn btn-outline" style="min-height:36px;padding:6px 12px" data-save-portfolio="${escapeHtml(w.id)}">Update</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function getRecurringList() {
+  try {
+    const list = JSON.parse(localStorage.getItem(RECURRING_KEY) || '[]');
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+function renderRecurringReminders() {
+  const panel = $('recurring-panel');
+  const listEl = $('recurring-list');
+  if (!panel || !listEl) return;
+  if (getTierRank() < 2) {
+    panel.classList.add('hidden');
+    return;
+  }
+  panel.classList.remove('hidden');
+  const items = getRecurringList();
+  if (!items.length) {
+    listEl.innerHTML = '<p class="muted" style="font-size:0.84rem">Belum ada pengingat tagihan rutin. Klik "+ Pengingat Rutin" untuk menambahkan.</p>';
+    return;
+  }
+  const curMonth = new Date().toISOString().slice(0, 7);
+  const todayDay = new Date().getDate();
+
+  listEl.innerHTML = items.map((r) => {
+    const paidThisMonth = r.last_paid_month === curMonth;
+    const isDue = !paidThisMonth && todayDay >= Number(r.day || 1);
+    const badgeCls = paidThisMonth ? 'income' : isDue ? 'pending' : 'neutral';
+    const badgeTxt = paidThisMonth ? 'Sudah Dicatat' : isDue ? 'Jatuh Tempo' : `Tgl ${r.day} / Bln`;
+    return `
+      <div class="recurring-item">
+        <div>
+          <div class="btn-row" style="gap:8px;align-items:center">
+            <strong>${escapeHtml(r.title)}</strong>
+            <span class="badge ${badgeCls}">${badgeTxt}</span>
+          </div>
+          <div class="muted" style="font-size:0.78rem;margin-top:2px">
+            ${escapeHtml(r.category)} • ${escapeHtml(getWalletName(r.wallet_id))} • <strong class="mono">${formatMoney(r.amount)}</strong>
+          </div>
+        </div>
+        <div class="btn-row">
+          ${!paidThisMonth ? `<button type="button" class="btn btn-primary" style="min-height:34px;padding:6px 12px;font-size:0.8rem" data-pay-recurring="${escapeHtml(r.id)}">Catat 1-Klik</button>` : ''}
+          <button type="button" class="btn-link text-rose" data-del-recurring="${escapeHtml(r.id)}">Hapus</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function bindSmartFeatureHandlers() {
+  const presetBox = $('tx-preset-chips');
+  if (presetBox) {
+    presetBox.addEventListener('click', (ev) => {
+      const delBtn = ev.target.closest('[data-del-preset]');
+      if (delBtn) {
+        ev.stopPropagation();
+        const id = delBtn.dataset.delPreset;
+        const next = getTxPresets().filter((p) => p.id !== id);
+        localStorage.setItem(TX_PRESETS_KEY, JSON.stringify(next));
+        renderTxPresets();
+        return;
+      }
+      const chip = ev.target.closest('[data-apply-preset]');
+      if (!chip) return;
+      const preset = getTxPresets().find((p) => p.id === chip.dataset.applyPreset);
+      if (!preset) return;
+      $('tx-type').value = preset.type || 'expense';
+      $('tx-title').value = preset.title || '';
+      $('tx-amount').value = formatRupiahDigits(preset.amount || 0);
+      if (preset.category) $('tx-category').value = preset.category;
+      if (preset.wallet_id && state.wallets.some((w) => w.id === preset.wallet_id)) {
+        $('tx-wallet').value = preset.wallet_id;
+      }
+      toggleTransferFields();
+      updatePaymentMethodsByWallet();
+      [$('tx-type'), $('tx-category'), $('tx-wallet')].forEach(syncSearchSelect);
+    });
+  }
+
+  if ($('btn-save-tx-preset')) {
+    $('btn-save-tx-preset').addEventListener('click', () => {
+      const title = $('tx-title').value.trim();
+      const amount = parseRupiah($('tx-amount').value);
+      if (!title || amount <= 0) {
+        showToast('Isi Judul dan Nominal terlebih dahulu untuk menyimpan template.', 'error');
+        return;
+      }
+      const list = getTxPresets();
+      const item = {
+        id: `pre_${Date.now()}`,
+        type: $('tx-type').value === 'transfer' ? 'expense' : $('tx-type').value,
+        title,
+        category: $('tx-category').value,
+        wallet_id: $('tx-wallet').value,
+        amount,
+      };
+      const next = [item, ...list].slice(0, 8);
+      localStorage.setItem(TX_PRESETS_KEY, JSON.stringify(next));
+      renderTxPresets();
+      showToast('Template transaksi disimpan.', 'success');
+    });
+  }
+
+  const portfolioList = $('portfolio-list');
+  if (portfolioList) {
+    portfolioList.addEventListener('input', (ev) => {
+      const inp = ev.target.closest('[data-portfolio-input]');
+      if (inp) inp.value = formatRupiahDigits(inp.value);
+    });
+    portfolioList.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('[data-save-portfolio]');
+      if (!btn) return;
+      const wId = btn.dataset.savePortfolio;
+      const inp = portfolioList.querySelector(`[data-portfolio-input="${CSS.escape(wId)}"]`);
+      if (!inp) return;
+      const vals = getPortfolioValues();
+      vals[wId] = parseRupiah(inp.value);
+      localStorage.setItem(PORTFOLIO_VALS_KEY, JSON.stringify(vals));
+      renderPortfolioPanel();
+      showToast('Nilai pasar portofolio diperbarui.', 'success');
+    });
+  }
+
+  if ($('btn-add-recurring')) {
+    $('btn-add-recurring').addEventListener('click', () => {
+      $('recurring-form').reset();
+      $('rec-day').value = String(new Date().getDate());
+      populateWalletSelects();
+      [$('rec-type'), $('rec-category'), $('rec-wallet')].forEach(syncSearchSelect);
+      openModal('modal-recurring');
+    });
+  }
+
+  if ($('recurring-form')) {
+    $('recurring-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const item = {
+        id: `rec_${Date.now()}`,
+        type: $('rec-type').value,
+        day: Math.min(31, Math.max(1, Number($('rec-day').value || 1))),
+        title: $('rec-title').value.trim(),
+        amount: parseRupiah($('rec-amount').value),
+        category: $('rec-category').value,
+        wallet_id: $('rec-wallet').value,
+        last_paid_month: '',
+      };
+      if (!item.title || item.amount <= 0) {
+        showToast('Isi nama dan nominal tagihan rutin.', 'error');
+        return;
+      }
+      const next = [item, ...getRecurringList()];
+      localStorage.setItem(RECURRING_KEY, JSON.stringify(next));
+      closeModal('modal-recurring');
+      renderRecurringReminders();
+      showToast('Pengingat rutin disimpan.', 'success');
+    });
+  }
+
+  const recurringList = $('recurring-list');
+  if (recurringList) {
+    recurringList.addEventListener('click', async (ev) => {
+      const delBtn = ev.target.closest('[data-del-recurring]');
+      if (delBtn) {
+        const next = getRecurringList().filter((r) => r.id !== delBtn.dataset.delRecurring);
+        localStorage.setItem(RECURRING_KEY, JSON.stringify(next));
+        renderRecurringReminders();
+        return;
+      }
+      const payBtn = ev.target.closest('[data-pay-recurring]');
+      if (!payBtn) return;
+      const items = getRecurringList();
+      const rec = items.find((r) => r.id === payBtn.dataset.payRecurring);
+      if (!rec) return;
+      await withSubmitLock(payBtn, 'Mencatat...', async () => {
+        try {
+          const todayIso = new Date().toISOString().slice(0, 10);
+          const res = await apiCall('upsertItem', {
+            module: 'transactions',
+            item: {
+              type: rec.type || 'expense',
+              date: todayIso,
+              title: rec.title,
+              amount: rec.amount,
+              category: rec.category,
+              wallet_id: rec.wallet_id || state.wallets[0]?.id || '',
+              payment_method: 'Transfer',
+              status: 'Lunas',
+              notes: 'Dicatat dari Pengingat Rutin',
+            },
+          });
+          if (res.item) state.transactions.push(res.item);
+          rec.last_paid_month = todayIso.slice(0, 7);
+          localStorage.setItem(RECURRING_KEY, JSON.stringify(items));
+          renderAll();
+          showToast(`"${rec.title}" berhasil dicatat!`, 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+    });
+  }
+}
+
 (function init() {
   lockInspectAndContextMenu();
   lockMobileZoom();
