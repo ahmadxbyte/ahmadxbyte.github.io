@@ -623,8 +623,23 @@ async function localDemoApi(action, payload = {}) {
     const password = String(payload.password || '');
     const user = db.users.find((u) => u.email === email);
     if (!user) throw new Error('Email atau password salah.');
+    const fails = Number(user.login_fails || 0);
+    if (fails >= 3) {
+      throw new Error('FORCE_RESET: Akun dikunci sementara setelah 3x salah password. Wajib reset password melalui email.');
+    }
     const hash = await sha256Hex(`${user.salt}:${password}`);
-    if (hash !== user.password_hash) throw new Error('Email atau password salah.');
+    if (hash !== user.password_hash) {
+      user.login_fails = fails + 1;
+      saveDemoDb(db);
+      if (user.login_fails >= 3) {
+        throw new Error('FORCE_RESET: Anda telah salah memasukkan password 3 kali. Demi keamanan, wajib reset password melalui email.');
+      }
+      throw new Error(`Password salah. Sisa percobaan: ${3 - user.login_fails}x lagi.`);
+    }
+    if (fails > 0) {
+      user.login_fails = 0;
+      saveDemoDb(db);
+    }
     const { password_hash: _, salt: __, ...safeUser } = user;
     return { token: `demo_${user.id}`, user: safeUser };
   }
@@ -648,6 +663,7 @@ async function localDemoApi(action, payload = {}) {
     const newSalt = Math.random().toString(36).slice(2, 10);
     db.users[idx].salt = newSalt;
     db.users[idx].password_hash = await sha256Hex(`${newSalt}:${newPassword}`);
+    db.users[idx].login_fails = 0;
     saveDemoDb(db);
     return { reset: true };
   }
@@ -2795,20 +2811,58 @@ function bindEvents() {
     });
   });
 
+  const openForceResetModal = (email, msg) => {
+    $('forgot-step-1').reset();
+    $('forgot-step-2').reset();
+    $('forgot-step-1').classList.remove('hidden');
+    $('forgot-step-2').classList.add('hidden');
+    if (email) $('forgot-email').value = email;
+    openModal('modal-forgot-pw');
+    showToast(msg.replace(/^FORCE_RESET:\s*/i, ''), 'error', { sticky: true, title: 'Wajib Reset Password' });
+  };
+
   $('login-form').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const email = $('login-email').value.trim();
+    const emailKey = email.toLowerCase();
+    const localFails = (() => {
+      try { return JSON.parse(localStorage.getItem('mm_login_fails_v1') || '{}'); } catch { return {}; }
+    })();
+    if (Number(localFails[emailKey] || 0) >= 3) {
+      openForceResetModal(email, 'Anda telah salah memasukkan password 3 kali. Demi keamanan, silakan reset password melalui email.');
+      return;
+    }
     const btn = e.target.querySelector('button[type="submit"]');
     await withSubmitLock(btn, 'Masuk...', async () => {
       try {
         const data = await apiCall('login', {
-          email: $('login-email').value.trim(),
+          email,
           password: $('login-password').value,
         });
+        if (localFails[emailKey]) {
+          delete localFails[emailKey];
+          localStorage.setItem('mm_login_fails_v1', JSON.stringify(localFails));
+        }
         setSession(data.token, data.user);
         showToast('Berhasil masuk!', 'success');
         await enterApp();
       } catch (err) {
-        showToast(err.message, 'error');
+        const msg = String(err.message || '');
+        if (msg.startsWith('FORCE_RESET:')) {
+          localFails[emailKey] = 3;
+          localStorage.setItem('mm_login_fails_v1', JSON.stringify(localFails));
+          openForceResetModal(email, msg);
+          return;
+        }
+        if (/salah/i.test(msg)) {
+          localFails[emailKey] = Number(localFails[emailKey] || 0) + 1;
+          localStorage.setItem('mm_login_fails_v1', JSON.stringify(localFails));
+          if (localFails[emailKey] >= 3) {
+            openForceResetModal(email, 'Anda telah salah memasukkan password 3 kali. Demi keamanan, wajib reset password melalui email.');
+            return;
+          }
+        }
+        showToast(msg, 'error');
       }
     });
   });
@@ -2859,6 +2913,11 @@ function bindEvents() {
     await withSubmitLock(btn, 'Menyimpan...', async () => {
       try {
         await apiCall('confirmPasswordReset', { email, otp, new_password });
+        try {
+          const lf = JSON.parse(localStorage.getItem('mm_login_fails_v1') || '{}');
+          delete lf[email.toLowerCase()];
+          localStorage.setItem('mm_login_fails_v1', JSON.stringify(lf));
+        } catch {}
         closeModal('modal-forgot-pw');
         $('login-email').value = email;
         showToast('Password berhasil direset! Silakan masuk dengan password baru.', 'success');
