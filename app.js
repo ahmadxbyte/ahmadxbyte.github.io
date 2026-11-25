@@ -236,7 +236,7 @@ function formatMoney(amount) {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency,
-    maximumFractionDigits: 2,
+    maximumFractionDigits: currency === 'JPY' ? 0 : 2,
   }).format(Number(amount || 0));
 }
 
@@ -396,15 +396,17 @@ function formatDate(iso) {
   if (!iso) return '-';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return String(iso).slice(0, 10);
-  return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+  const locale = typeof getCurrentLocale === 'function' ? getCurrentLocale() : 'id-ID';
+  return d.toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 function formatDateTime(iso) {
   if (!iso) return '-';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return String(iso).slice(0, 16);
-  const datePart = d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-  const timePart = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false });
+  const locale = typeof getCurrentLocale === 'function' ? getCurrentLocale() : 'id-ID';
+  const datePart = d.toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' });
+  const timePart = d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false });
   return `${datePart}, ${timePart}`;
 }
 
@@ -888,10 +890,12 @@ function updateModeIndicators() {
   const badge = $('sync-badge');
   if (isDemoPreview()) {
     badge.className = 'sync-badge';
-    badge.textContent = 'Demo Extra (Preview Only)';
+    badge.textContent = typeof t === 'function' ? t('sync.demo_preview') : 'Demo Extra (Preview Only)';
   } else {
     badge.className = online ? 'sync-badge online' : 'sync-badge';
-    badge.textContent = online ? 'Cloud Sync Aktif' : 'Mode Demo Lokal';
+    badge.textContent = typeof t === 'function'
+      ? (online ? t('sync.online') : t('sync.local'))
+      : (online ? 'Cloud Sync Aktif' : 'Mode Demo Lokal');
   }
 }
 
@@ -913,6 +917,8 @@ function logout() {
   localStorage.removeItem(STORAGE_KEYS.user);
   $('app-view').classList.add('hidden');
   $('auth-view').classList.remove('hidden');
+  if (typeof applyI18n === 'function') applyI18n();
+  applyTheme(localStorage.getItem(THEME_KEY) || 'light');
 }
 
 const ACTIVE_VIEW_KEY = 'mm_active_view';
@@ -946,10 +952,14 @@ async function enterApp() {
   $('app-view').classList.remove('hidden');
   const savedView = localStorage.getItem(ACTIVE_VIEW_KEY);
   const validViews = ['dashboard', 'transactions', 'wallets', 'budgets', 'documents', 'settings'];
+  renderUserProfile();
+  if (typeof applyI18n === 'function') applyI18n();
+  applyTheme(localStorage.getItem(THEME_KEY) || 'light');
   if (savedView && validViews.includes(savedView)) {
     switchView(savedView);
+  } else {
+    switchView('dashboard');
   }
-  renderUserProfile();
   restoreSavedSubtabs();
   await loadAllData();
 }
@@ -1030,6 +1040,7 @@ function renderPricingShowcase() {
         `Maksimal ${getPricingForTier('extra').max_wallets} Dompet / Rekening`,
         'Analisa 50 Saham IDX, 50 Saham Luar & 50 Crypto',
         'Konversi Harga Pasar ke Mata Uang Profil',
+        'Multi-Bahasa (Indonesia, English, 日本語)',
         'Langganan & Tabungan Bersama (Hingga 10 User & Notif)',
       ],
     },
@@ -1127,6 +1138,12 @@ function applyTierVisibility() {
     if (el) el.classList.toggle('hidden', rank < 2);
   });
 
+  // Pengaturan Mata Uang & Bahasa Aplikasi hanya Paket Extra (rank >= 3)
+  ['settings-currency-wrap', 'settings-language-wrap'].forEach((id) => {
+    const el = $(id);
+    if (el) el.classList.toggle('hidden', rank < 3);
+  });
+
   const uiStyleSelect = $('set-ui-style');
   if (uiStyleSelect && uiStyleSelect.closest('.field')) {
     uiStyleSelect.closest('.field').classList.toggle('hidden', rank < 2);
@@ -1158,11 +1175,16 @@ function renderUserProfile() {
   $('set-name').value = state.user.name || '';
   $('set-currency').value = state.user.currency || 'IDR';
   syncSearchSelect($('set-currency'));
+  if ($('set-language')) {
+    $('set-language').value = typeof getEffectiveLang === 'function' ? getEffectiveLang() : 'id';
+    syncSearchSelect($('set-language'));
+  }
   $('set-drive-folder').value = state.user.drive_folder_id || '';
   $('set-ui-style').value = localStorage.getItem(UI_STYLE_KEY) || 'neumorphism';
   syncSearchSelect($('set-ui-style'));
   $('set-api-url').value = state.apiUrl || '';
   applyTierVisibility();
+  if (typeof applyI18n === 'function') applyI18n();
 }
 
 const WALLET_ORDER_KEY = 'mm_wallet_order';
@@ -1325,14 +1347,14 @@ function renderDashboard() {
 
   $('kpi-total-balance').textContent = formatBalanceDisplay(totalBalance);
   updateBalanceEyeIcon();
-  $('kpi-wallet-count').textContent = `${state.wallets.length} dompet aktif`;
+  $('kpi-wallet-count').textContent = typeof t === 'function' ? t('dash.kpi.wallets_count', { count: state.wallets.length }) : `${state.wallets.length} dompet aktif`;
   $('kpi-income').textContent = formatMoney(totalIncome);
-  $('kpi-income-count').textContent = `${incomes.length} transaksi`;
+  $('kpi-income-count').textContent = typeof t === 'function' ? t('dash.kpi.tx_count', { count: incomes.length }) : `${incomes.length} transaksi`;
   $('kpi-expense').textContent = formatMoney(totalExpense);
-  $('kpi-expense-count').textContent = `${expenses.length} transaksi`;
+  $('kpi-expense-count').textContent = typeof t === 'function' ? t('dash.kpi.tx_count', { count: expenses.length }) : `${expenses.length} transaksi`;
   $('kpi-net').textContent = formatMoney(net);
   $('kpi-net').className = `kpi-value mono ${net >= 0 ? 'text-emerald' : 'text-rose'}`;
-  $('kpi-doc-count').textContent = `${dateDocs.length} bukti di arsip`;
+  $('kpi-doc-count').textContent = typeof t === 'function' ? t('dash.kpi.doc_count', { count: dateDocs.length }) : `${dateDocs.length} bukti di arsip`;
 
   renderCashflowChart();
   renderCategoryBreakdown(expenses, totalExpense);
@@ -1343,10 +1365,11 @@ function renderCashflowChart() {
   const container = $('cashflow-chart');
   const months = [];
   const base = new Date(`${state.selectedMonth}-01T00:00:00`);
+  const locale = typeof getCurrentLocale === 'function' ? getCurrentLocale() : 'id-ID';
   for (let i = 5; i >= 0; i--) {
     const d = new Date(base.getFullYear(), base.getMonth() - i, 1);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    const label = d.toLocaleDateString('id-ID', { month: 'short' });
+    const label = d.toLocaleDateString(locale, { month: 'short' });
     const txs = state.transactions.filter((t) => String(t.date || '').startsWith(key));
     const inc = txs.filter((t) => t.type === 'income').reduce((s, t) => s + Number(t.amount || 0), 0);
     const exp = txs.filter((t) => t.type === 'expense').reduce((s, t) => s + Number(t.amount || 0), 0);
@@ -1997,12 +2020,15 @@ function convertToUserCurrency(amount, sourceIsUsd) {
     if (cur === 'IDR') val = val * fx;
     else if (cur === 'SGD') val = val * 1.34;
     else if (cur === 'MYR') val = val * 4.45;
+    else if (cur === 'JPY') val = val * 150;
   } else {
     if (cur === 'USD') val = val / fx;
     else if (cur === 'SGD') val = (val / fx) * 1.34;
     else if (cur === 'MYR') val = (val / fx) * 4.45;
+    else if (cur === 'JPY') val = (val / fx) * 150;
   }
   if (cur === 'IDR') return `Rp ${Math.round(val).toLocaleString('id-ID')}`;
+  if (cur === 'JPY') return `¥ ${Math.round(val).toLocaleString('en-US')}`;
   const sym = cur === 'USD' ? '$' : cur === 'SGD' ? 'S$' : 'RM';
   return `${sym} ${val.toLocaleString('en-US', { minimumFractionDigits: val < 10 ? 2 : 0, maximumFractionDigits: val < 1 ? 4 : 2 })}`;
 }
@@ -2376,17 +2402,10 @@ function switchView(viewName) {
   document.querySelectorAll('.view-section').forEach((sec) => {
     sec.classList.toggle('hidden', sec.id !== `view-${viewName}`);
   });
-  const titles = {
-    dashboard: ['Ringkasan Keuangan', 'Pantau arus kas, saldo dompet, dan bukti kwitansi Anda.'],
-    transactions: ['Daftar Transaksi', 'Catat pemasukan, pengeluaran, transfer, serta foto kwitansi.'],
-    wallets: ['Dompet & Rekening', 'Kelola sumber dana dan pantau saldo otomatis.'],
-    budgets: ['Anggaran Bulanan', 'Kendalikan batas pengeluaran tiap kategori.'],
-    documents: ['Kwitansi', 'Arsip foto nota, struk, dan dokumentasi di Cloud Storage.'],
-    settings: ['Pengaturan', 'Profil akun, folder penyimpanan, dan koneksi server.'],
-  };
-  const [t, sub] = titles[viewName] || ['E-Management Money', ''];
-  $('page-title').textContent = t;
-  $('page-subtitle').textContent = sub;
+  const titleKey = `view.${viewName}.title`;
+  const subKey = `view.${viewName}.sub`;
+  $('page-title').textContent = typeof t === 'function' ? t(titleKey) : viewName;
+  $('page-subtitle').textContent = typeof t === 'function' ? t(subKey) : '';
   $('sidebar').classList.remove('open');
   if (viewName === 'settings') renderUserProfile();
 }
@@ -3329,8 +3348,28 @@ function bindEvents() {
   });
 
   // Settings Actions
+  if ($('set-language')) {
+    $('set-language').addEventListener('change', (e) => {
+      if (getTierRank() < 3) {
+        if (typeof setAppLanguage === 'function') setAppLanguage('id');
+        e.target.value = 'id';
+        syncSearchSelect(e.target);
+        return;
+      }
+      if (typeof setAppLanguage === 'function') setAppLanguage(e.target.value);
+      if (typeof applyI18n === 'function') applyI18n();
+      applyTheme(localStorage.getItem(THEME_KEY) || 'light');
+      switchView(state.currentView || 'settings');
+      renderAll();
+      if (typeof t === 'function') showToast(t('toast.lang_changed'), 'success');
+    });
+  }
+
   $('profile-form').addEventListener('submit', async (e) => {
     e.preventDefault();
+    if ($('set-language') && getTierRank() >= 3 && typeof setAppLanguage === 'function') {
+      setAppLanguage($('set-language').value);
+    }
     const btn = e.target.querySelector('button[type="submit"]');
     await withSubmitLock(btn, 'Menyimpan...', async () => {
       try {
@@ -3343,7 +3382,7 @@ function bindEvents() {
         localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(res.user));
         renderUserProfile();
         renderAll();
-        showToast('Profil diperbarui.', 'success');
+        showToast(typeof t === 'function' ? t('toast.profile_updated') : 'Profil diperbarui.', 'success');
       } catch (err) {
         showToast(err.message, 'error');
       }
@@ -3821,9 +3860,11 @@ function applyTheme(theme) {
   const sunSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
   const moonSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
   document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+    const labelLight = typeof t === 'function' ? t('theme.light') : 'Mode Terang';
+    const labelDark = typeof t === 'function' ? t('theme.dark') : 'Mode Gelap';
     btn.innerHTML = active === 'dark'
-      ? `${sunSvg}<span>Terang</span>`
-      : `${moonSvg}<span>Gelap</span>`;
+      ? `${sunSvg}<span>${labelLight}</span>`
+      : `${moonSvg}<span>${labelDark}</span>`;
   });
 }
 

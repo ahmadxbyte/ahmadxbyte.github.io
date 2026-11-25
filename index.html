@@ -81,20 +81,15 @@
           <label for="reg-name">Nama Lengkap</label>
           <input id="reg-name" type="text" required placeholder="Ahmad Husain" />
         </div>
-        <div class="field-row">
-          <div class="field">
-            <label for="reg-email">Email</label>
-            <input id="reg-email" type="email" required placeholder="nama@email.com" autocomplete="email" />
-          </div>
-          <div class="field">
-            <label for="reg-currency">Mata Uang</label>
-            <select id="reg-currency" data-searchable="true">
-              <option value="IDR" selected>IDR (Rp)</option>
-              <option value="USD">USD ($)</option>
-              <option value="SGD">SGD (S$)</option>
-              <option value="MYR">MYR (RM)</option>
-            </select>
-          </div>
+        <div class="field">
+          <label for="reg-email">Email</label>
+          <input id="reg-email" type="email" required placeholder="nama@email.com" autocomplete="email" />
+        </div>
+        <div class="field hidden">
+          <label for="reg-currency">Mata Uang</label>
+          <select id="reg-currency" data-searchable="true">
+            <option value="IDR" selected>IDR (Rp)</option>
+          </select>
         </div>
         <div class="field">
           <label for="reg-password">Password</label>
@@ -151,27 +146,27 @@
       <nav class="sidebar-nav" aria-label="Menu Utama">
         <button type="button" class="nav-item active" data-view="dashboard">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
-          <span>Ringkasan</span>
+          <span data-i18n="nav.dashboard">Ringkasan</span>
         </button>
         <button type="button" class="nav-item" data-view="transactions">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-          <span>Transaksi</span>
+          <span data-i18n="nav.transactions">Transaksi</span>
         </button>
         <button type="button" class="nav-item" data-view="wallets">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
-          <span>Dompet &amp; Rekening</span>
+          <span data-i18n="nav.wallets">Dompet &amp; Rekening</span>
         </button>
         <button type="button" class="nav-item" data-view="budgets">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9"/><path d="M12 3v9l6.36 3.64"/></svg>
-          <span>Anggaran</span>
+          <span data-i18n="nav.budgets">Anggaran</span>
         </button>
         <button type="button" class="nav-item" data-view="documents">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-          <span>Kwitansi</span>
+          <span data-i18n="nav.documents">Kwitansi</span>
         </button>
         <button type="button" class="nav-item" data-view="settings">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          <span>Pengaturan</span>
+          <span data-i18n="nav.settings">Pengaturan</span>
         </button>
       </nav>
 
@@ -184,7 +179,7 @@
             <span id="user-display-email">email</span>
           </div>
         </div>
-        <button type="button" id="btn-logout" class="btn btn-ghost btn-block">Keluar</button>
+        <button type="button" id="btn-logout" class="btn btn-ghost btn-block" data-i18n="nav.logout">Keluar</button>
       </div>
     </aside>
 
@@ -212,8 +207,8 @@
         </div>
         <div class="topbar-actions">
           <input type="date" id="global-month-filter" class="month-picker" title="Filter Bulan / Tanggal" />
-          <button type="button" id="btn-quick-tx" class="btn btn-primary">+ Transaksi</button>
-          <button type="button" id="btn-sync-data" class="icon-btn" aria-label="Sinkronkan Data" title="Sinkronkan Data">
+          <button type="button" id="btn-quick-tx" class="btn btn-primary" data-i18n="topbar.add_tx">+ Transaksi</button>
+          <button type="button" id="btn-sync-data" class="icon-btn" data-i18n-aria="topbar.sync" data-i18n-title="topbar.sync" aria-label="Sinkronkan Data" title="Sinkronkan Data">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
           </button>
         </div>
@@ -222,30 +217,30 @@
       <!-- VIEW: DASHBOARD -->
       <section id="view-dashboard" class="view-section">
         <div class="subtabs" role="tablist">
-          <button type="button" class="subtab-btn active" data-dash-tab="kas">Ringkasan Kas</button>
-          <button type="button" class="subtab-btn" data-dash-tab="saham">Analisa Saham / Crypto</button>
+          <button type="button" class="subtab-btn active" data-dash-tab="kas" data-i18n="dash.tab.kas">Ringkasan Kas</button>
+          <button type="button" class="subtab-btn" data-dash-tab="saham" data-i18n="dash.tab.saham">Analisa Saham / Crypto</button>
         </div>
 
         <div id="dash-panel-kas">
         <div class="kpi-grid">
           <article class="kpi-card highlight">
-            <span class="kpi-label">Total Saldo Aktif</span>
+            <span class="kpi-label" data-i18n="dash.kpi.balance">Total Saldo Aktif</span>
             <strong id="kpi-total-balance" class="kpi-value mono">Rp 0</strong>
             <span id="kpi-wallet-count" class="kpi-sub">0 dompet terdaftar</span>
             <button type="button" id="btn-toggle-balance" class="balance-eye-btn" aria-label="Sembunyikan / Tampilkan Saldo" title="Sembunyikan / Tampilkan Saldo"></button>
           </article>
           <article class="kpi-card">
-            <span class="kpi-label">Pemasukan Bulan Ini</span>
+            <span class="kpi-label" data-i18n="dash.kpi.income">Pemasukan Bulan Ini</span>
             <strong id="kpi-income" class="kpi-value mono text-emerald">Rp 0</strong>
             <span id="kpi-income-count" class="kpi-sub">0 transaksi</span>
           </article>
           <article class="kpi-card">
-            <span class="kpi-label">Pengeluaran Bulan Ini</span>
+            <span class="kpi-label" data-i18n="dash.kpi.expense">Pengeluaran Bulan Ini</span>
             <strong id="kpi-expense" class="kpi-value mono text-rose">Rp 0</strong>
             <span id="kpi-expense-count" class="kpi-sub">0 transaksi</span>
           </article>
           <article class="kpi-card">
-            <span class="kpi-label">Arus Kas Bersih</span>
+            <span class="kpi-label" data-i18n="dash.kpi.net">Arus Kas Bersih</span>
             <strong id="kpi-net" class="kpi-value mono">Rp 0</strong>
             <span id="kpi-doc-count" class="kpi-sub">0 bukti tersimpan</span>
           </article>
@@ -254,10 +249,10 @@
         <div class="dashboard-grid">
           <article class="panel">
             <div class="panel-header">
-              <h3>Tren Arus Kas (6 Bulan Terakhir)</h3>
+              <h3 data-i18n="dash.chart.cashflow">Tren Arus Kas (6 Bulan Terakhir)</h3>
               <div class="legend">
-                <span class="dot emerald"></span> Pemasukan
-                <span class="dot rose"></span> Pengeluaran
+                <span class="dot emerald"></span> <span data-i18n="dash.chart.income">Pemasukan</span>
+                <span class="dot rose"></span> <span data-i18n="dash.chart.expense">Pengeluaran</span>
               </div>
             </div>
             <div id="cashflow-chart" class="chart-bars"></div>
@@ -265,7 +260,7 @@
 
           <article class="panel">
             <div class="panel-header">
-              <h3>Diagram Pengeluaran per Kategori</h3>
+              <h3 data-i18n="dash.chart.category">Diagram Pengeluaran per Kategori</h3>
             </div>
             <div id="category-breakdown" class="donut-layout"></div>
           </article>
@@ -273,9 +268,9 @@
 
         <article class="panel">
           <div class="panel-header">
-            <h3>Transaksi Terbaru</h3>
+            <h3 data-i18n="dash.recent.title">Transaksi Terbaru</h3>
             <button type="button" class="btn-link" data-jump-view="transactions" style="display:inline-flex;align-items:center;gap:4px">
-              <span>Lihat Semua</span>
+              <span data-i18n="dash.recent.all">Lihat Semua</span>
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
             </button>
           </div>
@@ -283,13 +278,13 @@
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>Tanggal</th>
-                  <th>Keterangan</th>
-                  <th>Kategori</th>
-                  <th>Dompet</th>
-                  <th>Status</th>
-                  <th>Bukti</th>
-                  <th class="text-right">Nominal</th>
+                  <th data-i18n="table.date">Tanggal</th>
+                  <th data-i18n="table.desc">Keterangan</th>
+                  <th data-i18n="table.category">Kategori</th>
+                  <th data-i18n="table.wallet">Dompet</th>
+                  <th data-i18n="table.status">Status</th>
+                  <th data-i18n="table.proof">Bukti</th>
+                  <th class="text-right" data-i18n="table.amount">Nominal</th>
                 </tr>
               </thead>
               <tbody id="recent-tx-body"></tbody>
@@ -300,53 +295,53 @@
 
         <div id="dash-panel-saham" class="hidden">
           <div class="subtabs" role="tablist" style="max-width:460px;grid-template-columns:repeat(3,1fr)">
-            <button type="button" class="subtab-btn active" data-market-tab="idx">IDX (50)</button>
-            <button type="button" class="subtab-btn" data-market-tab="global">Saham Luar (50)</button>
-            <button type="button" class="subtab-btn" data-market-tab="crypto">Crypto (50)</button>
+            <button type="button" class="subtab-btn active" data-market-tab="idx" data-i18n="market.tab.idx">IDX (50)</button>
+            <button type="button" class="subtab-btn" data-market-tab="global" data-i18n="market.tab.global">Saham Luar (50)</button>
+            <button type="button" class="subtab-btn" data-market-tab="crypto" data-i18n="market.tab.crypto">Crypto (50)</button>
           </div>
 
           <div class="kpi-grid">
             <article class="kpi-card highlight">
               <span id="stock-kpi-title" class="kpi-label">Pantauan Pasar IDX (50 Emiten + ANTM)</span>
-              <strong id="stock-kpi-summary" class="kpi-value mono">Siap Dipindai</strong>
-              <span id="stock-kpi-antm" class="kpi-sub">Klik Pindai 50 Aset untuk analisa teknikal terbaru</span>
+              <strong id="stock-kpi-summary" class="kpi-value mono" data-i18n="market.kpi.ready">Siap Dipindai</strong>
+              <span id="stock-kpi-antm" class="kpi-sub" data-i18n="market.kpi.hint">Klik Pindai 50 Aset untuk analisa teknikal terbaru</span>
             </article>
             <article class="kpi-card">
-              <span class="kpi-label">Potensi Naik</span>
+              <span class="kpi-label" data-i18n="market.kpi.up">Potensi Naik</span>
               <strong id="stock-count-up" class="kpi-value mono text-emerald">0</strong>
-              <span class="kpi-sub">Sinyal Bullish / Akumulasi</span>
+              <span class="kpi-sub" data-i18n="market.kpi.up_sub">Sinyal Bullish / Akumulasi</span>
             </article>
             <article class="kpi-card">
-              <span class="kpi-label">Potensi Turun</span>
+              <span class="kpi-label" data-i18n="market.kpi.down">Potensi Turun</span>
               <strong id="stock-count-down" class="kpi-value mono text-rose">0</strong>
-              <span class="kpi-sub">Sinyal Bearish / Koreksi</span>
+              <span class="kpi-sub" data-i18n="market.kpi.down_sub">Sinyal Bearish / Koreksi</span>
             </article>
             <article class="kpi-card">
-              <span class="kpi-label">Netral / Sideways</span>
+              <span class="kpi-label" data-i18n="market.kpi.neutral">Netral / Sideways</span>
               <strong id="stock-count-neutral" class="kpi-value mono">0</strong>
-              <span class="kpi-sub">Menunggu konfirmasi</span>
+              <span class="kpi-sub" data-i18n="market.kpi.neutral_sub">Menunggu konfirmasi</span>
             </article>
           </div>
 
           <div class="toolbar">
             <div class="toolbar-filters">
-              <input type="search" id="stock-search" placeholder="Cari kode / nama emiten (mis: ANTM, BBCA)..." />
+              <input type="search" id="stock-search" data-i18n-placeholder="market.search" placeholder="Cari kode / nama emiten (mis: ANTM, BBCA)..." />
               <select id="stock-filter-signal" data-searchable="true">
-                <option value="all">Semua Sinyal</option>
-                <option value="naik">Potensi Naik</option>
-                <option value="netral">Netral</option>
-                <option value="turun">Potensi Turun</option>
+                <option value="all" data-i18n="market.filter.all_signal">Semua Sinyal</option>
+                <option value="naik" data-i18n="market.kpi.up">Potensi Naik</option>
+                <option value="netral" data-i18n="market.kpi.neutral">Netral</option>
+                <option value="turun" data-i18n="market.kpi.down">Potensi Turun</option>
               </select>
               <select id="stock-filter-sector" data-searchable="true">
-                <option value="all">Semua Sektor</option>
-                <option value="Blue Chip">Bank &amp; Blue Chip</option>
-                <option value="Tambang">Tambang &amp; Energi</option>
-                <option value="Konsumer">Konsumer &amp; Telko</option>
-                <option value="Lainnya">Properti &amp; Lainnya</option>
+                <option value="all" data-i18n="market.filter.all_sector">Semua Sektor</option>
+                <option value="Blue Chip" data-i18n="market.filter.bluechip">Bank &amp; Blue Chip</option>
+                <option value="Tambang" data-i18n="market.filter.mining">Tambang &amp; Energi</option>
+                <option value="Konsumer" data-i18n="market.filter.consumer">Konsumer &amp; Telko</option>
+                <option value="Lainnya" data-i18n="market.filter.other">Properti &amp; Lainnya</option>
               </select>
             </div>
             <div class="toolbar-actions" style="grid-template-columns:1fr">
-              <button type="button" id="btn-scan-stocks" class="btn btn-primary">Pindai 50 Saham IDX</button>
+              <button type="button" id="btn-scan-stocks" class="btn btn-primary" data-i18n="market.scan_btn">Pindai 50 Saham IDX</button>
             </div>
           </div>
 
@@ -361,7 +356,7 @@
           </div>
 
           <div id="stocks-grid" class="stocks-grid"></div>
-          <p class="muted" style="margin-top:14px;font-size:0.78rem">Catatan: Analisa dihitung otomatis dari indikator teknikal historis (MA20, MA50, RSI14, dan rasio volume). Bukan merupakan ajakan/rekomendasi beli atau jual mutlak.</p>
+          <p class="muted" style="margin-top:14px;font-size:0.78rem" data-i18n="market.disclaimer">Catatan: Analisa dihitung otomatis dari indikator teknikal historis (MA20, MA50, RSI14, dan rasio volume). Bukan merupakan ajakan/rekomendasi beli atau jual mutlak.</p>
         </div>
       </section>
 
@@ -369,27 +364,27 @@
       <section id="view-transactions" class="view-section hidden">
         <div class="toolbar">
           <div class="toolbar-filters">
-            <input type="search" id="tx-search" placeholder="Cari transaksi / catatan..." />
+            <input type="search" id="tx-search" data-i18n-placeholder="tx.search" placeholder="Cari transaksi / catatan..." />
             <select id="tx-filter-type" data-searchable="true">
-              <option value="all">Semua Tipe</option>
-              <option value="income">Pemasukan</option>
-              <option value="expense">Pengeluaran</option>
-              <option value="transfer">Transfer</option>
+              <option value="all" data-i18n="tx.filter.all_type">Semua Tipe</option>
+              <option value="income" data-i18n="tx.filter.income">Pemasukan</option>
+              <option value="expense" data-i18n="tx.filter.expense">Pengeluaran</option>
+              <option value="transfer" data-i18n="tx.filter.transfer">Transfer</option>
             </select>
             <select id="tx-filter-wallet" data-searchable="true">
-              <option value="all">Semua Dompet</option>
+              <option value="all" data-i18n="tx.filter.all_wallet">Semua Dompet</option>
             </select>
             <select id="tx-filter-status" data-searchable="true">
-              <option value="all">Semua Status</option>
-              <option value="Lunas">Lunas</option>
-              <option value="Pending">Pending</option>
-              <option value="Cicilan">Cicilan</option>
+              <option value="all" data-i18n="tx.filter.all_status">Semua Status</option>
+              <option value="Lunas" data-i18n="tx.status.paid">Lunas</option>
+              <option value="Pending" data-i18n="tx.status.pending">Pending</option>
+              <option value="Cicilan" data-i18n="tx.status.installment">Cicilan</option>
             </select>
           </div>
           <div class="toolbar-actions">
-            <button type="button" id="btn-export-excel" class="btn btn-outline">Unduh Excel</button>
-            <button type="button" id="btn-export-pdf" class="btn btn-outline">Unduh PDF</button>
-            <button type="button" id="btn-add-tx" class="btn btn-primary">+ Tambah Transaksi</button>
+            <button type="button" id="btn-export-excel" class="btn btn-outline" data-i18n="tx.export_excel">Unduh Excel</button>
+            <button type="button" id="btn-export-pdf" class="btn btn-outline" data-i18n="tx.export_pdf">Unduh PDF</button>
+            <button type="button" id="btn-add-tx" class="btn btn-primary" data-i18n="tx.add">+ Tambah Transaksi</button>
           </div>
         </div>
 
@@ -398,15 +393,15 @@
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>Tanggal</th>
-                  <th>Tipe</th>
-                  <th>Keterangan</th>
-                  <th>Kategori</th>
-                  <th>Dompet</th>
-                  <th>Status</th>
-                  <th>Kwitansi</th>
-                  <th class="text-right">Nominal</th>
-                  <th class="text-right">Aksi</th>
+                  <th data-i18n="table.date">Tanggal</th>
+                  <th data-i18n="table.type">Tipe</th>
+                  <th data-i18n="table.desc">Keterangan</th>
+                  <th data-i18n="table.category">Kategori</th>
+                  <th data-i18n="table.wallet">Dompet</th>
+                  <th data-i18n="table.status">Status</th>
+                  <th data-i18n="table.receipt">Kwitansi</th>
+                  <th class="text-right" data-i18n="table.amount">Nominal</th>
+                  <th class="text-right" data-i18n="table.action">Aksi</th>
                 </tr>
               </thead>
               <tbody id="tx-table-body"></tbody>
@@ -418,7 +413,7 @@
       <!-- VIEW: WALLETS -->
       <section id="view-wallets" class="view-section hidden">
         <div class="toolbar">
-          <button type="button" id="btn-add-wallet" class="btn btn-primary">+ Tambah Dompet</button>
+          <button type="button" id="btn-add-wallet" class="btn btn-primary" data-i18n="wallets.add">+ Tambah Dompet</button>
         </div>
         <div id="wallets-grid" class="cards-grid"></div>
       </section>
@@ -426,28 +421,28 @@
       <!-- VIEW: BUDGETS -->
       <section id="view-budgets" class="view-section hidden">
         <div class="subtabs" role="tablist">
-          <button type="button" class="subtab-btn active" data-budget-tab="limit">Anggaran Bulanan</button>
-          <button type="button" class="subtab-btn" data-budget-tab="goals">Tabungan</button>
+          <button type="button" class="subtab-btn active" data-budget-tab="limit" data-i18n="budgets.tab.limit">Anggaran Bulanan</button>
+          <button type="button" class="subtab-btn" data-budget-tab="goals" data-i18n="budgets.tab.goals">Tabungan</button>
         </div>
 
         <div id="budget-panel-limit">
           <div class="toolbar">
-            <p class="muted">Tetapkan batas anggaran bulanan per kategori untuk mengontrol pengeluaran.</p>
-            <button type="button" id="btn-add-budget" class="btn btn-primary">+ Tambah Anggaran</button>
+            <p class="muted" data-i18n="budgets.limit.desc">Tetapkan batas anggaran bulanan per kategori untuk mengontrol pengeluaran.</p>
+            <button type="button" id="btn-add-budget" class="btn btn-primary" data-i18n="budgets.limit.add">+ Tambah Anggaran</button>
           </div>
           <div id="budgets-grid" class="cards-grid"></div>
         </div>
 
         <div id="budget-panel-goals" class="hidden">
           <div id="goals-subtabs" class="subtabs hidden" role="tablist">
-            <button type="button" class="subtab-btn active" data-goals-tab="pribadi">Pribadi</button>
-            <button type="button" class="subtab-btn" data-goals-tab="bersama">Bersama</button>
+            <button type="button" class="subtab-btn active" data-goals-tab="pribadi" data-i18n="goals.tab.pribadi">Pribadi</button>
+            <button type="button" class="subtab-btn" data-goals-tab="bersama" data-i18n="goals.tab.bersama">Bersama</button>
           </div>
 
           <div id="goals-panel-pribadi">
             <div class="toolbar">
-              <p class="muted">Atur target tabungan dan pantau analisa ketercapaian berdasarkan arus kas Anda.</p>
-              <button type="button" id="btn-add-goal" class="btn btn-primary">+ Tambah Target</button>
+              <p class="muted" data-i18n="goals.pribadi.desc">Atur target tabungan dan pantau analisa ketercapaian berdasarkan arus kas Anda.</p>
+              <button type="button" id="btn-add-goal" class="btn btn-primary" data-i18n="goals.pribadi.add">+ Tambah Target</button>
             </div>
             <div id="goals-summary" class="kpi-grid" style="margin-bottom:16px"></div>
             <div id="goals-grid" class="cards-grid"></div>
@@ -456,9 +451,9 @@
           <div id="goals-panel-bersama" class="hidden">
             <div class="toolbar" style="justify-content:flex-end">
               <div class="btn-row">
-                <button type="button" id="btn-enable-notif-goal" class="btn btn-outline">Notifikasi HP</button>
-                <button type="button" id="btn-join-goal-shared" class="btn btn-outline">Gabung Kode</button>
-                <button type="button" id="btn-add-goal-shared" class="btn btn-primary">+ Tabungan Bersama</button>
+                <button type="button" id="btn-enable-notif-goal" class="btn btn-outline" data-i18n="goals.bersama.notif">Notifikasi HP</button>
+                <button type="button" id="btn-join-goal-shared" class="btn btn-outline" data-i18n="goals.bersama.join">Gabung Kode</button>
+                <button type="button" id="btn-add-goal-shared" class="btn btn-primary" data-i18n="goals.bersama.add">+ Tabungan Bersama</button>
               </div>
             </div>
             <div id="shared-goals-grid" class="cards-grid"></div>
@@ -469,21 +464,21 @@
       <!-- VIEW: DOCUMENTS / RECEIPTS -->
       <section id="view-documents" class="view-section hidden">
         <div id="doc-subtabs" class="subtabs hidden" role="tablist">
-          <button type="button" class="subtab-btn active" data-doc-tab="archive">Arsip Kwitansi</button>
-          <button type="button" class="subtab-btn" data-doc-tab="subs">Langganan Bersama</button>
+          <button type="button" class="subtab-btn active" data-doc-tab="archive" data-i18n="docs.tab.archive">Arsip Kwitansi</button>
+          <button type="button" class="subtab-btn" data-doc-tab="subs" data-i18n="docs.tab.subs">Langganan Bersama</button>
         </div>
 
         <div id="doc-panel-archive">
           <div class="toolbar">
             <div class="toolbar-filters">
-              <input type="search" id="doc-search" placeholder="Cari nama dokumen / catatan..." />
+              <input type="search" id="doc-search" data-i18n-placeholder="docs.search" placeholder="Cari nama dokumen / catatan..." />
               <select id="doc-filter-type" data-searchable="true">
-                <option value="all">Semua Jenis</option>
-                <option value="kwitansi">Bukti Kwitansi</option>
-                <option value="dokumentasi">Dokumentasi Keuangan</option>
+                <option value="all" data-i18n="docs.filter.all">Semua Jenis</option>
+                <option value="kwitansi" data-i18n="docs.filter.receipt">Bukti Kwitansi</option>
+                <option value="dokumentasi" data-i18n="docs.filter.doc">Dokumentasi Keuangan</option>
               </select>
             </div>
-            <button type="button" id="btn-add-doc" class="btn btn-primary">+ Upload Bukti / Dokumentasi</button>
+            <button type="button" id="btn-add-doc" class="btn btn-primary" data-i18n="docs.add">+ Upload Bukti / Dokumentasi</button>
           </div>
           <div id="documents-grid" class="docs-grid"></div>
         </div>
@@ -491,9 +486,9 @@
         <div id="doc-panel-subs" class="hidden">
           <div class="toolbar" style="justify-content:flex-end">
             <div class="btn-row">
-              <button type="button" id="btn-enable-notif" class="btn btn-outline">Notifikasi HP</button>
-              <button type="button" id="btn-join-sub" class="btn btn-outline">Gabung Kode</button>
-              <button type="button" id="btn-add-sub" class="btn btn-primary">+ Buat Langganan</button>
+              <button type="button" id="btn-enable-notif" class="btn btn-outline" data-i18n="goals.bersama.notif">Notifikasi HP</button>
+              <button type="button" id="btn-join-sub" class="btn btn-outline" data-i18n="goals.bersama.join">Gabung Kode</button>
+              <button type="button" id="btn-add-sub" class="btn btn-primary" data-i18n="subs.add">+ Buat Langganan</button>
             </div>
           </div>
           <div id="subs-grid" class="cards-grid"></div>
@@ -504,27 +499,36 @@
       <section id="view-settings" class="view-section hidden">
         <div class="settings-grid">
           <article class="panel">
-            <h3>Profil Akun</h3>
+            <h3 data-i18n="settings.profile">Profil Akun</h3>
             <form id="profile-form" class="stack-form">
               <div class="field">
-                <label for="set-name">Nama Lengkap</label>
+                <label for="set-name" data-i18n="settings.name">Nama Lengkap</label>
                 <input id="set-name" type="text" required />
               </div>
-              <div class="field">
-                <label for="set-currency">Mata Uang</label>
+              <div id="settings-currency-wrap" class="field">
+                <label for="set-currency" data-i18n="settings.currency">Mata Uang</label>
                 <select id="set-currency" data-searchable="true">
                   <option value="IDR">IDR (Rp)</option>
                   <option value="USD">USD ($)</option>
                   <option value="SGD">SGD (S$)</option>
                   <option value="MYR">MYR (RM)</option>
+                  <option value="JPY">JPY (¥)</option>
+                </select>
+              </div>
+              <div id="settings-language-wrap" class="field">
+                <label for="set-language" data-i18n="settings.language">Bahasa Aplikasi</label>
+                <select id="set-language" data-searchable="true">
+                  <option value="id">Bahasa Indonesia (Default)</option>
+                  <option value="en">English</option>
+                  <option value="ja">日本語 (Japanese)</option>
                 </select>
               </div>
               <div id="settings-drive-wrap" class="field">
-                <label for="set-drive-folder">ID / Link Folder Penyimpanan Khusus (Opsional)</label>
-                <input id="set-drive-folder" type="text" placeholder="Kosongkan untuk folder otomatis E-Management Money" />
+                <label for="set-drive-folder" data-i18n="settings.drive">ID / Link Folder Penyimpanan Khusus (Opsional)</label>
+                <input id="set-drive-folder" type="text" data-i18n-placeholder="settings.drive_ph" placeholder="Kosongkan untuk folder otomatis E-Management Money" />
               </div>
               <div class="field">
-                <label for="set-ui-style">Tema Tampilan Aplikasi</label>
+                <label for="set-ui-style" data-i18n="settings.ui_style">Tema Tampilan Aplikasi</label>
                 <select id="set-ui-style" data-searchable="true">
                   <option value="neumorphism">Neumorphism (Soft Tactile)</option>
                   <option value="liquidglass">Apple Liquid Glass (Glassmorphism)</option>
@@ -533,28 +537,28 @@
                 </select>
               </div>
               <div class="btn-row" style="margin-top:4px">
-                <button type="submit" class="btn btn-primary" style="flex:1">Simpan Profil</button>
-                <button type="button" id="btn-settings-logout" class="btn btn-danger-outline">Keluar Akun</button>
+                <button type="submit" class="btn btn-primary" style="flex:1" data-i18n="settings.save_profile">Simpan Profil</button>
+                <button type="button" id="btn-settings-logout" class="btn btn-danger-outline" data-i18n="settings.logout">Keluar Akun</button>
               </div>
             </form>
             <hr class="divider" />
-            <h4>Ubah Password</h4>
+            <h4 data-i18n="settings.change_pw">Ubah Password</h4>
             <form id="password-form" class="stack-form">
               <div class="field">
-                <label for="set-old-password">Password Saat Ini</label>
-                <input id="set-old-password" type="password" autocomplete="current-password" required placeholder="Masukkan password saat ini" />
+                <label for="set-old-password" data-i18n="settings.old_pw">Password Saat Ini</label>
+                <input id="set-old-password" type="password" autocomplete="current-password" required data-i18n-placeholder="settings.old_pw_ph" placeholder="Masukkan password saat ini" />
               </div>
               <div class="field-row">
                 <div class="field">
-                  <label for="set-new-password">Password Baru</label>
-                  <input id="set-new-password" type="password" autocomplete="new-password" minlength="6" required placeholder="Minimal 6 karakter" />
+                  <label for="set-new-password" data-i18n="settings.new_pw">Password Baru</label>
+                  <input id="set-new-password" type="password" autocomplete="new-password" minlength="6" required data-i18n-placeholder="settings.new_pw_ph" placeholder="Minimal 6 karakter" />
                 </div>
                 <div class="field">
-                  <label for="set-confirm-password">Konfirmasi Password Baru</label>
-                  <input id="set-confirm-password" type="password" autocomplete="new-password" minlength="6" required placeholder="Ulangi password baru" />
+                  <label for="set-confirm-password" data-i18n="settings.confirm_pw">Konfirmasi Password Baru</label>
+                  <input id="set-confirm-password" type="password" autocomplete="new-password" minlength="6" required data-i18n-placeholder="settings.confirm_pw_ph" placeholder="Ulangi password baru" />
                 </div>
               </div>
-              <button type="submit" class="btn btn-outline">Perbarui Password</button>
+              <button type="submit" class="btn btn-outline" data-i18n="settings.update_pw">Perbarui Password</button>
             </form>
           </article>
 
@@ -593,23 +597,23 @@
     <nav class="mobile-bottom-nav" aria-label="Navigasi Mobile">
       <button type="button" class="bottom-nav-btn active" data-view="dashboard">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
-        <span>Ringkas</span>
+        <span data-i18n="nav.dashboard">Ringkas</span>
       </button>
       <button type="button" class="bottom-nav-btn" data-view="transactions">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-        <span>Transaksi</span>
+        <span data-i18n="nav.transactions">Transaksi</span>
       </button>
       <button type="button" class="bottom-nav-btn" data-view="wallets">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
-        <span>Dompet</span>
+        <span data-i18n="nav.wallets_short">Dompet</span>
       </button>
       <button type="button" class="bottom-nav-btn" data-view="budgets">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9"/><path d="M12 3v9l6.36 3.64"/></svg>
-        <span>Anggaran</span>
+        <span data-i18n="nav.budgets">Anggaran</span>
       </button>
       <button type="button" class="bottom-nav-btn" data-view="documents">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-        <span>Kwitansi</span>
+        <span data-i18n="nav.documents">Kwitansi</span>
       </button>
     </nav>
   </div>
@@ -1532,11 +1536,11 @@
         <div class="notify-icon warning">
           <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
         </div>
-        <h3 id="confirm-title">Konfirmasi</h3>
+        <h3 id="confirm-title" data-i18n="common.confirm">Konfirmasi</h3>
         <p id="confirm-message" class="muted"></p>
         <div class="btn-row" style="width:100%;margin-top:10px">
-          <button type="button" id="btn-confirm-cancel" class="btn btn-outline" style="flex:1">Batal</button>
-          <button type="button" id="btn-confirm-ok" class="btn btn-primary" style="flex:1">Ya, Lanjutkan</button>
+          <button type="button" id="btn-confirm-cancel" class="btn btn-outline" style="flex:1" data-i18n="common.cancel">Batal</button>
+          <button type="button" id="btn-confirm-ok" class="btn btn-primary" style="flex:1" data-i18n="common.confirm_ok">Ya, Lanjutkan</button>
         </div>
       </div>
     </div>
@@ -1549,8 +1553,8 @@
         <div class="notify-icon info">
           <svg class="loading-spinner" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
         </div>
-        <h3 id="loading-title">Memproses...</h3>
-        <p id="loading-message" class="muted">Mohon tunggu sebentar, jangan tutup halaman ini.</p>
+        <h3 id="loading-title" data-i18n="common.processing">Memproses...</h3>
+        <p id="loading-message" class="muted" data-i18n="common.wait">Mohon tunggu sebentar, jangan tutup halaman ini.</p>
       </div>
     </div>
   </div>
@@ -1558,6 +1562,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-  <script src="app.js?v=20261124b"></script>
+  <script src="i18n.js?v=20261125a"></script>
+  <script src="app.js?v=20261125a"></script>
 </body>
 </html>
