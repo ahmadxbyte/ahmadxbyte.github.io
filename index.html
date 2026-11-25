@@ -442,9 +442,16 @@
 
           <div id="wallets-panel-portfolio" class="hidden">
             <article id="portfolio-chart-panel" class="panel" style="margin-bottom:16px">
-              <div class="panel-header">
-                <h3 data-i18n="portfolio.chart_title">Grafik Alokasi &amp; Performa Portofolio</h3>
-                <span id="portfolio-total-pnl" class="mono" style="font-weight:700;font-size:0.86rem"></span>
+              <div class="panel-header" style="flex-wrap:wrap;gap:10px">
+                <div>
+                  <h3 data-i18n="portfolio.chart_title">Grafik Alokasi &amp; Performa Portofolio</h3>
+                  <span id="portfolio-total-pnl" class="mono" style="font-weight:700;font-size:0.84rem"></span>
+                </div>
+                <div class="chart-mode-switch" role="tablist" aria-label="Tipe Grafik Portofolio">
+                  <button type="button" class="chart-mode-btn active" data-portfolio-chart="donut" data-i18n="portfolio.chart_donut">Donat</button>
+                  <button type="button" class="chart-mode-btn" data-portfolio-chart="bar" data-i18n="portfolio.chart_bar">Bar</button>
+                  <button type="button" class="chart-mode-btn" data-portfolio-chart="line" data-i18n="portfolio.chart_line">Line</button>
+                </div>
               </div>
               <div id="portfolio-chart" class="portfolio-chart-body"></div>
             </article>

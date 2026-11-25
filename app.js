@@ -4776,47 +4776,117 @@ function renderPortfolioPanel() {
   }
 
   if (chartEl) {
-    const baseTotal = Math.max(1, totalCurrent);
-    let accPct = 0;
-    const stops = rows.map((r) => {
-      const share = Math.max(0, (r.currentVal / baseTotal) * 100);
-      const start = accPct;
-      accPct += share;
-      return `${r.ico.color} ${start.toFixed(1)}% ${accPct.toFixed(1)}%`;
+    const chartType = localStorage.getItem('mm_portfolio_chart_type') || 'donut';
+    document.querySelectorAll('[data-portfolio-chart]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.portfolioChart === chartType);
     });
-    const donutStyle = totalCurrent > 0
-      ? `background: conic-gradient(${stops.join(', ')})`
-      : 'background: var(--surface-alt)';
     const maxVal = Math.max(1, ...rows.map((r) => Math.max(r.currentVal, r.modal)));
 
-    chartEl.innerHTML = `
-      <div class="portfolio-donut-wrap">
-        <div class="portfolio-donut" style="${donutStyle}">
-          <div class="portfolio-donut-hole">
-            <span class="muted" style="font-size:0.68rem">${escapeHtml(t('portfolio.total_label'))}</span>
-            <strong class="mono" style="font-size:0.82rem">${formatMoney(totalCurrent)}</strong>
+    if (chartType === 'bar') {
+      chartEl.className = 'portfolio-chart-full';
+      chartEl.innerHTML = `
+        <div class="portfolio-legend">
+          <span><span class="portfolio-dot" style="background:#94a3b8"></span>${escapeHtml(t('portfolio.modal_short'))}</span>
+          <span><span class="portfolio-dot" style="background:#10b981"></span>${escapeHtml(t('portfolio.market_short'))}</span>
+        </div>
+        <div class="portfolio-vbars">
+          ${rows.map((r) => {
+            const modalH = Math.max(6, Math.round((r.modal / maxVal) * 116));
+            const curH = Math.max(6, Math.round((r.currentVal / maxVal) * 116));
+            const pnlCls = r.pnl > 0 ? 'text-emerald' : r.pnl < 0 ? 'text-rose' : '';
+            return `
+              <div class="portfolio-vbar-col">
+                <div class="portfolio-vbar-pair">
+                  <div class="portfolio-vbar-stick is-modal" style="height:${modalH}px" title="${escapeHtml(t('portfolio.modal_short'))}: ${formatMoney(r.modal)}"></div>
+                  <div class="portfolio-vbar-stick" style="height:${curH}px;background:${r.ico.color}" title="${escapeHtml(t('portfolio.market_short'))}: ${formatMoney(r.currentVal)}"></div>
+                </div>
+                <strong style="font-size:0.78rem">${escapeHtml(r.w.name)}</strong>
+                <span class="mono ${pnlCls}" style="font-size:0.72rem">${r.pnl >= 0 ? '+' : ''}${r.pnlPct}%</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    } else if (chartType === 'line') {
+      chartEl.className = 'portfolio-chart-full';
+      const wSvg = 360;
+      const hSvg = 130;
+      const padX = 36;
+      const padY = 18;
+      const plotW = wSvg - padX * 2;
+      const plotH = hSvg - padY * 2;
+      const getX = (idx) => rows.length === 1 ? wSvg / 2 : padX + (idx / (rows.length - 1)) * plotW;
+      const getY = (val) => padY + plotH - (Math.max(0, val) / maxVal) * plotH;
+      const modalPts = rows.map((r, i) => `${getX(i).toFixed(1)},${getY(r.modal).toFixed(1)}`).join(' ');
+      const curPts = rows.map((r, i) => `${getX(i).toFixed(1)},${getY(r.currentVal).toFixed(1)}`).join(' ');
+      chartEl.innerHTML = `
+        <div class="portfolio-legend">
+          <span><span class="portfolio-dot" style="background:#94a3b8"></span>${escapeHtml(t('portfolio.modal_short'))}</span>
+          <span><span class="portfolio-dot" style="background:#10b981"></span>${escapeHtml(t('portfolio.market_short'))}</span>
+        </div>
+        <div class="portfolio-line-wrap">
+          <svg viewBox="0 0 ${wSvg} ${hSvg}" class="portfolio-line-svg" role="img" aria-label="Grafik Garis Portofolio">
+            <line x1="${padX}" y1="${padY + plotH}" x2="${wSvg - padX}" y2="${padY + plotH}" stroke="var(--divider-color)" stroke-width="1" />
+            <polyline fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4 4" points="${modalPts}" />
+            <polyline fill="none" stroke="#10b981" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" points="${curPts}" />
+            ${rows.map((r, i) => `
+              <circle cx="${getX(i).toFixed(1)}" cy="${getY(r.modal).toFixed(1)}" r="3.5" fill="#94a3b8" />
+              <circle cx="${getX(i).toFixed(1)}" cy="${getY(r.currentVal).toFixed(1)}" r="4.5" fill="${r.ico.color}" stroke="#ffffff" stroke-width="1.5" />
+            `).join('')}
+          </svg>
+          <div class="portfolio-line-labels">
+            ${rows.map((r) => `
+              <div class="portfolio-line-lbl">
+                <strong>${escapeHtml(r.w.name)}</strong>
+                <span class="mono ${r.pnl > 0 ? 'text-emerald' : r.pnl < 0 ? 'text-rose' : ''}">${formatMoney(r.currentVal)}</span>
+              </div>
+            `).join('')}
           </div>
         </div>
-      </div>
-      <div class="portfolio-bars">
-        ${rows.map((r) => {
-          const sharePct = totalCurrent > 0 ? Math.round((r.currentVal / totalCurrent) * 100) : 0;
-          const barW = Math.max(4, Math.round((r.currentVal / maxVal) * 100));
-          const pnlCls = r.pnl > 0 ? 'text-emerald' : r.pnl < 0 ? 'text-rose' : '';
-          return `
-            <div class="portfolio-bar-item">
-              <div class="portfolio-bar-top">
-                <span><span class="portfolio-dot" style="background:${r.ico.color}"></span><strong>${escapeHtml(r.w.name)}</strong> <span class="muted">(${sharePct}%)</span></span>
-                <span class="mono ${pnlCls}" style="font-size:0.78rem;font-weight:700">${formatMoney(r.currentVal)} (${r.pnl >= 0 ? '+' : ''}${r.pnlPct}%)</span>
-              </div>
-              <div class="progress-track" style="height:8px">
-                <div class="progress-fill" style="width:${barW}%;background:${r.ico.color}"></div>
-              </div>
+      `;
+    } else {
+      chartEl.className = 'portfolio-chart-body';
+      const baseTotal = Math.max(1, totalCurrent);
+      let accPct = 0;
+      const stops = rows.map((r) => {
+        const share = Math.max(0, (r.currentVal / baseTotal) * 100);
+        const start = accPct;
+        accPct += share;
+        return `${r.ico.color} ${start.toFixed(1)}% ${accPct.toFixed(1)}%`;
+      });
+      const donutStyle = totalCurrent > 0
+        ? `background: conic-gradient(${stops.join(', ')})`
+        : 'background: var(--surface-alt)';
+
+      chartEl.innerHTML = `
+        <div class="portfolio-donut-wrap">
+          <div class="portfolio-donut" style="${donutStyle}">
+            <div class="portfolio-donut-hole">
+              <span class="muted" style="font-size:0.68rem">${escapeHtml(t('portfolio.total_label'))}</span>
+              <strong class="mono" style="font-size:0.82rem">${formatMoney(totalCurrent)}</strong>
             </div>
-          `;
-        }).join('')}
-      </div>
-    `;
+          </div>
+        </div>
+        <div class="portfolio-bars">
+          ${rows.map((r) => {
+            const sharePct = totalCurrent > 0 ? Math.round((r.currentVal / totalCurrent) * 100) : 0;
+            const barW = Math.max(4, Math.round((r.currentVal / maxVal) * 100));
+            const pnlCls = r.pnl > 0 ? 'text-emerald' : r.pnl < 0 ? 'text-rose' : '';
+            return `
+              <div class="portfolio-bar-item">
+                <div class="portfolio-bar-top">
+                  <span><span class="portfolio-dot" style="background:${r.ico.color}"></span><strong>${escapeHtml(r.w.name)}</strong> <span class="muted">(${sharePct}%)</span></span>
+                  <span class="mono ${pnlCls}" style="font-size:0.78rem;font-weight:700">${formatMoney(r.currentVal)} (${r.pnl >= 0 ? '+' : ''}${r.pnlPct}%)</span>
+                </div>
+                <div class="progress-track" style="height:8px">
+                  <div class="progress-fill" style="width:${barW}%;background:${r.ico.color}"></div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
   }
 
   listEl.innerHTML = rows.map(({ w, ico, modal, currentVal, pnl, pnlPct }) => {
@@ -4911,6 +4981,13 @@ function renderRecurringReminders() {
 }
 
 function bindSmartFeatureHandlers() {
+  document.querySelectorAll('[data-portfolio-chart]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      localStorage.setItem('mm_portfolio_chart_type', btn.dataset.portfolioChart || 'donut');
+      renderPortfolioPanel();
+    });
+  });
+
   const presetBox = $('tx-preset-chips');
   if (presetBox) {
     presetBox.addEventListener('click', (ev) => {

@@ -2712,6 +2712,94 @@ input[type="date"] {
   }
 }
 
+.chart-mode-switch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  box-shadow: var(--neu-shadow-in);
+}
+.chart-mode-btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.chart-mode-btn.active {
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: var(--neu-shadow-out);
+}
+.portfolio-chart-full {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.portfolio-legend {
+  display: flex;
+  gap: 14px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.portfolio-vbars {
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-end;
+  gap: 12px;
+  min-height: 162px;
+  padding-top: 8px;
+}
+.portfolio-vbar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  flex: 1;
+}
+.portfolio-vbar-pair {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 120px;
+}
+.portfolio-vbar-stick {
+  width: 18px;
+  border-radius: 6px 6px 2px 2px;
+  transition: height 0.25s ease;
+}
+.portfolio-vbar-stick.is-modal {
+  background: #94a3b8;
+  opacity: 0.65;
+}
+.portfolio-line-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.portfolio-line-svg {
+  width: 100%;
+  max-height: 150px;
+  display: block;
+}
+.portfolio-line-labels {
+  display: flex;
+  justify-content: space-around;
+  gap: 8px;
+  text-align: center;
+}
+.portfolio-line-lbl {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.76rem;
+}
+
 .recurring-list {
   display: flex;
   flex-direction: column;
