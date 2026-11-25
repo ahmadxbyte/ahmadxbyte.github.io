@@ -2682,7 +2682,7 @@ function openTxModal(existing = null) {
       </div>
       <div class="ai-input-row">
         <input id="tx-ai-input" type="text" placeholder="${escapeHtml(typeof t === 'function' ? t('ai.tx.ph') : 'Misal: beli kopi 25rb qris seabank')}"/>
-        <button type="button" id="btn-tx-ai-parse" class="btn btn-primary" style="min-height:36px;padding:6px 12px;font-size:0.8rem">${escapeHtml(typeof t === 'function' ? t('ai.tx.btn') : 'Isi Otomatis')}</button>
+        <button type="button" id="btn-tx-ai-parse" class="btn btn-primary">${escapeHtml(typeof t === 'function' ? t('ai.tx.btn') : 'Isi Otomatis')}</button>
       </div>
     `;
     $('tx-presets-bar').parentNode.insertBefore(aiBar, $('tx-presets-bar'));
