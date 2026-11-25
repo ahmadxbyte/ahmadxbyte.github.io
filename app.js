@@ -1529,7 +1529,7 @@ function renderTransactions() {
             ${tx.notes ? `<div class="muted">${escapeHtml(tx.notes)}</div>` : ''}
           </td>
           <td>${escapeHtml(tx.category || '-')}</td>
-          <td>${escapeHtml(walletLabel)}${tx.payment_method ? `<div class="muted">${escapeHtml(tx.payment_method)}</div>` : ''}</td>
+          <td>${walletLabel}${tx.payment_method ? `<div class="muted">${escapeHtml(tx.payment_method)}</div>` : ''}</td>
           <td><span class="badge ${tx.status === 'Pending' ? 'pending' : 'neutral'}">${escapeHtml(tx.status || 'Lunas')}</span></td>
           <td>${receipt}</td>
           <td class="text-right mono ${cls}">${sign}${formatMoney(tx.amount)}</td>
@@ -1582,7 +1582,7 @@ function renderWallets() {
           <div class="atm-top">
             <div class="atm-peek-info">
               <span class="atm-bank-badge">${escapeHtml(bankRaw)}</span>
-              ${isPrimary ? '<span class="atm-primary-pill">Dompet Utama</span>' : `<span class="atm-peek-label">${escapeHtml(w.name)} • <span class="mono">${formatBalanceDisplay(bal)}</span></span>`}
+              ${isPrimary ? '<span class="atm-primary-pill">Dompet Utama</span>' : `<span class="atm-peek-label mono">${formatBalanceDisplay(bal)}</span>`}
             </div>
             <div class="atm-actions">
               <button type="button" class="atm-icon-btn" data-edit-wallet="${escapeHtml(w.id)}" aria-label="Edit">${editSvg}</button>
@@ -1686,17 +1686,7 @@ function renderWallets() {
 
 function renderBudgets() {
   const grid = $('budgets-grid');
-  const activeBudgets = state.budgets.filter((b) => {
-    if (b.start_date && b.end_date) {
-      return state.selectedDate >= b.start_date && state.selectedDate <= b.end_date;
-    }
-    return !b.month || b.month === state.selectedMonth;
-  });
-  if (!activeBudgets.length) {
-    grid.innerHTML = '<p class="muted">Belum ada anggaran aktif untuk periode ini.</p>';
-    return;
-  }
-  grid.innerHTML = activeBudgets
+  const budgetEntries = state.budgets
     .map((b) => {
       const start = b.start_date || `${b.month || state.selectedMonth}-01`;
       const end = b.end_date || `${b.month || state.selectedMonth}-31`;
@@ -1707,6 +1697,20 @@ function renderBudgets() {
         })
         .reduce((s, t) => s + Number(t.amount || 0), 0);
       const limit = Number(b.limit_amount || 0);
+      const inPeriod = (b.start_date && b.end_date)
+        ? (state.selectedDate >= b.start_date && state.selectedDate <= b.end_date)
+        : (!b.month || b.month === state.selectedMonth);
+      const isUnpaid = spent < limit;
+      return { b, spent, limit, visible: inPeriod || isUnpaid };
+    })
+    .filter((entry) => entry.visible);
+
+  if (!budgetEntries.length) {
+    grid.innerHTML = '<p class="muted">Belum ada anggaran aktif untuk periode ini.</p>';
+    return;
+  }
+  grid.innerHTML = budgetEntries
+    .map(({ b, spent, limit }) => {
       const pct = limit > 0 ? Math.min(100, Math.round((spent / limit) * 100)) : 0;
       const fillCls = spent > limit ? 'danger' : pct >= 80 ? 'warn' : '';
       const periodLabel = (b.start_date && b.end_date)
