@@ -1,0 +1,21 @@
+{
+  "name": "Admin Panel — E-Management Money",
+  "short_name": "Admin Money",
+  "start_url": "/adminLogin/",
+  "display": "standalone",
+  "background_color": "#991b1b",
+  "theme_color": "#dc2626",
+  "icons": [
+    {
+      "src": "admin-apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/admin-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

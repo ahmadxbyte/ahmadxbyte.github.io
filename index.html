@@ -11,6 +11,17 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
     <meta name="apple-mobile-web-app-title" content="E-Management Money"/>
     <meta name="theme-color" content="#059669"/>
+    <script>
+      if (location.search.indexOf('adminLogin') !== -1 || location.hash === '#admin') {
+        document.title = 'Admin Panel — E-Management Money';
+        var setAttr = function (sel, attr, val) { var el = document.querySelector(sel); if (el) el.setAttribute(attr, val); };
+        setAttr('link[rel="icon"]', 'href', 'assets/admin-icon.svg');
+        setAttr('link[rel="apple-touch-icon"]', 'href', './admin-apple-touch-icon.png');
+        setAttr('link[rel="manifest"]', 'href', 'admin-manifest.webmanifest');
+        setAttr('meta[name="apple-mobile-web-app-title"]', 'content', 'Admin Money');
+        setAttr('meta[name="theme-color"]', 'content', '#dc2626');
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
@@ -220,7 +231,7 @@
             <div id="ai-finance-panel" class="ai-quick-launch hidden">
               <button type="button" id="btn-open-ai-modal" class="ai-launch-btn">
                 <span class="ai-launch-left">
-                  <span class="ai-spark">✨</span>
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="var(--primary)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
                   <span data-i18n="ai.finance.title">Asisten Keuangan Pintar</span>
                 </span>
                 <span id="ai-provider-badge" class="badge income">AI Assistant</span>
