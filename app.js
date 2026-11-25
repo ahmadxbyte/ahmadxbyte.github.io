@@ -2292,9 +2292,9 @@ function renderStocks() {
             </div>
             <span class="badge ${sigBadge}">${sigText}</span>
           </div>
-          <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px">
-            <strong class="mono" style="font-size:1.2rem">${convertToUserCurrency(s.price || 0, ds.isUsd)}</strong>
-            <span class="mono ${chgCls}" style="font-weight:700">${chgSign}${Number(s.changePct || 0).toFixed(2)}%</span>
+          <div class="stock-price-row">
+            <strong class="mono stock-price">${convertToUserCurrency(s.price || 0, ds.isUsd)}</strong>
+            <span class="mono ${chgCls} stock-chg">${chgSign}${Number(s.changePct || 0).toFixed(2)}%</span>
           </div>
           ${buildSparklineSvg(s.sparkline, Number(s.changePct) >= 0)}
           <div class="stock-metrics">
@@ -2302,7 +2302,7 @@ function renderStocks() {
             <div class="stock-metric-box"><span>RSI(14)</span><strong class="mono">${s.rsi14 ?? s.rsi ?? '-'}</strong></div>
             <div class="stock-metric-box"><span>Vol Ratio</span><strong class="mono">${s.volRatio ?? '-'}x</strong></div>
           </div>
-          <p class="muted" style="font-size:0.78rem;line-height:1.45">${escapeHtml(s.reason || '')}</p>
+          <p class="muted stock-reason">${escapeHtml(s.reason || '')}</p>
         </article>
       `;
     })
