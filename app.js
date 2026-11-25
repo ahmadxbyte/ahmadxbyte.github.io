@@ -4715,7 +4715,24 @@ function renderPortfolioPanel() {
   const balances = computeWalletBalances();
   const savedVals = getPortfolioValues();
 
+  const iconMap = {
+    'RDPU PASAR UANG': {
+      cls: 'is-rdpu',
+      svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>',
+    },
+    STOCKBIT: {
+      cls: 'is-stockbit',
+      svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>',
+    },
+    CRYPTOCURRENCY: {
+      cls: 'is-crypto',
+      svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 8h4a2 2 0 0 1 0 4h-4V8zm0 4h4.5a2 2 0 0 1 0 4H9.5v-4z"/><path d="M11 6v2m0 8v2m3-12v2m0 8v2"/></svg>',
+    },
+  };
+
   listEl.innerHTML = investWallets.map((w) => {
+    const bankKey = String(w.bank_name || '').toUpperCase();
+    const ico = iconMap[bankKey] || iconMap.STOCKBIT;
     const modal = Number(balances[w.id] || 0);
     const currentVal = savedVals[w.id] !== undefined ? Number(savedVals[w.id]) : modal;
     const pnl = currentVal - modal;
@@ -4724,9 +4741,12 @@ function renderPortfolioPanel() {
     return `
       <div class="portfolio-card">
         <div class="portfolio-head">
-          <div>
-            <span class="badge neutral">${escapeHtml(w.bank_name || '')}</span>
-            <h4 style="margin-top:6px">${escapeHtml(w.name)}</h4>
+          <div class="portfolio-title-wrap">
+            <span class="portfolio-icon ${ico.cls}" aria-hidden="true">${ico.svg}</span>
+            <div>
+              <span class="badge neutral">${escapeHtml(w.bank_name || '')}</span>
+              <h4 style="margin-top:4px">${escapeHtml(w.name)}</h4>
+            </div>
           </div>
           <div class="text-right">
             <div class="muted" style="font-size:0.74rem">${escapeHtml(t('portfolio.est_pnl'))}</div>
