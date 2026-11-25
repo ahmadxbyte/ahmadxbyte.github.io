@@ -2684,6 +2684,10 @@ function openTxModal(existing = null) {
         <input id="tx-ai-input" type="text" placeholder="${escapeHtml(typeof t === 'function' ? t('ai.tx.ph') : 'Misal: beli kopi 25rb qris seabank')}"/>
         <button type="button" id="btn-tx-ai-parse" class="btn btn-primary">${escapeHtml(typeof t === 'function' ? t('ai.tx.btn') : 'Isi Otomatis')}</button>
       </div>
+      <div class="ai-ocr-row">
+        <button type="button" id="btn-tx-ai-ocr" class="btn btn-outline">📷 Scan Struk (Foto / Upload OCR)</button>
+        <input id="tx-ai-ocr-file" type="file" accept="image/*" class="hidden"/>
+      </div>
     `;
     $('tx-presets-bar').parentNode.insertBefore(aiBar, $('tx-presets-bar'));
   }
@@ -5542,56 +5546,70 @@ function bindSmartFeatureHandlers() {
     });
   });
 
-  $('tx-form')?.addEventListener('click', async (ev) => {
-    const btn = ev.target.closest('#btn-tx-ai-parse');
-    if (!btn) return;
-    const text = ($('tx-ai-input')?.value || '').trim();
-    if (!text) {
-      showToast('Ketik kalimat transaksi dulu, misal: beli kopi 25rb qris.', 'error');
-      return;
-    }
-    await withSubmitLock(btn, 'Mengisi...', async () => {
-      try {
-        const res = await apiCall('aiAssist', {
-          mode: 'parse_tx',
-          text,
-          categories: getMasterList('categories'),
-          wallets: state.wallets.map((w) => w.name),
-        });
-        const rawP = res.parsed || {};
-        const p = (rawP.arguments && typeof rawP.arguments === 'object') ? rawP.arguments : rawP;
+  const loadTesseractLib = () => new Promise((resolve, reject) => {
+    if (window.Tesseract) return resolve(window.Tesseract);
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    s.onload = () => (window.Tesseract ? resolve(window.Tesseract) : reject(new Error('Tesseract gagal dimuat.')));
+    s.onerror = () => reject(new Error('Gagal memuat library OCR (periksa koneksi internet).'));
+    document.head.appendChild(s);
+  });
 
-        // 1. Nominal deterministik dari teks (prioritas utama agar 26k/25rb tidak meleset)
+  const parseAndFillTxFromText = async (text, btn, isOcr = false) => {
+    try {
+      const res = await apiCall('aiAssist', {
+        mode: 'parse_tx',
+        text: isOcr ? `Struk/Kwitansi OCR:\n${text.slice(0, 1500)}` : text,
+        categories: getMasterList('categories'),
+        wallets: state.wallets.map((w) => w.name),
+      });
+      const rawP = res.parsed || {};
+      const p = (rawP.arguments && typeof rawP.arguments === 'object') ? rawP.arguments : rawP;
+
+      let amt = 0;
+      if (isOcr) {
+        const totalMatch = text.match(/(?:grand\s*total|total\s*bayar|total\s*belanja|total\s*tagihan|total|jumlah\s*bayar)\s*[:=\-]?\s*(?:rp\.?\s*)?(\d{1,3}(?:[.,]\d{3})+|\d{4,})/i);
+        if (totalMatch) {
+          amt = parseInt(totalMatch[1].replace(/[.,]/g, ''), 10);
+        } else {
+          const allNums = [...text.matchAll(/\b(\d{1,3}(?:[.,]\d{3})+)\b/g)]
+            .map((m) => parseInt(m[1].replace(/[.,]/g, ''), 10))
+            .filter((n) => n >= 1000 && n < 1000000000);
+          if (allNums.length) amt = Math.max(...allNums);
+        }
+      } else {
         const mJt = text.match(/(\d+(?:[.,]\d+)?)\s*(?:jt|juta)\b/i);
         const mRb = text.match(/(\d+(?:[.,]\d+)?)\s*(?:rb|ribu|k)\b/i);
         const mNum = text.match(/\b(\d{1,3}(?:[.,]\d{3})+|\d{4,})\b/);
-        let amt = 0;
         if (mJt) amt = Math.round(parseFloat(mJt[1].replace(',', '.')) * 1000000);
         else if (mRb) amt = Math.round(parseFloat(mRb[1].replace(',', '.')) * 1000);
         else if (mNum) amt = parseInt(mNum[1].replace(/[.,]/g, ''), 10);
-        if (amt <= 0) amt = Number(String(p.amount || '').replace(/[^\d.]/g, '')) || 0;
+      }
+      if (amt <= 0) amt = Number(String(p.amount || '').replace(/[^\d.]/g, '')) || 0;
 
-        // 2. Dompet deterministik dari teks (cocokkan nama dompet / kata kunci di state.wallets)
-        const lowerText = text.toLowerCase();
-        let matchW = state.wallets.find((w) => {
-          const wn = String(w.name || '').trim().toLowerCase();
-          if (!wn) return false;
-          if (lowerText.includes(wn)) return true;
-          return wn.split(/\s+/).some((tok) => tok.length >= 3 && !['bank', 'kas', 'dompet', 'akun'].includes(tok) && new RegExp(`\\b${tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(text));
-        });
-        if (!matchW && p.wallet_name) {
-          matchW = state.wallets.find((w) => w.name.toLowerCase().includes(String(p.wallet_name).toLowerCase()));
-        }
+      const lowerText = text.toLowerCase();
+      let matchW = state.wallets.find((w) => {
+        const wn = String(w.name || '').trim().toLowerCase();
+        if (!wn) return false;
+        if (lowerText.includes(wn)) return true;
+        return wn.split(/\s+/).some((tok) => tok.length >= 3 && !['bank', 'kas', 'dompet', 'akun'].includes(tok) && new RegExp(`\\b${tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(text));
+      });
+      if (!matchW && p.wallet_name) {
+        matchW = state.wallets.find((w) => w.name.toLowerCase().includes(String(p.wallet_name).toLowerCase()));
+      }
 
-        // 3. Cara bayar deterministik dari teks
-        let payMethod = '';
-        if (/\bqris\b/i.test(text)) payMethod = 'QRIS';
-        else if (/\b(tf|transfer)\b/i.test(text)) payMethod = 'Transfer';
-        else if (/\b(tarik tunai|atm)\b/i.test(text)) payMethod = 'Tarik Tunai';
-        else if (/\b(tunai|cash)\b/i.test(text)) payMethod = 'Tunai';
-        else if (p.payment_method) payMethod = p.payment_method;
+      let payMethod = '';
+      if (/\bqris\b/i.test(text)) payMethod = 'QRIS';
+      else if (/\b(tf|transfer)\b/i.test(text)) payMethod = 'Transfer';
+      else if (/\b(tarik tunai|atm)\b/i.test(text)) payMethod = 'Tarik Tunai';
+      else if (/\b(tunai|cash)\b/i.test(text)) payMethod = 'Tunai';
+      else if (p.payment_method) payMethod = p.payment_method;
 
-        // 4. Judul bersih dari teks asli (hapus token nominal, cara bayar, dan nama dompet)
+      let title = '';
+      if (isOcr) {
+        const firstLine = text.split(/\r?\n/).map((l) => l.trim()).find((l) => l.length >= 3 && !/^\d+$/.test(l)) || '';
+        title = String(p.title || '').trim() || firstLine.slice(0, 60);
+      } else {
         let cleanTitle = text
           .replace(/(\d+(?:[.,]\d+)?)\s*(?:jt|juta|rb|ribu|k)\b/gi, ' ')
           .replace(/\b(\d{1,3}(?:[.,]\d{3})+|\d{4,})\b/g, ' ')
@@ -5604,29 +5622,77 @@ function bindSmartFeatureHandlers() {
           });
         }
         cleanTitle = cleanTitle.replace(/\s+/g, ' ').trim();
-        const title = cleanTitle
+        title = cleanTitle
           ? cleanTitle.charAt(0).toUpperCase() + cleanTitle.slice(1)
           : (String(p.title || '').trim() || text.slice(0, 60));
+      }
 
-        if (!title && amt <= 0) {
-          showToast('AI gagal membaca nominal/keterangan transaksi.', 'error');
+      if (!title && amt <= 0) {
+        showToast('AI gagal membaca nominal/keterangan transaksi.', 'error');
+        return;
+      }
+      if (p.type && ['expense', 'income', 'transfer'].includes(p.type)) $('tx-type').value = p.type;
+      $('tx-title').value = title;
+      if (amt > 0) $('tx-amount').value = formatRupiahDigits(Math.round(amt));
+      if (p.category) {
+        const cats = getMasterList('categories');
+        const matchCat = cats.find((c) => c.toLowerCase() === String(p.category).toLowerCase());
+        if (matchCat) $('tx-category').value = matchCat;
+      }
+      if (matchW) $('tx-wallet').value = matchW.id;
+      toggleTransferFields();
+      updatePaymentMethodsByWallet(payMethod);
+      [$('tx-type'), $('tx-category'), $('tx-wallet')].forEach(syncSearchSelect);
+      showToast(isOcr ? 'Struk terbaca (OCR + Kiwi AI). Cek lalu klik Simpan Transaksi.' : 'Form diisi oleh Kiwi AI. Cek lalu klik Simpan Transaksi.', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  };
+
+  $('tx-form')?.addEventListener('click', async (ev) => {
+    const ocrBtn = ev.target.closest('#btn-tx-ai-ocr');
+    if (ocrBtn) {
+      $('tx-ai-ocr-file')?.click();
+      return;
+    }
+    const btn = ev.target.closest('#btn-tx-ai-parse');
+    if (!btn) return;
+    const text = ($('tx-ai-input')?.value || '').trim();
+    if (!text) {
+      showToast('Ketik kalimat transaksi dulu, misal: beli kopi 25rb qris.', 'error');
+      return;
+    }
+    await withSubmitLock(btn, 'Mengisi...', () => parseAndFillTxFromText(text, btn, false));
+  });
+
+  $('tx-form')?.addEventListener('change', async (ev) => {
+    if (ev.target.id !== 'tx-ai-ocr-file') return;
+    const file = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    if (!file) return;
+
+    state.pendingTxFile = file;
+    const preview = $('tx-receipt-preview');
+    if (preview) {
+      preview.classList.remove('hidden');
+      const url = URL.createObjectURL(file);
+      preview.innerHTML = `<img src="${url}" alt="Preview" style="width:44px;height:44px;object-fit:cover;border-radius:8px" /><span>${escapeHtml(file.name)}</span>`;
+    }
+
+    const ocrBtn = $('btn-tx-ai-ocr');
+    await withSubmitLock(ocrBtn || $('btn-tx-ai-parse'), 'Membaca struk...', async () => {
+      try {
+        const Tesseract = await loadTesseractLib();
+        const result = await Tesseract.recognize(file, 'ind+eng');
+        const ocrText = String(result?.data?.text || '').trim();
+        if (!ocrText) {
+          showToast('Teks pada foto struk tidak terbaca. Coba foto lebih jelas.', 'error');
           return;
         }
-        if (p.type && ['expense', 'income', 'transfer'].includes(p.type)) $('tx-type').value = p.type;
-        $('tx-title').value = title;
-        if (amt > 0) $('tx-amount').value = formatRupiahDigits(Math.round(amt));
-        if (p.category) {
-          const cats = getMasterList('categories');
-          const matchCat = cats.find((c) => c.toLowerCase() === String(p.category).toLowerCase());
-          if (matchCat) $('tx-category').value = matchCat;
-        }
-        if (matchW) $('tx-wallet').value = matchW.id;
-        toggleTransferFields();
-        updatePaymentMethodsByWallet(payMethod);
-        [$('tx-type'), $('tx-category'), $('tx-wallet')].forEach(syncSearchSelect);
-        showToast('Form diisi oleh Kiwi AI. Cek lalu klik Simpan Transaksi.', 'success');
+        if ($('tx-ai-input')) $('tx-ai-input').value = ocrText.replace(/\s+/g, ' ').slice(0, 120);
+        await parseAndFillTxFromText(ocrText, ocrBtn, true);
       } catch (err) {
-        showToast(err.message, 'error');
+        showToast(err.message || 'Gagal memproses OCR struk.', 'error');
       }
     });
   });
