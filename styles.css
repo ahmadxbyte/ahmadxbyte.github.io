@@ -163,6 +163,12 @@ body {
 .btn-link:hover {
   text-decoration: underline;
 }
+.btn-link.text-rose {
+  color: var(--rose);
+}
+.btn-link.text-emerald {
+  color: var(--primary);
+}
 
 .icon-btn {
   width: 42px;

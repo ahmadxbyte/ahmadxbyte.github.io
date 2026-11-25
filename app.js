@@ -1795,17 +1795,17 @@ function renderGoals() {
       const wallet = state.wallets.find((w) => w.id === g.wallet_id);
       return `
         <article class="entity-card">
-          <div class="entity-head">
-            <div>
-              <span class="badge ${a.statusCls}">${escapeHtml(a.statusLabel)}</span>
-              <h4 style="margin-top:6px">${escapeHtml(g.title)}</h4>
-              <p class="muted" style="font-size:0.78rem">${g.target_date ? `Target: ${formatDate(g.target_date)} (${a.daysLeft} hari lagi)` : 'Tanpa tenggat'}${wallet ? ` • ${escapeHtml(wallet.name)}` : ''}</p>
-            </div>
-            <div class="btn-row">
+          <div class="entity-head" style="align-items:center">
+            <span class="badge ${a.statusCls}">${escapeHtml(a.statusLabel)}</span>
+            <div class="btn-row" style="flex-wrap:nowrap;white-space:nowrap;gap:10px">
               <button type="button" class="btn-link" data-deposit-goal="${escapeHtml(g.id)}">+ Setor</button>
               <button type="button" class="btn-link" data-edit-goal="${escapeHtml(g.id)}">Edit</button>
               <button type="button" class="btn-link text-rose" data-del-goal="${escapeHtml(g.id)}">Hapus</button>
             </div>
+          </div>
+          <div>
+            <h4 style="margin-top:2px">${escapeHtml(g.title)}</h4>
+            <p class="muted" style="font-size:0.78rem;margin-top:2px">${g.target_date ? `Target: ${formatDate(g.target_date)} (${a.daysLeft} hari lagi)` : 'Tanpa tenggat'}${wallet ? ` • ${escapeHtml(wallet.name)}` : ''}</p>
           </div>
           <div class="breakdown-top">
             <span>Terkumpul: <strong class="mono">${formatMoney(a.current)}</strong></span>
@@ -2238,12 +2238,9 @@ function renderCollabList(kind = 'sub') {
 
     return `
       <article class="entity-card">
-        <div class="entity-head">
-          <div>
-            <span class="badge ${doneStatus ? 'income' : 'transfer'}">${badgeText}</span>
-            <h4 style="margin-top:6px">${escapeHtml(s.title)}</h4>
-          </div>
-          <div class="btn-row">
+        <div class="entity-head" style="align-items:center">
+          <span class="badge ${doneStatus ? 'income' : 'transfer'}">${badgeText}</span>
+          <div class="btn-row" style="flex-wrap:nowrap;white-space:nowrap;gap:10px">
             ${isOwner ? (activeInv
               ? `<button type="button" class="btn-link mono" data-copy-invite="${escapeHtml(activeInv.code)}" title="Salin Kode Invite">${escapeHtml(activeInv.code)} (Salin)</button>`
               : `<button type="button" class="btn-link" data-invite-sub="${escapeHtml(s.id)}">Kode Invite</button>`)
@@ -2252,6 +2249,7 @@ function renderCollabList(kind = 'sub') {
             ${isOwner ? `<button type="button" class="btn-link text-rose" data-del-sub="${escapeHtml(s.id)}" data-other-count="${otherMemberCount}">Hapus</button>` : ''}
           </div>
         </div>
+        <h4 style="margin-top:2px">${escapeHtml(s.title)}</h4>
         ${myPendingRemoval ? `
           <div class="sub-removal-banner">
             <div>Pembuat mengajukan pengeluaran Anda dari ${isGoal ? 'tabungan bersama' : 'langganan'} ini.</div>
