@@ -5555,11 +5555,50 @@ function bindSmartFeatureHandlers() {
     document.head.appendChild(s);
   });
 
+  const preprocessReceiptForOcr = (file) => new Promise((resolve) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      try {
+        const maxW = 1400;
+        const scale = img.width > maxW ? (maxW / img.width) : 1;
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const d = imgData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          // High-contrast stretch for thermal/screen receipts
+          const c = Math.max(0, Math.min(255, (gray - 128) * 1.65 + 128));
+          d[i] = d[i + 1] = d[i + 2] = c;
+        }
+        ctx.putImageData(imgData, 0, 0);
+        URL.revokeObjectURL(url);
+        canvas.toBlob((blob) => resolve(blob || file), 'image/png');
+      } catch (_) {
+        URL.revokeObjectURL(url);
+        resolve(file);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(file);
+    };
+    img.src = url;
+  });
+
   const parseAndFillTxFromText = async (text, btn, isOcr = false) => {
     try {
+      const cleanedLines = text.split(/\r?\n/).map((l) => l.replace(/\s+/g, ' ').trim()).filter((l) => l.length >= 2);
+      const compactOcr = cleanedLines.join('\n').slice(0, 1500);
       const res = await apiCall('aiAssist', {
         mode: 'parse_tx',
-        text: isOcr ? `Struk/Kwitansi OCR:\n${text.slice(0, 1500)}` : text,
+        text: isOcr ? `Struk/Bukti Transfer OCR:\n${compactOcr}` : text,
         categories: getMasterList('categories'),
         wallets: state.wallets.map((w) => w.name),
       });
@@ -5568,14 +5607,27 @@ function bindSmartFeatureHandlers() {
 
       let amt = 0;
       if (isOcr) {
-        const totalMatch = text.match(/(?:grand\s*total|total\s*bayar|total\s*belanja|total\s*tagihan|total|jumlah\s*bayar)\s*[:=\-]?\s*(?:rp\.?\s*)?(\d{1,3}(?:[.,]\d{3})+|\d{4,})/i);
-        if (totalMatch) {
-          amt = parseInt(totalMatch[1].replace(/[.,]/g, ''), 10);
-        } else {
-          const allNums = [...text.matchAll(/\b(\d{1,3}(?:[.,]\d{3})+)\b/g)]
-            .map((m) => parseInt(m[1].replace(/[.,]/g, ''), 10))
-            .filter((n) => n >= 1000 && n < 1000000000);
-          if (allNums.length) amt = Math.max(...allNums);
+        const parseMoney = (s) => {
+          const n = parseInt(String(s || '').replace(/[^\d]/g, ''), 10);
+          return (n >= 500 && n <= 100000000) ? n : 0;
+        };
+        for (let i = 0; i < cleanedLines.length; i++) {
+          const line = cleanedLines[i];
+          if (/(?:grand\s*total|total\s*bayar|total\s*belanja|total\s*tagihan|total\s*transaksi|nominal|jumlah\s*bayar|^total\b)/i.test(line)) {
+            const mSame = line.match(/(?:rp\.?\s*)?(\d{1,3}(?:[.,]\d{3})+|\d{4,})/i);
+            const mNext = (!mSame && cleanedLines[i + 1]) ? cleanedLines[i + 1].match(/(?:rp\.?\s*)?(\d{1,3}(?:[.,]\d{3})+|\d{4,})/i) : null;
+            const candidate = parseMoney((mSame && mSame[1]) || (mNext && mNext[1]));
+            if (candidate > 0) {
+              amt = candidate;
+              break;
+            }
+          }
+        }
+        if (amt <= 0) {
+          const rpMatches = [...text.matchAll(/rp\.?\s*(\d{1,3}(?:[.,]\d{3})+|\d{4,})/gi)]
+            .map((m) => parseMoney(m[1]))
+            .filter((n) => n > 0);
+          if (rpMatches.length) amt = Math.max(...rpMatches);
         }
       } else {
         const mJt = text.match(/(\d+(?:[.,]\d+)?)\s*(?:jt|juta)\b/i);
@@ -5607,8 +5659,9 @@ function bindSmartFeatureHandlers() {
 
       let title = '';
       if (isOcr) {
-        const firstLine = text.split(/\r?\n/).map((l) => l.trim()).find((l) => l.length >= 3 && !/^\d+$/.test(l)) || '';
-        title = String(p.title || '').trim() || firstLine.slice(0, 60);
+        const cleanTopLine = cleanedLines.find((l) => /[a-zA-Z]{3,}/.test(l) && !/^(struk|receipt|nota|transaksi berhasil|pembayaran berhasil|detail transaksi|tanggal|waktu)$/i.test(l) && !/^\d{1,2}[\/\-]\d{1,2}/.test(l)) || '';
+        const aiTitle = String(p.title || '').trim();
+        title = (aiTitle && aiTitle.length >= 3 && !/^[\d\W]+$/.test(aiTitle)) ? aiTitle : cleanTopLine.slice(0, 60);
       } else {
         let cleanTitle = text
           .replace(/(\d+(?:[.,]\d+)?)\s*(?:jt|juta|rb|ribu|k)\b/gi, ' ')
@@ -5682,8 +5735,11 @@ function bindSmartFeatureHandlers() {
     const ocrBtn = $('btn-tx-ai-ocr');
     await withSubmitLock(ocrBtn || $('btn-tx-ai-parse'), 'Membaca struk...', async () => {
       try {
-        const Tesseract = await loadTesseractLib();
-        const result = await Tesseract.recognize(file, 'ind+eng');
+        const [Tesseract, processedBlob] = await Promise.all([
+          loadTesseractLib(),
+          preprocessReceiptForOcr(file),
+        ]);
+        const result = await Tesseract.recognize(processedBlob, 'ind+eng');
         const ocrText = String(result?.data?.text || '').trim();
         if (!ocrText) {
           showToast('Teks pada foto struk tidak terbaca. Coba foto lebih jelas.', 'error');
