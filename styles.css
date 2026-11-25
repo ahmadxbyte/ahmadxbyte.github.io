@@ -2177,6 +2177,123 @@ input[type="date"] {
   color: var(--text);
 }
 
+/* Theme 5: Anime (Sakura Pop / Cel-Shaded) */
+[data-ui-style="anime"] {
+  --bg: #fff5f9;
+  --surface: #ffffff;
+  --surface-alt: #ffeaf3;
+  --text: #271a45;
+  --muted: #6b5b8e;
+  --primary: #ec4899;
+  --primary-soft: rgba(236, 72, 153, 0.14);
+  --indigo: #6366f1;
+  --indigo-soft: rgba(99, 102, 241, 0.14);
+  --divider-color: rgba(99, 102, 241, 0.18);
+  --anime-border: #3b2a6e;
+  --anime-shadow: 0 5px 0 rgba(236, 72, 153, 0.28), 0 10px 24px rgba(99, 102, 241, 0.12);
+}
+
+[data-theme="dark"][data-ui-style="anime"] {
+  --bg: #140f24;
+  --surface: #1e1638;
+  --surface-alt: #2b204d;
+  --text: #fdf2f8;
+  --muted: #c4b5fd;
+  --primary: #f472b6;
+  --primary-soft: rgba(244, 114, 182, 0.2);
+  --divider-color: rgba(244, 114, 182, 0.22);
+  --anime-border: rgba(244, 114, 182, 0.55);
+  --anime-shadow: 0 4px 0 rgba(244, 114, 182, 0.3), 0 12px 26px rgba(0, 0, 0, 0.35);
+}
+
+[data-ui-style="anime"] body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 12% 14%, rgba(236, 72, 153, 0.14), transparent 34%),
+    radial-gradient(circle at 88% 18%, rgba(99, 102, 241, 0.14), transparent 36%),
+    radial-gradient(rgba(236, 72, 153, 0.14) 1px, transparent 1px);
+  background-size: auto, auto, 20px 20px;
+}
+
+[data-ui-style="anime"] .auth-card,
+[data-ui-style="anime"] .kpi-card:not(.highlight):not(.status-hemat):not(.status-normal):not(.status-boros),
+[data-ui-style="anime"] .panel,
+[data-ui-style="anime"] .entity-card,
+[data-ui-style="anime"] .portfolio-card,
+[data-ui-style="anime"] .stock-card,
+[data-ui-style="anime"] .doc-card,
+[data-ui-style="anime"] .modal-card,
+[data-ui-style="anime"] .sidebar,
+[data-ui-style="anime"] .mobile-bottom-nav,
+[data-ui-style="anime"] .ss-dropdown {
+  background: var(--surface);
+  border: 2px solid var(--anime-border);
+  border-radius: 20px;
+  box-shadow: var(--anime-shadow);
+}
+
+[data-ui-style="anime"] .kpi-card.highlight {
+  background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%);
+  border: 2px solid var(--anime-border);
+  border-radius: 20px;
+  box-shadow: var(--anime-shadow);
+}
+
+[data-ui-style="anime"] .kpi-card.status-hemat,
+[data-ui-style="anime"] .kpi-card.status-normal,
+[data-ui-style="anime"] .kpi-card.status-boros {
+  border: 2px solid var(--anime-border);
+  border-radius: 20px;
+  box-shadow: var(--anime-shadow);
+}
+
+[data-ui-style="anime"] .atm-card {
+  border: 2px solid var(--anime-border);
+  border-radius: 20px;
+  box-shadow: var(--anime-shadow);
+}
+
+[data-ui-style="anime"] .btn,
+[data-ui-style="anime"] .icon-btn,
+[data-ui-style="anime"] .theme-toggle,
+[data-ui-style="anime"] .doc-edit-btn {
+  border: 2px solid var(--anime-border);
+  border-radius: 14px;
+  box-shadow: 0 3px 0 rgba(59, 42, 110, 0.22);
+}
+
+[data-ui-style="anime"] .btn-primary {
+  background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%);
+  color: #ffffff;
+  border-color: var(--anime-border);
+}
+
+[data-ui-style="anime"] .field input,
+[data-ui-style="anime"] .field select,
+[data-ui-style="anime"] .field textarea,
+[data-ui-style="anime"] .month-picker,
+[data-ui-style="anime"] .toolbar-filters input,
+[data-ui-style="anime"] .ss-trigger,
+[data-ui-style="anime"] .ss-search,
+[data-ui-style="anime"] .chart-bars,
+[data-ui-style="anime"] .progress-track,
+[data-ui-style="anime"] .subtabs {
+  background: var(--surface-alt);
+  border: 2px solid var(--anime-border);
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+[data-ui-style="anime"] .nav-item.active,
+[data-ui-style="anime"] .bottom-nav-btn.active,
+[data-ui-style="anime"] .auth-tab.active,
+[data-ui-style="anime"] .subtab-btn.active {
+  background: var(--primary-soft);
+  border: 2px solid var(--primary);
+  color: var(--primary);
+  box-shadow: 0 3px 0 rgba(236, 72, 153, 0.24);
+}
+
 /* Sub-tabs (Ringkasan & Anggaran) */
 .subtabs {
   display: inline-grid;

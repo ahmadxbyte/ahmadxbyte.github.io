@@ -1195,7 +1195,7 @@ function renderPricingShowcase() {
         'Insight Keuangan & Perbandingan Bulan Lalu',
         'Kwitansi Google Drive Pribadi & Export Excel/PDF',
         'Langganan Bersama (Invite 1 User & Notif HP)',
-        'Akses Semua 4 Tema (Neumorphism, Glass, Sketch, Terminal)',
+        'Akses Semua 5 Tema (Neumorphism, Glass, Sketch, Terminal, Anime)',
       ],
     },
     {
@@ -3759,6 +3759,7 @@ function bindEvents() {
       liquidglass: 'Tema Apple Liquid Glass aktif.',
       handdrawn: 'Tema Hand-drawn (Sketchbook) aktif.',
       terminal: 'Tema Terminal (Hacker) aktif.',
+      anime: 'Tema Anime (Sakura Pop) aktif.',
       neumorphism: 'Tema Neumorphism aktif.',
     };
     showToast(labels[e.target.value] || 'Tema diperbarui.', 'success');
@@ -4146,7 +4147,7 @@ const THEME_KEY = 'mm_theme';
 const UI_STYLE_KEY = 'mm_ui_style';
 
 function applyUiStyle(style) {
-  const active = ['liquidglass', 'handdrawn', 'terminal'].includes(style) ? style : 'neumorphism';
+  const active = ['liquidglass', 'handdrawn', 'terminal', 'anime'].includes(style) ? style : 'neumorphism';
   document.documentElement.setAttribute('data-ui-style', active);
   localStorage.setItem(UI_STYLE_KEY, active);
 }
