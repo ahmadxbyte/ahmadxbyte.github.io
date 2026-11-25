@@ -1121,7 +1121,12 @@ async function enterApp() {
     switchView('dashboard');
   }
   restoreSavedSubtabs();
-  await loadAllData();
+  showLoading(typeof t === 'function' ? t('common.processing') : 'Memuat data...');
+  try {
+    await loadAllData();
+  } finally {
+    hideLoading();
+  }
 }
 
 const TIER_LIMITS = {
