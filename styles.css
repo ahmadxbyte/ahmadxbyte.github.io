@@ -2351,14 +2351,21 @@ input[type="date"] {
   .stock-chg { font-size: 0.76rem; }
   .stock-metrics {
     grid-template-columns: 1fr;
-    gap: 5px;
-    font-size: 0.7rem;
+    gap: 4px;
+    font-size: 0.64rem;
   }
   .stock-metric-box {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 4px 7px;
+    gap: 4px;
+    padding: 3px 6px;
+  }
+  .stock-metric-box span {
+    font-size: 0.6rem;
+  }
+  .stock-metric-box strong {
+    font-size: 0.64rem;
   }
 }
 
