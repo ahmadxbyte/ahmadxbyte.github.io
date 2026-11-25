@@ -2302,7 +2302,7 @@ function renderStocks() {
           </div>
           ${buildSparklineSvg(s.sparkline, Number(s.changePct) >= 0)}
           <div class="stock-metrics">
-            <div class="stock-metric-box"><span>MA20 / MA50</span><strong class="mono">${Number(s.ma20 || 0).toLocaleString('id-ID')} / ${Number(s.ma50 || 0).toLocaleString('id-ID')}</strong></div>
+            <div class="stock-metric-box"><span>MA20/MA50</span><strong class="mono">${Number(s.ma20 || 0).toLocaleString('id-ID')}/${Number(s.ma50 || 0).toLocaleString('id-ID')}</strong></div>
             <div class="stock-metric-box"><span>RSI(14)</span><strong class="mono">${s.rsi14 ?? s.rsi ?? '-'}</strong></div>
             <div class="stock-metric-box"><span>Vol Ratio</span><strong class="mono">${s.volRatio ?? '-'}x</strong></div>
           </div>
