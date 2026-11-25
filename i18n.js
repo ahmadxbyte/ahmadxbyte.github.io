@@ -26,7 +26,7 @@ const I18N_DICT = {
     'view.wallets.sub': 'Kelola saldo rekening bank, e-wallet, dan uang tunai secara terpisah.',
     'view.budgets.title': 'Anggaran & Tabungan',
     'view.budgets.sub': 'Atur batas pengeluaran kategori serta pantau target tabungan pribadi dan bersama.',
-    'view.documents.title': 'Arsip Kwitansi & Langganan',
+    'view.documents.title': 'Kwitansi & Langganan',
     'view.documents.sub': 'Simpan bukti transaksi aman dan kelola tagihan langganan bersama.',
     'view.settings.title': 'Pengaturan Akun',
     'view.settings.sub': 'Sesuaikan profil, mata uang, bahasa, tema tampilan, dan keamanan akun.',
