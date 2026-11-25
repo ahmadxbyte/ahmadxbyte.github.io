@@ -5641,7 +5641,7 @@ function bindSmartFeatureHandlers() {
 
   const normalizePaymentMethod = (hint = '', rawText = '') => {
     const combined = `${hint} ${rawText}`.toLowerCase();
-    if (/\b(qris|qr|gopay|ovo|dana|shopeepay|linkaja)\b/i.test(combined)) return 'QRIS';
+    if (/\b(qris|qr|gopay|ovo|dana|shopeepay|linkaja)\b|pan\s*merchant|pan\s*pelanggan|nama\s*acquirer|id\s*terminal/i.test(combined)) return 'QRIS';
     if (/\b(tarik\s*tunai|atm)\b/i.test(combined)) return 'Tarik Tunai';
     if (/\b(transfer|tf|bi-?fast|virtual\s*account|va|rtgs|debit)\b/i.test(combined)) return 'Transfer';
     if (/\b(tunai|cash)\b/i.test(combined)) return 'Tunai';
@@ -5694,8 +5694,12 @@ function bindSmartFeatureHandlers() {
       return;
     }
     if (p.type && ['expense', 'income', 'transfer'].includes(p.type)) $('tx-type').value = p.type;
+    if (p.date && /^\d{4}-\d{2}-\d{2}$/.test(String(p.date).trim()) && $('tx-date')) {
+      $('tx-date').value = String(p.date).trim();
+    }
     $('tx-title').value = title;
     if (amt > 0) $('tx-amount').value = formatRupiahDigits(Math.round(amt));
+    if (p.notes && $('tx-notes')) $('tx-notes').value = String(p.notes).trim();
     if (p.category) {
       const cats = getMasterList('categories');
       const matchCat = cats.find((c) => c.toLowerCase() === String(p.category).toLowerCase());
