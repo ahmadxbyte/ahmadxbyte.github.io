@@ -424,7 +424,7 @@
       <section id="view-budgets" class="view-section hidden">
         <div class="subtabs" role="tablist">
           <button type="button" class="subtab-btn active" data-budget-tab="limit">Anggaran Bulanan</button>
-          <button type="button" class="subtab-btn" data-budget-tab="goals">Tabungan Target</button>
+          <button type="button" class="subtab-btn" data-budget-tab="goals">Tabungan</button>
         </div>
 
         <div id="budget-panel-limit">
@@ -436,12 +436,30 @@
         </div>
 
         <div id="budget-panel-goals" class="hidden">
-          <div class="toolbar">
-            <p class="muted">Atur target tabungan dan pantau analisa ketercapaian berdasarkan arus kas Anda.</p>
-            <button type="button" id="btn-add-goal" class="btn btn-primary">+ Tambah Target</button>
+          <div id="goals-subtabs" class="subtabs hidden" role="tablist">
+            <button type="button" class="subtab-btn active" data-goals-tab="pribadi">Pribadi</button>
+            <button type="button" class="subtab-btn" data-goals-tab="bersama">Bersama</button>
           </div>
-          <div id="goals-summary" class="kpi-grid" style="margin-bottom:16px"></div>
-          <div id="goals-grid" class="cards-grid"></div>
+
+          <div id="goals-panel-pribadi">
+            <div class="toolbar">
+              <p class="muted">Atur target tabungan dan pantau analisa ketercapaian berdasarkan arus kas Anda.</p>
+              <button type="button" id="btn-add-goal" class="btn btn-primary">+ Tambah Target</button>
+            </div>
+            <div id="goals-summary" class="kpi-grid" style="margin-bottom:16px"></div>
+            <div id="goals-grid" class="cards-grid"></div>
+          </div>
+
+          <div id="goals-panel-bersama" class="hidden">
+            <div class="toolbar" style="justify-content:flex-end">
+              <div class="btn-row">
+                <button type="button" id="btn-enable-notif-goal" class="btn btn-outline">Notifikasi HP</button>
+                <button type="button" id="btn-join-goal-shared" class="btn btn-outline">Gabung Kode</button>
+                <button type="button" id="btn-add-goal-shared" class="btn btn-primary">+ Buat Tabungan Bersama</button>
+              </div>
+            </div>
+            <div id="shared-goals-grid" class="cards-grid"></div>
+          </div>
         </div>
       </section>
 
@@ -1235,10 +1253,11 @@
   <div id="modal-sub" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-card sm">
       <div class="modal-header">
-        <h3>Buat Langganan Bersama</h3>
+        <h3 id="modal-sub-title">Buat Langganan Bersama</h3>
         <button type="button" class="icon-btn" data-close-modal="modal-sub" aria-label="Tutup"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
       <form id="sub-form" class="stack-form">
+        <input type="hidden" id="sub-kind" value="sub" />
         <div class="field">
           <label for="sub-title">Nama Langganan / Tagihan</label>
           <input id="sub-title" type="text" required placeholder="Contoh: WiFi Rumah / Sewa Kos / Netflix" />
@@ -1269,10 +1288,11 @@
   <div id="modal-sub-join" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-card sm">
       <div class="modal-header">
-        <h3>Gabung Langganan (Kode 6 Digit)</h3>
+        <h3 id="modal-sub-join-title">Gabung Langganan (Kode 6 Digit)</h3>
         <button type="button" class="icon-btn" data-close-modal="modal-sub-join" aria-label="Tutup"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
       <form id="sub-join-form" class="stack-form">
+        <input type="hidden" id="sub-join-kind" value="sub" />
         <div class="field">
           <label for="sub-join-code">Kode Invite (6 Digit)</label>
           <input id="sub-join-code" type="text" maxlength="6" minlength="6" required placeholder="Contoh: A7K9M2" style="text-transform:uppercase;letter-spacing:0.15em;text-align:center;font-weight:800" />
@@ -1294,6 +1314,7 @@
       </div>
       <form id="sub-pay-form" class="stack-form">
         <input type="hidden" id="sub-pay-id" />
+        <input type="hidden" id="sub-pay-kind" value="sub" />
         <div class="field">
           <label for="sub-pay-amount">Nominal Cicilan (Rp)</label>
           <input id="sub-pay-amount" type="text" inputmode="numeric" data-rupiah-input required placeholder="150.000" />

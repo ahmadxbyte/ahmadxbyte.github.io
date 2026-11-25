@@ -117,6 +117,9 @@ const state = {
   subscriptions: [],
   subscriptionPayments: [],
   subscriptionInvites: [],
+  sharedGoals: [],
+  sharedGoalDeposits: [],
+  sharedGoalInvites: [],
   notifications: [],
   marketTab: 'idx',
   marketCache: JSON.parse(localStorage.getItem('mm_market_cache_v2') || '{}'),
@@ -852,6 +855,10 @@ function restoreSavedSubtabs() {
   if (bTab === 'goals' && rank >= 2) {
     document.querySelector('[data-budget-tab="goals"]')?.click();
   }
+  const gTab = localStorage.getItem('mm_goals_tab');
+  if (gTab === 'bersama' && rank >= 3) {
+    document.querySelector('[data-goals-tab="bersama"]')?.click();
+  }
   const docTab = localStorage.getItem('mm_doc_tab');
   if (docTab === 'subs' && rank >= 2) {
     document.querySelector('[data-doc-tab="subs"]')?.click();
@@ -946,7 +953,7 @@ function renderPricingShowcase() {
         `Maksimal ${getPricingForTier('extra').max_wallets} Dompet / Rekening`,
         'Analisa 50 Saham IDX, 50 Saham Luar & 50 Crypto',
         'Konversi Harga Pasar ke Mata Uang Profil',
-        'Langganan Bersama (Hingga 10 User & Notif HP)',
+        'Langganan & Tabungan Bersama (Hingga 10 User & Notif)',
       ],
     },
   ];
@@ -1025,6 +1032,14 @@ function applyTierVisibility() {
     if (rank < 2) {
       const archBtn = document.querySelector('[data-doc-tab="archive"]');
       if (archBtn) archBtn.click();
+    }
+  }
+  const goalsSubtabs = $('goals-subtabs');
+  if (goalsSubtabs) {
+    goalsSubtabs.classList.toggle('hidden', rank < 3);
+    if (rank < 3) {
+      const pribBtn = document.querySelector('[data-goals-tab="pribadi"]');
+      if (pribBtn) pribBtn.click();
     }
   }
   updateNotifButtonVisibility();
@@ -1130,6 +1145,9 @@ async function loadAllData(rethrow = false) {
     state.subscriptions = data.subscriptions || [];
     state.subscriptionPayments = data.subscription_payments || [];
     state.subscriptionInvites = data.subscription_invites || [];
+    state.sharedGoals = data.shared_goals || [];
+    state.sharedGoalDeposits = data.shared_goal_deposits || [];
+    state.sharedGoalInvites = data.shared_goal_invites || [];
     state.notifications = data.notifications || [];
     if (data.user) {
       state.user = { ...state.user, ...data.user };
@@ -1180,6 +1198,7 @@ function renderAll() {
   renderStocks();
   renderDocuments();
   renderSubscriptions();
+  renderCollabList('goal');
 }
 
 function populateWalletSelects() {
@@ -2082,15 +2101,26 @@ async function scanAllStocks() {
 }
 
 function renderSubscriptions() {
-  const grid = $('subs-grid');
+  renderCollabList('sub');
+}
+
+function renderCollabList(kind = 'sub') {
+  const isGoal = kind === 'goal';
+  const grid = $(isGoal ? 'shared-goals-grid' : 'subs-grid');
   if (!grid) return;
-  if (!state.subscriptions.length) {
-    grid.innerHTML = '<p class="muted">Belum ada tagihan langganan bersama. Klik "+ Buat Langganan" atau "Gabung Kode".</p>';
+  const items = isGoal ? (state.sharedGoals || []) : (state.subscriptions || []);
+  const invites = isGoal ? (state.sharedGoalInvites || []) : (state.subscriptionInvites || []);
+  const allPayments = isGoal ? (state.sharedGoalDeposits || []) : (state.subscriptionPayments || []);
+
+  if (!items.length) {
+    grid.innerHTML = isGoal
+      ? '<p class="muted">Belum ada tabungan target bersama. Klik "+ Buat Tabungan Bersama" atau "Gabung Kode".</p>'
+      : '<p class="muted">Belum ada tagihan langganan bersama. Klik "+ Buat Langganan" atau "Gabung Kode".</p>';
     return;
   }
   const myId = state.user?.id;
   const myEmail = String(state.user?.email || '').trim().toLowerCase();
-  grid.innerHTML = state.subscriptions.map((s) => {
+  grid.innerHTML = items.map((s) => {
     const isOwner = (myId && s.owner_user_id === myId) || (myEmail && String(s.owner_email || '').trim().toLowerCase() === myEmail);
     const target = Number(s.target_amount || 0);
     const paid = Number(s.paid_amount || 0);
@@ -2104,7 +2134,7 @@ function renderSubscriptions() {
     try { pendingRemovals = JSON.parse(s.pending_removals || '[]'); } catch { pendingRemovals = []; }
 
     const activeInv = isOwner
-      ? (state.subscriptionInvites || []).find((i) => i.subscription_id === s.id && String(i.status || 'unused').toLowerCase() === 'unused')
+      ? invites.find((i) => i.subscription_id === s.id && String(i.status || 'unused').toLowerCase() === 'unused')
       : null;
 
     const myPendingRemoval = !isOwner && pendingRemovals.some((p) => p.user_id === myId);
@@ -2125,13 +2155,15 @@ function renderSubscriptions() {
       return `<div class="sub-member-chip"><span>${escapeHtml(email)}${isPending ? ' <em class="text-rose">(Menunggu konfirmasi)</em>' : ''}</span>${actionHtml}</div>`;
     }).join('');
 
-    const payments = state.subscriptionPayments.filter((p) => p.subscription_id === s.id);
+    const payments = allPayments.filter((p) => p.subscription_id === s.id);
+    const doneStatus = s.status === 'lunas' || s.status === 'tercapai';
+    const badgeText = isGoal ? (doneStatus ? 'TERCAPAI' : 'BERJALAN') : (doneStatus ? 'LUNAS' : 'CICILAN');
 
     return `
       <article class="entity-card">
         <div class="entity-head">
           <div>
-            <span class="badge ${s.status === 'lunas' ? 'income' : 'transfer'}">${s.status === 'lunas' ? 'LUNAS' : 'CICILAN'}</span>
+            <span class="badge ${doneStatus ? 'income' : 'transfer'}">${badgeText}</span>
             <h4 style="margin-top:6px">${escapeHtml(s.title)}</h4>
           </div>
           <div class="btn-row">
@@ -2139,13 +2171,13 @@ function renderSubscriptions() {
               ? `<button type="button" class="btn-link mono" data-copy-invite="${escapeHtml(activeInv.code)}" title="Salin Kode Invite">${escapeHtml(activeInv.code)} (Salin)</button>`
               : `<button type="button" class="btn-link" data-invite-sub="${escapeHtml(s.id)}">Kode Invite</button>`)
               : ''}
-            <button type="button" class="btn-link text-emerald" data-pay-sub="${escapeHtml(s.id)}">+ Cicil</button>
+            <button type="button" class="btn-link text-emerald" data-pay-sub="${escapeHtml(s.id)}">${isGoal ? '+ Setor' : '+ Cicil'}</button>
             ${isOwner ? `<button type="button" class="btn-link text-rose" data-del-sub="${escapeHtml(s.id)}" data-other-count="${otherMemberCount}">Hapus</button>` : ''}
           </div>
         </div>
         ${myPendingRemoval ? `
           <div class="sub-removal-banner">
-            <div>Pembuat tagihan mengajukan pengeluaran Anda dari langganan ini.</div>
+            <div>Pembuat mengajukan pengeluaran Anda dari ${isGoal ? 'tabungan bersama' : 'langganan'} ini.</div>
             <div class="btn-row" style="margin-top:6px">
               <button type="button" class="btn btn-danger-outline" style="min-height:34px;padding:4px 10px;font-size:0.78rem" data-respond-remove="${escapeHtml(s.id)}" data-decision="approve">Setuju Keluar</button>
               <button type="button" class="btn btn-outline" style="min-height:34px;padding:4px 10px;font-size:0.78rem" data-respond-remove="${escapeHtml(s.id)}" data-decision="reject">Tolak</button>
@@ -2163,7 +2195,7 @@ function renderSubscriptions() {
         <div class="progress-track">
           <div class="progress-fill" style="width:${pct}%"></div>
         </div>
-        <button type="button" class="btn btn-outline btn-block" style="min-height:38px;font-size:0.84rem;margin-top:4px" data-detail-sub="${escapeHtml(s.id)}">Detail Cicilan (${payments.length})</button>
+        <button type="button" class="btn btn-outline btn-block" style="min-height:38px;font-size:0.84rem;margin-top:4px" data-detail-sub="${escapeHtml(s.id)}">${isGoal ? 'Detail Tabungan' : 'Detail Cicilan'} (${payments.length})</button>
       </article>
     `;
   }).join('');
@@ -2925,12 +2957,38 @@ function bindEvents() {
     });
   });
 
+  document.querySelectorAll('[data-goals-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.goalsTab;
+      localStorage.setItem('mm_goals_tab', target);
+      document.querySelectorAll('[data-goals-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+      $('goals-panel-pribadi').classList.toggle('hidden', target !== 'pribadi');
+      $('goals-panel-bersama').classList.toggle('hidden', target !== 'bersama');
+    });
+  });
+
   $('btn-add-sub')?.addEventListener('click', () => {
     $('sub-form').reset();
+    $('sub-kind').value = 'sub';
+    $('modal-sub-title').textContent = 'Buat Langganan Bersama';
     openModal('modal-sub');
   });
   $('btn-join-sub')?.addEventListener('click', () => {
     $('sub-join-form').reset();
+    $('sub-join-kind').value = 'sub';
+    $('modal-sub-join-title').textContent = 'Gabung Langganan (Kode 6 Digit)';
+    openModal('modal-sub-join');
+  });
+  $('btn-add-goal-shared')?.addEventListener('click', () => {
+    $('sub-form').reset();
+    $('sub-kind').value = 'goal';
+    $('modal-sub-title').textContent = 'Buat Tabungan Target Bersama';
+    openModal('modal-sub');
+  });
+  $('btn-join-goal-shared')?.addEventListener('click', () => {
+    $('sub-join-form').reset();
+    $('sub-join-kind').value = 'goal';
+    $('modal-sub-join-title').textContent = 'Gabung Tabungan Bersama (Kode 6 Digit)';
     openModal('modal-sub-join');
   });
   $('btn-sub-camera')?.addEventListener('click', () => $('sub-file-camera').click());
@@ -2948,19 +3006,24 @@ function bindEvents() {
 
   $('sub-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const kind = $('sub-kind')?.value || 'sub';
     const btn = e.target.querySelector('button[type="submit"]');
     await withSubmitLock(btn, 'Menyimpan...', async () => {
       try {
         const res = await apiCall('createSubscription', {
+          kind,
           title: $('sub-title').value.trim(),
           target_amount: parseRupiah($('sub-target').value),
           due_date: $('sub-due').value,
           notes: $('sub-notes').value.trim(),
         });
-        if (res.subscription) state.subscriptions.unshift(res.subscription);
+        if (res.subscription) {
+          if (kind === 'goal') state.sharedGoals.unshift(res.subscription);
+          else state.subscriptions.unshift(res.subscription);
+        }
         closeModal('modal-sub');
-        renderSubscriptions();
-        showToast('Langganan bersama dibuat.', 'success');
+        renderCollabList(kind);
+        showToast(kind === 'goal' ? 'Tabungan bersama dibuat.' : 'Langganan bersama dibuat.', 'success');
       } catch (err) {
         showToast(err.message, 'error');
       }
@@ -2969,13 +3032,14 @@ function bindEvents() {
 
   $('sub-join-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const kind = $('sub-join-kind')?.value || 'sub';
     const btn = e.target.querySelector('button[type="submit"]');
     await withSubmitLock(btn, 'Menggabungkan...', async () => {
       try {
-        await apiCall('joinSubscription', { code: $('sub-join-code').value.trim().toUpperCase() });
+        await apiCall('joinSubscription', { kind, code: $('sub-join-code').value.trim().toUpperCase() });
         closeModal('modal-sub-join');
         await loadAllData();
-        showToast('Berhasil bergabung ke langganan bersama!', 'success');
+        showToast(kind === 'goal' ? 'Berhasil bergabung ke tabungan bersama!' : 'Berhasil bergabung ke langganan bersama!', 'success');
       } catch (err) {
         showToast(err.message, 'error');
       }
@@ -2984,6 +3048,7 @@ function bindEvents() {
 
   $('sub-pay-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const kind = $('sub-pay-kind')?.value || 'sub';
     const btn = e.target.querySelector('button[type="submit"]');
     await withSubmitLock(btn, 'Mengirim...', async () => {
       try {
@@ -2992,27 +3057,32 @@ function bindEvents() {
           upload = await prepareUploadFile(state.pendingSubFile);
         }
         const res = await apiCall('paySubscription', {
+          kind,
           subscription_id: $('sub-pay-id').value,
           amount: parseRupiah($('sub-pay-amount').value),
           notes: $('sub-pay-notes').value.trim(),
           ...upload,
         });
-        if (res.payment) state.subscriptionPayments.unshift(res.payment);
+        if (res.payment) {
+          if (kind === 'goal') state.sharedGoalDeposits.unshift(res.payment);
+          else state.subscriptionPayments.unshift(res.payment);
+        }
         if (res.subscription) {
-          const idx = state.subscriptions.findIndex((s) => s.id === res.subscription.id);
-          if (idx !== -1) state.subscriptions[idx] = res.subscription;
+          const list = kind === 'goal' ? state.sharedGoals : state.subscriptions;
+          const idx = list.findIndex((s) => s.id === res.subscription.id);
+          if (idx !== -1) list[idx] = res.subscription;
         }
         state.pendingSubFile = null;
         closeModal('modal-sub-pay');
-        renderSubscriptions();
-        showToast('Cicilan berhasil dikirim!', 'success');
+        renderCollabList(kind);
+        showToast(kind === 'goal' ? 'Setoran tabungan berhasil dikirim!' : 'Cicilan berhasil dikirim!', 'success');
       } catch (err) {
         showToast(err.message, 'error');
       }
     });
   });
 
-  $('btn-enable-notif')?.addEventListener('click', async () => {
+  const handleEnableNotif = async () => {
     if (!('Notification' in window)) {
       showToast('Browser ini tidak mendukung notifikasi.', 'error');
       return;
@@ -3025,7 +3095,9 @@ function bindEvents() {
     } else {
       showToast('Izin notifikasi ditolak browser.', 'error');
     }
-  });
+  };
+  $('btn-enable-notif')?.addEventListener('click', handleEnableNotif);
+  $('btn-enable-notif-goal')?.addEventListener('click', handleEnableNotif);
 
   // Document Upload & Edit Actions
   function openDocModal(existing = null) {
@@ -3372,18 +3444,21 @@ function bindEvents() {
 
     const invSub = e.target.closest('[data-invite-sub]');
     if (invSub) {
+      const subId = invSub.dataset.inviteSub;
+      const isGoal = String(subId || '').startsWith('sgl_');
+      const kind = isGoal ? 'goal' : 'sub';
       showLoading('Membuat kode invite...');
       try {
-        const res = await apiCall('createSubscriptionInvite', { subscription_id: invSub.dataset.inviteSub });
+        const res = await apiCall('createSubscriptionInvite', { kind, subscription_id: subId });
         if (res.code) {
-          const exists = state.subscriptionInvites.some((i) => i.code === res.code);
-          if (!exists) {
-            state.subscriptionInvites.push(res.invite || { code: res.code, subscription_id: invSub.dataset.inviteSub, status: 'unused' });
+          const invList = isGoal ? state.sharedGoalInvites : state.subscriptionInvites;
+          if (!invList.some((i) => i.code === res.code)) {
+            invList.push(res.invite || { code: res.code, subscription_id: subId, status: 'unused' });
           }
-          renderSubscriptions();
+          renderCollabList(kind);
         }
         showToast(`Kode Invite 6 Digit (sekali pakai): ${res.code}`, 'success', {
-          title: 'Kode Invite Langganan',
+          title: isGoal ? 'Kode Invite Tabungan Bersama' : 'Kode Invite Langganan',
           sticky: true,
           copyText: res.code,
         });
@@ -3393,20 +3468,22 @@ function bindEvents() {
 
     const detailSub = e.target.closest('[data-detail-sub]');
     if (detailSub) {
-      const s = state.subscriptions.find((item) => item.id === detailSub.dataset.detailSub);
+      const id = detailSub.dataset.detailSub;
+      const isGoal = String(id || '').startsWith('sgl_');
+      const s = (isGoal ? state.sharedGoals : state.subscriptions).find((item) => item.id === id);
       if (s) {
-        const payments = state.subscriptionPayments.filter((p) => p.subscription_id === s.id);
+        const payments = (isGoal ? state.sharedGoalDeposits : state.subscriptionPayments).filter((p) => p.subscription_id === s.id);
         const target = Number(s.target_amount || 0);
         const paid = Number(s.paid_amount || 0);
         const remaining = Math.max(0, target - paid);
         let emails = [];
         try { emails = JSON.parse(s.member_emails || '[]'); } catch { emails = [s.owner_email]; }
 
-        $('modal-sub-detail-title').textContent = `Detail Cicilan: ${s.title}`;
+        $('modal-sub-detail-title').textContent = `${isGoal ? 'Detail Tabungan' : 'Detail Cicilan'}: ${s.title}`;
         $('sub-detail-body').innerHTML = `
           <div class="sub-detail-grid">
             <div class="sub-detail-box">
-              <span>Target Tagihan</span>
+              <span>${isGoal ? 'Target Tabungan' : 'Target Tagihan'}</span>
               <strong class="mono">${formatMoney(target)}</strong>
             </div>
             <div class="sub-detail-box">
@@ -3414,11 +3491,11 @@ function bindEvents() {
               <strong class="mono text-emerald">${formatMoney(paid)}</strong>
             </div>
             <div class="sub-detail-box">
-              <span>Sisa Tagihan</span>
+              <span>${isGoal ? 'Kurang' : 'Sisa Tagihan'}</span>
               <strong class="mono text-rose">${formatMoney(remaining)}</strong>
             </div>
             <div class="sub-detail-box">
-              <span>Jatuh Tempo</span>
+              <span>${isGoal ? 'Target Tanggal' : 'Jatuh Tempo'}</span>
               <strong>${s.due_date ? formatDate(s.due_date) : '-'}</strong>
             </div>
           </div>
@@ -3439,7 +3516,7 @@ function bindEvents() {
                   ${p.receipt_url ? `<div><button type="button" class="btn-link" style="font-size:0.76rem" data-preview-url="${escapeHtml(p.receipt_url)}" data-preview-title="Bukti: ${escapeHtml(p.payer_name || p.payer_email)}">Lihat Bukti</button></div>` : ''}
                 </div>
               </div>
-            `).join('') : '<p class="muted">Belum ada riwayat cicilan masuk.</p>'}
+            `).join('') : `<p class="muted">Belum ada riwayat ${isGoal ? 'setoran' : 'cicilan'} masuk.</p>`}
           </div>
         `;
         openModal('modal-sub-detail');
@@ -3449,12 +3526,15 @@ function bindEvents() {
 
     const paySub = e.target.closest('[data-pay-sub]');
     if (paySub) {
-      const s = state.subscriptions.find((item) => item.id === paySub.dataset.paySub);
+      const id = paySub.dataset.paySub;
+      const isGoal = String(id || '').startsWith('sgl_');
+      const s = (isGoal ? state.sharedGoals : state.subscriptions).find((item) => item.id === id);
       if (s) {
         $('sub-pay-form').reset();
         state.pendingSubFile = null;
         $('sub-pay-id').value = s.id;
-        $('modal-sub-pay-title').textContent = `Cicil: ${s.title}`;
+        $('sub-pay-kind').value = isGoal ? 'goal' : 'sub';
+        $('modal-sub-pay-title').textContent = `${isGoal ? 'Setor Tabungan' : 'Cicil'}: ${s.title}`;
         $('sub-file-preview').classList.add('hidden');
         $('sub-file-preview').innerHTML = '';
         openModal('modal-sub-pay');
@@ -4132,10 +4212,11 @@ let notifTimer = null;
 const shownNotifIds = new Set();
 
 function updateNotifButtonVisibility() {
-  const btn = $('btn-enable-notif');
-  if (!btn) return;
   const granted = ('Notification' in window) && Notification.permission === 'granted';
-  btn.classList.toggle('hidden', granted);
+  ['btn-enable-notif', 'btn-enable-notif-goal'].forEach((id) => {
+    const btn = $(id);
+    if (btn) btn.classList.toggle('hidden', granted);
+  });
 }
 
 async function initServiceWorkerNotifications() {
@@ -4159,11 +4240,16 @@ async function initServiceWorkerNotifications() {
 }
 
 function openNotifTarget(notif) {
-  switchView('documents');
-  const subsTab = document.querySelector('[data-doc-tab="subs"]');
-  if (subsTab) subsTab.click();
+  if (notif && String(notif.subscription_id || '').startsWith('sgl_')) {
+    switchView('budgets');
+    document.querySelector('[data-budget-tab="goals"]')?.click();
+    document.querySelector('[data-goals-tab="bersama"]')?.click();
+  } else {
+    switchView('documents');
+    document.querySelector('[data-doc-tab="subs"]')?.click();
+  }
   if (notif && notif.receipt_url) {
-    openPreviewModal(notif.receipt_url, `Bukti: ${notif.payer_name || 'Cicilan'}`);
+    openPreviewModal(notif.receipt_url, `Bukti: ${notif.payer_name || 'Setoran'}`);
   }
 }
 
