@@ -3070,6 +3070,42 @@ input[type="date"] {
   flex-shrink: 0;
   white-space: nowrap;
 }
+
+.ai-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.ai-input-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+.ai-input-row input {
+  flex: 1;
+  min-width: 0;
+}
+.ai-input-row button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.ai-output {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--divider-color);
+  font-size: 0.85rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.ai-portfolio-wrap {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--divider-color);
+}
 .portfolio-line-labels {
   display: flex;
   justify-content: space-around;

@@ -287,6 +287,26 @@
               </article>
             </div>
 
+            <article id="ai-finance-panel" class="panel hidden" style="margin-bottom:16px">
+              <div class="panel-header" style="flex-wrap:wrap;gap:8px">
+                <div style="display:flex;align-items:center;gap:8px">
+                  <span class="badge income">Kiwi AI</span>
+                  <h3 data-i18n="ai.finance.title">Asisten Keuangan Pintar</h3>
+                </div>
+                <span class="muted" style="font-size:0.74rem" data-i18n="ai.extra_badge">Paket Extra</span>
+              </div>
+              <div class="ai-quick-chips">
+                <button type="button" class="preset-chip" data-ai-prompt="Analisa kondisi keuangan saya bulan ini dan bagian mana yang paling perlu dihemat." data-i18n="ai.prompt.analyze">Analisa Pengeluaran</button>
+                <button type="button" class="preset-chip" data-ai-prompt="Berapa target tabungan bulanan yang ideal melihat pemasukan dan dana darurat saya sekarang?" data-i18n="ai.prompt.saving">Strategi Nabung</button>
+                <button type="button" class="preset-chip" data-ai-prompt="Apakah dana darurat saya sudah aman? Jelaskan singkat beserta langkahnya." data-i18n="ai.prompt.emergency">Cek Dana Darurat</button>
+              </div>
+              <div class="ai-input-row">
+                <input id="ai-chat-input" type="text" data-i18n-placeholder="ai.finance.ph" placeholder="Tanya Kiwi AI soal keuangan Anda..."/>
+                <button type="button" id="btn-ai-chat-send" class="btn btn-primary" style="min-height:38px;padding:6px 14px" data-i18n="ai.send">Tanya AI</button>
+              </div>
+              <div id="ai-chat-output" class="ai-output hidden"></div>
+            </article>
+
             <article class="panel">
               <div class="panel-header">
                 <h3 data-i18n="dash.recent.title">Transaksi Terbaru</h3>
@@ -459,6 +479,10 @@
                 </div>
               </div>
               <div id="portfolio-chart" class="portfolio-chart-body"></div>
+              <div id="ai-portfolio-wrap" class="ai-portfolio-wrap hidden">
+                <button type="button" id="btn-ai-portfolio" class="btn btn-outline btn-block" style="min-height:38px" data-i18n="ai.portfolio.btn">Analisa AI Portofolio (Kiwi AI)</button>
+                <div id="ai-portfolio-output" class="ai-output hidden" style="margin-top:10px"></div>
+              </div>
             </article>
             <div id="portfolio-list" class="portfolio-grid"></div>
           </div>
@@ -1113,6 +1137,15 @@
         </div>
         <form id="tx-form" class="stack-form">
           <input type="hidden" id="tx-id"/>
+          <div id="tx-ai-bar" class="tx-presets-bar hidden">
+            <div class="tx-presets-head">
+              <span class="muted" style="font-size:0.78rem;font-weight:700" data-i18n="ai.tx.label">Catat Pakai Kalimat (Kiwi AI):</span>
+            </div>
+            <div class="ai-input-row">
+              <input id="tx-ai-input" type="text" data-i18n-placeholder="ai.tx.ph" placeholder="Misal: beli kopi 25rb qris seabank"/>
+              <button type="button" id="btn-tx-ai-parse" class="btn btn-primary" style="min-height:36px;padding:6px 12px;font-size:0.8rem" data-i18n="ai.tx.btn">Isi Otomatis</button>
+            </div>
+          </div>
           <div id="tx-presets-bar" class="tx-presets-bar">
             <div class="tx-presets-head">
               <span class="muted" style="font-size:0.78rem;font-weight:700" data-i18n="tx.presets.label">Template Cepat:</span>
@@ -1747,7 +1780,7 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-    <script src="i18n.js?v=20261125d"></script>
-    <script src="app.js?v=20261125d"></script>
+    <script src="i18n.js?v=20261125e"></script>
+    <script src="app.js?v=20261125e"></script>
   </body>
 </html>

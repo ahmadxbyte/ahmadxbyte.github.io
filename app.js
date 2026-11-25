@@ -1015,6 +1015,7 @@ async function apiCall(action, payload = {}) {
     if (action === 'ping') return { status: 'demo preview readonly' };
     if (action === 'publicPricing') return { pricing: DEFAULT_PRICING };
     if (action === 'analyzeStocks') return localDemoApi('analyzeStocks', payload);
+    if (action === 'aiAssist') return simulateDemoAiAssist(payload);
     throw new Error('Mode Demo Preview (Readonly): Daftar paket untuk menyimpan atau mengubah data.');
   }
   if (!isOnlineMode()) {
@@ -1208,6 +1209,7 @@ function renderPricingShowcase() {
         `Maksimal ${getPricingForTier('extra').max_wallets} Dompet / Rekening`,
         'Financial Health & Dana Darurat Meter',
         'Tracking Nilai Portofolio (RDPU, Saham, Crypto)',
+        'Asisten AI Keuangan & Catat Cepat AI (Kiwi)',
         'Analisa 50 Saham IDX, 50 Saham Luar & 50 Crypto',
         'Konversi Harga Pasar ke Mata Uang Profil',
         'Multi-Bahasa (Indonesia, English, 日本語)',
@@ -1317,8 +1319,8 @@ function applyTierVisibility() {
     if (el) el.classList.toggle('hidden', rank < 2);
   });
 
-  // Pengaturan Mata Uang, Bahasa & Financial Health hanya Paket Extra (rank >= 3)
-  ['settings-currency-wrap', 'settings-language-wrap', 'insight-health-panel'].forEach((id) => {
+  // Pengaturan Mata Uang, Bahasa, Financial Health & Kiwi AI hanya Paket Extra (rank >= 3)
+  ['settings-currency-wrap', 'settings-language-wrap', 'insight-health-panel', 'ai-finance-panel', 'ai-portfolio-wrap', 'tx-ai-bar'].forEach((id) => {
     const el = $(id);
     if (el) el.classList.toggle('hidden', rank < 3);
   });
@@ -5358,6 +5360,75 @@ function renderRecurringReminders() {
   }).join('');
 }
 
+function simulateDemoAiAssist(payload) {
+  const mode = payload.mode || 'finance_chat';
+  if (mode === 'parse_tx') {
+    const txt = String(payload.text || '').trim();
+    const numMatch = txt.match(/(\d+(?:[.,]\d+)?)\s*(rb|ribu|k|jt|juta)?/i);
+    let amount = 25000;
+    if (numMatch) {
+      let base = Number(numMatch[1].replace(',', '.'));
+      const unit = String(numMatch[2] || '').toLowerCase();
+      if (unit === 'rb' || unit === 'ribu' || unit === 'k') base *= 1000;
+      else if (unit === 'jt' || unit === 'juta') base *= 1000000;
+      amount = Math.round(base);
+    }
+    const isInc = /gaji|bonus|masuk|dividen|freelance/i.test(txt);
+    const payMethod = /qris/i.test(txt) ? 'QRIS' : /tunai|cash/i.test(txt) ? 'Tunai' : 'Transfer';
+    const cleanTitle = txt.replace(/(\d+(?:[.,]\d+)?)\s*(rb|ribu|k|jt|juta)?/gi, '').replace(/\b(pakai|via|ke|dari|qris|transfer|tunai)\b/gi, '').trim() || 'Transaksi Cepat';
+    return {
+      parsed: {
+        type: isInc ? 'income' : 'expense',
+        title: cleanTitle.charAt(0).toUpperCase() + cleanTitle.slice(1),
+        amount,
+        category: isInc ? 'Gaji & Pendapatan' : (/bensin|tol|bbm/i.test(txt) ? 'Transportasi & BBM' : 'Makan & Minum'),
+        wallet_name: '',
+        payment_method: payMethod,
+      },
+      remaining: 15,
+    };
+  }
+  if (mode === 'portfolio_review') {
+    return {
+      reply: '• Alokasi portofolio cukup berimbang antara aset rendah risiko (RDPU) dan aset bertumbuh (Stockbit & Crypto).\n• RDPU memberi bantalan likuiditas yang aman untuk dana darurat.\n• Pertahankan DCA bulanan secara disiplin dan evaluasi ulang bobot Crypto jika melebihi 20% total aset.\n\n(Simulasi Demo Preview — pada akun aktif, analisa dihitung langsung oleh Kiwi AI)',
+      remaining: 15,
+    };
+  }
+  return {
+    reply: '• Arus kas bulan ini sehat dengan Saving Rate positif dan rasio dana darurat mendekati target 6 bulan.\n• 3 pos terbesar masih di Makan & Minum, Belanja Harian, dan Tagihan — sisihkan tabungan di awal bulan agar lebih konsisten.\n• Pertahankan pengeluaran harian di bawah batas rata-rata untuk menjaga status Hemat.\n\n(Simulasi Demo Preview — pada akun aktif, jawaban dihasilkan langsung oleh Kiwi AI)',
+    remaining: 15,
+  };
+}
+
+function buildAiFinanceContext() {
+  const balances = computeWalletBalances();
+  const totalBalance = Object.values(balances).reduce((s, v) => s + v, 0);
+  const curMonth = state.selectedMonth || new Date().toISOString().slice(0, 7);
+  let inc = 0, exp = 0;
+  const cats = Object.create(null);
+  state.transactions.forEach((tx) => {
+    if (!String(tx.date || '').startsWith(curMonth)) return;
+    const amt = Number(tx.amount || 0);
+    if (tx.type === 'income') inc += amt;
+    else if (tx.type === 'expense') {
+      exp += amt;
+      const c = tx.category || 'Lainnya';
+      cats[c] = (cats[c] || 0) + amt;
+    }
+  });
+  return {
+    currency: state.user?.currency || 'IDR',
+    month: curMonth,
+    total_balance: totalBalance,
+    monthly_income: inc,
+    monthly_expense: exp,
+    saving_rate_pct: inc > 0 ? Math.round(((inc - exp) / inc) * 100) : 0,
+    top_expense_categories: Object.entries(cats).sort((a, b) => b[1] - a[1]).slice(0, 5),
+    wallet_count: state.wallets.length,
+    goals_count: state.goals.length,
+  };
+}
+
 function applyFontSize(size) {
   const valid = ['small', 'medium', 'large'];
   const active = valid.includes(size) ? size : 'large';
@@ -5379,6 +5450,109 @@ function bindSmartFeatureHandlers() {
     btn.addEventListener('click', () => {
       localStorage.setItem('mm_portfolio_chart_type', btn.dataset.portfolioChart || 'donut');
       renderPortfolioPanel();
+    });
+  });
+
+  const runAiFinanceChat = async (questionText) => {
+    const outEl = $('ai-chat-output');
+    const btn = $('btn-ai-chat-send');
+    if (!outEl) return;
+    const q = String(questionText || $('ai-chat-input')?.value || '').trim();
+    if (!q) {
+      showToast('Tulis pertanyaan untuk Kiwi AI terlebih dahulu.', 'error');
+      return;
+    }
+    await withSubmitLock(btn, 'Berpikir...', async () => {
+      try {
+        const res = await apiCall('aiAssist', {
+          mode: 'finance_chat',
+          lang: typeof getEffectiveLang === 'function' ? getEffectiveLang() : 'id',
+          question: q,
+          context: buildAiFinanceContext(),
+        });
+        outEl.classList.remove('hidden');
+        outEl.textContent = res.reply || '-';
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  };
+
+  $('btn-ai-chat-send')?.addEventListener('click', () => runAiFinanceChat());
+  $('ai-chat-input')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      runAiFinanceChat();
+    }
+  });
+  document.querySelectorAll('[data-ai-prompt]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const q = chip.dataset.aiPrompt || '';
+      if ($('ai-chat-input')) $('ai-chat-input').value = q;
+      runAiFinanceChat(q);
+    });
+  });
+
+  $('btn-ai-portfolio')?.addEventListener('click', async () => {
+    const outEl = $('ai-portfolio-output');
+    const btn = $('btn-ai-portfolio');
+    if (!outEl) return;
+    const investBanks = ['RDPU', 'RDPU PASAR UANG', 'STOCKBIT', 'CRYPTOCURRENCY'];
+    const balances = computeWalletBalances();
+    const savedVals = getPortfolioValues();
+    const items = state.wallets
+      .filter((w) => investBanks.includes(String(w.bank_name || '').toUpperCase()))
+      .map((w) => {
+        const modal = Number(balances[w.id] || 0);
+        const market = savedVals[w.id] !== undefined ? Number(savedVals[w.id]) : modal;
+        return { name: w.name, type: w.bank_name, cost: modal, market_value: market, pnl: market - modal };
+      });
+    await withSubmitLock(btn, 'Menganalisa...', async () => {
+      try {
+        const res = await apiCall('aiAssist', {
+          mode: 'portfolio_review',
+          lang: typeof getEffectiveLang === 'function' ? getEffectiveLang() : 'id',
+          context: { currency: state.user?.currency || 'IDR', portfolios: items },
+        });
+        outEl.classList.remove('hidden');
+        outEl.textContent = res.reply || '-';
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  });
+
+  $('btn-tx-ai-parse')?.addEventListener('click', async () => {
+    const text = ($('tx-ai-input')?.value || '').trim();
+    if (!text) {
+      showToast('Ketik kalimat transaksi dulu, misal: beli kopi 25rb qris.', 'error');
+      return;
+    }
+    const btn = $('btn-tx-ai-parse');
+    await withSubmitLock(btn, 'Mengisi...', async () => {
+      try {
+        const res = await apiCall('aiAssist', {
+          mode: 'parse_tx',
+          text,
+          categories: getMasterList('categories'),
+          wallets: state.wallets.map((w) => w.name),
+        });
+        const p = res.parsed || {};
+        if (p.type && ['expense', 'income', 'transfer'].includes(p.type)) $('tx-type').value = p.type;
+        if (p.title) $('tx-title').value = p.title;
+        if (p.amount) $('tx-amount').value = formatRupiahDigits(Math.round(Number(p.amount)));
+        if (p.category) $('tx-category').value = p.category;
+        if (p.wallet_name) {
+          const matchW = state.wallets.find((w) => w.name.toLowerCase().includes(String(p.wallet_name).toLowerCase()));
+          if (matchW) $('tx-wallet').value = matchW.id;
+        }
+        toggleTransferFields();
+        updatePaymentMethodsByWallet(p.payment_method || '');
+        [$('tx-type'), $('tx-category'), $('tx-wallet')].forEach(syncSearchSelect);
+        showToast('Form transaksi diisi otomatis oleh Kiwi AI.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
     });
   });
 
