@@ -5558,10 +5558,25 @@ function bindSmartFeatureHandlers() {
           categories: getMasterList('categories'),
           wallets: state.wallets.map((w) => w.name),
         });
-        const p = res.parsed || {};
+        const rawP = res.parsed || {};
+        const p = (rawP.arguments && typeof rawP.arguments === 'object') ? rawP.arguments : rawP;
+        let amt = Number(String(p.amount || '').replace(/[^\d.]/g, '')) || 0;
+        if (amt <= 0) {
+          const mJt = text.match(/(\d+(?:[.,]\d+)?)\s*(?:jt|juta)\b/i);
+          const mRb = text.match(/(\d+(?:[.,]\d+)?)\s*(?:rb|ribu|k)\b/i);
+          const mNum = text.match(/\b(\d{1,3}(?:[.,]\d{3})+|\d{4,})\b/);
+          if (mJt) amt = Math.round(parseFloat(mJt[1].replace(',', '.')) * 1000000);
+          else if (mRb) amt = Math.round(parseFloat(mRb[1].replace(',', '.')) * 1000);
+          else if (mNum) amt = parseInt(mNum[1].replace(/[.,]/g, ''), 10);
+        }
+        const title = String(p.title || '').trim() || text.slice(0, 60);
+        if (!title && amt <= 0) {
+          showToast('AI gagal membaca nominal/keterangan transaksi.', 'error');
+          return;
+        }
         if (p.type && ['expense', 'income', 'transfer'].includes(p.type)) $('tx-type').value = p.type;
-        if (p.title) $('tx-title').value = p.title;
-        if (p.amount) $('tx-amount').value = formatRupiahDigits(Math.round(Number(p.amount)));
+        $('tx-title').value = title;
+        if (amt > 0) $('tx-amount').value = formatRupiahDigits(Math.round(amt));
         if (p.category) $('tx-category').value = p.category;
         if (p.wallet_name) {
           const matchW = state.wallets.find((w) => w.name.toLowerCase().includes(String(p.wallet_name).toLowerCase()));
@@ -5570,7 +5585,7 @@ function bindSmartFeatureHandlers() {
         toggleTransferFields();
         updatePaymentMethodsByWallet(p.payment_method || '');
         [$('tx-type'), $('tx-category'), $('tx-wallet')].forEach(syncSearchSelect);
-        showToast('Form transaksi diisi otomatis oleh Kiwi AI.', 'success');
+        showToast('Form diisi oleh Kiwi AI. Cek lalu klik Simpan Transaksi.', 'success');
       } catch (err) {
         showToast(err.message, 'error');
       }
