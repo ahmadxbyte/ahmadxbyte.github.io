@@ -4936,7 +4936,7 @@ function renderPortfolioPanel() {
         </div>
         <div class="field" style="margin-top:6px">
           <label style="font-size:0.76rem">${escapeHtml(t('portfolio.current_val_label'))}</label>
-          <div class="btn-row">
+          <div class="portfolio-input-row">
             <input type="text" inputmode="numeric" class="portfolio-val-input" data-portfolio-input="${escapeHtml(w.id)}" value="${escapeHtml(formatRupiahDigits(currentVal))}" />
             <button type="button" class="btn btn-outline" style="min-height:36px;padding:6px 12px" data-save-portfolio="${escapeHtml(w.id)}">${escapeHtml(t('common.update'))}</button>
           </div>

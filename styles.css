@@ -2829,6 +2829,21 @@ input[type="date"] {
 .legend-circle {
   border-radius: 50%;
 }
+.portfolio-input-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+.portfolio-input-row .portfolio-val-input {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+.portfolio-input-row button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
 .portfolio-line-labels {
   display: flex;
   justify-content: space-around;
