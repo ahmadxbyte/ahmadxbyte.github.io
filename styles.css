@@ -1265,33 +1265,50 @@ input[type="date"] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 5px solid var(--bg);
+  border: none;
   border-radius: 50%;
-  background: var(--primary);
+  background: transparent;
   color: #ffffff;
-  box-shadow: 0 6px 16px rgba(16, 185, 129, 0.36);
   cursor: pointer;
   z-index: 2;
-  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  transition: transform 0.14s ease;
 }
 
 .bottom-nav-add::before {
   content: '';
   position: absolute;
-  left: -7px;
-  right: -7px;
-  bottom: -7px;
-  top: 46%;
+  left: -3px;
+  right: -3px;
+  top: 20px;
+  bottom: -3px;
   border-radius: 0 0 999px 999px;
   background: var(--bg);
   border: 2px solid var(--dock-border, transparent);
   border-top: 0;
-  z-index: -1;
+  z-index: 0;
   pointer-events: none;
+}
+
+.bottom-nav-add::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.36);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.bottom-nav-add svg {
+  position: relative;
+  z-index: 2;
 }
 
 [data-ui-style="anime"] .bottom-nav-add {
   --dock-border: var(--anime-border);
+}
+[data-ui-style="anime"] .bottom-nav-add::after {
   box-shadow: 0 4px 12px rgba(225, 29, 72, 0.28);
 }
 [data-ui-style="handdrawn"] .bottom-nav-add {
