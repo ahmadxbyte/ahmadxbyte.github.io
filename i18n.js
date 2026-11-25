@@ -220,6 +220,8 @@ const I18N_DICT = {
     'portfolio.est_pnl': 'Estimasi P/L',
     'portfolio.recorded_modal': 'Modal Tercatat:',
     'portfolio.current_val_label': 'Nilai Pasar Saat Ini (Update Manual)',
+    'portfolio.chart_title': 'Grafik Alokasi & Performa Portofolio',
+    'portfolio.total_label': 'Total Nilai',
 
     'recurring.empty': 'Belum ada pengingat tagihan rutin. Klik "+ Pengingat Rutin" untuk menambahkan.',
     'recurring.paid': 'Sudah Dicatat',
@@ -443,6 +445,8 @@ const I18N_DICT = {
     'portfolio.est_pnl': 'Est. P/L',
     'portfolio.recorded_modal': 'Recorded Cost:',
     'portfolio.current_val_label': 'Current Market Value (Manual Update)',
+    'portfolio.chart_title': 'Portfolio Allocation & Performance',
+    'portfolio.total_label': 'Total Value',
 
     'recurring.empty': 'No recurring reminders yet. Click "+ Add Reminder" to create one.',
     'recurring.paid': 'Recorded',
@@ -666,6 +670,8 @@ const I18N_DICT = {
     'portfolio.est_pnl': '推定損益',
     'portfolio.recorded_modal': '記録元本:',
     'portfolio.current_val_label': '現在の市場価値（手動更新）',
+    'portfolio.chart_title': 'ポートフォリオ配分・実績グラフ',
+    'portfolio.total_label': '合計評価額',
 
     'recurring.empty': '定期リマインダーはまだありません。「+ リマインダー追加」から登録してください。',
     'recurring.paid': '記録済み',

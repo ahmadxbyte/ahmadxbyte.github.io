@@ -4721,38 +4721,105 @@ function getPortfolioValues() {
 
 function renderPortfolioPanel() {
   const listEl = $('portfolio-list');
+  const chartPanel = $('portfolio-chart-panel');
+  const chartEl = $('portfolio-chart');
+  const totalPnlEl = $('portfolio-total-pnl');
   if (!listEl || getTierRank() < 3) return;
   const investBanks = ['RDPU PASAR UANG', 'STOCKBIT', 'CRYPTOCURRENCY'];
   const investWallets = state.wallets.filter((w) => investBanks.includes(String(w.bank_name || '').toUpperCase()));
   if (!investWallets.length) {
+    if (chartPanel) chartPanel.classList.add('hidden');
     listEl.innerHTML = `<p class="muted" style="font-size:0.84rem">${escapeHtml(t('portfolio.empty'))}</p>`;
     return;
   }
+  if (chartPanel) chartPanel.classList.remove('hidden');
   const balances = computeWalletBalances();
   const savedVals = getPortfolioValues();
 
   const iconMap = {
     'RDPU PASAR UANG': {
       cls: 'is-rdpu',
+      color: '#0284c7',
       svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>',
     },
     STOCKBIT: {
       cls: 'is-stockbit',
+      color: '#10b981',
       svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>',
     },
     CRYPTOCURRENCY: {
       cls: 'is-crypto',
+      color: '#7c3aed',
       svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 8h4a2 2 0 0 1 0 4h-4V8zm0 4h4.5a2 2 0 0 1 0 4H9.5v-4z"/><path d="M11 6v2m0 8v2m3-12v2m0 8v2"/></svg>',
     },
   };
 
-  listEl.innerHTML = investWallets.map((w) => {
+  let totalModal = 0;
+  let totalCurrent = 0;
+  const rows = investWallets.map((w) => {
     const bankKey = String(w.bank_name || '').toUpperCase();
     const ico = iconMap[bankKey] || iconMap.STOCKBIT;
     const modal = Number(balances[w.id] || 0);
     const currentVal = savedVals[w.id] !== undefined ? Number(savedVals[w.id]) : modal;
     const pnl = currentVal - modal;
     const pnlPct = modal > 0 ? ((pnl / modal) * 100).toFixed(1) : '0.0';
+    totalModal += modal;
+    totalCurrent += currentVal;
+    return { w, ico, modal, currentVal, pnl, pnlPct };
+  });
+
+  if (totalPnlEl) {
+    const totPnl = totalCurrent - totalModal;
+    const totPct = totalModal > 0 ? ((totPnl / totalModal) * 100).toFixed(1) : '0.0';
+    totalPnlEl.className = `mono ${totPnl > 0 ? 'text-emerald' : totPnl < 0 ? 'text-rose' : ''}`;
+    totalPnlEl.textContent = `${totPnl >= 0 ? '+' : ''}${formatMoney(totPnl)} (${totPnl >= 0 ? '+' : ''}${totPct}%)`;
+  }
+
+  if (chartEl) {
+    const baseTotal = Math.max(1, totalCurrent);
+    let accPct = 0;
+    const stops = rows.map((r) => {
+      const share = Math.max(0, (r.currentVal / baseTotal) * 100);
+      const start = accPct;
+      accPct += share;
+      return `${r.ico.color} ${start.toFixed(1)}% ${accPct.toFixed(1)}%`;
+    });
+    const donutStyle = totalCurrent > 0
+      ? `background: conic-gradient(${stops.join(', ')})`
+      : 'background: var(--surface-alt)';
+    const maxVal = Math.max(1, ...rows.map((r) => Math.max(r.currentVal, r.modal)));
+
+    chartEl.innerHTML = `
+      <div class="portfolio-donut-wrap">
+        <div class="portfolio-donut" style="${donutStyle}">
+          <div class="portfolio-donut-hole">
+            <span class="muted" style="font-size:0.68rem">${escapeHtml(t('portfolio.total_label'))}</span>
+            <strong class="mono" style="font-size:0.82rem">${formatMoney(totalCurrent)}</strong>
+          </div>
+        </div>
+      </div>
+      <div class="portfolio-bars">
+        ${rows.map((r) => {
+          const sharePct = totalCurrent > 0 ? Math.round((r.currentVal / totalCurrent) * 100) : 0;
+          const barW = Math.max(4, Math.round((r.currentVal / maxVal) * 100));
+          const pnlCls = r.pnl > 0 ? 'text-emerald' : r.pnl < 0 ? 'text-rose' : '';
+          return `
+            <div class="portfolio-bar-item">
+              <div class="portfolio-bar-top">
+                <span><span class="portfolio-dot" style="background:${r.ico.color}"></span><strong>${escapeHtml(r.w.name)}</strong> <span class="muted">(${sharePct}%)</span></span>
+                <span class="mono ${pnlCls}" style="font-size:0.78rem;font-weight:700">${formatMoney(r.currentVal)} (${r.pnl >= 0 ? '+' : ''}${r.pnlPct}%)</span>
+              </div>
+              <div class="progress-track" style="height:8px">
+                <div class="progress-fill" style="width:${barW}%;background:${r.ico.color}"></div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  listEl.innerHTML = rows.map(({ w, ico, modal, currentVal, pnl, pnlPct }) => {
     const cls = pnl > 0 ? 'text-emerald' : pnl < 0 ? 'text-rose' : '';
     return `
       <div class="portfolio-card">

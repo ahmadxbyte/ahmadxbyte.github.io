@@ -2654,6 +2654,64 @@ input[type="date"] {
 .portfolio-icon.is-stockbit { background: rgba(16, 185, 129, 0.14); color: #059669; }
 .portfolio-icon.is-crypto { background: rgba(124, 58, 237, 0.14); color: #7c3aed; }
 
+.portfolio-chart-body {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+}
+.portfolio-donut-wrap {
+  display: flex;
+  justify-content: center;
+}
+.portfolio-donut {
+  width: 136px;
+  height: 136px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  box-shadow: var(--neu-shadow-out);
+}
+.portfolio-donut-hole {
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 6px;
+  box-shadow: var(--neu-shadow-in);
+}
+.portfolio-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.portfolio-bar-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  margin-bottom: 4px;
+}
+.portfolio-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+@media (max-width: 600px) {
+  .portfolio-chart-body {
+    grid-template-columns: 1fr;
+  }
+}
+
 .recurring-list {
   display: flex;
   flex-direction: column;
