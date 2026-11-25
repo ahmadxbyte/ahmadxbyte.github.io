@@ -33,8 +33,8 @@ const I18N_DICT = {
 
     'topbar.add_tx': '+ Transaksi',
     'topbar.sync': 'Sinkronkan Data',
-    'theme.dark': 'Mode Gelap',
-    'theme.light': 'Mode Terang',
+    'theme.dark': 'Gelap',
+    'theme.light': 'Terang',
     'sync.demo_preview': 'Demo Extra (Preview Only)',
     'sync.online': 'Cloud Sync Aktif',
     'sync.local': 'Mode Demo Lokal',
