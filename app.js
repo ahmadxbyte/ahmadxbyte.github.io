@@ -4207,9 +4207,50 @@ function applyTheme(theme) {
   });
 }
 
-function toggleTheme() {
-  const current = document.documentElement.getAttribute('data-theme') || 'light';
-  applyTheme(current === 'dark' ? 'light' : 'dark');
+function toggleTheme(ev) {
+  const root = document.documentElement;
+  const current = root.getAttribute('data-theme') || 'light';
+  const nextTheme = current === 'dark' ? 'light' : 'dark';
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!document.startViewTransition || reduced) {
+    applyTheme(nextTheme);
+    return;
+  }
+
+  const target = ev && ev.currentTarget && ev.currentTarget.getBoundingClientRect ? ev.currentTarget : null;
+  const rect = target ? target.getBoundingClientRect() : null;
+  const x = rect ? (rect.left + rect.width / 2) : (ev?.clientX ?? window.innerWidth - 40);
+  const y = rect ? (rect.top + rect.height / 2) : (ev?.clientY ?? 30);
+  const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+
+  root.setAttribute('data-theme-transition', nextTheme === 'dark' ? 'to-dark' : 'to-light');
+  root.classList.add('theme-animating');
+
+  const vt = document.startViewTransition(() => {
+    applyTheme(nextTheme);
+  });
+
+  vt.ready.then(() => {
+    const isDark = nextTheme === 'dark';
+    root.animate(
+      {
+        clipPath: isDark
+          ? [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`]
+          : [`circle(${endRadius}px at ${x}px ${y}px)`, `circle(0px at ${x}px ${y}px)`],
+      },
+      {
+        duration: 600,
+        easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+        fill: 'forwards',
+        pseudoElement: isDark ? '::view-transition-new(root)' : '::view-transition-old(root)',
+      }
+    );
+  }).catch(() => {});
+
+  vt.finished.finally(() => {
+    root.classList.remove('theme-animating');
+    root.removeAttribute('data-theme-transition');
+  });
 }
 
 // --- Lock Mobile Zoom (iOS Safari ignores user-scalable=no) ---
