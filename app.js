@@ -784,7 +784,7 @@ function getDemoPreviewData() {
       { id: 'dw_3', user_id: 'demo_extra', name: 'SEA BANK', type: 'bank', bank_name: 'SEA BANK', initial_balance: 2750000, account_number: '90124455', notes: 'Dana cair' },
       { id: 'dw_4', user_id: 'demo_extra', name: 'Bank Jago', type: 'bank', bank_name: 'JAGO', initial_balance: 1900000, account_number: '50219988', notes: 'Kantong investasi' },
       { id: 'dw_5', user_id: 'demo_extra', name: 'Kas Dompet', type: 'cash', bank_name: 'CASH', initial_balance: 450000, account_number: '', notes: 'Uang tunai' },
-      { id: 'dw_6', user_id: 'demo_extra', name: 'Bibit RDPU', type: 'bank', bank_name: 'RDPU PASAR UANG', initial_balance: 5500000, account_number: 'BIBIT-01', notes: 'Dana darurat cair' },
+      { id: 'dw_6', user_id: 'demo_extra', name: 'Bibit RDPU', type: 'bank', bank_name: 'RDPU', initial_balance: 5500000, account_number: 'BIBIT-01', notes: 'Dana darurat cair' },
       { id: 'dw_7', user_id: 'demo_extra', name: 'Stockbit IDX', type: 'bank', bank_name: 'STOCKBIT', initial_balance: 12500000, account_number: 'SB-8821', notes: 'Saham Blue Chip' },
       { id: 'dw_8', user_id: 'demo_extra', name: 'Crypto Portfolio', type: 'bank', bank_name: 'CRYPTOCURRENCY', initial_balance: 3500000, account_number: 'BTC-ETH', notes: 'DCA bulanan' },
     ],
@@ -1649,7 +1649,7 @@ function renderWallets() {
       const bal = balances[w.id] ?? 0;
       const bankRaw = String(w.bank_name || (w.type === 'cash' ? 'CASH' : 'BANK')).toUpperCase();
       const bankSlug = bankRaw.replace(/[^a-z0-9]/gi, '').toLowerCase();
-      const bankClass = ['bri', 'bca', 'jago', 'seabank', 'dana', 'gopay', 'ovo', 'cash', 'rdpupasaruang', 'stockbit', 'cryptocurrency'].includes(bankSlug) ? `bank-${bankSlug}` : '';
+      const bankClass = ['bri', 'bca', 'jago', 'seabank', 'dana', 'gopay', 'ovo', 'cash', 'rdpu', 'rdpupasaruang', 'stockbit', 'cryptocurrency'].includes(bankSlug) ? `bank-${bankSlug}` : '';
       const accNum = w.account_number ? escapeHtml(w.account_number) : '•••• ••••';
       return `
         <article class="atm-card is-stacked ${bankClass}"
@@ -3643,7 +3643,7 @@ function bindEvents() {
       const w = state.wallets.find((item) => item.id === editW.dataset.editWallet);
       if (w) {
         $('wallet-id').value = w.id;
-        $('wallet-bank').value = w.bank_name || (w.type === 'cash' ? 'CASH' : 'BCA');
+        $('wallet-bank').value = w.bank_name === 'RDPU Pasar Uang' ? 'RDPU' : (w.bank_name || (w.type === 'cash' ? 'CASH' : 'BCA'));
         $('wallet-name').value = w.name;
         $('wallet-type').value = w.type || 'cash';
         $('wallet-initial').value = formatRupiahDigits(w.initial_balance || 0);
@@ -4725,7 +4725,7 @@ function renderPortfolioPanel() {
   const chartEl = $('portfolio-chart');
   const totalPnlEl = $('portfolio-total-pnl');
   if (!listEl || getTierRank() < 3) return;
-  const investBanks = ['RDPU PASAR UANG', 'STOCKBIT', 'CRYPTOCURRENCY'];
+  const investBanks = ['RDPU', 'RDPU PASAR UANG', 'STOCKBIT', 'CRYPTOCURRENCY'];
   const investWallets = state.wallets.filter((w) => investBanks.includes(String(w.bank_name || '').toUpperCase()));
   if (!investWallets.length) {
     if (chartPanel) chartPanel.classList.add('hidden');
@@ -4736,12 +4736,14 @@ function renderPortfolioPanel() {
   const balances = computeWalletBalances();
   const savedVals = getPortfolioValues();
 
+  const rdpuIcon = {
+    cls: 'is-rdpu',
+    color: '#0284c7',
+    svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>',
+  };
   const iconMap = {
-    'RDPU PASAR UANG': {
-      cls: 'is-rdpu',
-      color: '#0284c7',
-      svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>',
-    },
+    RDPU: rdpuIcon,
+    'RDPU PASAR UANG': rdpuIcon,
     STOCKBIT: {
       cls: 'is-stockbit',
       color: '#10b981',

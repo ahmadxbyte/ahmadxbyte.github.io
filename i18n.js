@@ -111,7 +111,7 @@ const I18N_DICT = {
     'wallets.add': '+ Tambah Dompet',
     'wallets.tab.list': 'Dompet',
     'wallets.tab.portfolio': 'Portofolio',
-    'portfolio.empty': 'Belum ada dompet investasi (RDPU Pasar Uang, Stockbit, atau Cryptocurrency). Tambahkan di tab Dompet untuk memantau performa portofolio.',
+    'portfolio.empty': 'Belum ada dompet investasi (RDPU, Stockbit, atau Cryptocurrency). Tambahkan di tab Dompet untuk memantau performa portofolio.',
 
     'budgets.tab.limit': 'Anggaran Bulanan',
     'budgets.tab.goals': 'Tabungan',
