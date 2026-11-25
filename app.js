@@ -1815,7 +1815,7 @@ function renderWallets() {
           style="top:${topOffset}px;z-index:${stackIdx + 1};transform:scale(${scale});transform-origin:top center;">
           <div class="atm-top">
             <div class="atm-peek-info">
-              <span class="atm-bank-badge">${escapeHtml(bankRaw)}</span>
+              <span class="atm-bank-badge">${escapeHtml(bankRaw === 'RDPU PASAR UANG' ? 'RDPU' : bankRaw)}</span>
               ${isPrimary ? `<span class="atm-primary-pill">${escapeHtml(t('wallet.primary_pill'))}</span>` : `<span class="atm-peek-label mono">${formatBalanceDisplay(bal)}</span>`}
             </div>
             <div class="atm-actions">
@@ -5274,7 +5274,7 @@ function renderPortfolioPanel() {
           <div class="portfolio-title-wrap">
             <span class="portfolio-icon ${ico.cls}" aria-hidden="true">${ico.svg}</span>
             <div>
-              <span class="badge neutral">${escapeHtml(w.bank_name || '')}</span>
+              <span class="badge neutral">${escapeHtml(String(w.bank_name || '').toUpperCase() === 'RDPU PASAR UANG' ? 'RDPU' : (w.bank_name || ''))}</span>
               <h4 style="margin-top:4px">${escapeHtml(w.name)}</h4>
             </div>
           </div>
