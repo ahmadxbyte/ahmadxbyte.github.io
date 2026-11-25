@@ -1256,10 +1256,11 @@ input[type="date"] {
 }
 
 .bottom-nav-add {
+  position: relative;
   flex: 0 0 58px;
   width: 58px;
   height: 58px;
-  margin-top: -26px;
+  margin-top: -28px;
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
@@ -1268,9 +1269,55 @@ input[type="date"] {
   border-radius: 50%;
   background: var(--primary);
   color: #ffffff;
-  box-shadow: 0 6px 16px rgba(16, 185, 129, 0.38);
+  box-shadow: 0 6px 16px rgba(16, 185, 129, 0.36);
   cursor: pointer;
+  z-index: 2;
   transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.bottom-nav-add::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  right: -7px;
+  bottom: -7px;
+  top: 46%;
+  border-radius: 0 0 999px 999px;
+  background: var(--bg);
+  border: 2px solid var(--dock-border, transparent);
+  border-top: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+[data-ui-style="anime"] .bottom-nav-add {
+  --dock-border: var(--anime-border);
+  box-shadow: 0 4px 12px rgba(225, 29, 72, 0.28);
+}
+[data-ui-style="handdrawn"] .bottom-nav-add {
+  --dock-border: var(--sketch-border);
+}
+[data-ui-style="terminal"] .bottom-nav-add {
+  --dock-border: var(--term-border);
+}
+[data-ui-style="liquidglass"] .bottom-nav-add {
+  --dock-border: rgba(255, 255, 255, 0.45);
+}
+
+.bottom-nav-add .scan-laser {
+  animation: scanLaserMove 1.8s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@keyframes scanLaserMove {
+  0%, 100% {
+    transform: translateY(-4px);
+    opacity: 0.75;
+  }
+  50% {
+    transform: translateY(4px);
+    opacity: 1;
+  }
 }
 
 .bottom-nav-add:active {
