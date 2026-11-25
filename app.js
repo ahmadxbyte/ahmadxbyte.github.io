@@ -1366,6 +1366,7 @@ function renderUserProfile() {
     $('set-ai-provider').value = getAiProvider();
     syncSearchSelect($('set-ai-provider'));
   }
+  syncAiProviderLabels();
   $('set-ui-style').value = localStorage.getItem(UI_STYLE_KEY) || 'neumorphism';
   syncSearchSelect($('set-ui-style'));
   $('set-api-url').value = state.apiUrl || '';
@@ -1376,6 +1377,14 @@ function renderUserProfile() {
 const AI_PROVIDER_KEY = 'mm_ai_provider';
 function getAiProvider() {
   return localStorage.getItem(AI_PROVIDER_KEY) === 'gemini' ? 'gemini' : 'kiwi';
+}
+function getAiProviderLabel() {
+  return getAiProvider() === 'gemini' ? 'Gemini AI' : 'Kiwi AI';
+}
+function syncAiProviderLabels() {
+  const label = getAiProviderLabel();
+  const badge = $('ai-provider-badge');
+  if (badge) badge.textContent = label;
 }
 const WALLET_ORDER_KEY = 'mm_wallet_order';
 
@@ -2687,7 +2696,7 @@ function openTxModal(existing = null) {
     aiBar.className = 'tx-presets-bar hidden';
     aiBar.innerHTML = `
       <div class="tx-presets-head">
-        <span class="muted" style="font-size:0.78rem;font-weight:700">${escapeHtml(typeof t === 'function' ? t('ai.tx.label') : 'Catat Pakai Kalimat (Kiwi AI):')}</span>
+        <span class="muted" style="font-size:0.78rem;font-weight:700">${escapeHtml(typeof t === 'function' ? t('ai.tx.label') : 'Catat Pakai Kalimat (AI):')}</span>
       </div>
       <div class="ai-input-row">
         <input id="tx-ai-input" type="text" placeholder="${escapeHtml(typeof t === 'function' ? t('ai.tx.ph') : 'Misal: beli kopi 25rb qris seabank')}"/>
@@ -3791,6 +3800,7 @@ function bindEvents() {
   $('set-ai-provider')?.addEventListener('change', (e) => {
     const val = e.target.value === 'gemini' ? 'gemini' : 'kiwi';
     localStorage.setItem(AI_PROVIDER_KEY, val);
+    syncAiProviderLabels();
     showToast(val === 'gemini' ? 'Provider AI: Gemini AI aktif (mendukung Scan Foto Struk).' : 'Provider AI: Kiwi AI aktif.', 'success');
   });
 
@@ -5498,7 +5508,7 @@ function bindSmartFeatureHandlers() {
     if (!outEl) return;
     const q = String(questionText || $('ai-chat-input')?.value || '').trim();
     if (!q) {
-      showToast('Tulis pertanyaan untuk Kiwi AI terlebih dahulu.', 'error');
+      showToast(`Tulis pertanyaan untuk ${getAiProviderLabel()} terlebih dahulu.`, 'error');
       return;
     }
     await withSubmitLock(btn, 'Berpikir...', async () => {
@@ -5804,7 +5814,7 @@ function bindSmartFeatureHandlers() {
       toggleTransferFields();
       updatePaymentMethodsByWallet(payMethod);
       [$('tx-type'), $('tx-category'), $('tx-wallet')].forEach(syncSearchSelect);
-      showToast(isOcr ? 'Struk terbaca (OCR + Kiwi AI). Cek lalu klik Simpan Transaksi.' : 'Form diisi oleh Kiwi AI. Cek lalu klik Simpan Transaksi.', 'success');
+      showToast(isOcr ? `Struk terbaca (OCR + ${getAiProviderLabel()}). Cek lalu klik Simpan Transaksi.` : `Form diisi oleh ${getAiProviderLabel()}. Cek lalu klik Simpan Transaksi.`, 'success');
     } catch (err) {
       showToast(err.message, 'error');
     }

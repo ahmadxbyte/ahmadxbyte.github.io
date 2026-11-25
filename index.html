@@ -290,7 +290,7 @@
             <article id="ai-finance-panel" class="panel hidden" style="margin-bottom:16px">
               <div class="panel-header" style="flex-wrap:wrap;gap:8px">
                 <div style="display:flex;align-items:center;gap:8px">
-                  <span class="badge income">Kiwi AI</span>
+                  <span id="ai-provider-badge" class="badge income">AI Assistant</span>
                   <h3 data-i18n="ai.finance.title">Asisten Keuangan Pintar</h3>
                 </div>
                 <span class="muted" style="font-size:0.74rem" data-i18n="ai.extra_badge">Paket Extra</span>
@@ -301,7 +301,7 @@
                 <button type="button" class="preset-chip" data-ai-prompt="Apakah dana darurat saya sudah aman? Jelaskan singkat beserta langkahnya." data-i18n="ai.prompt.emergency">Cek Dana Darurat</button>
               </div>
               <div class="ai-input-row">
-                <input id="ai-chat-input" type="text" data-i18n-placeholder="ai.finance.ph" placeholder="Tanya Kiwi AI soal keuangan Anda..."/>
+                <input id="ai-chat-input" type="text" data-i18n-placeholder="ai.finance.ph" placeholder="Tanya AI soal keuangan Anda..."/>
                 <button type="button" id="btn-ai-chat-send" class="btn btn-primary" style="min-height:38px;padding:6px 14px" data-i18n="ai.send">Tanya AI</button>
               </div>
               <div id="ai-chat-output" class="ai-output hidden"></div>
@@ -480,7 +480,7 @@
               </div>
               <div id="portfolio-chart" class="portfolio-chart-body"></div>
               <div id="ai-portfolio-wrap" class="ai-portfolio-wrap hidden">
-                <button type="button" id="btn-ai-portfolio" class="btn btn-outline btn-block" style="min-height:38px" data-i18n="ai.portfolio.btn">Analisa AI Portofolio (Kiwi AI)</button>
+                <button type="button" id="btn-ai-portfolio" class="btn btn-outline btn-block" style="min-height:38px" data-i18n="ai.portfolio.btn">Analisa Portofolio (AI)</button>
                 <div id="ai-portfolio-output" class="ai-output hidden" style="margin-top:10px"></div>
               </div>
             </article>
@@ -1146,7 +1146,7 @@
           <input type="hidden" id="tx-id"/>
           <div id="tx-ai-bar" class="tx-presets-bar hidden">
             <div class="tx-presets-head">
-              <span class="muted" style="font-size:0.78rem;font-weight:700" data-i18n="ai.tx.label">Catat Pakai Kalimat (Kiwi AI):</span>
+              <span class="muted" style="font-size:0.78rem;font-weight:700" data-i18n="ai.tx.label">Catat Pakai Kalimat (AI):</span>
             </div>
             <div class="ai-input-row">
               <input id="tx-ai-input" type="text" data-i18n-placeholder="ai.tx.ph" placeholder="Misal: beli kopi 25rb qris seabank"/>
