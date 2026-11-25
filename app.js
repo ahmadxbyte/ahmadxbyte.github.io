@@ -1007,7 +1007,7 @@ function renderPricingShowcase() {
     {
       key: 'small',
       name: 'Paket Small',
-      duration: '12 + 3 Bulan (15 Bulan)',
+      duration: '9 + 3 Bulan (12 Bulan)',
       features: [
         'Ringkasan Kas, Grafik & Arus Kas Bersih',
         'Catat Pemasukan, Pengeluaran & Transfer',
@@ -1020,7 +1020,7 @@ function renderPricingShowcase() {
     {
       key: 'medium',
       name: 'Paket Medium',
-      duration: '16 + 2 Bulan (18 Bulan)',
+      duration: '12 + 3 Bulan (15 Bulan)',
       features: [
         'Semua fitur Paket Small',
         `Maksimal ${getPricingForTier('medium').max_wallets} Dompet / Rekening`,
@@ -1033,7 +1033,7 @@ function renderPricingShowcase() {
     {
       key: 'extra',
       name: 'Paket Extra',
-      duration: '20 + 4 Bulan (24 Bulan)',
+      duration: '12 + 6 Bulan (18 Bulan)',
       isExtra: true,
       features: [
         'Semua fitur Paket Medium',
@@ -4032,7 +4032,7 @@ function renderAdminDashboard() {
       ? filteredLics.map((l) => {
           const st = String(l.status || 'unused').toLowerCase();
           const stCls = st === 'unused' ? 'income' : st === 'used' ? 'transfer' : 'expense';
-          const months = Math.round(Number(l.duration_days || 450) / 30);
+          const months = Math.round(Number(l.duration_days || 360) / 30);
           return `
             <tr>
               <td><strong class="mono">${escapeHtml(l.code)}</strong></td>
