@@ -2177,42 +2177,44 @@ input[type="date"] {
   color: var(--text);
 }
 
-/* Theme 5: Anime (Sakura Pop / Cel-Shaded) */
+/* Theme 5: Manga (Gaya Komik / Halftone & Ink Panel) */
 [data-ui-style="anime"] {
-  --bg: #fff5f9;
+  --bg: #f6f4ec;
   --surface: #ffffff;
-  --surface-alt: #ffeaf3;
-  --text: #271a45;
-  --muted: #6b5b8e;
-  --primary: #ec4899;
-  --primary-soft: rgba(236, 72, 153, 0.14);
-  --indigo: #6366f1;
-  --indigo-soft: rgba(99, 102, 241, 0.14);
-  --divider-color: rgba(99, 102, 241, 0.18);
-  --anime-border: #3b2a6e;
-  --anime-shadow: 0 5px 0 rgba(236, 72, 153, 0.28), 0 10px 24px rgba(99, 102, 241, 0.12);
+  --surface-alt: #ece9de;
+  --text: #111111;
+  --muted: #4b5563;
+  --primary: #e11d48;
+  --primary-soft: rgba(225, 29, 72, 0.12);
+  --indigo: #111111;
+  --indigo-soft: rgba(17, 17, 17, 0.08);
+  --divider-color: rgba(17, 17, 17, 0.2);
+  --anime-border: #111111;
+  --anime-shadow: 4px 4px 0 #111111;
 }
 
 [data-theme="dark"][data-ui-style="anime"] {
-  --bg: #140f24;
-  --surface: #1e1638;
-  --surface-alt: #2b204d;
-  --text: #fdf2f8;
-  --muted: #c4b5fd;
-  --primary: #f472b6;
-  --primary-soft: rgba(244, 114, 182, 0.2);
-  --divider-color: rgba(244, 114, 182, 0.22);
-  --anime-border: rgba(244, 114, 182, 0.55);
-  --anime-shadow: 0 4px 0 rgba(244, 114, 182, 0.3), 0 12px 26px rgba(0, 0, 0, 0.35);
+  --bg: #121215;
+  --surface: #1c1c21;
+  --surface-alt: #27272e;
+  --text: #f8fafc;
+  --muted: #a1a1aa;
+  --primary: #fb7185;
+  --primary-soft: rgba(251, 113, 133, 0.18);
+  --divider-color: rgba(244, 244, 245, 0.18);
+  --anime-border: #e4e4e7;
+  --anime-shadow: 4px 4px 0 #000000;
 }
 
 [data-ui-style="anime"] body {
   background-color: var(--bg);
-  background-image:
-    radial-gradient(circle at 12% 14%, rgba(236, 72, 153, 0.14), transparent 34%),
-    radial-gradient(circle at 88% 18%, rgba(99, 102, 241, 0.14), transparent 36%),
-    radial-gradient(rgba(236, 72, 153, 0.14) 1px, transparent 1px);
-  background-size: auto, auto, 20px 20px;
+  background-image: radial-gradient(rgba(17, 17, 17, 0.12) 1px, transparent 1px);
+  background-size: 8px 8px;
+}
+
+[data-theme="dark"][data-ui-style="anime"] body {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 8px 8px;
 }
 
 [data-ui-style="anime"] .auth-card,
@@ -2228,28 +2230,29 @@ input[type="date"] {
 [data-ui-style="anime"] .ss-dropdown {
   background: var(--surface);
   border: 2px solid var(--anime-border);
-  border-radius: 20px;
+  border-radius: 6px;
   box-shadow: var(--anime-shadow);
 }
 
 [data-ui-style="anime"] .kpi-card.highlight {
-  background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%);
+  background: #111111;
+  color: #ffffff;
   border: 2px solid var(--anime-border);
-  border-radius: 20px;
-  box-shadow: var(--anime-shadow);
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 #e11d48;
 }
 
 [data-ui-style="anime"] .kpi-card.status-hemat,
 [data-ui-style="anime"] .kpi-card.status-normal,
 [data-ui-style="anime"] .kpi-card.status-boros {
   border: 2px solid var(--anime-border);
-  border-radius: 20px;
+  border-radius: 6px;
   box-shadow: var(--anime-shadow);
 }
 
 [data-ui-style="anime"] .atm-card {
   border: 2px solid var(--anime-border);
-  border-radius: 20px;
+  border-radius: 6px;
   box-shadow: var(--anime-shadow);
 }
 
@@ -2258,12 +2261,19 @@ input[type="date"] {
 [data-ui-style="anime"] .theme-toggle,
 [data-ui-style="anime"] .doc-edit-btn {
   border: 2px solid var(--anime-border);
-  border-radius: 14px;
-  box-shadow: 0 3px 0 rgba(59, 42, 110, 0.22);
+  border-radius: 6px;
+  box-shadow: 3px 3px 0 var(--anime-border);
+  font-weight: 700;
+}
+
+[data-ui-style="anime"] .btn:active,
+[data-ui-style="anime"] .icon-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--anime-border);
 }
 
 [data-ui-style="anime"] .btn-primary {
-  background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%);
+  background: var(--primary);
   color: #ffffff;
   border-color: var(--anime-border);
 }
@@ -2271,6 +2281,7 @@ input[type="date"] {
 [data-ui-style="anime"] .field input,
 [data-ui-style="anime"] .field select,
 [data-ui-style="anime"] .field textarea,
+[data-ui-style="anime"] .ai-input-row input,
 [data-ui-style="anime"] .month-picker,
 [data-ui-style="anime"] .toolbar-filters input,
 [data-ui-style="anime"] .ss-trigger,
@@ -2278,9 +2289,9 @@ input[type="date"] {
 [data-ui-style="anime"] .chart-bars,
 [data-ui-style="anime"] .progress-track,
 [data-ui-style="anime"] .subtabs {
-  background: var(--surface-alt);
+  background: var(--surface);
   border: 2px solid var(--anime-border);
-  border-radius: 14px;
+  border-radius: 6px;
   box-shadow: none;
 }
 
@@ -2288,10 +2299,11 @@ input[type="date"] {
 [data-ui-style="anime"] .bottom-nav-btn.active,
 [data-ui-style="anime"] .auth-tab.active,
 [data-ui-style="anime"] .subtab-btn.active {
-  background: var(--primary-soft);
-  border: 2px solid var(--primary);
-  color: var(--primary);
-  box-shadow: 0 3px 0 rgba(236, 72, 153, 0.24);
+  background: var(--text);
+  border: 2px solid var(--anime-border);
+  color: var(--surface);
+  border-radius: 6px;
+  box-shadow: 2px 2px 0 var(--primary);
 }
 
 /* Sub-tabs (Ringkasan & Anggaran) */

@@ -3800,7 +3800,7 @@ function bindEvents() {
       liquidglass: 'Tema Apple Liquid Glass aktif.',
       handdrawn: 'Tema Hand-drawn (Sketchbook) aktif.',
       terminal: 'Tema Terminal (Hacker) aktif.',
-      anime: 'Tema Anime (Sakura Pop) aktif.',
+      anime: 'Tema Manga (Gaya Komik) aktif.',
       neumorphism: 'Tema Neumorphism aktif.',
     };
     showToast(labels[e.target.value] || 'Tema diperbarui.', 'success');
