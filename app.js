@@ -5538,6 +5538,10 @@ function bindSmartFeatureHandlers() {
     });
   };
 
+  $('btn-open-ai-modal')?.addEventListener('click', () => {
+    syncAiProviderLabels();
+    openModal('modal-ai-finance');
+  });
   $('btn-ai-chat-send')?.addEventListener('click', () => runAiFinanceChat());
   $('ai-chat-input')?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {

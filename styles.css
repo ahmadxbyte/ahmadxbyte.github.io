@@ -1742,21 +1742,39 @@ input[type="date"] {
    APPLE LIQUID GLASS (GLASSMORPHISM) THEME
    ========================================================= */
 [data-ui-style="liquidglass"] {
-  --glass-bg: rgba(255, 255, 255, 0.56);
-  --glass-bg-strong: rgba(255, 255, 255, 0.72);
-  --glass-inset: rgba(255, 255, 255, 0.42);
-  --glass-border: rgba(255, 255, 255, 0.75);
-  --glass-shadow: 0 12px 36px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --glass-shadow-sm: 0 4px 16px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  --bg: #cfe4ff;
+  --surface: rgba(255, 255, 255, 0.30);
+  --surface-alt: rgba(255, 255, 255, 0.24);
+  --text: #1b365d;
+  --muted: #4b6587;
+  --primary: #2563eb;
+  --primary-dark: #1d4ed8;
+  --primary-soft: rgba(37, 99, 235, 0.14);
+  --divider-color: rgba(255, 255, 255, 0.45);
+  --glass-bg: rgba(255, 255, 255, 0.28);
+  --glass-bg-strong: rgba(255, 255, 255, 0.50);
+  --glass-inset: rgba(255, 255, 255, 0.32);
+  --glass-border: rgba(255, 255, 255, 0.72);
+  --glass-shadow: 0 12px 32px rgba(30, 64, 135, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --glass-shadow-sm: 0 4px 14px rgba(30, 64, 135, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.75);
   --radius: 22px;
 }
 
 [data-ui-style="liquidglass"][data-theme="dark"] {
-  --glass-bg: rgba(28, 34, 48, 0.56);
-  --glass-bg-strong: rgba(24, 30, 44, 0.78);
-  --glass-inset: rgba(15, 23, 42, 0.45);
-  --glass-border: rgba(255, 255, 255, 0.16);
-  --glass-shadow: 0 16px 40px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --bg: #0c172b;
+  --surface: rgba(16, 30, 56, 0.46);
+  --surface-alt: rgba(15, 25, 48, 0.40);
+  --text: #e8f1ff;
+  --muted: #93b4dc;
+  --primary: #60a5fa;
+  --primary-dark: #3b82f6;
+  --primary-soft: rgba(96, 165, 250, 0.18);
+  --divider-color: rgba(255, 255, 255, 0.14);
+  --glass-bg: rgba(16, 30, 56, 0.44);
+  --glass-bg-strong: rgba(14, 26, 50, 0.72);
+  --glass-inset: rgba(10, 20, 40, 0.45);
+  --glass-border: rgba(255, 255, 255, 0.22);
+  --glass-shadow: 0 16px 40px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.2);
   --glass-shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
@@ -1764,19 +1782,23 @@ input[type="date"] {
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Plus Jakarta Sans', sans-serif;
   letter-spacing: -0.014em;
   background:
-    radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.28), transparent 42%),
-    radial-gradient(circle at 88% 18%, rgba(56, 189, 248, 0.28), transparent 44%),
-    radial-gradient(circle at 50% 88%, rgba(129, 140, 248, 0.24), transparent 48%),
-    linear-gradient(160deg, #eef4f8 0%, #e2ebf5 55%, #edf2f7 100%);
+    radial-gradient(circle 140px at 78% 8%, #dbeeff 0%, #86b9ff 68%, transparent 72%),
+    radial-gradient(circle 90px at 48% 12%, #d4e8ff 0%, #7bb2ff 68%, transparent 72%),
+    radial-gradient(circle 75px at 8% 22%, #dff0ff 0%, #8bc0ff 68%, transparent 72%),
+    radial-gradient(circle 130px at 24% 38%, #cbe3ff 0%, #75adff 66%, transparent 72%),
+    radial-gradient(circle 120px at 88% 42%, #dceeff 0%, #85b8ff 68%, transparent 72%),
+    radial-gradient(circle 150px at 82% 86%, #cce3ff 0%, #6ea6ff 66%, transparent 72%),
+    radial-gradient(circle 110px at 14% 78%, #d8ebff 0%, #7fb5ff 68%, transparent 72%),
+    linear-gradient(155deg, #9ec5ff 0%, #d4e7ff 48%, #edf6ff 100%);
   background-attachment: fixed;
 }
 
 [data-ui-style="liquidglass"][data-theme="dark"] body {
   background:
-    radial-gradient(circle at 15% 12%, rgba(16, 185, 129, 0.22), transparent 42%),
-    radial-gradient(circle at 86% 20%, rgba(59, 130, 246, 0.24), transparent 46%),
-    radial-gradient(circle at 48% 90%, rgba(139, 92, 246, 0.2), transparent 50%),
-    linear-gradient(160deg, #0b1120 0%, #111827 55%, #0f172a 100%);
+    radial-gradient(circle 140px at 78% 10%, rgba(96, 165, 250, 0.42) 0%, rgba(37, 99, 235, 0.25) 65%, transparent 72%),
+    radial-gradient(circle 110px at 20% 35%, rgba(56, 189, 248, 0.34) 0%, rgba(30, 64, 175, 0.24) 65%, transparent 72%),
+    radial-gradient(circle 150px at 82% 84%, rgba(59, 130, 246, 0.36) 0%, rgba(29, 78, 216, 0.22) 65%, transparent 72%),
+    linear-gradient(155deg, #071122 0%, #0e1d38 55%, #112547 100%);
   background-attachment: fixed;
 }
 
@@ -1788,6 +1810,7 @@ input[type="date"] {
 [data-ui-style="liquidglass"] .doc-card,
 [data-ui-style="liquidglass"] .modal-card,
 [data-ui-style="liquidglass"] .sidebar,
+[data-ui-style="liquidglass"] .ai-launch-btn,
 [data-ui-style="liquidglass"] .ss-dropdown {
   background: var(--glass-bg);
   backdrop-filter: blur(26px) saturate(190%);
@@ -3183,6 +3206,35 @@ input[type="date"] {
   white-space: nowrap;
 }
 
+.ai-quick-launch {
+  margin-bottom: 14px;
+}
+.ai-launch-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 16px;
+  border: var(--neu-border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--neu-shadow-sm);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+.ai-launch-btn:active {
+  transform: scale(0.99);
+}
+.ai-launch-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
 .ai-quick-chips {
   display: flex;
   flex-wrap: wrap;
