@@ -2280,21 +2280,25 @@ function renderStocks() {
       const meta = ds.items.find((m) => m.symbol === s.symbol) || { name: s.symbol, sector: 'Lainnya' };
       const ticker = s.symbol.replace('.JK', '').replace('-USD', '');
       const sigBadge = s.signal === 'naik' ? 'income' : s.signal === 'turun' ? 'expense' : 'neutral';
-      const sigText = s.signal === 'naik' ? 'POTENSI NAIK' : s.signal === 'turun' ? 'POTENSI TURUN' : 'NETRAL';
-      const chgCls = Number(s.changePct) >= 0 ? 'text-emerald' : 'text-rose';
-      const chgSign = Number(s.changePct) >= 0 ? '+' : '';
+      const sigText = s.signal === 'naik' ? 'Naik' : s.signal === 'turun' ? 'Turun' : 'Netral';
+      const isUp = Number(s.changePct) >= 0;
+      const chgCls = isUp ? 'text-emerald' : 'text-rose';
+      const chgSign = isUp ? '+' : '';
+      const arrowSvg = isUp
+        ? '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'
+        : '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>';
       return `
         <article class="stock-card">
           <div class="stock-head">
-            <div>
-              <strong class="mono" style="font-size:1.05rem">${escapeHtml(ticker)}</strong>
-              <div class="muted" style="font-size:0.78rem">${escapeHtml(meta.name)} • ${escapeHtml(meta.sector)}</div>
+            <div style="min-width:0">
+              <strong class="mono" style="font-size:1.02rem">${escapeHtml(ticker)}</strong>
+              <div class="muted" style="font-size:0.74rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(meta.name)} • ${escapeHtml(meta.sector)}</div>
             </div>
-            <span class="badge ${sigBadge}">${sigText}</span>
+            <span class="badge ${sigBadge}" style="flex-shrink:0">${sigText}</span>
           </div>
           <div class="stock-price-row">
             <strong class="mono stock-price">${convertToUserCurrency(s.price || 0, ds.isUsd)}</strong>
-            <span class="mono ${chgCls} stock-chg">${chgSign}${Number(s.changePct || 0).toFixed(2)}%</span>
+            <span class="mono ${chgCls} stock-chg">${arrowSvg}<span>${chgSign}${Number(s.changePct || 0).toFixed(2)}%</span></span>
           </div>
           ${buildSparklineSvg(s.sparkline, Number(s.changePct) >= 0)}
           <div class="stock-metrics">
