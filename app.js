@@ -992,6 +992,10 @@ function restoreSavedSubtabs() {
   if (docTab === 'subs' && rank >= 2) {
     document.querySelector('[data-doc-tab="subs"]')?.click();
   }
+  const wTab = localStorage.getItem('mm_wallets_tab');
+  if (wTab === 'portfolio' && rank >= 3) {
+    document.querySelector('[data-wallets-tab="portfolio"]')?.click();
+  }
 }
 
 async function enterApp() {
@@ -1182,6 +1186,14 @@ function applyTierVisibility() {
       if (pribBtn) pribBtn.click();
     }
   }
+  const walletsSubtabs = $('wallets-subtabs');
+  if (walletsSubtabs) {
+    walletsSubtabs.classList.toggle('hidden', rank < 3);
+    if (rank < 3) {
+      const listBtn = document.querySelector('[data-wallets-tab="list"]');
+      if (listBtn) listBtn.click();
+    }
+  }
   updateNotifButtonVisibility();
 
   // Export Excel/PDF, Custom Drive Folder, Tema lengkap, Insight & Pengingat Rutin hanya Medium+ (rank >= 2)
@@ -1190,8 +1202,8 @@ function applyTierVisibility() {
     if (el) el.classList.toggle('hidden', rank < 2);
   });
 
-  // Pengaturan Mata Uang, Bahasa, Financial Health & Portofolio hanya Paket Extra (rank >= 3)
-  ['settings-currency-wrap', 'settings-language-wrap', 'insight-health-panel', 'portfolio-panel'].forEach((id) => {
+  // Pengaturan Mata Uang, Bahasa & Financial Health hanya Paket Extra (rank >= 3)
+  ['settings-currency-wrap', 'settings-language-wrap', 'insight-health-panel'].forEach((id) => {
     const el = $(id);
     if (el) el.classList.toggle('hidden', rank < 3);
   });
@@ -3179,6 +3191,16 @@ function bindEvents() {
     });
   });
 
+  document.querySelectorAll('[data-wallets-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.walletsTab;
+      localStorage.setItem('mm_wallets_tab', target);
+      document.querySelectorAll('[data-wallets-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+      $('wallets-panel-list').classList.toggle('hidden', target !== 'list');
+      $('wallets-panel-portfolio').classList.toggle('hidden', target !== 'portfolio');
+    });
+  });
+
   $('btn-add-sub')?.addEventListener('click', () => {
     $('sub-form').reset();
     $('sub-kind').value = 'sub';
@@ -4698,20 +4720,14 @@ function getPortfolioValues() {
 }
 
 function renderPortfolioPanel() {
-  const panel = $('portfolio-panel');
   const listEl = $('portfolio-list');
-  if (!panel || !listEl) return;
-  if (getTierRank() < 3) {
-    panel.classList.add('hidden');
-    return;
-  }
+  if (!listEl || getTierRank() < 3) return;
   const investBanks = ['RDPU PASAR UANG', 'STOCKBIT', 'CRYPTOCURRENCY'];
   const investWallets = state.wallets.filter((w) => investBanks.includes(String(w.bank_name || '').toUpperCase()));
   if (!investWallets.length) {
-    panel.classList.add('hidden');
+    listEl.innerHTML = `<p class="muted" style="font-size:0.84rem">${escapeHtml(t('portfolio.empty'))}</p>`;
     return;
   }
-  panel.classList.remove('hidden');
   const balances = computeWalletBalances();
   const savedVals = getPortfolioValues();
 

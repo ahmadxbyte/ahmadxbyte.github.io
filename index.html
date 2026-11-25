@@ -428,17 +428,27 @@
 
         <!-- VIEW: WALLETS -->
         <section id="view-wallets" class="view-section hidden">
-          <div class="toolbar">
-            <button type="button" id="btn-add-wallet" class="btn btn-primary" data-i18n="wallets.add">+ Tambah Dompet</button>
+          <div id="wallets-subtabs" class="subtabs hidden" role="tablist">
+            <button type="button" class="subtab-btn active" data-wallets-tab="list" data-i18n="wallets.tab.list">Dompet</button>
+            <button type="button" class="subtab-btn" data-wallets-tab="portfolio" data-i18n="wallets.tab.portfolio">Portofolio</button>
           </div>
-          <div id="wallets-grid" class="cards-grid"></div>
-          <article id="portfolio-panel" class="panel hidden" style="margin-top:24px">
-            <div class="panel-header">
-              <h3 data-i18n="wallets.portfolio.title">Performa Portofolio Investasi</h3>
-              <span class="badge income">Paket Extra</span>
+
+          <div id="wallets-panel-list">
+            <div class="toolbar">
+              <button type="button" id="btn-add-wallet" class="btn btn-primary" data-i18n="wallets.add">+ Tambah Dompet</button>
             </div>
-            <div id="portfolio-list" class="portfolio-grid"></div>
-          </article>
+            <div id="wallets-grid" class="cards-grid"></div>
+          </div>
+
+          <div id="wallets-panel-portfolio" class="hidden">
+            <article id="portfolio-panel" class="panel">
+              <div class="panel-header">
+                <h3 data-i18n="wallets.portfolio.title">Performa Portofolio Investasi</h3>
+                <span class="badge income">Paket Extra</span>
+              </div>
+              <div id="portfolio-list" class="portfolio-grid"></div>
+            </article>
+          </div>
         </section>
 
         <!-- VIEW: BUDGETS -->

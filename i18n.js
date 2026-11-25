@@ -109,6 +109,9 @@ const I18N_DICT = {
     'tx.add': '+ Tambah Transaksi',
 
     'wallets.add': '+ Tambah Dompet',
+    'wallets.tab.list': 'Dompet',
+    'wallets.tab.portfolio': 'Portofolio',
+    'portfolio.empty': 'Belum ada dompet investasi (RDPU Pasar Uang, Stockbit, atau Cryptocurrency). Tambahkan di tab Dompet untuk memantau performa portofolio.',
 
     'budgets.tab.limit': 'Anggaran Bulanan',
     'budgets.tab.goals': 'Tabungan',
@@ -329,6 +332,9 @@ const I18N_DICT = {
     'tx.add': '+ Add Transaction',
 
     'wallets.add': '+ Add Wallet',
+    'wallets.tab.list': 'Wallets',
+    'wallets.tab.portfolio': 'Portfolio',
+    'portfolio.empty': 'No investment wallets yet (Money Market Fund, Stockbit, or Cryptocurrency). Add one in the Wallets tab to track portfolio performance.',
 
     'budgets.tab.limit': 'Monthly Budgets',
     'budgets.tab.goals': 'Savings',
@@ -549,6 +555,9 @@ const I18N_DICT = {
     'tx.add': '+ 取引を追加',
 
     'wallets.add': '+ 口座を追加',
+    'wallets.tab.list': '口座',
+    'wallets.tab.portfolio': 'ポートフォリオ',
+    'portfolio.empty': '投資口座（RDPU、Stockbit、暗号資産）がまだありません。口座タブから追加すると資産損益を確認できます。',
 
     'budgets.tab.limit': '月間予算',
     'budgets.tab.goals': '貯蓄',
