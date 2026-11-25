@@ -1320,7 +1320,7 @@ function applyTierVisibility() {
   });
 
   // Pengaturan Mata Uang, Bahasa, Financial Health & Kiwi AI hanya Paket Extra (rank >= 3)
-  ['settings-currency-wrap', 'settings-language-wrap', 'insight-health-panel', 'ai-finance-panel', 'ai-portfolio-wrap', 'tx-ai-bar'].forEach((id) => {
+  ['settings-currency-wrap', 'settings-language-wrap', 'settings-ai-provider-wrap', 'insight-health-panel', 'ai-finance-panel', 'ai-portfolio-wrap', 'tx-ai-bar'].forEach((id) => {
     const el = $(id);
     if (el) el.classList.toggle('hidden', rank < 3);
   });
@@ -1361,6 +1361,10 @@ function renderUserProfile() {
     syncSearchSelect($('set-language'));
   }
   $('set-drive-folder').value = state.user.drive_folder_id || '';
+  if ($('set-ai-provider')) {
+    $('set-ai-provider').value = getAiProvider();
+    syncSearchSelect($('set-ai-provider'));
+  }
   $('set-ui-style').value = localStorage.getItem(UI_STYLE_KEY) || 'neumorphism';
   syncSearchSelect($('set-ui-style'));
   $('set-api-url').value = state.apiUrl || '';
@@ -1368,6 +1372,10 @@ function renderUserProfile() {
   if (typeof applyI18n === 'function') applyI18n();
 }
 
+const AI_PROVIDER_KEY = 'mm_ai_provider';
+function getAiProvider() {
+  return localStorage.getItem(AI_PROVIDER_KEY) === 'gemini' ? 'gemini' : 'kiwi';
+}
 const WALLET_ORDER_KEY = 'mm_wallet_order';
 
 function applyWalletOrder() {
@@ -2685,7 +2693,7 @@ function openTxModal(existing = null) {
         <button type="button" id="btn-tx-ai-parse" class="btn btn-primary">${escapeHtml(typeof t === 'function' ? t('ai.tx.btn') : 'Isi Otomatis')}</button>
       </div>
       <div class="ai-ocr-row">
-        <button type="button" id="btn-tx-ai-ocr" class="btn btn-outline">📷 Scan Struk (Foto / Upload OCR)</button>
+        <button type="button" id="btn-tx-ai-ocr" class="btn btn-outline">📷 Scan Struk / Bukti Transfer (AI)</button>
         <input id="tx-ai-ocr-file" type="file" accept="image/*" class="hidden"/>
       </div>
     `;
@@ -3777,6 +3785,12 @@ function bindEvents() {
         showToast(`Gagal terhubung: ${err.message}`, 'error');
       }
     });
+  });
+
+  $('set-ai-provider')?.addEventListener('change', (e) => {
+    const val = e.target.value === 'gemini' ? 'gemini' : 'kiwi';
+    localStorage.setItem(AI_PROVIDER_KEY, val);
+    showToast(val === 'gemini' ? 'Provider AI: Gemini AI aktif (mendukung Scan Foto Struk).' : 'Provider AI: Kiwi AI aktif.', 'success');
   });
 
   $('set-ui-style').addEventListener('change', (e) => {
@@ -5489,6 +5503,7 @@ function bindSmartFeatureHandlers() {
     await withSubmitLock(btn, 'Berpikir...', async () => {
       try {
         const res = await apiCall('aiAssist', {
+          provider: getAiProvider(),
           mode: 'finance_chat',
           lang: typeof getEffectiveLang === 'function' ? getEffectiveLang() : 'id',
           question: q,
@@ -5534,6 +5549,7 @@ function bindSmartFeatureHandlers() {
     await withSubmitLock(btn, 'Menganalisa...', async () => {
       try {
         const res = await apiCall('aiAssist', {
+          provider: getAiProvider(),
           mode: 'portfolio_review',
           lang: typeof getEffectiveLang === 'function' ? getEffectiveLang() : 'id',
           context: { currency: state.user?.currency || 'IDR', portfolios: items },
@@ -5592,11 +5608,66 @@ function bindSmartFeatureHandlers() {
     img.src = url;
   });
 
+  const compressImageForVision = (file) => new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      try {
+        const maxW = 1280;
+        const scale = img.width > maxW ? (maxW / img.width) : 1;
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        resolve(dataUrl.split(',')[1] || '');
+      } catch (err) {
+        URL.revokeObjectURL(url);
+        reject(err);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Gagal membaca file gambar.'));
+    };
+    img.src = url;
+  });
+
+  const applyParsedTxToForm = (rawP, sourceText = '', toastMsg = 'Form diisi oleh AI. Cek lalu klik Simpan Transaksi.') => {
+    const p = (rawP && rawP.arguments && typeof rawP.arguments === 'object') ? rawP.arguments : (rawP || {});
+    let amt = Number(String(p.amount || '').replace(/[^\d.]/g, '')) || 0;
+    const title = String(p.title || '').trim() || String(sourceText || '').slice(0, 60);
+    if (!title && amt <= 0) {
+      showToast('AI gagal membaca nominal/keterangan transaksi.', 'error');
+      return;
+    }
+    if (p.type && ['expense', 'income', 'transfer'].includes(p.type)) $('tx-type').value = p.type;
+    $('tx-title').value = title;
+    if (amt > 0) $('tx-amount').value = formatRupiahDigits(Math.round(amt));
+    if (p.category) {
+      const cats = getMasterList('categories');
+      const matchCat = cats.find((c) => c.toLowerCase() === String(p.category).toLowerCase());
+      if (matchCat) $('tx-category').value = matchCat;
+    }
+    if (p.wallet_name) {
+      const matchW = state.wallets.find((w) => w.name.toLowerCase().includes(String(p.wallet_name).toLowerCase()));
+      if (matchW) $('tx-wallet').value = matchW.id;
+    }
+    toggleTransferFields();
+    updatePaymentMethodsByWallet(p.payment_method || '');
+    [$('tx-type'), $('tx-category'), $('tx-wallet')].forEach(syncSearchSelect);
+    showToast(toastMsg, 'success');
+  };
+
   const parseAndFillTxFromText = async (text, btn, isOcr = false) => {
     try {
       const cleanedLines = text.split(/\r?\n/).map((l) => l.replace(/\s+/g, ' ').trim()).filter((l) => l.length >= 2);
       const compactOcr = cleanedLines.join('\n').slice(0, 1500);
       const res = await apiCall('aiAssist', {
+        provider: getAiProvider(),
         mode: 'parse_tx',
         text: isOcr ? `Struk/Bukti Transfer OCR:\n${compactOcr}` : text,
         categories: getMasterList('categories'),
@@ -5733,6 +5804,26 @@ function bindSmartFeatureHandlers() {
     }
 
     const ocrBtn = $('btn-tx-ai-ocr');
+    if (getAiProvider() === 'gemini') {
+      await withSubmitLock(ocrBtn || $('btn-tx-ai-parse'), 'Membaca foto (Gemini)...', async () => {
+        try {
+          const b64 = await compressImageForVision(file);
+          const res = await apiCall('aiAssist', {
+            provider: 'gemini',
+            mode: 'scan_receipt',
+            image_base64: b64,
+            mime_type: 'image/jpeg',
+            categories: getMasterList('categories'),
+            wallets: state.wallets.map((w) => w.name),
+          });
+          applyParsedTxToForm(res.parsed, file.name, 'Struk terbaca oleh Gemini AI. Cek lalu klik Simpan Transaksi.');
+        } catch (err) {
+          showToast(err.message || 'Gagal scan foto dengan Gemini AI.', 'error');
+        }
+      });
+      return;
+    }
+
     await withSubmitLock(ocrBtn || $('btn-tx-ai-parse'), 'Membaca struk...', async () => {
       try {
         const [Tesseract, processedBlob] = await Promise.all([

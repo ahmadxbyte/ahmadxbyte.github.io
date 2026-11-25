@@ -600,6 +600,13 @@
                     <option value="ja">日本語 (Japanese)</option>
                   </select>
                 </div>
+                <div id="settings-ai-provider-wrap" class="field">
+                  <label for="set-ai-provider">Provider AI Assistant</label>
+                  <select id="set-ai-provider" data-searchable="true">
+                    <option value="kiwi">Kiwi AI (Teks + OCR Browser)</option>
+                    <option value="gemini">Gemini AI (Akurat + Scan Foto Struk)</option>
+                  </select>
+                </div>
                 <div id="settings-drive-wrap" class="field">
                   <label for="set-drive-folder" data-i18n="settings.drive">ID / Link Folder Penyimpanan Khusus (Opsional)</label>
                   <input id="set-drive-folder" type="text" data-i18n-placeholder="settings.drive_ph" placeholder="Kosongkan untuk folder otomatis E-Management Money"/>
@@ -1146,7 +1153,7 @@
               <button type="button" id="btn-tx-ai-parse" class="btn btn-primary" data-i18n="ai.tx.btn">Isi Otomatis</button>
             </div>
             <div class="ai-ocr-row">
-              <button type="button" id="btn-tx-ai-ocr" class="btn btn-outline">📷 Scan Struk (Foto / Upload OCR)</button>
+              <button type="button" id="btn-tx-ai-ocr" class="btn btn-outline">📷 Scan Struk / Bukti Transfer (AI)</button>
               <input id="tx-ai-ocr-file" type="file" accept="image/*" class="hidden"/>
             </div>
           </div>
