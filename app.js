@@ -370,8 +370,9 @@ function updatePaymentMethodsByWallet(preferredValue = '') {
   const methods = isCashWallet(wallet) ? PAYMENT_METHODS_CASH : PAYMENT_METHODS_BANK;
   const select = $('tx-payment-method');
   select.innerHTML = methods.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
-  if (preferredValue && methods.includes(preferredValue)) {
-    select.value = preferredValue;
+  const prefNorm = methods.find((m) => m.toLowerCase() === String(preferredValue || '').trim().toLowerCase());
+  if (prefNorm) {
+    select.value = prefNorm;
   } else {
     select.value = methods[0];
   }
@@ -5636,9 +5637,57 @@ function bindSmartFeatureHandlers() {
     img.src = url;
   });
 
+  const getAiWalletsList = () => state.wallets.map((w) => (w.bank_name ? `${w.name} (${w.bank_name})` : w.name));
+
+  const normalizePaymentMethod = (hint = '', rawText = '') => {
+    const combined = `${hint} ${rawText}`.toLowerCase();
+    if (/\b(qris|qr|gopay|ovo|dana|shopeepay|linkaja)\b/i.test(combined)) return 'QRIS';
+    if (/\b(tarik\s*tunai|atm)\b/i.test(combined)) return 'Tarik Tunai';
+    if (/\b(transfer|tf|bi-?fast|virtual\s*account|va|rtgs|debit)\b/i.test(combined)) return 'Transfer';
+    if (/\b(tunai|cash)\b/i.test(combined)) return 'Tunai';
+    return '';
+  };
+
+  const resolveWalletFromHint = (hint = '', rawText = '', payMethod = '') => {
+    const cleanHint = String(hint || '').replace(/\(.*?\)/g, '').trim().toLowerCase();
+    const combined = `${hint} ${rawText}`.toLowerCase();
+    const stopWords = new Set(['bank', 'kas', 'dompet', 'akun', 'rekening', 'tabungan', 'utama', 'e-wallet', 'ewallet']);
+
+    const scoreWallet = (w) => {
+      const wn = String(w.name || '').trim().toLowerCase();
+      const wb = String(w.bank_name || '').trim().toLowerCase();
+      if (cleanHint && (wn === cleanHint || wb === cleanHint)) return 100;
+      if (cleanHint && ((wn && (wn.includes(cleanHint) || cleanHint.includes(wn))) || (wb && (wb.includes(cleanHint) || cleanHint.includes(wb))))) return 80;
+      if (wn && combined.includes(wn)) return 70;
+      if (wb && combined.includes(wb)) return 65;
+      const tokens = `${wn} ${wb}`.split(/[\s\-\/]+/).filter((t) => t.length >= 3 && !stopWords.has(t));
+      for (const tok of tokens) {
+        if (new RegExp(`\\b${tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(combined)) return 50;
+      }
+      return 0;
+    };
+
+    let best = null;
+    let bestScore = 0;
+    for (const w of state.wallets) {
+      const s = scoreWallet(w);
+      if (s > bestScore) {
+        bestScore = s;
+        best = w;
+      }
+    }
+    if (!best && (payMethod === 'QRIS' || payMethod === 'Transfer' || payMethod === 'Tarik Tunai')) {
+      const currentW = state.wallets.find((w) => w.id === $('tx-wallet')?.value);
+      if (!currentW || isCashWallet(currentW)) {
+        best = state.wallets.find((w) => !isCashWallet(w)) || null;
+      }
+    }
+    return best;
+  };
+
   const applyParsedTxToForm = (rawP, sourceText = '', toastMsg = 'Form diisi oleh AI. Cek lalu klik Simpan Transaksi.') => {
     const p = (rawP && rawP.arguments && typeof rawP.arguments === 'object') ? rawP.arguments : (rawP || {});
-    let amt = Number(String(p.amount || '').replace(/[^\d.]/g, '')) || 0;
+    const amt = Number(String(p.amount || '').replace(/[^\d.]/g, '')) || 0;
     const title = String(p.title || '').trim() || String(sourceText || '').slice(0, 60);
     if (!title && amt <= 0) {
       showToast('AI gagal membaca nominal/keterangan transaksi.', 'error');
@@ -5652,12 +5701,11 @@ function bindSmartFeatureHandlers() {
       const matchCat = cats.find((c) => c.toLowerCase() === String(p.category).toLowerCase());
       if (matchCat) $('tx-category').value = matchCat;
     }
-    if (p.wallet_name) {
-      const matchW = state.wallets.find((w) => w.name.toLowerCase().includes(String(p.wallet_name).toLowerCase()));
-      if (matchW) $('tx-wallet').value = matchW.id;
-    }
+    const payMethod = normalizePaymentMethod(p.payment_method, sourceText);
+    const matchW = resolveWalletFromHint(p.wallet_name, sourceText, payMethod);
+    if (matchW) $('tx-wallet').value = matchW.id;
     toggleTransferFields();
-    updatePaymentMethodsByWallet(p.payment_method || '');
+    updatePaymentMethodsByWallet(payMethod || p.payment_method || '');
     [$('tx-type'), $('tx-category'), $('tx-wallet')].forEach(syncSearchSelect);
     showToast(toastMsg, 'success');
   };
@@ -5671,7 +5719,7 @@ function bindSmartFeatureHandlers() {
         mode: 'parse_tx',
         text: isOcr ? `Struk/Bukti Transfer OCR:\n${compactOcr}` : text,
         categories: getMasterList('categories'),
-        wallets: state.wallets.map((w) => w.name),
+        wallets: getAiWalletsList(),
       });
       const rawP = res.parsed || {};
       const p = (rawP.arguments && typeof rawP.arguments === 'object') ? rawP.arguments : rawP;
@@ -5710,23 +5758,8 @@ function bindSmartFeatureHandlers() {
       }
       if (amt <= 0) amt = Number(String(p.amount || '').replace(/[^\d.]/g, '')) || 0;
 
-      const lowerText = text.toLowerCase();
-      let matchW = state.wallets.find((w) => {
-        const wn = String(w.name || '').trim().toLowerCase();
-        if (!wn) return false;
-        if (lowerText.includes(wn)) return true;
-        return wn.split(/\s+/).some((tok) => tok.length >= 3 && !['bank', 'kas', 'dompet', 'akun'].includes(tok) && new RegExp(`\\b${tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(text));
-      });
-      if (!matchW && p.wallet_name) {
-        matchW = state.wallets.find((w) => w.name.toLowerCase().includes(String(p.wallet_name).toLowerCase()));
-      }
-
-      let payMethod = '';
-      if (/\bqris\b/i.test(text)) payMethod = 'QRIS';
-      else if (/\b(tf|transfer)\b/i.test(text)) payMethod = 'Transfer';
-      else if (/\b(tarik tunai|atm)\b/i.test(text)) payMethod = 'Tarik Tunai';
-      else if (/\b(tunai|cash)\b/i.test(text)) payMethod = 'Tunai';
-      else if (p.payment_method) payMethod = p.payment_method;
+      const payMethod = normalizePaymentMethod(p.payment_method, text);
+      const matchW = resolveWalletFromHint(p.wallet_name, text, payMethod);
 
       let title = '';
       if (isOcr) {
@@ -5814,7 +5847,7 @@ function bindSmartFeatureHandlers() {
             image_base64: b64,
             mime_type: 'image/jpeg',
             categories: getMasterList('categories'),
-            wallets: state.wallets.map((w) => w.name),
+            wallets: getAiWalletsList(),
           });
           applyParsedTxToForm(res.parsed, file.name, 'Struk terbaca oleh Gemini AI. Cek lalu klik Simpan Transaksi.');
         } catch (err) {
