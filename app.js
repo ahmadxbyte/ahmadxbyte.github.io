@@ -784,17 +784,25 @@ function getDemoPreviewData() {
       { id: 'dw_3', user_id: 'demo_extra', name: 'SEA BANK', type: 'bank', bank_name: 'SEA BANK', initial_balance: 2750000, account_number: '90124455', notes: 'Dana cair' },
       { id: 'dw_4', user_id: 'demo_extra', name: 'Bank Jago', type: 'bank', bank_name: 'JAGO', initial_balance: 1900000, account_number: '50219988', notes: 'Kantong investasi' },
       { id: 'dw_5', user_id: 'demo_extra', name: 'Kas Dompet', type: 'cash', bank_name: 'CASH', initial_balance: 450000, account_number: '', notes: 'Uang tunai' },
+      { id: 'dw_6', user_id: 'demo_extra', name: 'Bibit RDPU', type: 'bank', bank_name: 'RDPU PASAR UANG', initial_balance: 5500000, account_number: 'BIBIT-01', notes: 'Dana darurat cair' },
+      { id: 'dw_7', user_id: 'demo_extra', name: 'Stockbit IDX', type: 'bank', bank_name: 'STOCKBIT', initial_balance: 12500000, account_number: 'SB-8821', notes: 'Saham Blue Chip' },
+      { id: 'dw_8', user_id: 'demo_extra', name: 'Crypto Portfolio', type: 'bank', bank_name: 'CRYPTOCURRENCY', initial_balance: 3500000, account_number: 'BTC-ETH', notes: 'DCA bulanan' },
     ],
     transactions: [
-      { id: 'dt_1', type: 'income', date: `${ym(0)}-01`, title: 'Gaji & Tunjangan', category: 'Gaji & Pendapatan', wallet_id: 'dw_1', payment_method: 'Transfer', amount: 12500000, status: 'Lunas', notes: 'Pemasukan utama' },
-      { id: 'dt_2', type: 'income', date: dStr(-5), title: 'Project Freelance UI', category: 'Bonus & Hadiah', wallet_id: 'dw_2', payment_method: 'Transfer', amount: 3200000, status: 'Lunas', notes: 'Klien web' },
-      { id: 'dt_3', type: 'expense', date: dStr(0), title: 'Makan Siang & Kopi', category: 'Makan & Minum', wallet_id: 'dw_5', payment_method: 'Cash', amount: 85000, status: 'Lunas', notes: '' },
+      { id: 'dt_1', type: 'income', date: `${ym(0)}-01`, title: 'Gaji & Tunjangan', category: 'Gaji & Pendapatan', wallet_id: 'dw_1', payment_method: 'Transfer', amount: 14500000, status: 'Lunas', notes: 'Pemasukan utama' },
+      { id: 'dt_2', type: 'income', date: dStr(-5), title: 'Project Freelance UI', category: 'Bonus & Hadiah', wallet_id: 'dw_2', payment_method: 'Transfer', amount: 3800000, status: 'Lunas', notes: 'Klien web' },
+      { id: 'dt_3', type: 'expense', date: dStr(0), title: 'Makan Siang & Kopi', category: 'Makan & Minum', wallet_id: 'dw_5', payment_method: 'Tunai', amount: 85000, status: 'Lunas', notes: '' },
       { id: 'dt_4', type: 'expense', date: dStr(-1), title: 'Bensin & Tol', category: 'Transportasi & BBM', wallet_id: 'dw_3', payment_method: 'QRIS', amount: 180000, status: 'Lunas', notes: '' },
-      { id: 'dt_5', type: 'expense', date: dStr(-2), title: 'Belanja Bulanan', category: 'Belanja Harian', wallet_id: 'dw_1', payment_method: 'Debit', amount: 740000, status: 'Lunas', notes: '' },
+      { id: 'dt_5', type: 'expense', date: dStr(-2), title: 'Belanja Bulanan', category: 'Belanja Harian', wallet_id: 'dw_1', payment_method: 'Transfer', amount: 740000, status: 'Lunas', receipt_url: './apple-touch-icon.png', receipt_name: 'struk_belanja.png', notes: 'Dengan bukti kwitansi' },
       { id: 'dt_6', type: 'expense', date: dStr(-4), title: 'Listrik, Air & Internet', category: 'Tagihan & Utilitas', wallet_id: 'dw_1', payment_method: 'Transfer', amount: 890000, status: 'Lunas', notes: '' },
-      { id: 'dt_7', type: 'transfer', date: dStr(-3), title: 'Sisihkan ke Jago', category: 'Tabungan & Investasi', wallet_id: 'dw_1', target_wallet_id: 'dw_4', payment_method: 'Transfer', amount: 1500000, status: 'Lunas', notes: '' },
-      { id: 'dt_8', type: 'income', date: `${ym(-1)}-01`, title: 'Gaji Bulan Lalu', category: 'Gaji & Pendapatan', wallet_id: 'dw_1', payment_method: 'Transfer', amount: 11800000, status: 'Lunas', notes: '' },
-      { id: 'dt_9', type: 'expense', date: `${ym(-1)}-15`, title: 'Pengeluaran Rutin', category: 'Makan & Minum', wallet_id: 'dw_3', payment_method: 'QRIS', amount: 2450000, status: 'Lunas', notes: '' },
+      { id: 'dt_7', type: 'transfer', date: dStr(-3), title: 'Topup Bibit RDPU', category: 'Tabungan & Investasi', wallet_id: 'dw_1', target_wallet_id: 'dw_6', payment_method: 'Transfer', amount: 1500000, status: 'Lunas', notes: 'Alokasi dana darurat' },
+      { id: 'dt_8', type: 'income', date: `${ym(-1)}-01`, title: 'Gaji Bulan Lalu', category: 'Gaji & Pendapatan', wallet_id: 'dw_1', payment_method: 'Transfer', amount: 13200000, status: 'Lunas', notes: '' },
+      { id: 'dt_9', type: 'expense', date: `${ym(-1)}-15`, title: 'Makan & Nongkrong', category: 'Makan & Minum', wallet_id: 'dw_3', payment_method: 'QRIS', amount: 1650000, status: 'Lunas', notes: '' },
+      { id: 'dt_10', type: 'expense', date: `${ym(-1)}-20`, title: 'Tagihan & Utilitas', category: 'Tagihan & Utilitas', wallet_id: 'dw_1', payment_method: 'Transfer', amount: 980000, status: 'Lunas', notes: '' },
+      { id: 'dt_11', type: 'income', date: `${ym(-2)}-01`, title: 'Gaji 2 Bulan Lalu', category: 'Gaji & Pendapatan', wallet_id: 'dw_1', payment_method: 'Transfer', amount: 12800000, status: 'Lunas', notes: '' },
+      { id: 'dt_12', type: 'expense', date: `${ym(-2)}-12`, title: 'Belanja & Transport', category: 'Belanja Harian', wallet_id: 'dw_2', payment_method: 'Transfer', amount: 2850000, status: 'Lunas', notes: '' },
+      { id: 'dt_13', type: 'income', date: `${ym(-3)}-01`, title: 'Gaji 3 Bulan Lalu', category: 'Gaji & Pendapatan', wallet_id: 'dw_1', payment_method: 'Transfer', amount: 12500000, status: 'Lunas', notes: '' },
+      { id: 'dt_14', type: 'expense', date: `${ym(-3)}-18`, title: 'Kebutuhan Rumah', category: 'Belanja Harian', wallet_id: 'dw_1', payment_method: 'Transfer', amount: 3100000, status: 'Lunas', notes: '' },
     ],
     budgets: [
       { id: 'db_1', category: 'Makan & Minum', month: ym(0), start_date: startMonth, end_date: endMonth, limit_amount: 2000000, notes: 'Jatah makan bulanan' },
@@ -802,8 +810,8 @@ function getDemoPreviewData() {
       { id: 'db_3', category: 'Tagihan & Utilitas', month: ym(0), start_date: startMonth, end_date: endMonth, limit_amount: 1000000, notes: 'Listrik & WiFi' },
     ],
     goals: [
-      { id: 'dg_1', title: 'Dana Darurat (6x Biaya)', target_amount: 30000000, current_amount: 18500000, target_date: dStr(180), wallet_id: 'dw_3', notes: 'Prioritas utama' },
-      { id: 'dg_2', title: 'Upgrade Laptop Kerja', target_amount: 15000000, current_amount: 6200000, target_date: dStr(120), wallet_id: 'dw_4', notes: 'Setor rutin bulanan' },
+      { id: 'dg_1', title: 'Dana Darurat (6x Biaya)', target_amount: 30000000, current_amount: 21500000, target_date: dStr(180), wallet_id: 'dw_6', notes: 'Disimpan di RDPU Pasar Uang' },
+      { id: 'dg_2', title: 'Upgrade MacBook Pro M4', target_amount: 22000000, current_amount: 11200000, target_date: dStr(120), wallet_id: 'dw_4', notes: 'Setor rutin bulanan' },
     ],
     shared_goals: [
       {
@@ -820,14 +828,31 @@ function getDemoPreviewData() {
         status: 'berjalan',
         notes: 'Tabungan bersama tiket & hotel',
       },
+      {
+        id: 'sgl_demo2',
+        owner_user_id: 'demo_extra',
+        owner_email: 'demo.extra@e-management.my.id',
+        title: 'Tabungan Kurban / Amal',
+        target_amount: 4000000,
+        paid_amount: 4000000,
+        due_date: dStr(30),
+        member_ids: JSON.stringify(['demo_extra', 'u_partner1', 'u_partner2']),
+        member_emails: JSON.stringify(['demo.extra@e-management.my.id', 'partner@e-management.my.id', 'keluarga@e-management.my.id']),
+        pending_removals: '[]',
+        status: 'tercapai',
+        notes: 'Target tercapai bersama',
+      },
     ],
     shared_goal_deposits: [
       { id: 'sgd_1', subscription_id: 'sgl_demo1', payer_user_id: 'demo_extra', payer_name: 'Akun Demo Extra', payer_email: 'demo.extra@e-management.my.id', amount: 3000000, notes: 'Setoran awal', paid_at: dStr(-10) },
       { id: 'sgd_2', subscription_id: 'sgl_demo1', payer_user_id: 'u_partner1', payer_name: 'Partner', payer_email: 'partner@e-management.my.id', amount: 2500000, notes: 'Transfer SeaBank', paid_at: dStr(-2) },
+      { id: 'sgd_3', subscription_id: 'sgl_demo2', payer_user_id: 'demo_extra', payer_name: 'Akun Demo Extra', payer_email: 'demo.extra@e-management.my.id', amount: 2000000, notes: 'Bagian saya', paid_at: dStr(-14) },
+      { id: 'sgd_4', subscription_id: 'sgl_demo2', payer_user_id: 'u_partner1', payer_name: 'Partner', payer_email: 'partner@e-management.my.id', amount: 2000000, notes: 'Lunas bersama', paid_at: dStr(-5) },
     ],
     shared_goal_invites: [{ code: 'TRG88X', subscription_id: 'sgl_demo1', status: 'unused' }],
     documents: [
       { id: 'dd_1', doc_type: 'kwitansi', title: 'Struk Belanja Bulanan', file_name: 'struk_belanja.jpg', mime_type: 'image/jpeg', drive_url: './apple-touch-icon.png', drive_file_id: 'local', uploaded_by: 'demo.extra@e-management.my.id', uploaded_at: dStr(-2), notes: 'Contoh arsip kwitansi' },
+      { id: 'dd_2', doc_type: 'dokumentasi', title: 'Bukti Topup RDPU Bibit', file_name: 'topup_rdpu.png', mime_type: 'image/png', drive_url: './apple-touch-icon.png', drive_file_id: 'local', uploaded_by: 'demo.extra@e-management.my.id', uploaded_at: dStr(-3), notes: 'Arsip investasi bulanan' },
     ],
     subscriptions: [
       {
@@ -844,9 +869,24 @@ function getDemoPreviewData() {
         status: 'cicilan',
         notes: 'Patungan bulanan',
       },
+      {
+        id: 'sub_demo2',
+        owner_user_id: 'demo_extra',
+        owner_email: 'demo.extra@e-management.my.id',
+        title: 'Spotify & YouTube Family',
+        target_amount: 240000,
+        paid_amount: 240000,
+        due_date: dStr(5),
+        member_ids: JSON.stringify(['demo_extra', 'u_partner1', 'u_partner2']),
+        member_emails: JSON.stringify(['demo.extra@e-management.my.id', 'partner@e-management.my.id', 'adik@e-management.my.id']),
+        pending_removals: '[]',
+        status: 'lunas',
+        notes: 'Sudah lunas bulan ini',
+      },
     ],
     subscription_payments: [
       { id: 'sp_1', subscription_id: 'sub_demo1', payer_user_id: 'u_partner1', payer_name: 'Partner', payer_email: 'partner@e-management.my.id', amount: 300000, notes: 'Cicilan ke-1', paid_at: dStr(-3) },
+      { id: 'sp_2', subscription_id: 'sub_demo2', payer_user_id: 'demo_extra', payer_name: 'Akun Demo Extra', payer_email: 'demo.extra@e-management.my.id', amount: 240000, notes: 'Bayar full', paid_at: dStr(-6) },
     ],
     subscription_invites: [{ code: 'SUB92K', subscription_id: 'sub_demo1', status: 'unused' }],
     notifications: [],
@@ -4639,7 +4679,12 @@ function renderDashboardInsights() {
 
 function getPortfolioValues() {
   try {
-    return JSON.parse(localStorage.getItem(PORTFOLIO_VALS_KEY) || '{}') || {};
+    const raw = localStorage.getItem(PORTFOLIO_VALS_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    if (isDemoPreview() && Object.keys(parsed).length === 0) {
+      return { dw_6: 7385000, dw_7: 14125000, dw_8: 4060000 };
+    }
+    return parsed || {};
   } catch {
     return {};
   }
@@ -4698,7 +4743,15 @@ function renderPortfolioPanel() {
 
 function getRecurringList() {
   try {
-    const list = JSON.parse(localStorage.getItem(RECURRING_KEY) || '[]');
+    const raw = localStorage.getItem(RECURRING_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    if (isDemoPreview() && (!Array.isArray(list) || list.length === 0)) {
+      const curMonth = new Date().toISOString().slice(0, 7);
+      return [
+        { id: 'rec_demo1', type: 'expense', day: 5, title: 'Internet Fiber & Listrik PLN', amount: 890000, category: 'Tagihan & Utilitas', wallet_id: 'dw_1', last_paid_month: curMonth },
+        { id: 'rec_demo2', type: 'expense', day: 1, title: 'Investasi Rutin RDPU & Saham', amount: 1500000, category: 'Tabungan & Investasi', wallet_id: 'dw_6', last_paid_month: '' },
+      ];
+    }
     return Array.isArray(list) ? list : [];
   } catch {
     return [];
