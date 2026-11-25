@@ -1467,7 +1467,7 @@ function renderRecentTransactions() {
     .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))
     .slice(0, 5);
   if (!recent.length) {
-    body.innerHTML = '<tr><td colspan="7" class="muted">Belum ada transaksi tercatat.</td></tr>';
+    body.innerHTML = `<tr><td colspan="7" class="muted">${escapeHtml(t('common.no_tx'))}</td></tr>`;
     return;
   }
   body.innerHTML = recent
@@ -1475,7 +1475,7 @@ function renderRecentTransactions() {
       const sign = tx.type === 'income' ? '+' : tx.type === 'expense' ? '-' : '';
       const cls = tx.type === 'income' ? 'text-emerald' : tx.type === 'expense' ? 'text-rose' : '';
       const receipt = tx.receipt_url
-        ? `<button type="button" class="btn-link" data-preview-url="${escapeHtml(tx.receipt_url)}" data-preview-title="${escapeHtml(tx.title)}">Lihat</button>`
+        ? `<button type="button" class="btn-link" data-preview-url="${escapeHtml(tx.receipt_url)}" data-preview-title="${escapeHtml(tx.title)}">${escapeHtml(t('common.view'))}</button>`
         : '<span class="muted">-</span>';
       return `
         <tr>
@@ -1518,10 +1518,14 @@ function renderTransactions() {
   const body = $('tx-table-body');
   const list = getFilteredTransactions();
   if (!list.length) {
-    body.innerHTML = '<tr><td colspan="9" class="muted">Tidak ada transaksi yang cocok dengan filter.</td></tr>';
+    body.innerHTML = `<tr><td colspan="9" class="muted">${escapeHtml(t('common.no_tx_filter'))}</td></tr>`;
     return;
   }
-  const typeLabels = { income: 'Pemasukan', expense: 'Pengeluaran', transfer: 'Transfer' };
+  const typeLabels = {
+    income: t('tx.filter.income'),
+    expense: t('tx.filter.expense'),
+    transfer: t('tx.filter.transfer'),
+  };
   body.innerHTML = list
     .map((tx) => {
       const sign = tx.type === 'income' ? '+' : tx.type === 'expense' ? '-' : '';
@@ -1530,24 +1534,26 @@ function renderTransactions() {
         ? `${escapeHtml(getWalletName(tx.wallet_id))} <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin:0 2px"><path d="M5 12h14M13 5l7 7-7 7"/></svg> ${escapeHtml(getWalletName(tx.target_wallet_id))}`
         : escapeHtml(getWalletName(tx.wallet_id));
       const receipt = tx.receipt_url
-        ? `<button type="button" class="btn-link" data-preview-url="${escapeHtml(tx.receipt_url)}" data-preview-title="${escapeHtml(tx.title)}">Kwitansi</button>`
+        ? `<button type="button" class="btn-link" data-preview-url="${escapeHtml(tx.receipt_url)}" data-preview-title="${escapeHtml(tx.title)}">${escapeHtml(t('common.receipt'))}</button>`
         : '<span class="muted">-</span>';
+      const stRaw = tx.status || 'Lunas';
+      const stLabel = stRaw === 'Pending' ? t('tx.status.pending') : stRaw === 'Cicilan' ? t('tx.status.installment') : t('tx.status.paid');
       return `
         <tr>
           <td>${formatDate(tx.date)}</td>
-          <td><span class="badge ${escapeHtml(tx.type)}">${typeLabels[tx.type] || tx.type}</span></td>
+          <td><span class="badge ${escapeHtml(tx.type)}">${escapeHtml(typeLabels[tx.type] || tx.type)}</span></td>
           <td>
             <strong>${escapeHtml(tx.title)}</strong>
             ${tx.notes ? `<div class="muted">${escapeHtml(tx.notes)}</div>` : ''}
           </td>
           <td>${escapeHtml(tx.category || '-')}</td>
           <td>${walletLabel}${tx.payment_method ? `<div class="muted">${escapeHtml(tx.payment_method)}</div>` : ''}</td>
-          <td><span class="badge ${tx.status === 'Pending' ? 'pending' : 'neutral'}">${escapeHtml(tx.status || 'Lunas')}</span></td>
+          <td><span class="badge ${tx.status === 'Pending' ? 'pending' : 'neutral'}">${escapeHtml(stLabel)}</span></td>
           <td>${receipt}</td>
           <td class="text-right mono ${cls}">${sign}${formatMoney(tx.amount)}</td>
           <td class="text-right">
-            <button type="button" class="btn-link" data-edit-tx="${escapeHtml(tx.id)}">Edit</button>
-            <button type="button" class="btn-link text-rose" data-del-tx="${escapeHtml(tx.id)}">Hapus</button>
+            <button type="button" class="btn-link" data-edit-tx="${escapeHtml(tx.id)}">${escapeHtml(t('common.edit'))}</button>
+            <button type="button" class="btn-link text-rose" data-del-tx="${escapeHtml(tx.id)}">${escapeHtml(t('common.delete'))}</button>
           </td>
         </tr>
       `;
@@ -1559,7 +1565,7 @@ function renderWallets() {
   const grid = $('wallets-grid');
   const balances = computeWalletBalances();
   if (!state.wallets.length) {
-    grid.innerHTML = '<p class="muted">Belum ada dompet. Klik + Tambah Dompet untuk memulai.</p>';
+    grid.innerHTML = `<p class="muted">${escapeHtml(t('common.no_wallets'))}</p>`;
     return;
   }
   grid.className = 'atm-stack-wrap';
@@ -1594,11 +1600,11 @@ function renderWallets() {
           <div class="atm-top">
             <div class="atm-peek-info">
               <span class="atm-bank-badge">${escapeHtml(bankRaw)}</span>
-              ${isPrimary ? '<span class="atm-primary-pill">Dompet Utama</span>' : `<span class="atm-peek-label mono">${formatBalanceDisplay(bal)}</span>`}
+              ${isPrimary ? `<span class="atm-primary-pill">${escapeHtml(t('wallet.primary_pill'))}</span>` : `<span class="atm-peek-label mono">${formatBalanceDisplay(bal)}</span>`}
             </div>
             <div class="atm-actions">
-              <button type="button" class="atm-icon-btn" data-edit-wallet="${escapeHtml(w.id)}" aria-label="Edit">${editSvg}</button>
-              <button type="button" class="atm-icon-btn" data-del-wallet="${escapeHtml(w.id)}" aria-label="Hapus">${delSvg}</button>
+              <button type="button" class="atm-icon-btn" data-edit-wallet="${escapeHtml(w.id)}" aria-label="${escapeHtml(t('common.edit'))}">${editSvg}</button>
+              <button type="button" class="atm-icon-btn" data-del-wallet="${escapeHtml(w.id)}" aria-label="${escapeHtml(t('common.delete'))}">${delSvg}</button>
             </div>
           </div>
           <div class="atm-chip-row">
@@ -1611,7 +1617,7 @@ function renderWallets() {
               <div class="atm-name">${escapeHtml(w.name)}</div>
               <div class="mono" style="font-size:0.74rem;opacity:0.85">${accNum}</div>
             </div>
-            <div style="font-size:0.72rem;opacity:0.8;text-align:right">${w.notes ? escapeHtml(w.notes) : (w.type === 'cash' ? 'Tunai' : 'Kartu / Akun')}</div>
+            <div style="font-size:0.72rem;opacity:0.8;text-align:right">${w.notes ? escapeHtml(w.notes) : escapeHtml(w.type === 'cash' ? t('wallet.cash_label') : t('wallet.account_label'))}</div>
           </div>
         </article>
       `;
@@ -1626,7 +1632,7 @@ function renderWallets() {
     ${count > 1 ? `
       <div class="atm-stack-controls">
         <button type="button" class="icon-btn" id="btn-wallet-prev" aria-label="Kartu Sebelumnya">${prevSvg}</button>
-        <span>Geser / ketuk kartu</span>
+        <span>${escapeHtml(t('wallet.swipe_hint'))}</span>
         <button type="button" class="icon-btn" id="btn-wallet-next" aria-label="Kartu Berikutnya">${nextSvg}</button>
       </div>
     ` : ''}
@@ -1718,7 +1724,7 @@ function renderBudgets() {
     .filter((entry) => entry.visible);
 
   if (!budgetEntries.length) {
-    grid.innerHTML = '<p class="muted">Belum ada anggaran aktif untuk periode ini.</p>';
+    grid.innerHTML = `<p class="muted">${escapeHtml(t('common.no_budgets'))}</p>`;
     return;
   }
   grid.innerHTML = budgetEntries
@@ -1736,18 +1742,18 @@ function renderBudgets() {
               <h4 style="margin-top:6px">${escapeHtml(b.category)}</h4>
             </div>
             <div class="btn-row">
-              <button type="button" class="btn-link" data-edit-budget="${escapeHtml(b.id)}">Edit</button>
-              <button type="button" class="btn-link text-rose" data-del-budget="${escapeHtml(b.id)}">Hapus</button>
+              <button type="button" class="btn-link" data-edit-budget="${escapeHtml(b.id)}">${escapeHtml(t('common.edit'))}</button>
+              <button type="button" class="btn-link text-rose" data-del-budget="${escapeHtml(b.id)}">${escapeHtml(t('common.delete'))}</button>
             </div>
           </div>
           <div class="breakdown-top">
-            <span>Terpakai: <strong class="mono">${formatMoney(spent)}</strong></span>
-            <span class="mono">Batas: ${formatMoney(limit)}</span>
+            <span>${escapeHtml(t('budget.used'))} <strong class="mono">${formatMoney(spent)}</strong></span>
+            <span class="mono">${escapeHtml(t('budget.limit'))} ${formatMoney(limit)}</span>
           </div>
           <div class="progress-track">
             <div class="progress-fill ${fillCls}" style="width:${pct}%"></div>
           </div>
-          <div class="muted">${spent > limit ? 'Melebihi anggaran!' : `Sisa ${formatMoney(limit - spent)} (${100 - pct}%)`}</div>
+          <div class="muted">${spent > limit ? escapeHtml(t('budget.exceeded')) : escapeHtml(t('budget.remaining', { amount: formatMoney(limit - spent), pct: 100 - pct }))}</div>
         </article>
       `;
     })
@@ -1822,9 +1828,9 @@ function renderGoals() {
       <span class="kpi-sub">${state.goals.length} target aktif</span>
     </article>
     <article class="kpi-card">
-      <span class="kpi-label">Kapasitas Tabung / Bulan</span>
+      <span class="kpi-label">${escapeHtml(t('goal.capacity'))}</span>
       <strong class="kpi-value mono ${monthlyNet >= 0 ? 'text-emerald' : 'text-rose'}">${formatMoney(monthlyNet)}</strong>
-      <span class="kpi-sub">Berdasarkan arus kas bersih ${escapeHtml(state.selectedMonth)}</span>
+      <span class="kpi-sub">${escapeHtml(t('goal.based_on', { month: state.selectedMonth }))}</span>
     </article>
   `;
 
@@ -1837,24 +1843,24 @@ function renderGoals() {
           <div class="entity-head" style="align-items:center">
             <span class="badge ${a.statusCls}">${escapeHtml(a.statusLabel)}</span>
             <div class="btn-row" style="flex-wrap:nowrap;white-space:nowrap;gap:10px">
-              <button type="button" class="btn-link" data-deposit-goal="${escapeHtml(g.id)}">+ Setor</button>
-              <button type="button" class="btn-link" data-edit-goal="${escapeHtml(g.id)}">Edit</button>
-              <button type="button" class="btn-link text-rose" data-del-goal="${escapeHtml(g.id)}">Hapus</button>
+              <button type="button" class="btn-link" data-deposit-goal="${escapeHtml(g.id)}">${escapeHtml(t('common.deposit'))}</button>
+              <button type="button" class="btn-link" data-edit-goal="${escapeHtml(g.id)}">${escapeHtml(t('common.edit'))}</button>
+              <button type="button" class="btn-link text-rose" data-del-goal="${escapeHtml(g.id)}">${escapeHtml(t('common.delete'))}</button>
             </div>
           </div>
           <div>
             <h4 style="margin-top:2px">${escapeHtml(g.title)}</h4>
-            <p class="muted" style="font-size:0.78rem;margin-top:2px">${g.target_date ? `Target: ${formatDate(g.target_date)} (${a.daysLeft} hari lagi)` : 'Tanpa tenggat'}${wallet ? ` • ${escapeHtml(wallet.name)}` : ''}</p>
+            <p class="muted" style="font-size:0.78rem;margin-top:2px">${g.target_date ? `${formatDate(g.target_date)} (${a.daysLeft}d)` : escapeHtml(t('goal.no_deadline'))}${wallet ? ` • ${escapeHtml(wallet.name)}` : ''}</p>
           </div>
           <div class="breakdown-top">
-            <span>Terkumpul: <strong class="mono">${formatMoney(a.current)}</strong></span>
+            <span>${escapeHtml(t('goal.collected'))} <strong class="mono">${formatMoney(a.current)}</strong></span>
             <span class="mono">${a.pct}% / ${formatMoney(a.target)}</span>
           </div>
           <div class="progress-track">
             <div class="progress-fill" style="width:${a.pct}%"></div>
           </div>
           <div class="goal-analysis-box">
-            <strong>Analisa Target:</strong> ${escapeHtml(a.insight)}
+            <strong>${escapeHtml(t('goal.analysis_title'))}</strong> ${escapeHtml(a.insight)}
             ${g.notes ? `<div class="muted" style="margin-top:4px">${escapeHtml(g.notes)}</div>` : ''}
           </div>
         </article>
@@ -2284,11 +2290,11 @@ function renderCollabList(kind = 'sub') {
           <span class="badge ${doneStatus ? 'income' : 'transfer'}">${badgeText}</span>
           <div class="btn-row" style="flex-wrap:nowrap;white-space:nowrap;gap:10px">
             ${isOwner ? (activeInv
-              ? `<button type="button" class="btn-link mono" data-copy-invite="${escapeHtml(activeInv.code)}" title="Salin Kode Invite">${escapeHtml(activeInv.code)} (Salin)</button>`
-              : `<button type="button" class="btn-link" data-invite-sub="${escapeHtml(s.id)}">Kode Invite</button>`)
+              ? `<button type="button" class="btn-link mono" data-copy-invite="${escapeHtml(activeInv.code)}" title="${escapeHtml(t('common.copy'))}">${escapeHtml(activeInv.code)} (${escapeHtml(t('common.copy'))})</button>`
+              : `<button type="button" class="btn-link" data-invite-sub="${escapeHtml(s.id)}">${escapeHtml(t('collab.invite_code'))}</button>`)
               : ''}
-            <button type="button" class="btn-link text-emerald" data-pay-sub="${escapeHtml(s.id)}">${isGoal ? '+ Setor' : '+ Cicil'}</button>
-            ${isOwner ? `<button type="button" class="btn-link text-rose" data-del-sub="${escapeHtml(s.id)}" data-other-count="${otherMemberCount}">Hapus</button>` : ''}
+            <button type="button" class="btn-link text-emerald" data-pay-sub="${escapeHtml(s.id)}">${escapeHtml(isGoal ? t('common.deposit') : t('collab.installment_btn'))}</button>
+            ${isOwner ? `<button type="button" class="btn-link text-rose" data-del-sub="${escapeHtml(s.id)}" data-other-count="${otherMemberCount}">${escapeHtml(t('common.delete'))}</button>` : ''}
           </div>
         </div>
         <h4 style="margin-top:2px">${escapeHtml(s.title)}</h4>
@@ -2302,17 +2308,17 @@ function renderCollabList(kind = 'sub') {
           </div>
         ` : ''}
         <div class="sub-member-list">
-          <span class="muted" style="font-size:0.74rem">Anggota (${memberIds.length}):</span>
+          <span class="muted" style="font-size:0.74rem">${escapeHtml(t('collab.members', { count: memberIds.length }))}</span>
           ${membersHtml}
         </div>
         <div class="breakdown-top">
-          <span>Terkumpul: <strong class="mono">${formatMoney(paid)}</strong></span>
+          <span>${escapeHtml(t('goal.collected'))} <strong class="mono">${formatMoney(paid)}</strong></span>
           <span class="mono">${pct}% / ${formatMoney(target)}</span>
         </div>
         <div class="progress-track">
           <div class="progress-fill" style="width:${pct}%"></div>
         </div>
-        <button type="button" class="btn btn-outline btn-block" style="min-height:38px;font-size:0.84rem;margin-top:4px" data-detail-sub="${escapeHtml(s.id)}">${isGoal ? 'Detail Tabungan' : 'Detail Cicilan'} (${payments.length})</button>
+        <button type="button" class="btn btn-outline btn-block" style="min-height:38px;font-size:0.84rem;margin-top:4px" data-detail-sub="${escapeHtml(s.id)}">${escapeHtml(isGoal ? t('collab.detail_goal') : t('collab.detail_sub'))} (${payments.length})</button>
       </article>
     `;
   }).join('');
@@ -2393,8 +2399,8 @@ function renderDocuments() {
             <span class="muted" style="font-size:0.75rem">${formatDateTime(d.uploaded_at)}</span>
             ${d.notes ? `<p class="muted" style="font-size:0.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(d.notes)}</p>` : ''}
             <div class="doc-actions">
-              <button type="button" class="btn-link" data-preview-doc="${escapeHtml(d.id)}">Buka</button>
-              <button type="button" class="btn-link text-rose" data-del-doc="${escapeHtml(d.id)}">Hapus</button>
+              <button type="button" class="btn-link" data-preview-doc="${escapeHtml(d.id)}">${escapeHtml(t('common.open'))}</button>
+              <button type="button" class="btn-link text-rose" data-del-doc="${escapeHtml(d.id)}">${escapeHtml(t('common.delete'))}</button>
             </div>
           </div>
         </article>
@@ -4570,23 +4576,23 @@ function renderDashboardInsights() {
   monthlyEl.innerHTML = `
     <div class="insight-stats">
       <div class="insight-stat">
-        <span class="muted">Pengeluaran vs Bulan Lalu</span>
+        <span class="muted">${escapeHtml(t('insight.exp_vs_prev'))}</span>
         <strong class="${expDiffPct === null ? '' : expDiffPct <= 0 ? 'text-emerald' : 'text-rose'}">
-          ${expDiffPct === null ? 'Belum ada pembanding' : `${expDiffPct > 0 ? '+' : ''}${expDiffPct}% (${formatMoney(curExp - prevExp)})`}
+          ${expDiffPct === null ? escapeHtml(t('insight.no_prev')) : `${expDiffPct > 0 ? '+' : ''}${expDiffPct}% (${formatMoney(curExp - prevExp)})`}
         </strong>
       </div>
       <div class="insight-stat">
-        <span class="muted">Pemasukan vs Bulan Lalu</span>
+        <span class="muted">${escapeHtml(t('insight.inc_vs_prev'))}</span>
         <strong class="${incDiffPct === null ? '' : incDiffPct >= 0 ? 'text-emerald' : 'text-rose'}">
-          ${incDiffPct === null ? 'Belum ada pembanding' : `${incDiffPct > 0 ? '+' : ''}${incDiffPct}% (${formatMoney(curInc - prevInc)})`}
+          ${incDiffPct === null ? escapeHtml(t('insight.no_prev')) : `${incDiffPct > 0 ? '+' : ''}${incDiffPct}% (${formatMoney(curInc - prevInc)})`}
         </strong>
       </div>
     </div>
     <div class="insight-top-cats">
-      <div class="muted" style="font-size:0.78rem;margin-bottom:6px">3 Pengeluaran Terbesar Bulan Ini</div>
+      <div class="muted" style="font-size:0.78rem;margin-bottom:6px">${escapeHtml(t('insight.top_cats'))}</div>
       ${topCats.length
         ? topCats.map(([cat, amt]) => `<div class="insight-cat-row"><span>${escapeHtml(cat)}</span><strong class="mono">${formatMoney(amt)}</strong></div>`).join('')
-        : '<div class="muted" style="font-size:0.82rem">Belum ada pengeluaran bulan ini.</div>'}
+        : `<div class="muted" style="font-size:0.82rem">${escapeHtml(t('insight.no_exp_month'))}</div>`}
     </div>
   `;
 
@@ -4605,22 +4611,22 @@ function renderDashboardInsights() {
     const savingRate = curInc > 0 ? Math.round(((curInc - curExp) / curInc) * 100) : 0;
     const runwayPct = Math.min(100, Math.round((runwayMonths / 6) * 100));
     const statusCls = runwayMonths >= 6 ? 'income' : runwayMonths >= 3 ? 'transfer' : 'pending';
-    const statusText = runwayMonths >= 6 ? 'Aman (≥ 6 Bln)' : runwayMonths >= 3 ? 'Cukup (3–6 Bln)' : 'Perlu Ditingkatkan';
+    const statusText = runwayMonths >= 6 ? t('insight.status_safe') : runwayMonths >= 3 ? t('insight.status_ok') : t('insight.status_warn');
 
     healthEl.innerHTML = `
       <div class="insight-stats">
         <div class="insight-stat">
-          <span class="muted">Saving Rate Bulan Ini</span>
+          <span class="muted">${escapeHtml(t('insight.saving_rate'))}</span>
           <strong class="${savingRate >= 20 ? 'text-emerald' : savingRate >= 0 ? '' : 'text-rose'}">${curInc > 0 ? `${savingRate}%` : '-'}</strong>
         </div>
         <div class="insight-stat">
-          <span class="muted">Dana Darurat (Kas &amp; RDPU)</span>
-          <strong>${avgMonthlyExp > 0 ? `${runwayMonths.toFixed(1)} Bulan` : '-'} <span class="badge ${statusCls}">${statusText}</span></strong>
+          <span class="muted">${escapeHtml(t('insight.emergency'))}</span>
+          <strong>${avgMonthlyExp > 0 ? escapeHtml(t('insight.months_unit', { months: runwayMonths.toFixed(1) })) : '-'} <span class="badge ${statusCls}">${escapeHtml(statusText)}</span></strong>
         </div>
       </div>
       <div>
         <div class="breakdown-top" style="margin-bottom:6px;font-size:0.78rem">
-          <span class="muted">Target Ideal 6 Bulan (${formatMoney(avgMonthlyExp * 6)})</span>
+          <span class="muted">${escapeHtml(t('insight.emergency_target', { amount: formatMoney(avgMonthlyExp * 6) }))}</span>
           <strong class="mono">${formatMoney(totalLiquid)}</strong>
         </div>
         <div class="progress-track">
@@ -4671,18 +4677,18 @@ function renderPortfolioPanel() {
             <h4 style="margin-top:6px">${escapeHtml(w.name)}</h4>
           </div>
           <div class="text-right">
-            <div class="muted" style="font-size:0.74rem">Estimasi P/L</div>
+            <div class="muted" style="font-size:0.74rem">${escapeHtml(t('portfolio.est_pnl'))}</div>
             <strong class="mono ${cls}">${pnl >= 0 ? '+' : ''}${formatMoney(pnl)} (${pnl >= 0 ? '+' : ''}${pnlPct}%)</strong>
           </div>
         </div>
         <div class="portfolio-meta">
-          <span class="muted">Modal Tercatat: <strong class="mono">${formatMoney(modal)}</strong></span>
+          <span class="muted">${escapeHtml(t('portfolio.recorded_modal'))} <strong class="mono">${formatMoney(modal)}</strong></span>
         </div>
         <div class="field" style="margin-top:6px">
-          <label style="font-size:0.76rem">Nilai Pasar Saat Ini (Update Manual)</label>
+          <label style="font-size:0.76rem">${escapeHtml(t('portfolio.current_val_label'))}</label>
           <div class="btn-row">
             <input type="text" inputmode="numeric" class="portfolio-val-input" data-portfolio-input="${escapeHtml(w.id)}" value="${escapeHtml(formatRupiahDigits(currentVal))}" />
-            <button type="button" class="btn btn-outline" style="min-height:36px;padding:6px 12px" data-save-portfolio="${escapeHtml(w.id)}">Update</button>
+            <button type="button" class="btn btn-outline" style="min-height:36px;padding:6px 12px" data-save-portfolio="${escapeHtml(w.id)}">${escapeHtml(t('common.update'))}</button>
           </div>
         </div>
       </div>
@@ -4710,7 +4716,7 @@ function renderRecurringReminders() {
   panel.classList.remove('hidden');
   const items = getRecurringList();
   if (!items.length) {
-    listEl.innerHTML = '<p class="muted" style="font-size:0.84rem">Belum ada pengingat tagihan rutin. Klik "+ Pengingat Rutin" untuk menambahkan.</p>';
+    listEl.innerHTML = `<p class="muted" style="font-size:0.84rem">${escapeHtml(t('recurring.empty'))}</p>`;
     return;
   }
   const curMonth = new Date().toISOString().slice(0, 7);
@@ -4720,21 +4726,21 @@ function renderRecurringReminders() {
     const paidThisMonth = r.last_paid_month === curMonth;
     const isDue = !paidThisMonth && todayDay >= Number(r.day || 1);
     const badgeCls = paidThisMonth ? 'income' : isDue ? 'pending' : 'neutral';
-    const badgeTxt = paidThisMonth ? 'Sudah Dicatat' : isDue ? 'Jatuh Tempo' : `Tgl ${r.day} / Bln`;
+    const badgeTxt = paidThisMonth ? t('recurring.paid') : isDue ? t('recurring.due') : t('recurring.day', { day: r.day });
     return `
       <div class="recurring-item">
         <div>
           <div class="btn-row" style="gap:8px;align-items:center">
             <strong>${escapeHtml(r.title)}</strong>
-            <span class="badge ${badgeCls}">${badgeTxt}</span>
+            <span class="badge ${badgeCls}">${escapeHtml(badgeTxt)}</span>
           </div>
           <div class="muted" style="font-size:0.78rem;margin-top:2px">
             ${escapeHtml(r.category)} • ${escapeHtml(getWalletName(r.wallet_id))} • <strong class="mono">${formatMoney(r.amount)}</strong>
           </div>
         </div>
         <div class="btn-row">
-          ${!paidThisMonth ? `<button type="button" class="btn btn-primary" style="min-height:34px;padding:6px 12px;font-size:0.8rem" data-pay-recurring="${escapeHtml(r.id)}">Catat 1-Klik</button>` : ''}
-          <button type="button" class="btn-link text-rose" data-del-recurring="${escapeHtml(r.id)}">Hapus</button>
+          ${!paidThisMonth ? `<button type="button" class="btn btn-primary" style="min-height:34px;padding:6px 12px;font-size:0.8rem" data-pay-recurring="${escapeHtml(r.id)}">${escapeHtml(t('recurring.pay_btn'))}</button>` : ''}
+          <button type="button" class="btn-link text-rose" data-del-recurring="${escapeHtml(r.id)}">${escapeHtml(t('common.delete'))}</button>
         </div>
       </div>
     `;
