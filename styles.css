@@ -2309,8 +2309,13 @@ input[type="date"] {
   gap: 14px;
 }
 
+#mode-banner {
+  display: none !important;
+}
+
 .pricing-card {
   position: relative;
+  overflow: hidden;
   background: var(--surface);
   border: var(--neu-border);
   border-radius: 20px;
@@ -2319,23 +2324,47 @@ input[type="date"] {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pricing-card:hover {
+  border: 1.5px solid var(--primary);
+  transform: translateY(-2px);
 }
 
 .pricing-card.is-extra {
-  border: 1.5px solid var(--primary);
+  background:
+    radial-gradient(circle at top right, rgba(16, 185, 129, 0.16), transparent 58%),
+    radial-gradient(circle at bottom left, rgba(245, 158, 11, 0.1), transparent 52%),
+    var(--surface);
+  box-shadow: var(--neu-shadow-out), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 .pricing-ribbon {
   position: absolute;
-  top: 14px;
-  right: 14px;
-  font-size: 0.68rem;
+  top: 18px;
+  right: -34px;
+  width: 126px;
+  text-align: center;
+  transform: rotate(45deg);
+  font-size: 0.65rem;
   font-weight: 800;
-  padding: 3px 9px;
-  border-radius: 999px;
+  letter-spacing: 0.06em;
+  padding: 4px 0;
   background: var(--primary-soft);
   color: var(--primary);
   text-transform: uppercase;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+}
+
+.pricing-card.is-extra .pricing-ribbon {
+  background: linear-gradient(135deg, #10b981, #047857);
+  color: #ffffff;
+}
+
+.pricing-card-head {
+  padding-right: 42px;
 }
 
 .pricing-card-head h4 {
