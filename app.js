@@ -4809,38 +4809,63 @@ function renderPortfolioPanel() {
       `;
     } else if (chartType === 'line') {
       chartEl.className = 'portfolio-chart-full';
-      const wSvg = 360;
-      const hSvg = 130;
-      const padX = 36;
-      const padY = 18;
-      const plotW = wSvg - padX * 2;
-      const plotH = hSvg - padY * 2;
-      const getX = (idx) => rows.length === 1 ? wSvg / 2 : padX + (idx / (rows.length - 1)) * plotW;
-      const getY = (val) => padY + plotH - (Math.max(0, val) / maxVal) * plotH;
+      const wSvg = 400;
+      const hSvg = 185;
+      const padL = 54;
+      const padR = 24;
+      const padT = 16;
+      const padB = 28;
+      const plotW = wSvg - padL - padR;
+      const plotH = hSvg - padT - padB;
+      const getX = (idx) => rows.length === 1 ? padL + plotW / 2 : padL + (idx / (rows.length - 1)) * plotW;
+      const getY = (val) => padT + plotH - (Math.max(0, val) / maxVal) * plotH;
       const modalPts = rows.map((r, i) => `${getX(i).toFixed(1)},${getY(r.modal).toFixed(1)}`).join(' ');
       const curPts = rows.map((r, i) => `${getX(i).toFixed(1)},${getY(r.currentVal).toFixed(1)}`).join(' ');
+      const fmtCompact = (v) => {
+        if (v >= 1000000) return `${(v / 1000000).toFixed(v % 1000000 === 0 ? 0 : 1)}jt`;
+        if (v >= 1000) return `${Math.round(v / 1000)}rb`;
+        return String(Math.round(v));
+      };
+      const yTicks = [0, 0.25, 0.5, 0.75, 1].map((ratio) => ({
+        y: (padT + plotH - ratio * plotH).toFixed(1),
+        label: fmtCompact(maxVal * ratio),
+      }));
+      const modalColor = '#6366f1';
+      const marketColor = '#10b981';
+
       chartEl.innerHTML = `
-        <div class="portfolio-legend">
-          <span><span class="portfolio-dot" style="background:#94a3b8"></span>${escapeHtml(t('portfolio.modal_short'))}</span>
-          <span><span class="portfolio-dot" style="background:#10b981"></span>${escapeHtml(t('portfolio.market_short'))}</span>
-        </div>
         <div class="portfolio-line-wrap">
           <svg viewBox="0 0 ${wSvg} ${hSvg}" class="portfolio-line-svg" role="img" aria-label="Grafik Garis Portofolio">
-            <line x1="${padX}" y1="${padY + plotH}" x2="${wSvg - padX}" y2="${padY + plotH}" stroke="var(--divider-color)" stroke-width="1" />
-            <polyline fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4 4" points="${modalPts}" />
-            <polyline fill="none" stroke="#10b981" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" points="${curPts}" />
-            ${rows.map((r, i) => `
-              <circle cx="${getX(i).toFixed(1)}" cy="${getY(r.modal).toFixed(1)}" r="3.5" fill="#94a3b8" />
-              <circle cx="${getX(i).toFixed(1)}" cy="${getY(r.currentVal).toFixed(1)}" r="4.5" fill="${r.ico.color}" stroke="#ffffff" stroke-width="1.5" />
+            ${yTicks.map((tk) => `
+              <line x1="${padL}" y1="${tk.y}" x2="${wSvg - padR}" y2="${tk.y}" stroke="var(--divider-color)" stroke-width="1" />
+              <text x="${padL - 8}" y="${Number(tk.y) + 3}" text-anchor="end" fill="var(--muted)" font-size="9.5" font-family="JetBrains Mono, monospace">${tk.label}</text>
             `).join('')}
+            <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="none" stroke="var(--divider-color)" stroke-width="1.2" />
+            <polyline fill="none" stroke="${modalColor}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${modalPts}" />
+            <polyline fill="none" stroke="${marketColor}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${curPts}" />
+            ${rows.map((r, i) => {
+              const cx = getX(i);
+              const ym = getY(r.modal);
+              const yc = getY(r.currentVal);
+              const shortName = r.w.name.length > 12 ? `${r.w.name.slice(0, 11)}…` : r.w.name;
+              return `
+                <polygon points="${cx.toFixed(1)},${(ym - 4.5).toFixed(1)} ${(cx + 4.5).toFixed(1)},${ym.toFixed(1)} ${cx.toFixed(1)},${(ym + 4.5).toFixed(1)} ${(cx - 4.5).toFixed(1)},${ym.toFixed(1)}" fill="${modalColor}" stroke="var(--surface)" stroke-width="1.2" />
+                <circle cx="${cx.toFixed(1)}" cy="${yc.toFixed(1)}" r="4.5" fill="${marketColor}" stroke="var(--surface)" stroke-width="1.5" />
+                <text x="${cx.toFixed(1)}" y="${padT + plotH + 16}" text-anchor="middle" fill="var(--text)" font-size="9.5" font-weight="700">${escapeHtml(shortName)}</text>
+              `;
+            }).join('')}
           </svg>
           <div class="portfolio-line-labels">
             ${rows.map((r) => `
               <div class="portfolio-line-lbl">
                 <strong>${escapeHtml(r.w.name)}</strong>
-                <span class="mono ${r.pnl > 0 ? 'text-emerald' : r.pnl < 0 ? 'text-rose' : ''}">${formatMoney(r.currentVal)}</span>
+                <span class="mono ${r.pnl > 0 ? 'text-emerald' : r.pnl < 0 ? 'text-rose' : ''}">${formatMoney(r.currentVal)} (${r.pnl >= 0 ? '+' : ''}${r.pnlPct}%)</span>
               </div>
             `).join('')}
+          </div>
+          <div class="portfolio-legend-box">
+            <span><span class="legend-diamond" style="background:${modalColor}"></span>${escapeHtml(t('portfolio.modal_short'))}</span>
+            <span><span class="legend-circle" style="background:${marketColor}"></span>${escapeHtml(t('portfolio.market_short'))}</span>
           </div>
         </div>
       `;

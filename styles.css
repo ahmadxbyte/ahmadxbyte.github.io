@@ -2712,8 +2712,23 @@ input[type="date"] {
   }
 }
 
+.portfolio-chart-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.portfolio-chart-title-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
 .chart-mode-switch {
   display: inline-flex;
+  justify-content: center;
   gap: 4px;
   padding: 4px;
   border-radius: 12px;
@@ -2784,8 +2799,35 @@ input[type="date"] {
 }
 .portfolio-line-svg {
   width: 100%;
-  max-height: 150px;
+  max-height: 205px;
   display: block;
+}
+.portfolio-legend-box {
+  display: inline-flex;
+  align-self: center;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--divider-color);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text);
+  margin-top: 4px;
+}
+.legend-diamond,
+.legend-circle {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+}
+.legend-diamond {
+  transform: rotate(45deg);
+}
+.legend-circle {
+  border-radius: 50%;
 }
 .portfolio-line-labels {
   display: flex;
