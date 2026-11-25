@@ -790,24 +790,62 @@
           </header>
 
           <section id="admin-tab-masters" class="admin-tab-panel hidden">
-            <article class="panel">
-              <h3>Kelola Data Master (Dinamis)</h3>
-              <p class="muted">Atur daftar Bank/E-Wallet/Investasi, Kategori, dan Cara Bayar (1 item per baris). Perubahan otomatis sinkron ke seluruh user.</p>
+            <article class="panel" style="margin-bottom:16px">
+              <h3 id="admin-master-form-title">Tambah Data Master</h3>
               <form id="admin-masters-form" class="stack-form" style="margin-top:12px">
-                <div class="field">
-                  <label for="adm-master-banks">Master Bank / E-Wallet / Investasi</label>
-                  <textarea id="adm-master-banks" rows="5" placeholder="BRI&#10;BCA&#10;JAGO&#10;RDPU"></textarea>
+                <input type="hidden" id="adm-master-edit-idx" value="-1"/>
+                <input type="hidden" id="adm-master-edit-kind" value=""/>
+                <div class="field-row">
+                  <div class="field">
+                    <label for="adm-master-kind">Jenis Master</label>
+                    <select id="adm-master-kind" data-searchable="true">
+                      <option value="banks">Bank / E-Wallet / Investasi</option>
+                      <option value="categories">Kategori Transaksi &amp; Anggaran</option>
+                      <option value="payment_methods">Cara Bayar (Bank / E-Wallet)</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="adm-master-status">Status</label>
+                    <select id="adm-master-status" data-searchable="true">
+                      <option value="active">Active</option>
+                      <option value="inactive">In-Active</option>
+                    </select>
+                  </div>
                 </div>
                 <div class="field">
-                  <label for="adm-master-categories">Master Kategori Transaksi &amp; Anggaran</label>
-                  <textarea id="adm-master-categories" rows="5" placeholder="Gaji &amp; Pendapatan&#10;Makan &amp; Minum"></textarea>
+                  <label for="adm-master-name">Nama Item Master</label>
+                  <input id="adm-master-name" type="text" required placeholder="Contoh: BCA / Mandiri / Makanan / QRIS"/>
                 </div>
-                <div class="field">
-                  <label for="adm-master-paymethods">Master Cara Bayar (Bank / E-Wallet)</label>
-                  <textarea id="adm-master-paymethods" rows="3" placeholder="Transfer&#10;QRIS&#10;Tarik Tunai"></textarea>
+                <div class="btn-row">
+                  <button type="submit" class="btn btn-primary" style="flex:1">Simpan Data Master</button>
+                  <button type="button" id="btn-master-cancel" class="btn btn-outline hidden">Batal Edit</button>
                 </div>
-                <button type="submit" class="btn btn-primary">Simpan Data Master</button>
               </form>
+            </article>
+
+            <article class="panel">
+              <div class="panel-header" style="flex-wrap:wrap;gap:10px">
+                <h3>Daftar Data Master</h3>
+                <select id="adm-master-filter-kind" data-searchable="true" style="max-width:240px">
+                  <option value="all">Semua Jenis</option>
+                  <option value="banks">Bank / E-Wallet / Investasi</option>
+                  <option value="categories">Kategori Transaksi &amp; Anggaran</option>
+                  <option value="payment_methods">Cara Bayar</option>
+                </select>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Jenis</th>
+                      <th>Nama</th>
+                      <th>Status</th>
+                      <th class="text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-admin-masters"></tbody>
+                </table>
+              </div>
             </article>
           </section>
 

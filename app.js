@@ -269,10 +269,63 @@ const DEFAULT_MASTERS = {
 let PAYMENT_METHODS_BANK = DEFAULT_MASTERS.payment_methods.slice();
 const PAYMENT_METHODS_CASH = ['Tunai'];
 
+function normalizeMasterItems(arr, fallback) {
+  const src = Array.isArray(arr) && arr.length ? arr : (fallback || []);
+  return src
+    .map((x) => {
+      if (x && typeof x === 'object') {
+        const name = String(x.name || '').trim();
+        return name ? { name, active: x.active !== false } : null;
+      }
+      const name = String(x || '').trim();
+      return name ? { name, active: true } : null;
+    })
+    .filter(Boolean);
+}
+
+function getMasterEntries(key) {
+  return normalizeMasterItems(currentPricing?.masters?.[key], DEFAULT_MASTERS[key]);
+}
+
 function getMasterList(key) {
-  const arr = currentPricing?.masters?.[key];
-  if (Array.isArray(arr) && arr.length) return arr;
-  return DEFAULT_MASTERS[key] || [];
+  return getMasterEntries(key).filter((item) => item.active !== false).map((item) => item.name);
+}
+
+function renderAdminMastersTable() {
+  const tbody = $('tbody-admin-masters');
+  if (!tbody) return;
+  const filterKind = $('adm-master-filter-kind')?.value || 'all';
+  const kindLabels = {
+    banks: 'Bank / E-Wallet',
+    categories: 'Kategori',
+    payment_methods: 'Cara Bayar',
+  };
+  const kinds = filterKind === 'all' ? ['banks', 'categories', 'payment_methods'] : [filterKind];
+  const rows = [];
+  kinds.forEach((k) => {
+    getMasterEntries(k).forEach((item, idx) => {
+      rows.push({ kind: k, idx, item });
+    });
+  });
+  tbody.innerHTML = rows.length
+    ? rows.map(({ kind, idx, item }) => {
+        const active = item.active !== false;
+        return `
+          <tr>
+            <td><span class="badge neutral">${escapeHtml(kindLabels[kind] || kind)}</span></td>
+            <td><strong>${escapeHtml(item.name)}</strong></td>
+            <td><span class="badge ${active ? 'income' : 'expense'}">${active ? 'Active' : 'In-Active'}</span></td>
+            <td class="text-right">
+              <div class="btn-row" style="justify-content:flex-end;flex-wrap:nowrap;white-space:nowrap">
+                <button type="button" class="btn-link" data-master-edit="${kind}:${idx}">Edit</button>
+                <button type="button" class="btn-link" data-master-toggle="${kind}:${idx}">${active ? 'Nonaktifkan' : 'Aktifkan'}</button>
+                <button type="button" class="btn-link text-rose" data-master-del="${kind}:${idx}">Hapus</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('')
+    : '<tr><td colspan="4" class="muted">Belum ada data master.</td></tr>';
 }
 
 function applyDynamicMasters() {
@@ -297,9 +350,7 @@ function applyDynamicMasters() {
     syncSearchSelect(sel);
   });
 
-  if ($('adm-master-banks')) $('adm-master-banks').value = banks.join('\n');
-  if ($('adm-master-categories')) $('adm-master-categories').value = categories.join('\n');
-  if ($('adm-master-paymethods')) $('adm-master-paymethods').value = PAYMENT_METHODS_BANK.join('\n');
+  renderAdminMastersTable();
 }
 
 function isCashWallet(wallet) {
@@ -4501,36 +4552,137 @@ function bindAdminEvents() {
     });
   }
 
+  const resetMasterForm = () => {
+    if (!$('admin-masters-form')) return;
+    $('admin-masters-form').reset();
+    $('adm-master-edit-idx').value = '-1';
+    $('adm-master-edit-kind').value = '';
+    $('adm-master-status').value = 'active';
+    $('admin-master-form-title').textContent = 'Tambah Data Master';
+    $('btn-master-cancel')?.classList.add('hidden');
+    [$('adm-master-kind'), $('adm-master-status')].forEach(syncSearchSelect);
+  };
+
+  const persistAdminMasters = async (nextMasters, successMsg) => {
+    const pricing = { ...currentPricing, masters: nextMasters };
+    const res = await apiCall('adminSavePricing', { admin_key: adminKeySession, pricing });
+    currentPricing = res.pricing || pricing;
+    adminData.pricing = currentPricing;
+    localStorage.setItem('mm_pricing_cache', JSON.stringify(currentPricing));
+    applyDynamicMasters();
+    showToast(successMsg, 'success');
+  };
+
+  $('btn-master-cancel')?.addEventListener('click', resetMasterForm);
+  $('adm-master-filter-kind')?.addEventListener('change', renderAdminMastersTable);
+
   if ($('admin-masters-form')) {
     $('admin-masters-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const parseLines = (el, fallback) => {
-        const lines = String(el?.value || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-        return lines.length ? lines : fallback.slice();
-      };
+      const kind = $('adm-master-kind').value;
+      const name = $('adm-master-name').value.trim();
+      const active = $('adm-master-status').value !== 'inactive';
+      if (!name) return;
+      const editIdx = Number($('adm-master-edit-idx').value ?? -1);
+      const editKind = $('adm-master-edit-kind').value;
       const btn = e.target.querySelector('button[type="submit"]');
+
       await withSubmitLock(btn, 'Menyimpan...', async () => {
         try {
-          const pricing = {
-            ...currentPricing,
-            masters: {
-              banks: parseLines($('adm-master-banks'), DEFAULT_MASTERS.banks),
-              categories: parseLines($('adm-master-categories'), DEFAULT_MASTERS.categories),
-              payment_methods: parseLines($('adm-master-paymethods'), DEFAULT_MASTERS.payment_methods),
-            },
+          const nextMasters = {
+            banks: getMasterEntries('banks'),
+            categories: getMasterEntries('categories'),
+            payment_methods: getMasterEntries('payment_methods'),
           };
-          const res = await apiCall('adminSavePricing', { admin_key: adminKeySession, pricing });
-          currentPricing = res.pricing || pricing;
-          adminData.pricing = currentPricing;
-          localStorage.setItem('mm_pricing_cache', JSON.stringify(currentPricing));
-          applyDynamicMasters();
-          showToast('Data Master berhasil disimpan & disinkronkan.', 'success');
+          if (editIdx >= 0 && editKind && nextMasters[editKind]) {
+            if (editKind === kind) {
+              nextMasters[kind][editIdx] = { name, active };
+            } else {
+              nextMasters[editKind].splice(editIdx, 1);
+              nextMasters[kind].push({ name, active });
+            }
+          } else {
+            nextMasters[kind].push({ name, active });
+          }
+          await persistAdminMasters(nextMasters, editIdx >= 0 ? 'Data Master diperbarui.' : 'Data Master ditambahkan.');
+          resetMasterForm();
         } catch (err) {
           showToast(err.message, 'error');
         }
       });
     });
   }
+
+  $('tbody-admin-masters')?.addEventListener('click', async (ev) => {
+    const editBtn = ev.target.closest('[data-master-edit]');
+    if (editBtn) {
+      const [kind, idxStr] = editBtn.dataset.masterEdit.split(':');
+      const idx = Number(idxStr);
+      const item = getMasterEntries(kind)[idx];
+      if (!item) return;
+      $('adm-master-edit-idx').value = String(idx);
+      $('adm-master-edit-kind').value = kind;
+      $('adm-master-kind').value = kind;
+      $('adm-master-name').value = item.name;
+      $('adm-master-status').value = item.active !== false ? 'active' : 'inactive';
+      $('admin-master-form-title').textContent = `Edit Data Master: ${item.name}`;
+      $('btn-master-cancel')?.classList.remove('hidden');
+      [$('adm-master-kind'), $('adm-master-status')].forEach(syncSearchSelect);
+      $('adm-master-name').focus();
+      return;
+    }
+
+    const toggleBtn = ev.target.closest('[data-master-toggle]');
+    if (toggleBtn) {
+      const [kind, idxStr] = toggleBtn.dataset.masterToggle.split(':');
+      const idx = Number(idxStr);
+      const nextMasters = {
+        banks: getMasterEntries('banks'),
+        categories: getMasterEntries('categories'),
+        payment_methods: getMasterEntries('payment_methods'),
+      };
+      const item = nextMasters[kind]?.[idx];
+      if (!item) return;
+      item.active = item.active === false;
+      showLoading('Memperbarui status...');
+      try {
+        await persistAdminMasters(nextMasters, `Status "${item.name}" diubah ke ${item.active ? 'Active' : 'In-Active'}.`);
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        hideLoading();
+      }
+      return;
+    }
+
+    const delBtn = ev.target.closest('[data-master-del]');
+    if (delBtn) {
+      const [kind, idxStr] = delBtn.dataset.masterDel.split(':');
+      const idx = Number(idxStr);
+      const list = getMasterEntries(kind);
+      const item = list[idx];
+      if (!item) return;
+      if (list.length <= 1) {
+        showToast('Minimal harus tersisa 1 item pada setiap jenis master.', 'error');
+        return;
+      }
+      if (!(await confirmAction('Hapus Data Master?', `Hapus "${item.name}" dari daftar master?`))) return;
+      const nextMasters = {
+        banks: getMasterEntries('banks'),
+        categories: getMasterEntries('categories'),
+        payment_methods: getMasterEntries('payment_methods'),
+      };
+      nextMasters[kind].splice(idx, 1);
+      showLoading('Menghapus data master...');
+      try {
+        await persistAdminMasters(nextMasters, `"${item.name}" dihapus dari Data Master.`);
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        hideLoading();
+      }
+    }
+  });
 
   $('admin-key-form').addEventListener('submit', async (e) => {
     e.preventDefault();
