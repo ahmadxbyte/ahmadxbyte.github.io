@@ -2671,8 +2671,24 @@ function openTxModal(existing = null) {
   toggleTransferFields();
   updatePaymentMethodsByWallet(existing ? (existing.payment_method || '') : '');
   [$('tx-type'), $('tx-category'), $('tx-wallet'), $('tx-target-wallet'), $('tx-status')].forEach(syncSearchSelect);
-  if ($('tx-ai-bar')) {
-    $('tx-ai-bar').classList.toggle('hidden', getTierRank() < 3 || Boolean(existing));
+  let aiBar = $('tx-ai-bar');
+  if (!aiBar && $('tx-presets-bar')) {
+    aiBar = document.createElement('div');
+    aiBar.id = 'tx-ai-bar';
+    aiBar.className = 'tx-presets-bar hidden';
+    aiBar.innerHTML = `
+      <div class="tx-presets-head">
+        <span class="muted" style="font-size:0.78rem;font-weight:700">${escapeHtml(typeof t === 'function' ? t('ai.tx.label') : 'Catat Pakai Kalimat (Kiwi AI):')}</span>
+      </div>
+      <div class="ai-input-row">
+        <input id="tx-ai-input" type="text" placeholder="${escapeHtml(typeof t === 'function' ? t('ai.tx.ph') : 'Misal: beli kopi 25rb qris seabank')}"/>
+        <button type="button" id="btn-tx-ai-parse" class="btn btn-primary" style="min-height:36px;padding:6px 12px;font-size:0.8rem">${escapeHtml(typeof t === 'function' ? t('ai.tx.btn') : 'Isi Otomatis')}</button>
+      </div>
+    `;
+    $('tx-presets-bar').parentNode.insertBefore(aiBar, $('tx-presets-bar'));
+  }
+  if (aiBar) {
+    aiBar.classList.toggle('hidden', getTierRank() < 3 || Boolean(existing));
   }
   if ($('tx-ai-input')) $('tx-ai-input').value = '';
   renderTxPresets();
@@ -5526,13 +5542,14 @@ function bindSmartFeatureHandlers() {
     });
   });
 
-  $('btn-tx-ai-parse')?.addEventListener('click', async () => {
+  $('tx-form')?.addEventListener('click', async (ev) => {
+    const btn = ev.target.closest('#btn-tx-ai-parse');
+    if (!btn) return;
     const text = ($('tx-ai-input')?.value || '').trim();
     if (!text) {
       showToast('Ketik kalimat transaksi dulu, misal: beli kopi 25rb qris.', 'error');
       return;
     }
-    const btn = $('btn-tx-ai-parse');
     await withSubmitLock(btn, 'Mengisi...', async () => {
       try {
         const res = await apiCall('aiAssist', {
