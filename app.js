@@ -4933,11 +4933,11 @@ function toggleTheme(ev) {
     root.animate(
       {
         clipPath: isDark
-          ? [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`]
-          : [`circle(${endRadius}px at ${x}px ${y}px)`, `circle(0px at ${x}px ${y}px)`],
+          ? [`circle(1px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`]
+          : [`circle(${endRadius}px at ${x}px ${y}px)`, `circle(1px at ${x}px ${y}px)`],
       },
       {
-        duration: 600,
+        duration: 950,
         easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
         fill: 'forwards',
         pseudoElement: isDark ? '::view-transition-new(root)' : '::view-transition-old(root)',
