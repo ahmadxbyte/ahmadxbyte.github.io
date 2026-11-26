@@ -6364,108 +6364,136 @@ function renderPortfolioPanel() {
     document.querySelectorAll('[data-portfolio-chart]').forEach((b) => {
       b.classList.toggle('active', b.dataset.portfolioChart === chartType);
     });
-    const maxVal = Math.max(1, ...rows.map((r) => Math.max(r.currentVal, r.modal)));
-
-    if (chartType === 'line') {
-      chartEl.className = 'portfolio-chart-full';
-      const wSvg = 400;
-      const hSvg = 185;
-      const padL = 54;
-      const padR = 24;
-      const padT = 16;
-      const padB = 38;
-      const plotW = wSvg - padL - padR;
-      const plotH = hSvg - padT - padB;
-      const getX = (idx) => rows.length === 1 ? padL + plotW / 2 : padL + (idx / (rows.length - 1)) * plotW;
-      const getY = (val) => padT + plotH - (Math.max(0, val) / maxVal) * plotH;
-      const modalPts = rows.map((r, i) => `${getX(i).toFixed(1)},${getY(r.modal).toFixed(1)}`).join(' ');
-      const curPts = rows.map((r, i) => `${getX(i).toFixed(1)},${getY(r.currentVal).toFixed(1)}`).join(' ');
-      const fmtCompact = (v) => {
-        if (v >= 1000000) return `${(v / 1000000).toFixed(v % 1000000 === 0 ? 0 : 1)}jt`;
-        if (v >= 1000) return `${Math.round(v / 1000)}rb`;
-        return String(Math.round(v));
-      };
-      const yTicks = [0, 0.25, 0.5, 0.75, 1].map((ratio) => ({
-        y: (padT + plotH - ratio * plotH).toFixed(1),
-        label: fmtCompact(maxVal * ratio),
-      }));
-      const modalColor = '#6366f1';
-      const marketColor = '#10b981';
-
-      chartEl.innerHTML = `
-        <div class="portfolio-line-wrap">
-          <svg viewBox="0 0 ${wSvg} ${hSvg}" class="portfolio-line-svg" role="img" aria-label="Grafik Garis Portofolio">
-            ${yTicks.map((tk) => `
-              <line x1="${padL}" y1="${tk.y}" x2="${wSvg - padR}" y2="${tk.y}" stroke="var(--divider-color)" stroke-width="1" />
-              <text x="${padL - 8}" y="${Number(tk.y) + 3}" text-anchor="end" fill="var(--muted)" font-size="9.5" font-family="JetBrains Mono, monospace">${tk.label}</text>
-            `).join('')}
-            <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="none" stroke="var(--divider-color)" stroke-width="1.2" />
-            <polyline fill="none" stroke="${modalColor}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${modalPts}" />
-            <polyline fill="none" stroke="${marketColor}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${curPts}" />
-            ${rows.map((r, i) => {
-              const cx = getX(i);
-              const ym = getY(r.modal);
-              const yc = getY(r.currentVal);
-              const shortName = r.w.name.length > 12 ? `${r.w.name.slice(0, 11)}…` : r.w.name;
-              const pctColor = r.pnl > 0 ? '#10b981' : r.pnl < 0 ? '#f43f5e' : 'var(--muted)';
-              const pctText = `${r.pnl >= 0 ? '+' : ''}${r.pnlPct}%`;
-              return `
-                <polygon points="${cx.toFixed(1)},${(ym - 4.5).toFixed(1)} ${(cx + 4.5).toFixed(1)},${ym.toFixed(1)} ${cx.toFixed(1)},${(ym + 4.5).toFixed(1)} ${(cx - 4.5).toFixed(1)},${ym.toFixed(1)}" fill="${modalColor}" stroke="var(--surface)" stroke-width="1.2" />
-                <circle cx="${cx.toFixed(1)}" cy="${yc.toFixed(1)}" r="4.5" fill="${marketColor}" stroke="var(--surface)" stroke-width="1.5" />
-                <text x="${cx.toFixed(1)}" y="${padT + plotH + 14}" text-anchor="middle" fill="var(--text)" font-size="9.5" font-weight="700">${escapeHtml(shortName)}</text>
-                <text x="${cx.toFixed(1)}" y="${padT + plotH + 25}" text-anchor="middle" fill="${pctColor}" font-size="8" font-weight="700" font-family="JetBrains Mono, monospace">${escapeHtml(pctText)}</text>
-              `;
-            }).join('')}
-          </svg>
-          <div class="portfolio-legend-box">
-            <span><span class="legend-diamond" style="background:${modalColor}"></span>${escapeHtml(t('portfolio.modal_short'))}</span>
-            <span><span class="legend-circle" style="background:${marketColor}"></span>${escapeHtml(t('portfolio.market_short'))}</span>
+    const sliceColors = ['#10b981', '#0284c7', '#7c3aed', '#f59e0b', '#ec4899', '#14b8a6', '#6366f1', '#f43f5e'];
+    const buildChartHtml = (grpRows) => {
+      const grpTotal = grpRows.reduce((s, r) => s + r.currentVal, 0);
+      const grpMax = Math.max(1, ...grpRows.map((r) => Math.max(r.currentVal, r.modal)));
+      if (chartType === 'line') {
+        const wSvg = 400;
+        const hSvg = 185;
+        const padL = 54;
+        const padR = 24;
+        const padT = 16;
+        const padB = 38;
+        const plotW = wSvg - padL - padR;
+        const plotH = hSvg - padT - padB;
+        const getX = (idx) => grpRows.length === 1 ? padL + plotW / 2 : padL + (idx / (grpRows.length - 1)) * plotW;
+        const getY = (val) => padT + plotH - (Math.max(0, val) / grpMax) * plotH;
+        const modalPts = grpRows.map((r, i) => `${getX(i).toFixed(1)},${getY(r.modal).toFixed(1)}`).join(' ');
+        const curPts = grpRows.map((r, i) => `${getX(i).toFixed(1)},${getY(r.currentVal).toFixed(1)}`).join(' ');
+        const fmtCompact = (v) => {
+          if (v >= 1000000) return `${(v / 1000000).toFixed(v % 1000000 === 0 ? 0 : 1)}jt`;
+          if (v >= 1000) return `${Math.round(v / 1000)}rb`;
+          return String(Math.round(v));
+        };
+        const yTicks = [0, 0.25, 0.5, 0.75, 1].map((ratio) => ({
+          y: (padT + plotH - ratio * plotH).toFixed(1),
+          label: fmtCompact(grpMax * ratio),
+        }));
+        const modalColor = '#6366f1';
+        const marketColor = '#10b981';
+        return `
+          <div class="portfolio-line-wrap">
+            <svg viewBox="0 0 ${wSvg} ${hSvg}" class="portfolio-line-svg" role="img" aria-label="Grafik Garis Portofolio">
+              ${yTicks.map((tk) => `
+                <line x1="${padL}" y1="${tk.y}" x2="${wSvg - padR}" y2="${tk.y}" stroke="var(--divider-color)" stroke-width="1" />
+                <text x="${padL - 8}" y="${Number(tk.y) + 3}" text-anchor="end" fill="var(--muted)" font-size="9.5" font-family="JetBrains Mono, monospace">${tk.label}</text>
+              `).join('')}
+              <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="none" stroke="var(--divider-color)" stroke-width="1.2" />
+              <polyline fill="none" stroke="${modalColor}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${modalPts}" />
+              <polyline fill="none" stroke="${marketColor}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${curPts}" />
+              ${grpRows.map((r, i) => {
+                const cx = getX(i);
+                const ym = getY(r.modal);
+                const yc = getY(r.currentVal);
+                const shortName = r.w.name.length > 12 ? `${r.w.name.slice(0, 11)}…` : r.w.name;
+                const pctColor = r.pnl > 0 ? '#10b981' : r.pnl < 0 ? '#f43f5e' : 'var(--muted)';
+                const pctText = `${r.pnl >= 0 ? '+' : ''}${r.pnlPct}%`;
+                return `
+                  <polygon points="${cx.toFixed(1)},${(ym - 4.5).toFixed(1)} ${(cx + 4.5).toFixed(1)},${ym.toFixed(1)} ${cx.toFixed(1)},${(ym + 4.5).toFixed(1)} ${(cx - 4.5).toFixed(1)},${ym.toFixed(1)}" fill="${modalColor}" stroke="var(--surface)" stroke-width="1.2" />
+                  <circle cx="${cx.toFixed(1)}" cy="${yc.toFixed(1)}" r="4.5" fill="${marketColor}" stroke="var(--surface)" stroke-width="1.5" />
+                  <text x="${cx.toFixed(1)}" y="${padT + plotH + 14}" text-anchor="middle" fill="var(--text)" font-size="9.5" font-weight="700">${escapeHtml(shortName)}</text>
+                  <text x="${cx.toFixed(1)}" y="${padT + plotH + 25}" text-anchor="middle" fill="${pctColor}" font-size="8" font-weight="700" font-family="JetBrains Mono, monospace">${escapeHtml(pctText)}</text>
+                `;
+              }).join('')}
+            </svg>
+            <div class="portfolio-legend-box">
+              <span><span class="legend-diamond" style="background:${modalColor}"></span>${escapeHtml(t('portfolio.modal_short'))}</span>
+              <span><span class="legend-circle" style="background:${marketColor}"></span>${escapeHtml(t('portfolio.market_short'))}</span>
+            </div>
           </div>
-        </div>
-      `;
-    } else {
-      chartEl.className = 'portfolio-chart-body';
-      const baseTotal = Math.max(1, totalCurrent);
+        `;
+      }
+      const baseTotal = Math.max(1, grpTotal);
       let accPct = 0;
-      const stops = rows.map((r) => {
+      const stops = grpRows.map((r, i) => {
+        const col = sliceColors[i % sliceColors.length];
         const share = Math.max(0, (r.currentVal / baseTotal) * 100);
         const start = accPct;
         accPct += share;
-        return `${r.ico.color} ${start.toFixed(1)}% ${accPct.toFixed(1)}%`;
+        return `${col} ${start.toFixed(1)}% ${accPct.toFixed(1)}%`;
       });
-      const donutStyle = totalCurrent > 0
-        ? `background: conic-gradient(${stops.join(', ')})`
-        : 'background: var(--surface-alt)';
-
-      chartEl.innerHTML = `
-        <div class="portfolio-donut-wrap">
-          <div class="portfolio-donut" style="${donutStyle}">
-            <div class="portfolio-donut-hole">
-              <span class="muted" style="font-size:0.68rem">${escapeHtml(t('portfolio.total_label'))}</span>
-              <strong class="mono" style="font-size:0.82rem">${formatBalanceDisplay(totalCurrent)}</strong>
+      const donutStyle = grpTotal > 0 ? `background: conic-gradient(${stops.join(', ')})` : 'background: var(--surface-alt)';
+      return `
+        <div class="portfolio-chart-body">
+          <div class="portfolio-donut-wrap">
+            <div class="portfolio-donut" style="${donutStyle}">
+              <div class="portfolio-donut-hole">
+                <span class="muted" style="font-size:0.68rem">${escapeHtml(t('portfolio.total_label'))}</span>
+                <strong class="mono" style="font-size:0.82rem">${formatBalanceDisplay(grpTotal)}</strong>
+              </div>
             </div>
           </div>
-        </div>
-        <div class="portfolio-bars">
-          ${rows.map((r) => {
-            const sharePct = totalCurrent > 0 ? Math.round((r.currentVal / totalCurrent) * 100) : 0;
-            const barW = Math.max(4, Math.round((r.currentVal / maxVal) * 100));
-            const pnlCls = r.pnl > 0 ? 'text-emerald' : r.pnl < 0 ? 'text-rose' : '';
-            return `
-              <div class="portfolio-bar-item">
-                <div class="portfolio-bar-top">
-                  <span><span class="portfolio-dot" style="background:${r.ico.color}"></span><strong>${escapeHtml(r.w.name)}</strong> <span class="muted">(${sharePct}%)</span></span>
-                  <span class="mono ${pnlCls}" style="font-size:0.78rem;font-weight:700">${formatBalanceDisplay(r.currentVal)} (${r.pnl >= 0 ? '+' : ''}${r.pnlPct}%)</span>
+          <div class="portfolio-bars">
+            ${grpRows.map((r, i) => {
+              const col = sliceColors[i % sliceColors.length];
+              const sharePct = grpTotal > 0 ? Math.round((r.currentVal / grpTotal) * 100) : 0;
+              const barW = Math.max(4, Math.round((r.currentVal / grpMax) * 100));
+              const pnlCls = r.pnl > 0 ? 'text-emerald' : r.pnl < 0 ? 'text-rose' : '';
+              return `
+                <div class="portfolio-bar-item">
+                  <div class="portfolio-bar-top">
+                    <span><span class="portfolio-dot" style="background:${col}"></span><strong>${escapeHtml(r.w.name)}</strong> <span class="muted">(${sharePct}%)</span></span>
+                    <span class="mono ${pnlCls}" style="font-size:0.78rem;font-weight:700">${formatBalanceDisplay(r.currentVal)} (${r.pnl >= 0 ? '+' : ''}${r.pnlPct}%)</span>
+                  </div>
+                  <div class="progress-track" style="height:8px">
+                    <div class="progress-fill" style="width:${barW}%;background:${col}"></div>
+                  </div>
                 </div>
-                <div class="progress-track" style="height:8px">
-                  <div class="progress-fill" style="width:${barW}%;background:${r.ico.color}"></div>
-                </div>
-              </div>
-            `;
-          }).join('')}
+              `;
+            }).join('')}
+          </div>
         </div>
       `;
-    }
+    };
+
+    const marketGroups = [
+      { key: 'idx', label: 'Saham Indo (IDX)' },
+      { key: 'global', label: 'Saham Luar (US)' },
+      { key: 'crypto', label: 'Crypto' },
+    ]
+      .map((g) => ({ ...g, items: rows.filter((r) => r.m.market === g.key) }))
+      .filter((g) => g.items.length > 0);
+
+    chartEl.className = 'portfolio-chart-full';
+    chartEl.innerHTML = marketGroups
+      .map((g, idx) => {
+        const gModal = g.items.reduce((s, r) => s + r.modal, 0);
+        const gCur = g.items.reduce((s, r) => s + r.currentVal, 0);
+        const gPnl = gCur - gModal;
+        const gPct = gModal > 0 ? ((gPnl / gModal) * 100).toFixed(1) : '0.0';
+        const gCls = gPnl > 0 ? 'text-emerald' : gPnl < 0 ? 'text-rose' : '';
+        return `
+          <div style="${idx > 0 ? 'margin-top:16px;padding-top:14px;border-top:1px solid var(--divider-color)' : ''}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+              <strong style="font-size:0.86rem">${escapeHtml(g.label)} (${g.items.length})</strong>
+              <span class="mono ${gCls}" style="font-size:0.8rem;font-weight:700">${gPnl >= 0 ? '+' : ''}${formatBalanceDisplay(gPnl)} (${gPnl >= 0 ? '+' : ''}${gPct}%)</span>
+            </div>
+            ${buildChartHtml(g.items)}
+          </div>
+        `;
+      })
+      .join('');
   }
 
   listEl.innerHTML = rows.map(({ a, m, pnl, pnlPct }) => {
