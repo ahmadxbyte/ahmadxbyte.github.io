@@ -3455,9 +3455,15 @@ function switchView(viewName) {
   state.currentView = viewName;
   localStorage.setItem(ACTIVE_VIEW_KEY, viewName);
   document.querySelectorAll('.nav-item, .bottom-nav-btn').forEach((btn) => {
-    const isMatch = btn.dataset.view === viewName || (viewName === 'documents' && btn.classList.contains('bottom-nav-btn') && btn.dataset.view === 'transactions');
+    const isMoreBtn = btn.id === 'btn-mobile-more';
+    const isMatch = isMoreBtn
+      ? (viewName === 'budgets' || viewName === 'reports')
+      : (btn.dataset.view === viewName || (viewName === 'documents' && btn.classList.contains('bottom-nav-btn') && btn.dataset.view === 'transactions'));
     btn.classList.toggle('active', isMatch);
   });
+  const morePop = $('mobile-more-popover');
+  if (morePop) morePop.classList.add('hidden');
+  if ($('btn-mobile-more')) $('btn-mobile-more').setAttribute('aria-expanded', 'false');
   document.querySelectorAll('.view-section').forEach((sec) => {
     sec.classList.toggle('hidden', sec.id !== `view-${viewName}`);
   });
@@ -3465,6 +3471,10 @@ function switchView(viewName) {
   const subKey = `view.${viewName}.sub`;
   $('page-title').textContent = typeof t === 'function' ? t(titleKey) : viewName;
   if (viewName === 'settings') refreshPermissionsUi();
+  if (viewName === 'reports') {
+    renderReportsView();
+    loadReportPrefs();
+  }
   $('page-subtitle').textContent = typeof t === 'function' ? t(subKey) : '';
   $('sidebar').classList.remove('open');
   if (viewName === 'settings') renderUserProfile();
@@ -3624,6 +3634,24 @@ function backupAllExcel() {
   showToast('Backup Excel lengkap berhasil diunduh.', 'success');
 }
 
+function addPdfWatermark(doc, text = 'E-Management Money') {
+  if (!doc || !doc.internal) return;
+  const totalPages = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= totalPages; i++) {
+    doc.setPage(i);
+    const pageW = doc.internal.pageSize.getWidth();
+    const pageH = doc.internal.pageSize.getHeight();
+    if (typeof doc.saveGraphicsState === 'function') doc.saveGraphicsState();
+    if (typeof doc.GState === 'function' && typeof doc.setGState === 'function') {
+      doc.setGState(new doc.GState({ opacity: 0.1 }));
+    }
+    doc.setFontSize(34);
+    doc.setTextColor(120, 130, 145);
+    doc.text(text, pageW / 2, pageH / 2, { align: 'center', angle: 35 });
+    if (typeof doc.restoreGraphicsState === 'function') doc.restoreGraphicsState();
+  }
+}
+
 function exportTransactionsPdf(allData = false) {
   const rows = allData ? state.transactions : getFilteredTransactions();
   if (!rows.length) return showToast('Tidak ada data transaksi untuk diunduh.', 'error');
@@ -3654,6 +3682,7 @@ function exportTransactionsPdf(allData = false) {
     headStyles: { fillColor: [16, 185, 129] },
   });
 
+  addPdfWatermark(doc);
   doc.save(`ManageMyMoney_Laporan_${allData ? 'Full' : state.selectedMonth}.pdf`);
   showToast('Laporan PDF berhasil diunduh.', 'success');
 }
@@ -7745,6 +7774,476 @@ function bindSmartFeatureHandlers() {
   }
 }
 
+// --- Financial Reports & Mobile More Popover ---
+let _reportPrefsLoaded = false;
+
+function getReportPeriodRange() {
+  const mode = $('rep-period')?.value || 'this_month';
+  const now = new Date();
+  let start = new Date(now.getFullYear(), now.getMonth(), 1);
+  let end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  let label = 'Bulan Ini';
+
+  if (mode === 'last_month') {
+    start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    end = new Date(now.getFullYear(), now.getMonth(), 0);
+    label = 'Bulan Lalu';
+  } else if (mode === '3_months') {
+    start = new Date(now.getFullYear(), now.getMonth() - 2, 1);
+    label = '3 Bulan Terakhir';
+  } else if (mode === '6_months') {
+    start = new Date(now.getFullYear(), now.getMonth() - 5, 1);
+    label = '6 Bulan Terakhir';
+  } else if (mode === 'this_year') {
+    start = new Date(now.getFullYear(), 0, 1);
+    label = `Tahun ${now.getFullYear()}`;
+  } else if (mode === 'custom') {
+    const sVal = $('rep-start')?.value;
+    const eVal = $('rep-end')?.value;
+    if (sVal) start = new Date(`${sVal}T00:00:00`);
+    if (eVal) end = new Date(`${eVal}T23:59:59`);
+    label = `${toLocalDateKey(start)} s/d ${toLocalDateKey(end)}`;
+  }
+
+  return {
+    startKey: toLocalDateKey(start),
+    endKey: toLocalDateKey(end),
+    label,
+  };
+}
+
+function buildReportSnapshot() {
+  const { startKey, endKey, label } = getReportPeriodRange();
+  const txs = (state.transactions || [])
+    .filter((tx) => {
+      const k = toLocalDateKey(tx.date);
+      return k >= startKey && k <= endKey;
+    })
+    .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+  let totalIncome = 0;
+  let totalExpense = 0;
+  txs.forEach((tx) => {
+    if (tx.type === 'income') totalIncome += Number(tx.amount || 0);
+    else if (tx.type === 'expense') totalExpense += Number(tx.amount || 0);
+  });
+
+  const activeWallets = (state.wallets || []).filter(
+    (w) => String(w.type || '').toLowerCase() !== 'rdpu' && String(w.name || '').trim().toUpperCase() !== 'RDPU'
+  );
+  const totalBalance = activeWallets.reduce((s, w) => s + Number(w.balance || 0), 0);
+
+  const assetRows = (state.investments || []).map((a) => {
+    const m = calcAssetMetrics(a);
+    return {
+      symbol: String(a.symbol || '').replace('.JK', '').replace('-USD', ''),
+      name: a.name || '',
+      market: m.market.toUpperCase(),
+      qty: m.qty,
+      modalIdr: m.modalIdr,
+      currentIdr: m.currentIdr,
+      pnlIdr: m.pnlIdr,
+    };
+  });
+  const totalPortfolio = assetRows.reduce((s, r) => s + r.currentIdr, 0);
+
+  return {
+    periodLabel: label,
+    startKey,
+    endKey,
+    txs,
+    totalIncome,
+    totalExpense,
+    netCashflow: totalIncome - totalExpense,
+    totalBalance,
+    wallets: state.wallets || [],
+    assetRows,
+    totalPortfolio,
+    budgets: state.budgets || [],
+    goals: state.goals || [],
+    scopes: {
+      summary: $('rep-inc-summary')?.checked !== false,
+      tx: $('rep-inc-tx')?.checked !== false,
+      assets: $('rep-inc-assets')?.checked !== false,
+      budgets: $('rep-inc-budgets')?.checked !== false,
+    },
+  };
+}
+
+function renderReportsView() {
+  const snap = buildReportSnapshot();
+  if ($('rep-period-badge')) $('rep-period-badge').textContent = `${snap.startKey} → ${snap.endKey}`;
+  if ($('rep-email-to') && !$('rep-email-to').value && state.user?.email) {
+    $('rep-email-to').value = state.user.email;
+  }
+  if ($('rep-auto-email') && !$('rep-auto-email').value && state.user?.email) {
+    $('rep-auto-email').value = state.user.email;
+  }
+  const grid = $('rep-preview-grid');
+  if (!grid) return;
+  grid.innerHTML = `
+    <div class="kpi-detail-stat"><span>Total Pemasukan</span><strong class="mono text-emerald">${formatMoney(snap.totalIncome)}</strong></div>
+    <div class="kpi-detail-stat"><span>Total Pengeluaran</span><strong class="mono text-rose">${formatMoney(snap.totalExpense)}</strong></div>
+    <div class="kpi-detail-stat"><span>Arus Kas Bersih</span><strong class="mono ${snap.netCashflow >= 0 ? 'text-emerald' : 'text-rose'}">${snap.netCashflow >= 0 ? '+' : ''}${formatMoney(snap.netCashflow)}</strong></div>
+    <div class="kpi-detail-stat"><span>Saldo Dompet Aktif</span><strong class="mono">${formatMoney(snap.totalBalance)}</strong></div>
+    <div class="kpi-detail-stat"><span>Nilai Portofolio Aset</span><strong class="mono">${formatMoney(snap.totalPortfolio)}</strong></div>
+    <div class="kpi-detail-stat"><span>Jumlah Transaksi</span><strong class="mono">${snap.txs.length} transaksi</strong></div>
+  `;
+}
+
+function generateReportPdfDoc(snap, aiSummary = '') {
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    throw new Error('Library PDF belum termuat.');
+  }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'portrait' });
+  let y = 16;
+
+  doc.setFontSize(15);
+  doc.setTextColor(5, 150, 105);
+  doc.text('E-Management Money — Laporan Keuangan', 14, y);
+  y += 6;
+  doc.setFontSize(9.5);
+  doc.setTextColor(71, 85, 105);
+  doc.text(`Periode: ${snap.periodLabel} (${snap.startKey} s/d ${snap.endKey})`, 14, y);
+  y += 5;
+  doc.text(`Akun: ${state.user?.name || '-'} (${state.user?.email || '-'})`, 14, y);
+  y += 8;
+
+  if (snap.scopes.summary) {
+    doc.autoTable({
+      startY: y,
+      head: [['Ringkasan Keuangan', 'Nilai']],
+      body: [
+        ['Total Pemasukan', formatMoney(snap.totalIncome)],
+        ['Total Pengeluaran', formatMoney(snap.totalExpense)],
+        ['Arus Kas Bersih', formatMoney(snap.netCashflow)],
+        ['Total Saldo Dompet Aktif', formatMoney(snap.totalBalance)],
+        ['Nilai Portofolio Aset', formatMoney(snap.totalPortfolio)],
+      ],
+      styles: { fontSize: 9 },
+      headStyles: { fillColor: [5, 150, 105] },
+    });
+    y = doc.lastAutoTable.finalY + 8;
+  }
+
+  if (aiSummary) {
+    const lines = doc.splitTextToSize(`Analisa & Saran AI:\n${aiSummary}`, 180);
+    doc.setFontSize(9);
+    doc.setTextColor(30, 41, 59);
+    doc.text(lines, 14, y);
+    y += lines.length * 4.5 + 6;
+  }
+
+  if (snap.scopes.tx && snap.txs.length) {
+    doc.autoTable({
+      startY: y,
+      head: [['Tanggal', 'Tipe', 'Keterangan', 'Kategori', 'Nominal']],
+      body: snap.txs.slice(0, 200).map((r) => [
+        formatTxExportDate(r.date),
+        r.type === 'income' ? 'Masuk' : r.type === 'expense' ? 'Keluar' : 'Transfer',
+        r.title || '-',
+        r.category || '-',
+        formatMoney(r.amount),
+      ]),
+      styles: { fontSize: 8 },
+      headStyles: { fillColor: [5, 150, 105] },
+    });
+    y = doc.lastAutoTable.finalY + 8;
+  }
+
+  if (snap.scopes.assets && snap.assetRows.length) {
+    doc.autoTable({
+      startY: y,
+      head: [['Aset', 'Pasar', 'Qty', 'Modal', 'Nilai Sekarang', 'Untung/Rugi']],
+      body: snap.assetRows.map((a) => [
+        `${a.symbol} ${a.name}`.trim(),
+        a.market,
+        String(a.qty),
+        formatMoney(a.modalIdr),
+        formatMoney(a.currentIdr),
+        formatMoney(a.pnlIdr),
+      ]),
+      styles: { fontSize: 8 },
+      headStyles: { fillColor: [2, 132, 199] },
+    });
+    y = doc.lastAutoTable.finalY + 8;
+  }
+
+  if (snap.scopes.budgets && (snap.budgets.length || snap.goals.length)) {
+    const bRows = snap.budgets.map((b) => ['Anggaran', b.category || '-', formatMoney(b.limit_amount || 0)]);
+    const gRows = snap.goals.map((g) => ['Target', g.title || '-', `${formatMoney(g.current_amount || 0)} / ${formatMoney(g.target_amount || 0)}`]);
+    doc.autoTable({
+      startY: y,
+      head: [['Jenis', 'Nama / Kategori', 'Target / Batas']],
+      body: [...bRows, ...gRows],
+      styles: { fontSize: 8 },
+      headStyles: { fillColor: [124, 58, 237] },
+    });
+  }
+
+  addPdfWatermark(doc);
+  return doc;
+}
+
+function generateReportWorkbook(snap) {
+  if (!window.XLSX) throw new Error('Library Excel belum termuat.');
+  const wb = window.XLSX.utils.book_new();
+  if (snap.scopes.summary) {
+    const wsSum = window.XLSX.utils.aoa_to_sheet([
+      ['Periode', `${snap.startKey} s/d ${snap.endKey}`],
+      ['Total Pemasukan', snap.totalIncome],
+      ['Total Pengeluaran', snap.totalExpense],
+      ['Arus Kas Bersih', snap.netCashflow],
+      ['Total Saldo Aktif', snap.totalBalance],
+      ['Nilai Portofolio Aset', snap.totalPortfolio],
+    ]);
+    window.XLSX.utils.book_append_sheet(wb, wsSum, 'Ringkasan');
+  }
+  if (snap.scopes.tx) {
+    const wsTx = window.XLSX.utils.json_to_sheet(
+      snap.txs.map((r) => ({
+        Tanggal: formatTxExportDate(r.date),
+        Tipe: r.type,
+        Keterangan: r.title || '',
+        Kategori: r.category || '',
+        Dompet: getWalletName(r.wallet_id),
+        Nominal: Number(r.amount || 0),
+        Status: r.status || 'Lunas',
+      }))
+    );
+    window.XLSX.utils.book_append_sheet(wb, wsTx, 'Mutasi');
+  }
+  if (snap.scopes.assets) {
+    const wsAst = window.XLSX.utils.json_to_sheet(
+      snap.assetRows.map((a) => ({
+        Simbol: a.symbol,
+        Nama: a.name,
+        Pasar: a.market,
+        Qty: a.qty,
+        Modal_IDR: a.modalIdr,
+        Nilai_Sekarang_IDR: a.currentIdr,
+        Untung_Rugi_IDR: a.pnlIdr,
+      }))
+    );
+    window.XLSX.utils.book_append_sheet(wb, wsAst, 'Aset');
+  }
+  if (snap.scopes.budgets) {
+    const wsBd = window.XLSX.utils.json_to_sheet(
+      snap.budgets.map((b) => ({ Kategori: b.category, Batas_Anggaran: Number(b.limit_amount || 0) }))
+    );
+    window.XLSX.utils.book_append_sheet(wb, wsBd, 'Anggaran');
+  }
+  return wb;
+}
+
+async function loadReportPrefs() {
+  if (_reportPrefsLoaded || isDemoPreview() || !state.token) return;
+  try {
+    const pref = await apiCall('getReportPrefs', {});
+    _reportPrefsLoaded = true;
+    if ($('rep-auto-enabled')) $('rep-auto-enabled').checked = pref.enabled === true;
+    if ($('rep-auto-email')) $('rep-auto-email').value = pref.email || state.user?.email || '';
+    if ($('rep-auto-ai')) $('rep-auto-ai').checked = pref.include_ai !== false;
+    if ($('rep-auto-badge')) {
+      $('rep-auto-badge').textContent = pref.enabled ? 'Aktif (Tgl 1)' : 'Nonaktif';
+      $('rep-auto-badge').className = `badge ${pref.enabled ? 'income' : 'neutral'}`;
+    }
+  } catch {}
+}
+
+async function saveReportPrefs(btn) {
+  if (isDemoPreview()) return showToast('Fitur ini tersedia setelah login akun.', 'info');
+  const enabled = $('rep-auto-enabled')?.checked === true;
+  const email = ($('rep-auto-email')?.value || state.user?.email || '').trim();
+  const include_ai = $('rep-auto-ai')?.checked !== false;
+  if (!email) return showToast('Masukkan email penerima terlebih dahulu.', 'error');
+  await withSubmitLock(btn, 'Menyimpan...', async () => {
+    try {
+      const saved = await apiCall('saveReportPrefs', { enabled, email, include_ai });
+      if ($('rep-auto-badge')) {
+        $('rep-auto-badge').textContent = saved.enabled ? 'Aktif (Tgl 1)' : 'Nonaktif';
+        $('rep-auto-badge').className = `badge ${saved.enabled ? 'income' : 'neutral'}`;
+      }
+      showToast('Pengaturan laporan otomatis tanggal 1 disimpan.', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+}
+
+async function sendReportByEmail(btn) {
+  if (isDemoPreview()) return showToast('Fitur kirim email tersedia setelah login akun.', 'info');
+  const toEmail = ($('rep-email-to')?.value || state.user?.email || '').trim();
+  if (!toEmail || !toEmail.includes('@')) return showToast('Masukkan alamat email tujuan yang valid.', 'error');
+  const snap = buildReportSnapshot();
+  const attachMode = $('rep-attach-format')?.value || 'both';
+  const wantAi = $('rep-include-ai')?.checked === true;
+
+  await withSubmitLock(btn, 'Mengirim Email...', async () => {
+    try {
+      let aiSummary = '';
+      if (wantAi && getTierRank() >= 2) {
+        try {
+          const aiRes = await apiCall('aiAssist', {
+            mode: 'finance_chat',
+            lang: typeof currentLang !== 'undefined' ? currentLang : 'id',
+            question: 'Berikan ucapan singkat yang menyemangati dan 4 poin analisa + saran keuangan untuk bulan berikutnya berdasarkan laporan periode ini.',
+            context: {
+              period: `${snap.startKey}..${snap.endKey}`,
+              totalIncome: snap.totalIncome,
+              totalExpense: snap.totalExpense,
+              netCashflow: snap.netCashflow,
+              totalBalance: snap.totalBalance,
+              totalPortfolio: snap.totalPortfolio,
+            },
+          });
+          aiSummary = aiRes.reply || '';
+        } catch {}
+      }
+
+      let pdf_base64 = '';
+      let xlsx_base64 = '';
+      if (attachMode === 'both' || attachMode === 'pdf') {
+        const doc = generateReportPdfDoc(snap, aiSummary);
+        const dataUri = doc.output('datauristring');
+        pdf_base64 = String(dataUri.split(',')[1] || '');
+      }
+      if (attachMode === 'both' || attachMode === 'xlsx') {
+        const wb = generateReportWorkbook(snap);
+        xlsx_base64 = window.XLSX.write(wb, { bookType: 'xlsx', type: 'base64' });
+      }
+
+      const html_body = `
+        <div style="font-family:Arial,sans-serif;max-width:620px;margin:auto;color:#1e293b">
+          <h2 style="color:#059669;margin-bottom:4px">Laporan Keuangan — ${escapeHtml(snap.periodLabel)}</h2>
+          <p>Halo <strong>${escapeHtml(state.user?.name || 'Sahabat')}</strong>, berikut ringkasan laporan keuangan periode ${escapeHtml(snap.startKey)} s/d ${escapeHtml(snap.endKey)}.</p>
+          <table style="width:100%;border-collapse:collapse;margin:12px 0">
+            <tr><td style="padding:8px;border:1px solid #e2e8f0">Pemasukan</td><td style="padding:8px;border:1px solid #e2e8f0;text-align:right;color:#059669"><strong>${escapeHtml(formatMoney(snap.totalIncome))}</strong></td></tr>
+            <tr><td style="padding:8px;border:1px solid #e2e8f0">Pengeluaran</td><td style="padding:8px;border:1px solid #e2e8f0;text-align:right;color:#e11d48"><strong>${escapeHtml(formatMoney(snap.totalExpense))}</strong></td></tr>
+            <tr><td style="padding:8px;border:1px solid #e2e8f0">Arus Kas Bersih</td><td style="padding:8px;border:1px solid #e2e8f0;text-align:right"><strong>${escapeHtml(formatMoney(snap.netCashflow))}</strong></td></tr>
+            <tr><td style="padding:8px;border:1px solid #e2e8f0">Saldo Dompet Aktif</td><td style="padding:8px;border:1px solid #e2e8f0;text-align:right"><strong>${escapeHtml(formatMoney(snap.totalBalance))}</strong></td></tr>
+            <tr><td style="padding:8px;border:1px solid #e2e8f0">Nilai Portofolio Aset</td><td style="padding:8px;border:1px solid #e2e8f0;text-align:right"><strong>${escapeHtml(formatMoney(snap.totalPortfolio))}</strong></td></tr>
+          </table>
+          ${aiSummary ? `<div style="background:#ecfdf5;border-left:4px solid #059669;padding:12px;border-radius:6px;white-space:pre-line"><strong>Analisa & Saran AI:</strong><br>${escapeHtml(aiSummary)}</div>` : ''}
+          <p style="color:#64748b;font-size:12px;margin-top:16px">Dikirim dari E-Management Money.</p>
+        </div>`;
+
+      await apiCall('sendFinancialReport', {
+        to_email: toEmail,
+        subject: `Laporan Keuangan (${snap.periodLabel}) — E-Management Money`,
+        html_body,
+        pdf_base64,
+        pdf_filename: `Laporan-Keuangan-${snap.startKey}_${snap.endKey}.pdf`,
+        xlsx_base64,
+        xlsx_filename: `Laporan-Keuangan-${snap.startKey}_${snap.endKey}.xlsx`,
+      });
+      showToast(`Laporan berhasil dikirim ke ${toEmail}.`, 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+}
+
+function openSupportModal() {
+  const sumEl = $('support-user-summary');
+  if (sumEl) {
+    const name = state.user?.name || 'Guest / Demo';
+    const email = state.user?.email || '-';
+    const tier = getEffectiveTier().toUpperCase();
+    sumEl.innerHTML = `<span>Akun</span><strong>${escapeHtml(name)} (${escapeHtml(email)}) • ${escapeHtml(tier)}</strong>`;
+  }
+  if ($('support-note')) $('support-note').value = '';
+  openModal('modal-support');
+}
+
+function bindReportsAndMoreEvents() {
+  const moreBtn = $('btn-mobile-more');
+  const morePop = $('mobile-more-popover');
+  if (moreBtn && morePop) {
+    moreBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = morePop.classList.contains('hidden');
+      morePop.classList.toggle('hidden', !willOpen);
+      moreBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    });
+    morePop.querySelectorAll('[data-more-view]').forEach((item) => {
+      item.addEventListener('click', () => {
+        morePop.classList.add('hidden');
+        moreBtn.setAttribute('aria-expanded', 'false');
+        switchView(item.dataset.moreView);
+      });
+    });
+    $('btn-more-support')?.addEventListener('click', () => {
+      morePop.classList.add('hidden');
+      moreBtn.setAttribute('aria-expanded', 'false');
+      openSupportModal();
+    });
+    document.addEventListener('click', (e) => {
+      if (!morePop.classList.contains('hidden') && !morePop.contains(e.target) && e.target !== moreBtn && !moreBtn.contains(e.target)) {
+        morePop.classList.add('hidden');
+        moreBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
+  $('support-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const topic = $('support-topic')?.value || 'Bantuan Aplikasi';
+    const note = ($('support-note')?.value || '').trim();
+    const name = state.user?.name || 'Pengguna';
+    const email = state.user?.email || '-';
+    const tier = getEffectiveTier().toUpperCase();
+    const msg = [
+      'Halo Admin E-Management Money,',
+      `Nama: ${name}`,
+      `Email: ${email}`,
+      `Paket: ${tier}`,
+      `Keperluan: ${topic}`,
+      note ? `Detail: ${note}` : '',
+    ].filter(Boolean).join('\n');
+    closeModal('modal-support');
+    window.open(`https://wa.me/6289509901360?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+  });
+
+  $('rep-period')?.addEventListener('change', () => {
+    const isCustom = $('rep-period').value === 'custom';
+    $('rep-custom-dates')?.classList.toggle('hidden', !isCustom);
+    if (isCustom && !$('rep-start').value) {
+      const now = new Date();
+      $('rep-start').value = toLocalDateKey(new Date(now.getFullYear(), now.getMonth(), 1));
+      $('rep-end').value = toLocalDateKey(now);
+    }
+    renderReportsView();
+  });
+  ['rep-start', 'rep-end', 'rep-inc-summary', 'rep-inc-tx', 'rep-inc-assets', 'rep-inc-budgets'].forEach((id) => {
+    $(id)?.addEventListener('change', renderReportsView);
+  });
+
+  $('btn-rep-download-pdf')?.addEventListener('click', () => {
+    try {
+      const snap = buildReportSnapshot();
+      const doc = generateReportPdfDoc(snap);
+      doc.save(`Laporan-Keuangan-${snap.startKey}_${snap.endKey}.pdf`);
+      showToast('Laporan PDF ber-watermark berhasil diunduh.', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+  $('btn-rep-download-xlsx')?.addEventListener('click', () => {
+    try {
+      const snap = buildReportSnapshot();
+      const wb = generateReportWorkbook(snap);
+      window.XLSX.writeFile(wb, `Laporan-Keuangan-${snap.startKey}_${snap.endKey}.xlsx`);
+      showToast('Laporan Excel berhasil diunduh.', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+  $('btn-rep-send-email')?.addEventListener('click', (e) => sendReportByEmail(e.currentTarget));
+  $('btn-rep-save-auto')?.addEventListener('click', (e) => saveReportPrefs(e.currentTarget));
+}
+
 (function init() {
   lockInspectAndContextMenu();
   lockMobileZoom();
@@ -7759,6 +8258,7 @@ function bindSmartFeatureHandlers() {
   initAllSearchSelects();
   applyDynamicMasters();
   bindEvents();
+  bindReportsAndMoreEvents();
   bindAdminEvents();
   updateModeIndicators();
   loadPublicPricing();

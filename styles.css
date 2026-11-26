@@ -4147,3 +4147,97 @@ html.theme-animating *::after {
     gap: 8px;
   }
 }
+
+/* Mobile More Chat-Bubble Popover */
+.mobile-more-popover {
+  position: fixed;
+  right: 16px;
+  bottom: calc(82px + env(safe-area-inset-bottom));
+  min-width: 196px;
+  background: var(--surface);
+  border: var(--neu-border);
+  border-radius: 18px;
+  box-shadow: var(--neu-shadow-out), 0 14px 32px rgba(15, 23, 42, 0.18);
+  padding: 8px;
+  z-index: 1250;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transform-origin: bottom right;
+  animation: popBubbleIn 0.16s ease-out;
+}
+.mobile-more-popover::after {
+  content: '';
+  position: absolute;
+  right: 22px;
+  bottom: -8px;
+  width: 16px;
+  height: 16px;
+  background: var(--surface);
+  border-right: var(--neu-border);
+  border-bottom: var(--neu-border);
+  transform: rotate(45deg);
+}
+@keyframes popBubbleIn {
+  from { opacity: 0; transform: scale(0.92) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.more-pop-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.more-pop-item:hover,
+.more-pop-item:active {
+  background: var(--surface-alt);
+}
+.more-pop-divider {
+  height: 1px;
+  background: var(--divider-color);
+  margin: 2px 6px;
+}
+.more-pop-support {
+  color: var(--emerald);
+}
+
+/* Reports View */
+.rep-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 899px) {
+  .rep-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.rep-check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+.rep-check-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+.rep-check-item input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--emerald);
+  cursor: pointer;
+}

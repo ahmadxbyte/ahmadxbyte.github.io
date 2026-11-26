@@ -15,6 +15,7 @@ const I18N_DICT = {
     'nav.wallets_short': 'Aset',
     'nav.budgets': 'Rencana',
     'nav.documents': 'Kwitansi',
+    'nav.reports': 'Laporan',
     'nav.settings': 'Pengaturan',
     'nav.logout': 'Keluar',
 
@@ -28,6 +29,8 @@ const I18N_DICT = {
     'view.budgets.sub': 'Atur batas pengeluaran kategori serta pantau target tabungan pribadi dan bersama.',
     'view.documents.title': 'Kwitansi',
     'view.documents.sub': 'Simpan bukti transaksi aman dan kelola tagihan langganan bersama.',
+    'view.reports.title': 'Laporan Keuangan',
+    'view.reports.sub': 'Preview ringkasan, unduh PDF/Excel ber-watermark, dan kirim otomatis ke email.',
     'view.settings.title': 'Pengaturan Akun',
     'view.settings.sub': 'Sesuaikan profil, mata uang, bahasa, tema tampilan, dan keamanan akun.',
 
@@ -267,6 +270,7 @@ const I18N_DICT = {
     'nav.wallets_short': 'Assets',
     'nav.budgets': 'Plans',
     'nav.documents': 'Receipts',
+    'nav.reports': 'Reports',
     'nav.settings': 'Settings',
     'nav.logout': 'Sign Out',
 
@@ -280,6 +284,8 @@ const I18N_DICT = {
     'view.budgets.sub': 'Set monthly category limits and track personal or shared saving goals.',
     'view.documents.title': 'Receipts',
     'view.documents.sub': 'Store transaction proofs securely and manage shared subscriptions.',
+    'view.reports.title': 'Financial Reports',
+    'view.reports.sub': 'Preview summary, download watermarked PDF/Excel, and send to email automatically.',
     'view.settings.title': 'Account Settings',
     'view.settings.sub': 'Customize your profile, currency, language, app theme, and security.',
 
@@ -519,6 +525,7 @@ const I18N_DICT = {
     'nav.wallets_short': '口座',
     'nav.budgets': '予算',
     'nav.documents': '領収書',
+    'nav.reports': 'レポート',
     'nav.settings': '設定',
     'nav.logout': 'ログアウト',
 
@@ -532,6 +539,8 @@ const I18N_DICT = {
     'view.budgets.sub': 'カテゴリ別の月間予算や個人・共有の貯蓄目標を管理します。',
     'view.documents.title': '領収書',
     'view.documents.sub': '取引証憑を安全に保管し、共有サブスクリプションを管理します。',
+    'view.reports.title': '財務レポート',
+    'view.reports.sub': 'サマリー確認、透かし入りPDF/Excel出力、メール自動送信。',
     'view.settings.title': 'アカウント設定',
     'view.settings.sub': 'プロフィール、通貨、言語、表示テーマ、セキュリティを設定します。',
 
