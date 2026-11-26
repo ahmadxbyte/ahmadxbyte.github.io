@@ -1,0 +1,25 @@
+{
+  "name": "managemoney",
+  "version": "1.0.0",
+  "description": "Aplikasi web manajemen keuangan multi-user berbasis HTML/CSS/JS statis dengan backend **Google Apps Script**, database **Google Spreadsheet**, dan penyimpanan foto bukti kwitansi/dokumentasi ke **Google Drive**.",
+  "main": "app.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ahmadxbyte/ahmadxbyte.github.io.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/ahmadxbyte/ahmadxbyte.github.io/issues"
+  },
+  "homepage": "https://github.com/ahmadxbyte/ahmadxbyte.github.io#readme",
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "javascript-obfuscator": "^5.10.1"
+  }
+}

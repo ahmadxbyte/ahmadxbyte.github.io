@@ -4,3 +4,5 @@ gas/Code.gs
 .vault-state.json
 flow.md
 dist/
+node_modules/
+public-dist/

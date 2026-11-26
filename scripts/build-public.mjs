@@ -1,0 +1,103 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { execSync } from 'node:child_process';
+import { transformSync } from 'esbuild';
+import JavaScriptObfuscator from 'javascript-obfuscator';
+
+const ROOT = process.cwd();
+const OUT = path.join(ROOT, 'public-dist');
+
+function copyRecursive(src, dest) {
+  const stat = fs.statSync(src);
+  if (stat.isDirectory()) {
+    fs.mkdirSync(dest, { recursive: true });
+    for (const entry of fs.readdirSync(src)) {
+      copyRecursive(path.join(src, entry), path.join(dest, entry));
+    }
+  } else {
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(src, dest);
+  }
+}
+
+function minifyHtml(html) {
+  return html
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/>\s+</g, '><')
+    .trim();
+}
+
+function buildJs(relPath) {
+  const src = fs.readFileSync(path.join(ROOT, relPath), 'utf8');
+  const min = transformSync(src, {
+    loader: 'js',
+    minify: true,
+    target: 'es2020',
+  }).code;
+
+  const obf = JavaScriptObfuscator.obfuscate(min, {
+    compact: true,
+    identifierNamesGenerator: 'hexadecimal',
+    renameGlobals: false,
+    stringArray: true,
+    stringArrayEncoding: ['base64'],
+    stringArrayThreshold: 0.75,
+    rotateStringArray: true,
+    splitStrings: true,
+    splitStringsChunkLength: 12,
+    controlFlowFlattening: false,
+    deadCodeInjection: false,
+    selfDefending: false,
+    debugProtection: false,
+    disableConsoleOutput: false,
+  }).getObfuscatedCode();
+
+  const dest = path.join(OUT, relPath);
+  fs.writeFileSync(dest, obf, 'utf8');
+  execSync(`node --check "${dest}"`, { stdio: 'inherit' });
+  console.log(`✓ JS ${relPath}: ${(src.length / 1024).toFixed(1)}KB -> ${(obf.length / 1024).toFixed(1)}KB`);
+}
+
+function buildCss(relPath) {
+  const src = fs.readFileSync(path.join(ROOT, relPath), 'utf8');
+  const min = transformSync(src, {
+    loader: 'css',
+    minify: true,
+  }).code;
+  fs.writeFileSync(path.join(OUT, relPath), min, 'utf8');
+  console.log(`✓ CSS ${relPath}: ${(src.length / 1024).toFixed(1)}KB -> ${(min.length / 1024).toFixed(1)}KB`);
+}
+
+function buildHtml(relPath) {
+  const src = fs.readFileSync(path.join(ROOT, relPath), 'utf8');
+  const min = minifyHtml(src);
+  const dest = path.join(OUT, relPath);
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.writeFileSync(dest, min, 'utf8');
+  console.log(`✓ HTML ${relPath}: ${(src.length / 1024).toFixed(1)}KB -> ${(min.length / 1024).toFixed(1)}KB`);
+}
+
+fs.rmSync(OUT, { recursive: true, force: true });
+fs.mkdirSync(OUT, { recursive: true });
+
+for (const item of [
+  'CNAME',
+  'manifest.webmanifest',
+  'admin-manifest.webmanifest',
+  'apple-touch-icon.png',
+  'admin-apple-touch-icon.png',
+  'sw.js',
+  'assets',
+  'adminLogin',
+]) {
+  const src = path.join(ROOT, item);
+  if (fs.existsSync(src)) copyRecursive(src, path.join(OUT, item));
+}
+
+buildJs('i18n.js');
+buildJs('app.js');
+buildCss('styles.css');
+buildHtml('index.html');
+buildHtml('adminLogin/index.html');
+
+console.log('✓ Build public-dist/ selesai.');
