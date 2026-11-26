@@ -6359,38 +6359,14 @@ function renderPortfolioPanel() {
   }
 
   if (chartEl) {
-    const chartType = localStorage.getItem('mm_portfolio_chart_type') || 'donut';
+    const savedChart = localStorage.getItem('mm_portfolio_chart_type');
+    const chartType = savedChart === 'line' ? 'line' : 'donut';
     document.querySelectorAll('[data-portfolio-chart]').forEach((b) => {
       b.classList.toggle('active', b.dataset.portfolioChart === chartType);
     });
     const maxVal = Math.max(1, ...rows.map((r) => Math.max(r.currentVal, r.modal)));
 
-    if (chartType === 'bar') {
-      chartEl.className = 'portfolio-chart-full';
-      chartEl.innerHTML = `
-        <div class="portfolio-legend">
-          <span><span class="portfolio-dot" style="background:#94a3b8"></span>${escapeHtml(t('portfolio.modal_short'))}</span>
-          <span><span class="portfolio-dot" style="background:#10b981"></span>${escapeHtml(t('portfolio.market_short'))}</span>
-        </div>
-        <div class="portfolio-vbars">
-          ${rows.map((r) => {
-            const modalH = Math.max(6, Math.round((r.modal / maxVal) * 116));
-            const curH = Math.max(6, Math.round((r.currentVal / maxVal) * 116));
-            const pnlCls = r.pnl > 0 ? 'text-emerald' : r.pnl < 0 ? 'text-rose' : '';
-            return `
-              <div class="portfolio-vbar-col">
-                <div class="portfolio-vbar-pair">
-                  <div class="portfolio-vbar-stick is-modal" style="height:${modalH}px" title="${escapeHtml(t('portfolio.modal_short'))}: ${formatMoney(r.modal)}"></div>
-                  <div class="portfolio-vbar-stick" style="height:${curH}px;background:${r.ico.color}" title="${escapeHtml(t('portfolio.market_short'))}: ${formatMoney(r.currentVal)}"></div>
-                </div>
-                <strong style="font-size:0.78rem">${escapeHtml(r.w.name)}</strong>
-                <span class="mono ${pnlCls}" style="font-size:0.72rem">${r.pnl >= 0 ? '+' : ''}${r.pnlPct}%</span>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      `;
-    } else if (chartType === 'line') {
+    if (chartType === 'line') {
       chartEl.className = 'portfolio-chart-full';
       const wSvg = 400;
       const hSvg = 185;
