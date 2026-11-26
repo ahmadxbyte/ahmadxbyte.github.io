@@ -3372,6 +3372,19 @@ function bindEvents() {
   $('global-month-filter').addEventListener('change', onGlobalDateChange);
   $('global-month-filter').addEventListener('input', onGlobalDateChange);
 
+  const stepGlobalDate = (deltaDays) => {
+    const base = state.selectedDate || new Date().toISOString().slice(0, 10);
+    const [y, m, d] = base.split('-').map(Number);
+    const dt = new Date(y, (m || 1) - 1, (d || 1) + deltaDays);
+    const next = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    state.selectedDate = next;
+    state.selectedMonth = next.slice(0, 7);
+    $('global-month-filter').value = next;
+    renderAll();
+  };
+  $('btn-date-prev')?.addEventListener('click', () => stepGlobalDate(-1));
+  $('btn-date-next')?.addEventListener('click', () => stepGlobalDate(1));
+
   // Modal Close
   document.querySelectorAll('[data-close-modal]').forEach((btn) => {
     btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));

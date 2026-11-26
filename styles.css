@@ -647,6 +647,14 @@ input[type="date"] {
   white-space: nowrap;
 }
 
+.date-nav-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
 .month-picker {
   flex: 1;
   min-width: 0;
