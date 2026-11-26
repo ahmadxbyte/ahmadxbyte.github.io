@@ -1997,8 +1997,14 @@ function renderTransactions() {
           <td>${receipt}</td>
           <td class="text-right mono ${cls}">${sign}${formatTxAmountDisplay(tx.amount)}</td>
           <td class="text-right">
-            <button type="button" class="btn-link" data-edit-tx="${escapeHtml(tx.id)}">${escapeHtml(t('common.edit'))}</button>
-            <button type="button" class="btn-link text-rose" data-del-tx="${escapeHtml(tx.id)}">${escapeHtml(t('common.delete'))}</button>
+            <div class="tx-action-btns">
+              <button type="button" class="icon-btn sm" data-edit-tx="${escapeHtml(tx.id)}" title="${escapeHtml(t('common.edit'))}" aria-label="${escapeHtml(t('common.edit'))}">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              </button>
+              <button type="button" class="icon-btn sm text-rose" data-del-tx="${escapeHtml(tx.id)}" title="${escapeHtml(t('common.delete'))}" aria-label="${escapeHtml(t('common.delete'))}">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+              </button>
+            </div>
           </td>
         </tr>
       `;
@@ -4223,15 +4229,33 @@ function bindEvents() {
     }
 
     const delTx = e.target.closest('[data-del-tx]');
-    if (delTx && (await confirmAction('Hapus Transaksi?', 'Transaksi yang dihapus tidak dapat dikembalikan.'))) {
+    if (delTx) {
+      const txId = delTx.dataset.delTx;
+      const targetTx = state.transactions.find((t) => t.id === txId);
+      const hasReceipt = Boolean(targetTx && targetTx.receipt_url);
+      const confirmMsg = hasReceipt
+        ? 'Transaksi beserta bukti kwitansi/file Google Drive terkait akan dihapus permanen.'
+        : 'Transaksi yang dihapus tidak dapat dikembalikan.';
+      if (!(await confirmAction('Hapus Transaksi?', confirmMsg))) return;
       await withSubmitLock(delTx, null, async () => {
         showLoading('Menghapus transaksi...');
         try {
-          await apiCall('deleteItem', { module: 'transactions', id: delTx.dataset.delTx });
-          state.transactions = state.transactions.filter((t) => t.id !== delTx.dataset.delTx);
+          await apiCall('deleteItem', { module: 'transactions', id: txId });
+          if (hasReceipt) {
+            const linkedDocs = state.documents.filter((d) => d.drive_url === targetTx.receipt_url);
+            for (const doc of linkedDocs) {
+              try { await apiCall('deleteItem', { module: 'documents', id: doc.id }); } catch (_) {}
+            }
+            state.documents = state.documents.filter((d) => d.drive_url !== targetTx.receipt_url);
+          }
+          state.transactions = state.transactions.filter((t) => t.id !== txId);
           renderAll();
-          showToast('Transaksi dihapus.', 'success');
-        } catch (err) { showToast(err.message, 'error'); }
+          showToast(hasReceipt ? 'Transaksi dan bukti kwitansi dihapus.' : 'Transaksi dihapus.', 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+        } finally {
+          hideLoading();
+        }
       });
       return;
     }

@@ -3609,6 +3609,20 @@ html.theme-animating *::after {
   color: #cbd5e1;
   background: rgba(15, 23, 42, 0.72);
 }
+.tx-action-btns {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.icon-btn.sm {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 10px;
+}
 .tx-camera-flip {
   position: absolute;
   top: 8px;
