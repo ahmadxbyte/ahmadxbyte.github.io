@@ -4893,9 +4893,15 @@ function applyTheme(theme) {
   document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
     const labelLight = typeof t === 'function' ? t('theme.light') : 'Terang';
     const labelDark = typeof t === 'function' ? t('theme.dark') : 'Gelap';
-    btn.innerHTML = active === 'dark'
-      ? `${sunSvg}<span>${labelLight}</span>`
-      : `${moonSvg}<span>${labelDark}</span>`;
+    let thumb = btn.querySelector('.theme-toggle-thumb');
+    let label = btn.querySelector('.theme-toggle-label');
+    if (!thumb || !label) {
+      btn.innerHTML = '<span class="theme-toggle-thumb"></span><span class="theme-toggle-label"></span>';
+      thumb = btn.querySelector('.theme-toggle-thumb');
+      label = btn.querySelector('.theme-toggle-label');
+    }
+    thumb.innerHTML = active === 'dark' ? sunSvg : moonSvg;
+    label.textContent = active === 'dark' ? labelLight : labelDark;
   });
 }
 

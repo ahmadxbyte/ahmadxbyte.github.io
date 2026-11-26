@@ -652,8 +652,46 @@ input[type="date"] {
 }
 
 .topbar-row [data-theme-toggle] {
-  justify-content: center;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
   padding: 4px 10px;
+  overflow: hidden;
+}
+
+.theme-toggle-thumb {
+  position: absolute;
+  top: 4px;
+  left: 5px;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
+  transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.25s ease;
+  transform: translateX(62px) rotate(0deg);
+}
+
+.theme-toggle-label {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translate(0, -50%);
+  font-size: 0.84rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="dark"] .theme-toggle-thumb {
+  transform: translateX(0) rotate(360deg);
+}
+
+[data-theme="dark"] .theme-toggle-label {
+  transform: translate(28px, -50%);
 }
 
 .topbar-avatar-btn {
@@ -3632,7 +3670,7 @@ html[data-theme-transition="to-light"]::view-transition-new(root) {
 html[data-theme-transition="to-light"]::view-transition-old(root) {
   z-index: 9999;
 }
-html.theme-animating *,
+html.theme-animating *:not(.theme-toggle-thumb):not(.theme-toggle-label),
 html.theme-animating *::before,
 html.theme-animating *::after {
   transition: none !important;
