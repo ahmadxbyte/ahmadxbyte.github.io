@@ -3672,6 +3672,7 @@ html[data-ui-style="glassesbubble"][data-theme="dark"] {
 }
 :root[data-theme-transition="to-dark"]::view-transition-new(root) {
   z-index: 9999;
+  clip-path: circle(1px at var(--vt-x, 50px) var(--vt-y, 30px));
 }
 :root[data-theme-transition="to-light"]::view-transition-new(root) {
   z-index: 1;

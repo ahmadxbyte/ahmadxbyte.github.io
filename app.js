@@ -4933,6 +4933,8 @@ function toggleTheme(ev) {
   const y = rect ? (rect.top + rect.height / 2) : (ev?.clientY ?? 30);
   const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
 
+  root.style.setProperty('--vt-x', `${x}px`);
+  root.style.setProperty('--vt-y', `${y}px`);
   root.setAttribute('data-theme-transition', nextTheme === 'dark' ? 'to-dark' : 'to-light');
   root.classList.add('theme-animating');
 
