@@ -1844,10 +1844,10 @@ function openKpiDetailModal(kind) {
     const basePct = Math.max(1, kind === 'asset_modal' ? totModal : totCur);
 
     bodyEl.innerHTML = `
-      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
-        <div class="stock-metric-box"><span>Nilai Sekarang</span><strong class="mono">${formatBalanceDisplay(totCur)}</strong></div>
-        <div class="stock-metric-box"><span>Total Modal</span><strong class="mono">${formatBalanceDisplay(totModal)}</strong></div>
-        <div class="stock-metric-box"><span>Untung / Rugi</span><strong class="mono ${totPnl >= 0 ? 'text-emerald' : 'text-rose'}">${totPnl >= 0 ? '+' : ''}${formatBalanceDisplay(totPnl)} (${totPnl >= 0 ? '+' : ''}${totPct}%)</strong></div>
+      <div class="kpi-detail-summary">
+        <div class="kpi-detail-stat"><span>Nilai Sekarang</span><strong class="mono">${formatBalanceDisplay(totCur)}</strong></div>
+        <div class="kpi-detail-stat"><span>Total Modal</span><strong class="mono">${formatBalanceDisplay(totModal)}</strong></div>
+        <div class="kpi-detail-stat"><span>Untung / Rugi</span><strong class="mono ${totPnl >= 0 ? 'text-emerald' : 'text-rose'}">${totPnl >= 0 ? '+' : ''}${formatBalanceDisplay(totPnl)} (${totPnl >= 0 ? '+' : ''}${totPct}%)</strong></div>
       </div>
       ${byMarket.length ? `
         <div>
@@ -1936,10 +1936,10 @@ function openKpiDetailModal(kind) {
     const tot6Exp = months.reduce((s, m) => s + m.exp, 0);
     const tot6Net = tot6Inc - tot6Exp;
     bodyEl.innerHTML = `
-      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
-        <div class="stock-metric-box"><span>Total Masuk (6 Bln)</span><strong class="mono text-emerald">${formatTxAmountDisplay(tot6Inc)}</strong></div>
-        <div class="stock-metric-box"><span>Total Keluar (6 Bln)</span><strong class="mono text-rose">${formatTxAmountDisplay(tot6Exp)}</strong></div>
-        <div class="stock-metric-box"><span>Selisih Bersih</span><strong class="mono ${tot6Net >= 0 ? 'text-emerald' : 'text-rose'}">${tot6Net >= 0 ? '+' : ''}${formatTxAmountDisplay(tot6Net)}</strong></div>
+      <div class="kpi-detail-summary">
+        <div class="kpi-detail-stat"><span>Total Masuk (6 Bln)</span><strong class="mono text-emerald">${formatTxAmountDisplay(tot6Inc)}</strong></div>
+        <div class="kpi-detail-stat"><span>Total Keluar (6 Bln)</span><strong class="mono text-rose">${formatTxAmountDisplay(tot6Exp)}</strong></div>
+        <div class="kpi-detail-stat"><span>Selisih Bersih</span><strong class="mono ${tot6Net >= 0 ? 'text-emerald' : 'text-rose'}">${tot6Net >= 0 ? '+' : ''}${formatTxAmountDisplay(tot6Net)}</strong></div>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;max-height:320px;overflow-y:auto">
         ${months.slice().reverse().map((m) => `
@@ -1980,14 +1980,14 @@ function openKpiDetailModal(kind) {
 
   const summaryHtml = kind === 'net'
     ? `
-      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
-        <div class="stock-metric-box"><span>Pemasukan</span><strong class="mono text-emerald">${formatTxAmountDisplay(totalInc)}</strong></div>
-        <div class="stock-metric-box"><span>Pengeluaran</span><strong class="mono text-rose">${formatTxAmountDisplay(totalExp)}</strong></div>
-        <div class="stock-metric-box"><span>Arus Kas Bersih</span><strong class="mono ${net >= 0 ? 'text-emerald' : 'text-rose'}">${net >= 0 ? '+' : ''}${formatTxAmountDisplay(net)}</strong></div>
+      <div class="kpi-detail-summary">
+        <div class="kpi-detail-stat"><span>Pemasukan</span><strong class="mono text-emerald">${formatTxAmountDisplay(totalInc)}</strong></div>
+        <div class="kpi-detail-stat"><span>Pengeluaran</span><strong class="mono text-rose">${formatTxAmountDisplay(totalExp)}</strong></div>
+        <div class="kpi-detail-stat"><span>Arus Kas Bersih</span><strong class="mono ${net >= 0 ? 'text-emerald' : 'text-rose'}">${net >= 0 ? '+' : ''}${formatTxAmountDisplay(net)}</strong></div>
       </div>
     `
     : `
-      <div class="stock-metric-box" style="display:flex;justify-content:space-between;align-items:center">
+      <div class="kpi-detail-stat" style="display:flex;justify-content:space-between;align-items:center">
         <span>Total (${list.length} transaksi s/d ${escapeHtml(selDate || selMonth)})</span>
         <strong class="mono ${kind === 'income' ? 'text-emerald' : 'text-rose'}" style="font-size:1rem">${formatTxAmountDisplay(kind === 'income' ? totalInc : totalExp)}</strong>
       </div>
