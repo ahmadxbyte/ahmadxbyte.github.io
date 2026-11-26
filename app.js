@@ -181,8 +181,8 @@ function openHideAmountPopup() {
     $('hide-amount-cancel').addEventListener('click', closeHideAmountPopup);
   }
   $('hide-amount-title').textContent = anyHidden ? 'Tampilkan Angka' : 'Sembunyikan Angka';
-  $('hide-amount-saldo').textContent = anyHidden ? 'Tampilkan Saldo Saja' : 'Sembunyikan Saldo Saja';
-  $('hide-amount-all').textContent = anyHidden ? 'Tampilkan Semua Angka & Transaksi' : 'Sembunyikan Semua Angka & Transaksi';
+  $('hide-amount-saldo').textContent = anyHidden ? 'Tampilkan Saldo' : 'Sembunyikan Saldo';
+  $('hide-amount-all').textContent = anyHidden ? 'Tampilkan Semua' : 'Sembunyikan Semua';
 
   $('hide-amount-saldo').onclick = () => {
     state.hideBalance = !anyHidden;
