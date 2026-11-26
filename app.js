@@ -355,7 +355,7 @@ function bindRupiahInputs() {
 
 // --- Master Bank, Kategori & Cara Bayar (Dinamis dari Admin Panel) ---
 const DEFAULT_MASTERS = {
-  banks: ['BRI', 'BCA', 'JAGO', 'SEA BANK', 'DANA', 'GOPAY', 'OVO', 'CASH', 'Lain-Lain'],
+  banks: ['BRI', 'BCA', 'JAGO', 'SEA BANK', 'DANA', 'GOPAY', 'OVO', 'CASH', 'RDPU', 'Lain-Lain'],
   categories: ['Gaji & Pendapatan', 'Bonus & Hadiah', 'Makan & Minum', 'Belanja Harian', 'Transportasi & BBM', 'Tagihan & Utilitas', 'Kesehatan', 'Hiburan', 'Tabungan & Investasi', 'Lainnya'],
   payment_methods: ['Transfer', 'QRIS', 'Tarik Tunai'],
 };
@@ -6505,16 +6505,42 @@ function renderPortfolioPanel() {
   const marketFilter = $('asset-filter-market')?.value || 'all';
   const allHoldings = state.assets.filter((a) => (a.kind || 'holding') === 'holding');
   const holdings = allHoldings.filter((a) => marketFilter === 'all' || a.market === marketFilter);
+  const rdpuWallets = (marketFilter === 'all' || marketFilter === 'rdpu')
+    ? state.wallets.filter((w) => ['RDPU', 'RDPU PASAR UANG'].includes(String(w.bank_name || '').toUpperCase()))
+    : [];
 
-  const marketColor = { idx: '#10b981', global: '#0284c7', crypto: '#7c3aed' };
+  const balances = computeWalletBalances();
+  const savedVals = getPortfolioValues();
+  const marketColor = { rdpu: '#0284c7', idx: '#10b981', global: '#0284c7', crypto: '#7c3aed' };
   let totalModal = 0;
   let totalCurrent = 0;
-  const rows = holdings.map((a) => {
+
+  const rdpuRows = rdpuWallets.map((w) => {
+    const modal = Number(balances[w.id] || 0);
+    const currentVal = savedVals[w.id] !== undefined ? Number(savedVals[w.id]) : modal;
+    const pnl = currentVal - modal;
+    totalModal += modal;
+    totalCurrent += currentVal;
+    return {
+      isRdpu: true,
+      wallet: w,
+      m: { market: 'rdpu' },
+      w: { id: w.id, name: w.name },
+      ico: { color: marketColor.rdpu },
+      modal,
+      currentVal,
+      pnl,
+      pnlPct: modal > 0 ? ((pnl / modal) * 100).toFixed(1) : '0.0',
+    };
+  });
+
+  const assetRows = holdings.map((a) => {
     const m = computeAssetMetrics(a);
     totalModal += m.modalIdr;
     totalCurrent += m.currentIdr;
     const ticker = String(a.symbol || '').replace('.JK', '').replace('-USD', '');
     return {
+      isRdpu: false,
       a,
       m,
       w: { id: a.id, name: ticker },
@@ -6526,10 +6552,12 @@ function renderPortfolioPanel() {
     };
   });
 
+  const rows = [...rdpuRows, ...assetRows];
+
   const totPnl = totalCurrent - totalModal;
   const totPct = totalModal > 0 ? ((totPnl / totalModal) * 100).toFixed(1) : '0.0';
   if ($('asset-kpi-modal')) $('asset-kpi-modal').textContent = formatBalanceDisplay(totalModal);
-  if ($('asset-kpi-count')) $('asset-kpi-count').textContent = `${holdings.length} aset dimiliki`;
+  if ($('asset-kpi-count')) $('asset-kpi-count').textContent = `${rows.length} aset dimiliki`;
   if ($('asset-kpi-current')) $('asset-kpi-current').textContent = formatBalanceDisplay(totalCurrent);
   if ($('asset-kpi-rate')) $('asset-kpi-rate').textContent = `Kurs USD/IDR: ${formatMoney(Number(state.usdIdrRate) || 16000)}`;
   if ($('asset-kpi-pnl')) {
@@ -6538,7 +6566,7 @@ function renderPortfolioPanel() {
   }
   if ($('asset-kpi-pnl-pct')) $('asset-kpi-pnl-pct').textContent = `${totPnl >= 0 ? '+' : ''}${totPct}%`;
 
-  if (!holdings.length) {
+  if (!rows.length) {
     if (chartPanel) chartPanel.classList.add('hidden');
     listEl.innerHTML = '<p class="muted" style="font-size:0.84rem">Belum ada aset. Klik <strong>+ Tambah Aset</strong> untuk memilih saham atau crypto dan memasukkan harga beli.</p>';
     return;
@@ -6659,7 +6687,7 @@ function renderPortfolioPanel() {
       `;
     };
 
-    const marketLabels = { idx: 'Saham Indo (IDX)', global: 'Saham Luar (US)', crypto: 'Crypto' };
+    const marketLabels = { rdpu: 'RDPU Pasar Uang', idx: 'Saham Indo (IDX)', global: 'Saham Luar (US)', crypto: 'Crypto' };
     const savedMkt = localStorage.getItem('mm_portfolio_chart_market') || 'idx';
     const activeMarketTab = marketFilter !== 'all' ? marketFilter : (marketLabels[savedMkt] ? savedMkt : 'idx');
     document.querySelectorAll('[data-portfolio-market-tab]').forEach((b) => {
@@ -6699,8 +6727,41 @@ function renderPortfolioPanel() {
     }
   }
 
-  listEl.innerHTML = rows.map(({ a, m, pnl, pnlPct }) => {
+  listEl.innerHTML = rows.map((row) => {
+    const { pnl, pnlPct } = row;
     const cls = pnl > 0 ? 'text-emerald' : pnl < 0 ? 'text-rose' : '';
+    const trendSvg = pnl < 0
+      ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Turun"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></svg>'
+      : '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Naik"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>';
+    if (row.isRdpu) {
+      const w = row.wallet;
+      return `
+        <div class="portfolio-card">
+          <div class="portfolio-head">
+            <div>
+              <span class="badge neutral">RDPU</span>
+              <h4 style="margin-top:4px">${escapeHtml(w.name)}</h4>
+            </div>
+            <div class="text-right">
+              <div class="muted" style="font-size:0.74rem">Untung / Rugi</div>
+              <strong class="mono ${cls}">${pnl >= 0 ? '+' : ''}${formatBalanceDisplay(pnl)} (${pnl >= 0 ? '+' : ''}${pnlPct}%)</strong>
+            </div>
+          </div>
+          <div class="portfolio-meta">
+            <span class="muted">Modal Tercatat: <strong class="mono">${formatBalanceDisplay(row.modal)}</strong> → Nilai: <strong class="mono">${formatBalanceDisplay(row.currentVal)}</strong></span>
+          </div>
+          <div class="field" style="margin-top:6px">
+            <label style="font-size:0.76rem">Update Nilai Sekarang (Rp)</label>
+            <div class="portfolio-input-row" style="align-items:center">
+              <input type="text" inputmode="numeric" class="portfolio-val-input" data-portfolio-input="${escapeHtml(w.id)}" value="${escapeHtml(formatRupiahDigits(row.currentVal))}" />
+              <button type="button" class="btn btn-outline" style="min-height:36px;padding:6px 12px" data-save-portfolio="${escapeHtml(w.id)}">Update</button>
+              <span class="${pnl < 0 ? 'text-rose' : 'text-emerald'}" style="display:inline-flex;align-items:center;opacity:0.9;margin-left:auto">${trendSvg}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    const { a, m } = row;
     const ticker = String(a.symbol || '').replace('.JK', '').replace('-USD', '');
     const maskDigits = (str) => (state.hideBalance ? String(str).replace(/\d/g, 'x') : String(str));
     const qtyText = maskDigits(m.isIdx ? `${m.qty} Lot (${m.units.toLocaleString('id-ID')} lbr)` : `${m.qty} Unit`);
@@ -6708,9 +6769,6 @@ function renderPortfolioPanel() {
     const liveText = m.hasLive
       ? (m.isIdx ? formatMoney(m.livePrice) : `$${m.livePrice.toLocaleString('en-US', { maximumFractionDigits: 4 })}`)
       : 'Belum refresh';
-    const trendSvg = pnl < 0
-      ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Turun"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></svg>'
-      : '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Naik"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>';
     const wmCls = m.market === 'global' ? 'wm-global' : m.market === 'crypto' ? 'wm-crypto' : 'wm-idx';
     return `
       <div class="portfolio-card has-wm ${wmCls}">
@@ -7031,13 +7089,26 @@ function bindSmartFeatureHandlers() {
     if (!outEl) return;
     const marketFilter = $('asset-filter-market')?.value || 'all';
     const savedMkt = localStorage.getItem('mm_portfolio_chart_market') || 'idx';
-    const activeMarketTab = marketFilter !== 'all' ? marketFilter : (['idx', 'global', 'crypto'].includes(savedMkt) ? savedMkt : 'idx');
-    const items = state.assets
-      .filter((a) => (a.kind || 'holding') === 'holding' && (a.market || 'idx') === activeMarketTab)
-      .map((a) => {
-        const m = computeAssetMetrics(a);
-        return { name: a.symbol, type: (a.market || 'idx').toUpperCase(), cost: Math.round(m.modalIdr), market_value: Math.round(m.currentIdr), pnl: Math.round(m.pnlIdr) };
-      });
+    const activeMarketTab = marketFilter !== 'all' ? marketFilter : (['rdpu', 'idx', 'global', 'crypto'].includes(savedMkt) ? savedMkt : 'idx');
+    let items;
+    if (activeMarketTab === 'rdpu') {
+      const balances = computeWalletBalances();
+      const savedVals = getPortfolioValues();
+      items = state.wallets
+        .filter((w) => ['RDPU', 'RDPU PASAR UANG'].includes(String(w.bank_name || '').toUpperCase()))
+        .map((w) => {
+          const modal = Number(balances[w.id] || 0);
+          const cur = savedVals[w.id] !== undefined ? Number(savedVals[w.id]) : modal;
+          return { name: w.name, type: 'RDPU', cost: modal, market_value: cur, pnl: cur - modal };
+        });
+    } else {
+      items = state.assets
+        .filter((a) => (a.kind || 'holding') === 'holding' && (a.market || 'idx') === activeMarketTab)
+        .map((a) => {
+          const m = computeAssetMetrics(a);
+          return { name: a.symbol, type: (a.market || 'idx').toUpperCase(), cost: Math.round(m.modalIdr), market_value: Math.round(m.currentIdr), pnl: Math.round(m.pnlIdr) };
+        });
+    }
     await withSubmitLock(btn, 'Menganalisa...', async () => {
       try {
         const res = await apiCall('aiAssist', {

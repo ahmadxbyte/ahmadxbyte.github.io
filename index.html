@@ -459,6 +459,7 @@
               <div class="toolbar-filters">
                 <select id="asset-filter-market" data-searchable="true">
                   <option value="all">Semua Pasar</option>
+                  <option value="rdpu">RDPU</option>
                   <option value="idx">Saham IDX</option>
                   <option value="global">Saham Luar (US)</option>
                   <option value="crypto">Crypto</option>
@@ -476,14 +477,15 @@
                   <h3>Alokasi &amp; Performa Aset</h3>
                   <span id="portfolio-total-pnl" class="mono" style="font-weight:700;font-size:0.84rem"></span>
                 </div>
-                <div class="subtabs" role="tablist" aria-label="Kategori Pasar Aset" style="max-width:340px;grid-template-columns:repeat(3,1fr);margin:0 auto">
-                  <button type="button" class="subtab-btn active" data-portfolio-market-tab="idx">Indo (IDX)</button>
-                  <button type="button" class="subtab-btn" data-portfolio-market-tab="global">Luar (US)</button>
-                  <button type="button" class="subtab-btn" data-portfolio-market-tab="crypto">Crypto</button>
+                <div class="subtabs" role="tablist" aria-label="Kategori Pasar Aset" style="width:100%;grid-template-columns:repeat(4,1fr)">
+                  <button type="button" class="subtab-btn" data-portfolio-market-tab="rdpu">RDPU</button>
+                  <button type="button" class="subtab-btn active" data-portfolio-market-tab="idx">IDX</button>
+                  <button type="button" class="subtab-btn" data-portfolio-market-tab="global">US</button>
+                  <button type="button" class="subtab-btn" data-portfolio-market-tab="crypto">BTC</button>
                 </div>
               </div>
               <div id="portfolio-chart" class="portfolio-chart-body"></div>
-              <div class="subtabs" role="tablist" aria-label="Tipe Grafik Portofolio" style="max-width:200px;grid-template-columns:repeat(2,1fr);margin:14px auto 0">
+              <div class="subtabs" role="tablist" aria-label="Tipe Grafik Portofolio" style="width:100%;grid-template-columns:repeat(2,1fr);margin-top:14px">
                 <button type="button" class="subtab-btn active" data-portfolio-chart="donut" data-i18n="portfolio.chart_donut">Donat</button>
                 <button type="button" class="subtab-btn" data-portfolio-chart="line" data-i18n="portfolio.chart_line">Line</button>
               </div>
@@ -1389,6 +1391,7 @@
                 <option value="GOPAY">GOPAY (E-Wallet)</option>
                 <option value="OVO">OVO (E-Wallet)</option>
                 <option value="CASH">Cash / Tunai</option>
+                <option value="RDPU">RDPU</option>
                 <option value="Lain-Lain">Lain-Lain</option>
               </select>
             </div>
