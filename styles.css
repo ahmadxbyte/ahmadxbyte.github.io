@@ -4002,6 +4002,9 @@ html.theme-animating *::after {
 .portfolio-card.wm-crypto::before {
   background-image: url('./assets/wm-crypto.png');
 }
+.portfolio-card.wm-rdpu::before {
+  background-image: url('./assets/wm-rdpu.png');
+}
 .portfolio-card.has-wm > * {
   position: relative;
   z-index: 1;

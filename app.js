@@ -1800,6 +1800,109 @@ function openKpiDetailModal(kind) {
   const bodyEl = $('kpi-detail-body');
   if (!titleEl || !bodyEl) return;
 
+  if (kind === 'asset_current' || kind === 'asset_modal' || kind === 'asset_pnl') {
+    const marketFilter = $('asset-filter-market')?.value || 'all';
+    const balances = computeWalletBalances();
+    const savedVals = getPortfolioValues();
+    const rdpuRows = (marketFilter === 'all' || marketFilter === 'rdpu')
+      ? state.wallets
+          .filter((w) => ['RDPU', 'RDPU PASAR UANG'].includes(String(w.bank_name || '').toUpperCase()))
+          .map((w) => {
+            const modal = Number(balances[w.id] || 0);
+            const cur = savedVals[w.id] !== undefined ? Number(savedVals[w.id]) : modal;
+            return { label: w.name, market: 'rdpu', modal, cur, pnl: cur - modal };
+          })
+      : [];
+    const assetRows = state.assets
+      .filter((a) => (a.kind || 'holding') === 'holding' && (marketFilter === 'all' || a.market === marketFilter))
+      .map((a) => {
+        const m = computeAssetMetrics(a);
+        const ticker = String(a.symbol || '').replace('.JK', '').replace('-USD', '');
+        return { label: `${ticker}${a.name ? ` — ${a.name}` : ''}`, market: m.market, modal: m.modalIdr, cur: m.currentIdr, pnl: m.pnlIdr };
+      });
+    const allItems = [...rdpuRows, ...assetRows];
+    const totModal = allItems.reduce((s, r) => s + r.modal, 0);
+    const totCur = allItems.reduce((s, r) => s + r.cur, 0);
+    const totPnl = totCur - totModal;
+    const totPct = totModal > 0 ? ((totPnl / totModal) * 100).toFixed(1) : '0.0';
+    titleEl.textContent = kind === 'asset_current'
+      ? 'Rincian Nilai Aset Sekarang'
+      : kind === 'asset_modal'
+        ? 'Rincian Total Modal Aset'
+        : 'Rincian Total Untung / Rugi Aset';
+
+    const mLabels = { rdpu: 'RDPU', idx: 'Saham IDX', global: 'Saham Luar (US)', crypto: 'Crypto' };
+    const mColors = { rdpu: '#0284c7', idx: '#10b981', global: '#6366f1', crypto: '#f59e0b' };
+    const byMarket = ['rdpu', 'idx', 'global', 'crypto']
+      .map((k) => {
+        const sub = allItems.filter((r) => r.market === k);
+        const mod = sub.reduce((s, r) => s + r.modal, 0);
+        const cur = sub.reduce((s, r) => s + r.cur, 0);
+        return { key: k, label: mLabels[k], color: mColors[k], count: sub.length, mod, cur, pnl: cur - mod };
+      })
+      .filter((g) => g.count > 0);
+    const basePct = Math.max(1, kind === 'asset_modal' ? totModal : totCur);
+
+    bodyEl.innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+        <div class="stock-metric-box"><span>Nilai Sekarang</span><strong class="mono">${formatBalanceDisplay(totCur)}</strong></div>
+        <div class="stock-metric-box"><span>Total Modal</span><strong class="mono">${formatBalanceDisplay(totModal)}</strong></div>
+        <div class="stock-metric-box"><span>Untung / Rugi</span><strong class="mono ${totPnl >= 0 ? 'text-emerald' : 'text-rose'}">${totPnl >= 0 ? '+' : ''}${formatBalanceDisplay(totPnl)} (${totPnl >= 0 ? '+' : ''}${totPct}%)</strong></div>
+      </div>
+      ${byMarket.length ? `
+        <div>
+          <div class="muted" style="font-size:0.78rem;font-weight:700;margin-bottom:6px">Ringkasan per Kategori</div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            ${byMarket.map((g) => {
+              const val = kind === 'asset_modal' ? g.mod : (kind === 'asset_pnl' ? g.pnl : g.cur);
+              const pct = kind === 'asset_pnl'
+                ? (g.mod > 0 ? ((g.pnl / g.mod) * 100).toFixed(1) : '0.0')
+                : Math.round((Math.max(0, val) / basePct) * 100);
+              const barPct = kind === 'asset_pnl'
+                ? Math.min(100, Math.max(4, Math.abs(Number(pct))))
+                : Math.max(4, Number(pct));
+              return `
+                <div>
+                  <div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:3px">
+                    <span>${escapeHtml(g.label)} (${g.count}) <span class="muted">(${kind === 'asset_pnl' ? `${g.pnl >= 0 ? '+' : ''}${pct}%` : `${pct}%`})</span></span>
+                    <strong class="mono ${kind === 'asset_pnl' ? (g.pnl >= 0 ? 'text-emerald' : 'text-rose') : ''}">${kind === 'asset_pnl' && g.pnl >= 0 ? '+' : ''}${formatBalanceDisplay(val)}</strong>
+                  </div>
+                  <div class="progress-track" style="height:6px">
+                    <div class="progress-fill" style="width:${barPct}%;background:${kind === 'asset_pnl' ? (g.pnl >= 0 ? '#10b981' : '#f43f5e') : g.color}"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      ` : ''}
+      ${allItems.length ? `
+        <div>
+          <div class="muted" style="font-size:0.78rem;font-weight:700;margin-bottom:6px">Daftar Aset (${allItems.length})</div>
+          <div style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto">
+            ${allItems.map((r) => {
+              const rPct = r.modal > 0 ? ((r.pnl / r.modal) * 100).toFixed(1) : '0.0';
+              return `
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--surface-alt)">
+                  <div style="min-width:0">
+                    <div style="font-weight:700;font-size:0.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(r.label)}</div>
+                    <div class="muted" style="font-size:0.74rem">${escapeHtml(mLabels[r.market] || r.market)} • Modal: ${formatBalanceDisplay(r.modal)}</div>
+                  </div>
+                  <div class="text-right" style="flex-shrink:0">
+                    <div class="mono" style="font-weight:700;font-size:0.82rem">${formatBalanceDisplay(r.cur)}</div>
+                    <div class="mono ${r.pnl >= 0 ? 'text-emerald' : 'text-rose'}" style="font-size:0.74rem">${r.pnl >= 0 ? '+' : ''}${formatBalanceDisplay(r.pnl)} (${r.pnl >= 0 ? '+' : ''}${rPct}%)</div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      ` : '<p class="muted" style="font-size:0.84rem">Belum ada aset dimiliki.</p>'}
+    `;
+    openModal('modal-kpi-detail');
+    return;
+  }
+
   const selDate = state.selectedDate;
   const selMonth = selDate ? selDate.slice(0, 7) : state.selectedMonth;
   const monthTxs = selDate
@@ -6736,7 +6839,7 @@ function renderPortfolioPanel() {
     if (row.isRdpu) {
       const w = row.wallet;
       return `
-        <div class="portfolio-card is-rdpu-premium">
+        <div class="portfolio-card is-rdpu-premium has-wm wm-rdpu">
           <div class="portfolio-head">
             <div>
               <div class="portfolio-badge-row">${arrowSvg}<span class="badge rdpu-premium">RDPU</span></div>
@@ -6785,7 +6888,7 @@ function renderPortfolioPanel() {
         <div class="portfolio-meta">
           <span class="muted">Modal: <strong class="mono">${formatBalanceDisplay(m.modalIdr)}</strong> → Nilai: <strong class="mono">${formatBalanceDisplay(m.currentIdr)}</strong></span>
         </div>
-        <div style="display:flex;gap:6px;margin-top:4px">
+        <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:6px">
           <button type="button" class="btn btn-sm btn-outline" data-edit-asset="${escapeHtml(a.id)}">Edit</button>
           <button type="button" class="btn btn-sm btn-danger-outline" data-del-asset="${escapeHtml(a.id)}">Hapus</button>
         </div>
