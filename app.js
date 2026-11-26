@@ -3452,6 +3452,7 @@ function stopTxCamera() {
 }
 
 function switchView(viewName) {
+  if (!viewName || !$(`view-${viewName}`)) return;
   state.currentView = viewName;
   localStorage.setItem(ACTIVE_VIEW_KEY, viewName);
   document.querySelectorAll('.nav-item, .bottom-nav-btn').forEach((btn) => {
@@ -3952,8 +3953,10 @@ function bindEvents() {
   });
 
   // Navigation (Sidebar + Mobile Bottom Nav)
-  document.querySelectorAll('.nav-item, .bottom-nav-btn').forEach((btn) => {
-    btn.addEventListener('click', () => switchView(btn.dataset.view));
+  document.querySelectorAll('.nav-item, .bottom-nav-btn[data-view]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.view) switchView(btn.dataset.view);
+    });
   });
   document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
     btn.addEventListener('click', toggleTheme);
