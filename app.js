@@ -156,7 +156,6 @@ function updateBalanceEyeIcon() {
 }
 
 function openHideAmountPopup() {
-  const anyHidden = state.hideBalance || state.hideTransactions;
   const modalId = 'modal-hide-amount';
   let modal = $(modalId);
   if (!modal) {
@@ -166,39 +165,64 @@ function openHideAmountPopup() {
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
     modal.innerHTML = `
-      <div class="modal-card sm" style="max-width:340px;text-align:center;padding:24px 20px 20px">
+      <div class="modal-card sm" style="max-width:340px;padding:22px 20px 18px">
         <div class="modal-header" style="justify-content:center;margin-bottom:14px">
           <h3 id="hide-amount-title" style="font-size:1.05rem;font-weight:700;margin:0"></h3>
         </div>
-        <div style="display:flex;flex-direction:column;gap:8px">
-          <button type="button" id="hide-amount-saldo" class="btn btn-primary" style="width:100%"></button>
-          <button type="button" id="hide-amount-all" class="btn" style="width:100%"></button>
-          <button type="button" id="hide-amount-cancel" class="btn" style="width:100%;background:linear-gradient(135deg,#f43f5e,#e11d48);color:#ffffff;border:none">Batal</button>
+        <div id="hide-amount-options" style="display:flex;flex-direction:column;gap:8px"></div>
+        <div style="display:flex;justify-content:flex-end;margin-top:14px">
+          <button type="button" id="hide-amount-cancel" class="btn" style="width:auto;min-width:84px;padding:6px 16px;background:linear-gradient(135deg,#f43f5e,#e11d48);color:#ffffff;border:none">Batal</button>
         </div>
       </div>`;
     document.body.appendChild(modal);
     modal.addEventListener('click', (e) => { if (e.target === modal) closeHideAmountPopup(); });
     $('hide-amount-cancel').addEventListener('click', closeHideAmountPopup);
   }
-  $('hide-amount-title').textContent = anyHidden ? 'Tampilkan Angka' : 'Sembunyikan Angka';
-  $('hide-amount-saldo').textContent = anyHidden ? 'Tampilkan Saldo' : 'Sembunyikan Saldo';
-  $('hide-amount-all').textContent = anyHidden ? 'Tampilkan Semua' : 'Sembunyikan Semua';
 
-  $('hide-amount-saldo').onclick = () => {
-    state.hideBalance = !anyHidden;
-    state.hideTransactions = false;
-    localStorage.setItem('mm_hide_balance', state.hideBalance ? '1' : '0');
-    localStorage.setItem('mm_hide_transactions', '0');
+  const applyMask = (hideBal, hideTx) => {
+    state.hideBalance = hideBal;
+    state.hideTransactions = hideTx;
+    localStorage.setItem('mm_hide_balance', hideBal ? '1' : '0');
+    localStorage.setItem('mm_hide_transactions', hideTx ? '1' : '0');
     afterHideChange();
   };
-  $('hide-amount-all').onclick = () => {
-    const hideAll = !anyHidden;
-    state.hideBalance = hideAll;
-    state.hideTransactions = hideAll;
-    localStorage.setItem('mm_hide_balance', hideAll ? '1' : '0');
-    localStorage.setItem('mm_hide_transactions', hideAll ? '1' : '0');
-    afterHideChange();
+
+  const { hideBalance, hideTransactions } = state;
+  const bothHidden = hideBalance && hideTransactions;
+  const noneHidden = !hideBalance && !hideTransactions;
+  const optBox = $('hide-amount-options');
+  const titleEl = $('hide-amount-title');
+  optBox.innerHTML = '';
+
+  const addOption = (label, primary, onClick) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = primary ? 'btn btn-primary' : 'btn';
+    b.style.width = '100%';
+    b.textContent = label;
+    b.addEventListener('click', onClick);
+    optBox.appendChild(b);
   };
+
+  if (noneHidden) {
+    titleEl.textContent = 'Sembunyikan Angka';
+    addOption('Sembunyikan Saldo Saja', true, () => applyMask(true, false));
+    addOption('Sembunyikan Semua Angka & Transaksi', false, () => applyMask(true, true));
+  } else if (bothHidden) {
+    titleEl.textContent = 'Tampilkan Angka';
+    addOption('Tampilkan Saldo Saja', true, () => applyMask(false, true));
+    addOption('Tampilkan Transaksinya Saja', false, () => applyMask(true, false));
+    addOption('Tampilkan Semua', false, () => applyMask(false, false));
+  } else if (hideBalance) {
+    titleEl.textContent = 'Tampilkan / Sembunyikan Angka';
+    addOption('Tampilkan Saldo', true, () => applyMask(false, false));
+    addOption('Sembunyikan Semua Angka & Transaksi', false, () => applyMask(true, true));
+  } else {
+    titleEl.textContent = 'Tampilkan / Sembunyikan Angka';
+    addOption('Tampilkan Transaksi', true, () => applyMask(false, false));
+    addOption('Sembunyikan Semua Angka & Transaksi', false, () => applyMask(true, true));
+  }
+
   openModal(modalId);
 }
 
@@ -2844,12 +2868,22 @@ function closeModal(id) {
 }
 
 let _txCameraStream = null;
+let _txCameraFacing = 'environment';
 
 async function startTxCamera() {
   const video = $('tx-camera-video');
   const statusEl = $('tx-camera-status');
   const captureBtn = $('btn-tx-camera-capture');
   if (!video) return;
+  if (localStorage.getItem('mm_perm_camera') === 'disabled') {
+    stopTxCamera();
+    if (statusEl) {
+      statusEl.textContent = 'Kamera dinonaktifkan di Pengaturan. Gunakan Galeri atau aktifkan kembali.';
+      statusEl.classList.remove('hidden');
+    }
+    if (captureBtn) captureBtn.disabled = true;
+    return;
+  }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     if (statusEl) {
       statusEl.textContent = 'Kamera tidak didukung di browser ini. Gunakan tombol Galeri.';
@@ -2865,7 +2899,7 @@ async function startTxCamera() {
   }
   try {
     _txCameraStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      video: { facingMode: { ideal: _txCameraFacing }, width: { ideal: 1280 }, height: { ideal: 720 } },
       audio: false,
     });
     video.srcObject = _txCameraStream;
@@ -3807,15 +3841,33 @@ function bindEvents() {
   };
   $('btn-enable-notif')?.addEventListener('click', handleEnableNotif);
   $('btn-enable-notif-goal')?.addEventListener('click', handleEnableNotif);
-  $('btn-perm-notif')?.addEventListener('click', handleEnableNotif);
+  $('btn-perm-notif')?.addEventListener('click', async () => {
+    if (localStorage.getItem('mm_perm_notif') === 'granted' || (('Notification' in window) && Notification.permission === 'granted' && localStorage.getItem('mm_perm_notif') !== 'disabled')) {
+      localStorage.setItem('mm_perm_notif', 'disabled');
+      if (notifTimer) { clearInterval(notifTimer); notifTimer = null; }
+      updateNotifButtonVisibility();
+      refreshPermissionsUi();
+      showToast('Notifikasi aplikasi dinonaktifkan.', 'info');
+      return;
+    }
+    localStorage.removeItem('mm_perm_notif');
+    await handleEnableNotif();
+  });
 
   $('btn-perm-camera')?.addEventListener('click', async () => {
+    if (localStorage.getItem('mm_perm_camera') === 'granted') {
+      localStorage.setItem('mm_perm_camera', 'disabled');
+      stopTxCamera();
+      refreshPermissionsUi();
+      showToast('Izin kamera dinonaktifkan untuk aplikasi.', 'info');
+      return;
+    }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       showToast('Kamera tidak didukung di browser ini.', 'error');
       return;
     }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: _txCameraFacing } }, audio: false });
       stream.getTracks().forEach((tr) => tr.stop());
       localStorage.setItem('mm_perm_camera', 'granted');
       refreshPermissionsUi();
@@ -3828,6 +3880,13 @@ function bindEvents() {
   });
 
   $('btn-perm-gyro')?.addEventListener('click', async () => {
+    if (localStorage.getItem('mm_perm_gyro') === 'granted') {
+      localStorage.setItem('mm_perm_gyro', 'disabled');
+      syncLiquidGlassGyro(false);
+      refreshPermissionsUi();
+      showToast('Sensor gerak (Gyro) dinonaktifkan.', 'info');
+      return;
+    }
     if (typeof window.DeviceOrientationEvent !== 'undefined' && typeof window.DeviceOrientationEvent.requestPermission === 'function') {
       try {
         const res = await window.DeviceOrientationEvent.requestPermission();
@@ -3849,7 +3908,9 @@ function bindEvents() {
       }
     } else {
       localStorage.setItem('mm_perm_gyro', 'granted');
-      showToast('Sensor gerak aktif otomatis di perangkat ini.', 'success');
+      const curUi = document.documentElement.getAttribute('data-ui-style');
+      if (curUi === 'liquidglass' || curUi === 'glassesbubble') syncLiquidGlassGyro(true);
+      showToast('Sensor gerak diaktifkan.', 'success');
     }
     refreshPermissionsUi();
   });
@@ -4504,7 +4565,7 @@ let _gyroCleanup = null;
 
 function syncLiquidGlassGyro(enabled) {
   const root = document.documentElement;
-  if (!enabled) {
+  if (!enabled || localStorage.getItem('mm_perm_gyro') === 'disabled') {
     if (_gyroCleanup) {
       _gyroCleanup();
       _gyroCleanup = null;
@@ -5358,6 +5419,9 @@ async function refreshPermissionsUi() {
       if (status === 'granted') {
         badge.textContent = 'Aktif';
         badge.className = 'badge income';
+      } else if (status === 'disabled') {
+        badge.textContent = 'Nonaktif';
+        badge.className = 'badge neutral';
       } else if (status === 'denied') {
         badge.textContent = 'Ditolak';
         badge.className = 'badge expense';
@@ -5367,14 +5431,15 @@ async function refreshPermissionsUi() {
       }
     }
     if (btn) {
-      btn.textContent = status === 'granted' ? 'Aktif' : 'Izinkan';
-      btn.disabled = status === 'granted';
+      btn.textContent = status === 'granted' ? 'Nonaktifkan' : 'Izinkan';
+      btn.className = status === 'granted' ? 'btn btn-danger-outline' : 'btn btn-outline';
+      btn.disabled = false;
     }
   };
 
   // 1. Camera
   let camStatus = localStorage.getItem('mm_perm_camera') || 'prompt';
-  if (navigator.permissions && navigator.permissions.query) {
+  if (camStatus !== 'disabled' && navigator.permissions && navigator.permissions.query) {
     try {
       const q = await navigator.permissions.query({ name: 'camera' });
       camStatus = q.state;
@@ -5389,12 +5454,12 @@ async function refreshPermissionsUi() {
   const needsOrientPerm = typeof window.DeviceOrientationEvent !== 'undefined'
     && typeof window.DeviceOrientationEvent.requestPermission === 'function';
   let gyroStatus = localStorage.getItem('mm_perm_gyro') || (needsOrientPerm ? 'prompt' : 'granted');
-  if (localStorage.getItem('mm_gyro_denied') === '1') gyroStatus = 'denied';
+  if (gyroStatus !== 'disabled' && localStorage.getItem('mm_gyro_denied') === '1') gyroStatus = 'denied';
   applyBadge('perm-status-gyro', 'btn-perm-gyro', gyroStatus);
 
   // 3. Notifications
   let notifStatus = localStorage.getItem('mm_perm_notif') || 'prompt';
-  if ('Notification' in window) {
+  if (notifStatus !== 'disabled' && 'Notification' in window) {
     notifStatus = Notification.permission === 'default' ? 'prompt' : Notification.permission;
     if (notifStatus === 'granted' || notifStatus === 'denied') {
       localStorage.setItem('mm_perm_notif', notifStatus);
@@ -6476,6 +6541,12 @@ function bindSmartFeatureHandlers() {
   };
 
   $('tx-form')?.addEventListener('click', async (ev) => {
+    const flipBtn = ev.target.closest('#btn-tx-camera-flip');
+    if (flipBtn) {
+      _txCameraFacing = _txCameraFacing === 'environment' ? 'user' : 'environment';
+      await startTxCamera();
+      return;
+    }
     const captureBtn = ev.target.closest('#btn-tx-camera-capture');
     if (captureBtn) {
       const video = $('tx-camera-video');
