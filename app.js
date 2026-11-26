@@ -519,10 +519,18 @@ function enhanceSearchSelect(select) {
   function renderOptions(filter = '') {
     const q = filter.trim().toLowerCase();
     const opts = Array.from(select.options);
-    const filtered = opts.filter((o) => o.text.toLowerCase().includes(q));
-    optionsBox.innerHTML = filtered.length
+    const filtered = opts.filter((o) => o.text.toLowerCase().includes(q) || o.value.toLowerCase().includes(q));
+    let html = filtered.length
       ? filtered.map((o) => `<button type="button" class="ss-option ${o.value === select.value ? 'selected' : ''}" data-ss-val="${escapeHtml(o.value)}">${escapeHtml(o.text)}</button>`).join('')
-      : '<div class="muted" style="padding:8px 10px">Tidak ditemukan</div>';
+      : '';
+    if (select.dataset.allowCustom === 'true' && q) {
+      const customCode = filter.trim().toUpperCase();
+      const exact = opts.some((o) => o.value.toUpperCase() === customCode);
+      if (!exact) {
+        html += `<button type="button" class="ss-option" data-ss-custom="${escapeHtml(customCode)}">+ Pakai kode "${escapeHtml(customCode)}"</button>`;
+      }
+    }
+    optionsBox.innerHTML = html || '<div class="muted" style="padding:8px 10px">Tidak ditemukan</div>';
   }
 
   function updateTrigger() {
@@ -554,6 +562,21 @@ function enhanceSearchSelect(select) {
   searchInput.addEventListener('input', () => renderOptions(searchInput.value));
 
   optionsBox.addEventListener('click', (e) => {
+    const customBtn = e.target.closest('[data-ss-custom]');
+    if (customBtn) {
+      const val = customBtn.dataset.ssCustom;
+      if (val && !Array.from(select.options).some((o) => o.value === val)) {
+        const opt = document.createElement('option');
+        opt.value = val;
+        opt.textContent = val;
+        select.appendChild(opt);
+      }
+      select.value = val;
+      updateTrigger();
+      dropdown.classList.add('hidden');
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      return;
+    }
     const optBtn = e.target.closest('[data-ss-val]');
     if (!optBtn) return;
     select.value = optBtn.dataset.ssVal;
@@ -2697,15 +2720,36 @@ function findBuiltInAssetMeta(sym) {
   return null;
 }
 
-function populateMarketSuggestions(filterMarket = 'all') {
-  const dl = $('market-symbol-suggestions');
-  if (!dl) return;
+function populateMarketSuggestions(filterMarket = 'all', targetEl = null) {
   const keys = filterMarket && filterMarket !== 'all' && MARKET_DATASETS[filterMarket]
     ? [filterMarket]
     : ['idx', 'global', 'crypto'];
-  dl.innerHTML = keys
-    .flatMap((k) => (MARKET_DATASETS[k]?.items || []).map((item) => `<option value="${escapeHtml(item.symbol)}">${escapeHtml(item.name)} (${k.toUpperCase()})</option>`))
+  const optionsHtml = '<option value="">-- Pilih / Cari Ticker --</option>' + keys
+    .flatMap((k) => (MARKET_DATASETS[k]?.items || []).map((item) => {
+      const shortSym = item.symbol.replace('.JK', '').replace('-USD', '');
+      return `<option value="${escapeHtml(item.symbol)}">${escapeHtml(shortSym)} — ${escapeHtml(item.name)}</option>`;
+    }))
     .join('');
+  const targets = targetEl ? [targetEl] : [$('asset-symbol'), $('watch-symbol-input')];
+  targets.forEach((sel) => {
+    if (!sel) return;
+    const prev = sel.value;
+    sel.innerHTML = optionsHtml;
+    if (prev && Array.from(sel.options).some((o) => o.value === prev)) sel.value = prev;
+    syncSearchSelect(sel);
+  });
+}
+
+function ensureSelectOption(sel, value, label = '') {
+  if (!sel || !value) return;
+  if (!Array.from(sel.options).some((o) => o.value === value)) {
+    const opt = document.createElement('option');
+    opt.value = value;
+    opt.textContent = label || value;
+    sel.appendChild(opt);
+  }
+  sel.value = value;
+  syncSearchSelect(sel);
 }
 
 function computeAssetMetrics(asset) {
@@ -2788,8 +2832,13 @@ function openAssetModal(existingOrPreset = null) {
   const market = existingOrPreset?.market || 'idx';
   $('asset-market').value = market;
   syncSearchSelect($('asset-market'));
-  populateMarketSuggestions(market);
-  $('asset-symbol').value = existingOrPreset?.symbol || '';
+  populateMarketSuggestions(market, $('asset-symbol'));
+  const sym = existingOrPreset?.symbol || '';
+  if (sym) ensureSelectOption($('asset-symbol'), sym, existingOrPreset?.name ? `${sym.replace('.JK', '').replace('-USD', '')} — ${existingOrPreset.name}` : sym);
+  else {
+    $('asset-symbol').value = '';
+    syncSearchSelect($('asset-symbol'));
+  }
   $('asset-name').value = existingOrPreset?.name || '';
   $('asset-qty').value = existingOrPreset?.qty ? String(existingOrPreset.qty) : '';
   $('asset-buy-price').value = existingOrPreset?.buy_price ? String(existingOrPreset.buy_price) : '';
@@ -2801,7 +2850,10 @@ function openAssetModal(existingOrPreset = null) {
 function renderStocks() {
   const grid = $('stocks-grid');
   if (!grid) return;
-  populateMarketSuggestions($('watch-market')?.value || 'all');
+  const watchSel = $('watch-symbol-input');
+  if (watchSel && !watchSel.options.length) {
+    populateMarketSuggestions($('watch-market')?.value || 'idx', watchSel);
+  }
 
   const q = ($('stock-search')?.value || '').trim().toLowerCase();
   const watchlist = state.assets.filter((a) => a.kind === 'watchlist').filter((a) => {
@@ -3922,7 +3974,7 @@ function bindEvents() {
 
   // IDX / Global / Crypto Market Actions
   $('watch-market')?.addEventListener('change', () => {
-    populateMarketSuggestions($('watch-market').value);
+    populateMarketSuggestions($('watch-market').value, $('watch-symbol-input'));
   });
   $('stock-search')?.addEventListener('input', renderStocks);
   $('btn-refresh-watch')?.addEventListener('click', () => {
@@ -3948,6 +4000,7 @@ function bindEvents() {
         });
         state.assets.push(res.item);
         $('watch-symbol-input').value = '';
+        syncSearchSelect($('watch-symbol-input'));
         await refreshAssetQuotes([symbol]);
         showToast(`${symbol} ditambahkan ke pantauan.`, 'success');
       } catch (err) {
@@ -3963,14 +4016,16 @@ function bindEvents() {
   });
   $('asset-filter-market')?.addEventListener('change', renderPortfolioPanel);
   $('asset-market')?.addEventListener('change', () => {
-    populateMarketSuggestions($('asset-market').value);
+    populateMarketSuggestions($('asset-market').value, $('asset-symbol'));
     updateAssetModalLabelsAndPreview();
   });
   $('asset-symbol')?.addEventListener('change', () => {
     const market = $('asset-market').value || 'idx';
-    const sym = normalizeAssetSymbol($('asset-symbol').value, market);
-    $('asset-symbol').value = sym;
+    const raw = $('asset-symbol').value;
+    if (!raw) return;
+    const sym = normalizeAssetSymbol(raw, market);
     const meta = findBuiltInAssetMeta(sym);
+    ensureSelectOption($('asset-symbol'), sym, meta ? `${sym.replace('.JK', '').replace('-USD', '')} — ${meta.name}` : sym);
     if (meta && !$('asset-name').value.trim()) $('asset-name').value = meta.name;
   });
   ['asset-qty', 'asset-buy-price'].forEach((id) => {

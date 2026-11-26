@@ -3960,3 +3960,10 @@ html.theme-animating *::after {
   gap: 8px;
   flex-wrap: wrap;
 }
+
+.kpi-grid.asset-kpi-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.kpi-grid.asset-kpi-grid .asset-kpi-main {
+  grid-column: 1 / -1;
+}

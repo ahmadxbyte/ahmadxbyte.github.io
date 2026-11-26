@@ -437,16 +437,16 @@
           </div>
 
           <div id="wallets-panel-portfolio" class="hidden">
-            <div class="kpi-grid" style="margin-bottom:14px">
+            <div class="kpi-grid asset-kpi-grid" style="margin-bottom:14px">
+              <article class="kpi-card highlight asset-kpi-main">
+                <span class="kpi-label">Nilai Aset Sekarang</span>
+                <strong id="asset-kpi-current" class="kpi-value mono">Rp 0</strong>
+                <span id="asset-kpi-rate" class="kpi-sub">Kurs USD/IDR: Rp 16.000</span>
+              </article>
               <article class="kpi-card">
                 <span class="kpi-label">Total Modal Aset</span>
                 <strong id="asset-kpi-modal" class="kpi-value mono">Rp 0</strong>
                 <span id="asset-kpi-count" class="kpi-sub">0 aset dimiliki</span>
-              </article>
-              <article class="kpi-card highlight">
-                <span class="kpi-label">Nilai Aset Sekarang</span>
-                <strong id="asset-kpi-current" class="kpi-value mono">Rp 0</strong>
-                <span id="asset-kpi-rate" class="kpi-sub">Kurs USD/IDR: Rp 16.000</span>
               </article>
               <article class="kpi-card">
                 <span class="kpi-label">Total Untung / Rugi</span>
@@ -502,7 +502,7 @@
                     <option value="global">Saham Luar (US)</option>
                     <option value="crypto">Crypto</option>
                   </select>
-                  <input type="text" id="watch-symbol-input" list="market-symbol-suggestions" placeholder="Kode ticker (mis: BBCA.JK, AAPL, BTC-USD)" style="text-transform:uppercase" required/>
+                  <select id="watch-symbol-input" data-searchable="true" data-allow-custom="true" required></select>
                   <input type="search" id="stock-search" placeholder="Filter pantauan..."/>
                 </div>
                 <div class="toolbar-actions">
@@ -510,7 +510,6 @@
                   <button type="submit" class="btn btn-primary">+ Pantau</button>
                 </div>
               </form>
-              <datalist id="market-symbol-suggestions"></datalist>
             </article>
 
             <div id="stocks-grid" class="stocks-grid"></div>
@@ -1461,7 +1460,7 @@
             </div>
             <div class="field">
               <label for="asset-symbol">Kode Ticker</label>
-              <input id="asset-symbol" type="text" list="market-symbol-suggestions" required placeholder="BBCA.JK / AAPL / BTC-USD" style="text-transform:uppercase"/>
+              <select id="asset-symbol" data-searchable="true" data-allow-custom="true" required></select>
             </div>
           </div>
           <div class="field">
