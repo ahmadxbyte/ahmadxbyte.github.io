@@ -238,7 +238,7 @@ function afterHideChange() {
   renderDashboard();
   renderWallets();
   renderTransactions();
-  renderInvestments();
+  renderPortfolioPanel();
 }
 
 // --- Utilities ---
