@@ -37,7 +37,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="styles.css?v=20261127a"/>
+    <link rel="stylesheet" href="styles.css?v=20261127c"/>
   </head>
   <body>
     <!-- Toast notification -->
@@ -619,7 +619,7 @@
               <h3>Periode &amp; Cakupan Laporan</h3>
               <div class="field" style="margin-bottom:10px">
                 <label for="rep-period">Pilih Periode</label>
-                <select id="rep-period">
+                <select id="rep-period" data-searchable="true">
                   <option value="this_month">Bulan Ini</option>
                   <option value="last_month">Bulan Lalu</option>
                   <option value="3_months">3 Bulan Terakhir</option>
@@ -665,7 +665,7 @@
               </div>
               <div class="field" style="margin-bottom:10px">
                 <label for="rep-attach-format">Lampiran Email</label>
-                <select id="rep-attach-format">
+                <select id="rep-attach-format" data-searchable="true">
                   <option value="both">PDF (Watermark) + Excel (.xlsx)</option>
                   <option value="pdf">PDF Saja (Watermark)</option>
                   <option value="xlsx">Excel Saja (.xlsx)</option>
@@ -2094,7 +2094,7 @@
           <div id="support-user-summary" class="kpi-detail-stat" style="padding:10px 12px;border-radius:12px"></div>
           <div class="field">
             <label for="support-topic">Keperluan</label>
-            <select id="support-topic" required>
+            <select id="support-topic" data-searchable="true" required>
               <option value="Kendala Teknis / Bug Aplikasi">Kendala Teknis / Bug Aplikasi</option>
               <option value="Upgrade / Perpanjang Lisensi">Upgrade / Perpanjang Lisensi</option>
               <option value="Bantuan Laporan & Email">Bantuan Laporan &amp; Email</option>
@@ -2129,7 +2129,7 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-    <script src="i18n.js?v=20261127b"></script>
-    <script src="app.js?v=20261127b"></script>
+    <script src="i18n.js?v=20261127c"></script>
+    <script src="app.js?v=20261127c"></script>
   </body>
 </html>

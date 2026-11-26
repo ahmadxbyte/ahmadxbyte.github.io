@@ -7874,6 +7874,8 @@ function buildReportSnapshot() {
 }
 
 function renderReportsView() {
+  syncSearchSelect($('rep-period'));
+  syncSearchSelect($('rep-attach-format'));
   const snap = buildReportSnapshot();
   if ($('rep-period-badge')) $('rep-period-badge').textContent = `${snap.startKey} → ${snap.endKey}`;
   if ($('rep-email-to') && !$('rep-email-to').value && state.user?.email) {
@@ -8153,9 +8155,10 @@ function openSupportModal() {
   if (sumEl) {
     const name = state.user?.name || 'Guest / Demo';
     const email = state.user?.email || '-';
-    const tier = getEffectiveTier().toUpperCase();
+    const tier = getUserTier().toUpperCase();
     sumEl.innerHTML = `<span>Akun</span><strong>${escapeHtml(name)} (${escapeHtml(email)}) • ${escapeHtml(tier)}</strong>`;
   }
+  syncSearchSelect($('support-topic'));
   if ($('support-note')) $('support-note').value = '';
   openModal('modal-support');
 }
@@ -8196,7 +8199,7 @@ function bindReportsAndMoreEvents() {
     const note = ($('support-note')?.value || '').trim();
     const name = state.user?.name || 'Pengguna';
     const email = state.user?.email || '-';
-    const tier = getEffectiveTier().toUpperCase();
+    const tier = getUserTier().toUpperCase();
     const msg = [
       'Halo Admin E-Management Money,',
       `Nama: ${name}`,
