@@ -8091,6 +8091,7 @@ async function sendReportByEmail(btn) {
       if (wantAi && getTierRank() >= 2) {
         try {
           const aiRes = await apiCall('aiAssist', {
+            provider: getAiProvider(),
             mode: 'finance_chat',
             lang: typeof currentLang !== 'undefined' ? currentLang : 'id',
             question: 'Berikan ucapan singkat yang menyemangati dan 4 poin analisa + saran keuangan untuk bulan berikutnya berdasarkan laporan periode ini.',
@@ -8103,8 +8104,20 @@ async function sendReportByEmail(btn) {
               totalPortfolio: snap.totalPortfolio,
             },
           });
-          aiSummary = aiRes.reply || '';
+          const rawReply = String(aiRes.reply || '').trim();
+          const isGarbage = !rawReply || /(.)\1{6,}|(.{2,6})\2{4,}/i.test(rawReply);
+          if (!isGarbage) aiSummary = rawReply;
         } catch {}
+        if (!aiSummary) {
+          aiSummary = [
+            `• Pemasukan periode ${snap.periodLabel}: ${formatMoney(snap.totalIncome)}, pengeluaran: ${formatMoney(snap.totalExpense)} (arus kas bersih ${formatMoney(snap.netCashflow)}).`,
+            `• Total saldo dompet aktif saat ini ${formatMoney(snap.totalBalance)} dengan nilai portofolio aset ${formatMoney(snap.totalPortfolio)}.`,
+            snap.netCashflow >= 0
+              ? '• Arus kas positif — pertahankan rasio tabungan dan alokasikan sebagian surplus ke dana darurat atau aset produktif bulan depan.'
+              : '• Pengeluaran melebihi pemasukan — evaluasi pos pengeluaran terbesar dan tetapkan batas anggaran lebih ketat untuk bulan depan.',
+            '• Tetap konsisten mencatat transaksi harian agar evaluasi bulan berikutnya semakin akurat.',
+          ].join('\n');
+        }
       }
 
       let pdf_base64 = '';
