@@ -2863,7 +2863,57 @@ function renderDocuments() {
 
 // --- Modal & Form Handlers ---
 function openModal(id) { $(id).classList.remove('hidden'); }
-function closeModal(id) { $(id).classList.add('hidden'); }
+function closeModal(id) {
+  $(id).classList.add('hidden');
+  if (id === 'modal-tx') stopTxCamera();
+}
+
+let _txCameraStream = null;
+
+async function startTxCamera() {
+  const video = $('tx-camera-video');
+  const statusEl = $('tx-camera-status');
+  const captureBtn = $('btn-tx-camera-capture');
+  if (!video) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    if (statusEl) {
+      statusEl.textContent = 'Kamera tidak didukung di browser ini. Gunakan tombol Galeri.';
+      statusEl.classList.remove('hidden');
+    }
+    if (captureBtn) captureBtn.disabled = true;
+    return;
+  }
+  stopTxCamera();
+  if (statusEl) {
+    statusEl.textContent = 'Membuka kamera...';
+    statusEl.classList.remove('hidden');
+  }
+  try {
+    _txCameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false,
+    });
+    video.srcObject = _txCameraStream;
+    await video.play();
+    if (statusEl) statusEl.classList.add('hidden');
+    if (captureBtn) captureBtn.disabled = false;
+  } catch (err) {
+    if (statusEl) {
+      statusEl.textContent = 'Izin kamera ditolak / tidak tersedia. Gunakan Galeri.';
+      statusEl.classList.remove('hidden');
+    }
+    if (captureBtn) captureBtn.disabled = true;
+  }
+}
+
+function stopTxCamera() {
+  if (_txCameraStream) {
+    _txCameraStream.getTracks().forEach((tr) => tr.stop());
+    _txCameraStream = null;
+  }
+  const video = $('tx-camera-video');
+  if (video) video.srcObject = null;
+}
 
 function switchView(viewName) {
   state.currentView = viewName;
@@ -2900,30 +2950,11 @@ function openTxModal(existing = null) {
   toggleTransferFields();
   updatePaymentMethodsByWallet(existing ? (existing.payment_method || '') : '');
   [$('tx-type'), $('tx-category'), $('tx-wallet'), $('tx-target-wallet'), $('tx-status')].forEach(syncSearchSelect);
-  let aiBar = $('tx-ai-bar');
-  if (!aiBar && $('tx-presets-bar')) {
-    aiBar = document.createElement('div');
-    aiBar.id = 'tx-ai-bar';
-    aiBar.className = 'tx-presets-bar hidden';
-    aiBar.innerHTML = `
-      <div class="tx-presets-head">
-        <span class="muted" style="font-size:0.78rem;font-weight:700">${escapeHtml(typeof t === 'function' ? t('ai.tx.label') : 'Catat Pakai Kalimat (AI):')}</span>
-      </div>
-      <div class="ai-input-row">
-        <input id="tx-ai-input" type="text" placeholder="${escapeHtml(typeof t === 'function' ? t('ai.tx.ph') : 'Misal: beli kopi 25rb qris seabank')}"/>
-        <button type="button" id="btn-tx-ai-parse" class="btn btn-primary">${escapeHtml(typeof t === 'function' ? t('ai.tx.btn') : 'Isi Otomatis')}</button>
-      </div>
-      <div class="ai-ocr-row">
-        <button type="button" id="btn-tx-ai-ocr" class="btn btn-outline"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Scan Struk / Bukti Transfer (AI)</span></button>
-        <input id="tx-ai-ocr-file" type="file" accept="image/*" class="hidden"/>
-      </div>
-    `;
-    $('tx-presets-bar').parentNode.insertBefore(aiBar, $('tx-presets-bar'));
-  }
+  const showAiCamera = getTierRank() >= 3 && !existing;
+  const aiBar = $('tx-ai-bar');
   if (aiBar) {
-    aiBar.classList.toggle('hidden', getTierRank() < 3 || Boolean(existing));
+    aiBar.classList.toggle('hidden', !showAiCamera);
   }
-  if ($('tx-ai-input')) $('tx-ai-input').value = '';
   renderTxPresets();
 
   const preview = $('tx-receipt-preview');
@@ -2935,6 +2966,11 @@ function openTxModal(existing = null) {
     preview.innerHTML = '';
   }
   openModal('modal-tx');
+  if (showAiCamera) {
+    startTxCamera();
+  } else {
+    stopTxCamera();
+  }
 }
 
 function toggleTransferFields() {
@@ -4423,8 +4459,9 @@ function syncLiquidGlassGyro(enabled) {
       _gyroCleanup();
       _gyroCleanup = null;
     }
-    root.style.removeProperty('--light-x');
-    root.style.removeProperty('--light-y');
+    ['--light-x', '--light-y', '--light-angle', '--light-inset-x', '--light-inset-y'].forEach((p) => {
+      root.style.removeProperty(p);
+    });
     return;
   }
   if (_gyroCleanup) return;
@@ -4438,11 +4475,23 @@ function syncLiquidGlassGyro(enabled) {
 
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
+  const applyVars = (xPct, yPct) => {
+    const dx = xPct - 50;
+    const dy = yPct - 50;
+    const angle = Math.round((Math.atan2(dy, dx) * 180) / Math.PI + 180);
+    const ix = clamp((-dx / 50) * 6, -6, 6);
+    const iy = clamp((-dy / 50) * 6, -6, 6);
+    root.style.setProperty('--light-x', `${xPct.toFixed(1)}%`);
+    root.style.setProperty('--light-y', `${yPct.toFixed(1)}%`);
+    root.style.setProperty('--light-angle', `${angle}deg`);
+    root.style.setProperty('--light-inset-x', `${ix.toFixed(1)}px`);
+    root.style.setProperty('--light-inset-y', `${iy.toFixed(1)}px`);
+  };
+
   const tick = () => {
-    curX += (targetX - curX) * 0.16;
-    curY += (targetY - curY) * 0.16;
-    root.style.setProperty('--light-x', `${curX.toFixed(1)}%`);
-    root.style.setProperty('--light-y', `${curY.toFixed(1)}%`);
+    curX += (targetX - curX) * 0.22;
+    curY += (targetY - curY) * 0.22;
+    applyVars(curX, curY);
     if (Math.abs(targetX - curX) > 0.1 || Math.abs(targetY - curY) > 0.1) {
       rafId = requestAnimationFrame(tick);
     } else {
@@ -4457,52 +4506,91 @@ function syncLiquidGlassGyro(enabled) {
   const onOrientation = (e) => {
     if (e.gamma == null && e.beta == null) return;
     hasGyroData = true;
-    const gamma = clamp(e.gamma || 0, -35, 35);
-    const beta = clamp((e.beta || 35) - 35, -35, 35);
-    targetX = 50 + (gamma / 35) * 42;
-    targetY = 50 + (beta / 35) * 42;
+    const gamma = clamp(e.gamma || 0, -30, 30);
+    const beta = clamp((e.beta || 35) - 35, -30, 30);
+    targetX = 50 + (gamma / 30) * 46;
+    targetY = 50 + (beta / 30) * 46;
+    scheduleTick();
+  };
+
+  const onMotion = (e) => {
+    if (hasGyroData) return;
+    const g = e.accelerationIncludingGravity;
+    if (!g || (g.x == null && g.y == null)) return;
+    const gx = clamp(g.x || 0, -7, 7);
+    const gy = clamp((g.y || -5) + 5, -7, 7);
+    targetX = 50 - (gx / 7) * 44;
+    targetY = 50 + (gy / 7) * 44;
     scheduleTick();
   };
 
   const onPointerMove = (e) => {
     if (hasGyroData) return;
     if (!window.innerWidth || !window.innerHeight) return;
-    targetX = clamp((e.clientX / window.innerWidth) * 100, 5, 95);
-    targetY = clamp((e.clientY / window.innerHeight) * 100, 5, 95);
+    targetX = clamp((e.clientX / window.innerWidth) * 100, 4, 96);
+    targetY = clamp((e.clientY / window.innerHeight) * 100, 4, 96);
     scheduleTick();
   };
 
-  let orientationAttached = false;
-  const attachOrientation = () => {
-    if (orientationAttached) return;
+  let sensorsAttached = false;
+  const attachSensors = () => {
+    if (sensorsAttached) return;
     window.addEventListener('deviceorientation', onOrientation, { passive: true });
-    orientationAttached = true;
+    window.addEventListener('devicemotion', onMotion, { passive: true });
+    sensorsAttached = true;
   };
 
   let gestureHandler = null;
-  if (typeof window.DeviceOrientationEvent !== 'undefined') {
-    if (typeof window.DeviceOrientationEvent.requestPermission === 'function') {
-      gestureHandler = () => {
-        window.DeviceOrientationEvent.requestPermission()
-          .then((res) => {
-            if (res === 'granted') attachOrientation();
-          })
-          .catch(() => {});
-        document.removeEventListener('pointerdown', gestureHandler);
-        gestureHandler = null;
-      };
-      document.addEventListener('pointerdown', gestureHandler, { once: true, passive: true });
-    } else {
-      attachOrientation();
-    }
+  let requesting = false;
+  const needsOrientPerm = typeof window.DeviceOrientationEvent !== 'undefined'
+    && typeof window.DeviceOrientationEvent.requestPermission === 'function';
+  const needsMotionPerm = typeof window.DeviceMotionEvent !== 'undefined'
+    && typeof window.DeviceMotionEvent.requestPermission === 'function';
+
+  if (needsOrientPerm || needsMotionPerm) {
+    gestureHandler = async () => {
+      if (requesting || sensorsAttached) return;
+      requesting = true;
+      try {
+        let granted = false;
+        if (needsOrientPerm) {
+          const r1 = await window.DeviceOrientationEvent.requestPermission();
+          if (r1 === 'granted') granted = true;
+        }
+        if (needsMotionPerm) {
+          const r2 = await window.DeviceMotionEvent.requestPermission();
+          if (r2 === 'granted') granted = true;
+        }
+        if (granted) {
+          attachSensors();
+          document.removeEventListener('click', gestureHandler, true);
+          document.removeEventListener('touchend', gestureHandler, true);
+          gestureHandler = null;
+        }
+      } catch (_) {
+        // iOS may reject non-activating gestures; keep listener for next tap
+      } finally {
+        requesting = false;
+      }
+    };
+    document.addEventListener('click', gestureHandler, true);
+    document.addEventListener('touchend', gestureHandler, { capture: true, passive: true });
+  } else {
+    attachSensors();
   }
 
   window.addEventListener('pointermove', onPointerMove, { passive: true });
 
   _gyroCleanup = () => {
     if (rafId) cancelAnimationFrame(rafId);
-    if (orientationAttached) window.removeEventListener('deviceorientation', onOrientation);
-    if (gestureHandler) document.removeEventListener('pointerdown', gestureHandler);
+    if (sensorsAttached) {
+      window.removeEventListener('deviceorientation', onOrientation);
+      window.removeEventListener('devicemotion', onMotion);
+    }
+    if (gestureHandler) {
+      document.removeEventListener('click', gestureHandler, true);
+      document.removeEventListener('touchend', gestureHandler, true);
+    }
     window.removeEventListener('pointermove', onPointerMove);
   };
 }
@@ -6194,28 +6282,8 @@ function bindSmartFeatureHandlers() {
     }
   };
 
-  $('tx-form')?.addEventListener('click', async (ev) => {
-    const ocrBtn = ev.target.closest('#btn-tx-ai-ocr');
-    if (ocrBtn) {
-      $('tx-ai-ocr-file')?.click();
-      return;
-    }
-    const btn = ev.target.closest('#btn-tx-ai-parse');
-    if (!btn) return;
-    const text = ($('tx-ai-input')?.value || '').trim();
-    if (!text) {
-      showToast('Ketik kalimat transaksi dulu, misal: beli kopi 25rb qris.', 'error');
-      return;
-    }
-    await withSubmitLock(btn, 'Mengisi...', () => parseAndFillTxFromText(text, btn, false));
-  });
-
-  $('tx-form')?.addEventListener('change', async (ev) => {
-    if (ev.target.id !== 'tx-ai-ocr-file') return;
-    const file = ev.target.files && ev.target.files[0];
-    ev.target.value = '';
+  const processReceiptFile = async (file, triggerBtn) => {
     if (!file) return;
-
     state.pendingTxFile = file;
     const preview = $('tx-receipt-preview');
     if (preview) {
@@ -6224,9 +6292,8 @@ function bindSmartFeatureHandlers() {
       preview.innerHTML = `<img src="${url}" alt="Preview" style="width:44px;height:44px;object-fit:cover;border-radius:8px" /><span>${escapeHtml(file.name)}</span>`;
     }
 
-    const ocrBtn = $('btn-tx-ai-ocr');
     if (getAiProvider() === 'gemini') {
-      await withSubmitLock(ocrBtn || $('btn-tx-ai-parse'), 'Membaca foto (Gemini)...', async () => {
+      await withSubmitLock(triggerBtn, 'Membaca foto (Gemini)...', async () => {
         try {
           const b64 = await compressImageForVision(file);
           const res = await apiCall('aiAssist', {
@@ -6245,7 +6312,7 @@ function bindSmartFeatureHandlers() {
       return;
     }
 
-    await withSubmitLock(ocrBtn || $('btn-tx-ai-parse'), 'Membaca struk...', async () => {
+    await withSubmitLock(triggerBtn, 'Membaca struk...', async () => {
       try {
         const [Tesseract, processedBlob] = await Promise.all([
           loadTesseractLib(),
@@ -6257,12 +6324,48 @@ function bindSmartFeatureHandlers() {
           showToast('Teks pada foto struk tidak terbaca. Coba foto lebih jelas.', 'error');
           return;
         }
-        if ($('tx-ai-input')) $('tx-ai-input').value = ocrText.replace(/\s+/g, ' ').slice(0, 120);
-        await parseAndFillTxFromText(ocrText, ocrBtn, true);
+        await parseAndFillTxFromText(ocrText, triggerBtn, true);
       } catch (err) {
         showToast(err.message || 'Gagal memproses OCR struk.', 'error');
       }
     });
+  };
+
+  $('tx-form')?.addEventListener('click', async (ev) => {
+    const captureBtn = ev.target.closest('#btn-tx-camera-capture');
+    if (captureBtn) {
+      const video = $('tx-camera-video');
+      if (!video || !video.videoWidth || !video.videoHeight) {
+        showToast('Kamera belum siap. Tunggu sebentar atau gunakan Galeri.', 'error');
+        return;
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+      if (!blob) {
+        showToast('Gagal mengambil gambar dari kamera.', 'error');
+        return;
+      }
+      const file = new File([blob], `struk-${Date.now()}.jpg`, { type: 'image/jpeg' });
+      stopTxCamera();
+      await processReceiptFile(file, captureBtn);
+      return;
+    }
+    const ocrBtn = ev.target.closest('#btn-tx-ai-ocr');
+    if (ocrBtn) {
+      $('tx-ai-ocr-file')?.click();
+    }
+  });
+
+  $('tx-form')?.addEventListener('change', async (ev) => {
+    if (ev.target.id !== 'tx-ai-ocr-file') return;
+    const file = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    if (!file) return;
+    stopTxCamera();
+    await processReceiptFile(file, $('btn-tx-ai-ocr') || $('btn-tx-camera-capture'));
   });
 
   const presetBox = $('tx-preset-chips');
