@@ -1,0 +1,3 @@
+[build]
+  command = "mkdir -p dist && cp index.html app.js styles.css i18n.js sw.js manifest.webmanifest admin-manifest.webmanifest apple-touch-icon.png admin-apple-touch-icon.png dist/ && cp -r adminLogin assets dist/"
+  publish = "dist"
