@@ -6336,13 +6336,13 @@ function renderPortfolioPanel() {
 
   const totPnl = totalCurrent - totalModal;
   const totPct = totalModal > 0 ? ((totPnl / totalModal) * 100).toFixed(1) : '0.0';
-  if ($('asset-kpi-modal')) $('asset-kpi-modal').textContent = formatMoney(totalModal);
+  if ($('asset-kpi-modal')) $('asset-kpi-modal').textContent = formatBalanceDisplay(totalModal);
   if ($('asset-kpi-count')) $('asset-kpi-count').textContent = `${holdings.length} aset dimiliki`;
-  if ($('asset-kpi-current')) $('asset-kpi-current').textContent = formatMoney(totalCurrent);
+  if ($('asset-kpi-current')) $('asset-kpi-current').textContent = formatBalanceDisplay(totalCurrent);
   if ($('asset-kpi-rate')) $('asset-kpi-rate').textContent = `Kurs USD/IDR: ${formatMoney(Number(state.usdIdrRate) || 16000)}`;
   if ($('asset-kpi-pnl')) {
     $('asset-kpi-pnl').className = `kpi-value mono ${totPnl > 0 ? 'text-emerald' : totPnl < 0 ? 'text-rose' : ''}`;
-    $('asset-kpi-pnl').textContent = `${totPnl >= 0 ? '+' : ''}${formatMoney(totPnl)}`;
+    $('asset-kpi-pnl').textContent = `${totPnl >= 0 ? '+' : ''}${formatBalanceDisplay(totPnl)}`;
   }
   if ($('asset-kpi-pnl-pct')) $('asset-kpi-pnl-pct').textContent = `${totPnl >= 0 ? '+' : ''}${totPct}%`;
 
@@ -6355,7 +6355,7 @@ function renderPortfolioPanel() {
 
   if (totalPnlEl) {
     totalPnlEl.className = `mono ${totPnl > 0 ? 'text-emerald' : totPnl < 0 ? 'text-rose' : ''}`;
-    totalPnlEl.textContent = `${totPnl >= 0 ? '+' : ''}${formatMoney(totPnl)} (${totPnl >= 0 ? '+' : ''}${totPct}%)`;
+    totalPnlEl.textContent = `${totPnl >= 0 ? '+' : ''}${formatBalanceDisplay(totPnl)} (${totPnl >= 0 ? '+' : ''}${totPct}%)`;
   }
 
   if (chartEl) {
@@ -6442,7 +6442,7 @@ function renderPortfolioPanel() {
             ${rows.map((r) => `
               <div class="portfolio-line-lbl">
                 <strong>${escapeHtml(r.w.name)}</strong>
-                <span class="mono ${r.pnl > 0 ? 'text-emerald' : r.pnl < 0 ? 'text-rose' : ''}">${formatMoney(r.currentVal)} (${r.pnl >= 0 ? '+' : ''}${r.pnlPct}%)</span>
+                <span class="mono ${r.pnl > 0 ? 'text-emerald' : r.pnl < 0 ? 'text-rose' : ''}">${formatBalanceDisplay(r.currentVal)} (${r.pnl >= 0 ? '+' : ''}${r.pnlPct}%)</span>
               </div>
             `).join('')}
           </div>
@@ -6471,7 +6471,7 @@ function renderPortfolioPanel() {
           <div class="portfolio-donut" style="${donutStyle}">
             <div class="portfolio-donut-hole">
               <span class="muted" style="font-size:0.68rem">${escapeHtml(t('portfolio.total_label'))}</span>
-              <strong class="mono" style="font-size:0.82rem">${formatMoney(totalCurrent)}</strong>
+              <strong class="mono" style="font-size:0.82rem">${formatBalanceDisplay(totalCurrent)}</strong>
             </div>
           </div>
         </div>
@@ -6484,7 +6484,7 @@ function renderPortfolioPanel() {
               <div class="portfolio-bar-item">
                 <div class="portfolio-bar-top">
                   <span><span class="portfolio-dot" style="background:${r.ico.color}"></span><strong>${escapeHtml(r.w.name)}</strong> <span class="muted">(${sharePct}%)</span></span>
-                  <span class="mono ${pnlCls}" style="font-size:0.78rem;font-weight:700">${formatMoney(r.currentVal)} (${r.pnl >= 0 ? '+' : ''}${r.pnlPct}%)</span>
+                  <span class="mono ${pnlCls}" style="font-size:0.78rem;font-weight:700">${formatBalanceDisplay(r.currentVal)} (${r.pnl >= 0 ? '+' : ''}${r.pnlPct}%)</span>
                 </div>
                 <div class="progress-track" style="height:8px">
                   <div class="progress-fill" style="width:${barW}%;background:${r.ico.color}"></div>
@@ -6500,8 +6500,9 @@ function renderPortfolioPanel() {
   listEl.innerHTML = rows.map(({ a, m, pnl, pnlPct }) => {
     const cls = pnl > 0 ? 'text-emerald' : pnl < 0 ? 'text-rose' : '';
     const ticker = String(a.symbol || '').replace('.JK', '').replace('-USD', '');
-    const qtyText = m.isIdx ? `${m.qty} Lot (${m.units.toLocaleString('id-ID')} lbr)` : `${m.qty} Unit`;
-    const buyText = m.isIdx ? formatMoney(m.buyPrice) : `$${m.buyPrice.toLocaleString('en-US', { maximumFractionDigits: 4 })}`;
+    const maskDigits = (str) => (state.hideBalance ? String(str).replace(/\d/g, 'x') : String(str));
+    const qtyText = maskDigits(m.isIdx ? `${m.qty} Lot (${m.units.toLocaleString('id-ID')} lbr)` : `${m.qty} Unit`);
+    const buyText = maskDigits(m.isIdx ? formatMoney(m.buyPrice) : `$${m.buyPrice.toLocaleString('en-US', { maximumFractionDigits: 4 })}`);
     const liveText = m.hasLive
       ? (m.isIdx ? formatMoney(m.livePrice) : `$${m.livePrice.toLocaleString('en-US', { maximumFractionDigits: 4 })}`)
       : 'Belum refresh';
@@ -6515,11 +6516,11 @@ function renderPortfolioPanel() {
           </div>
           <div class="text-right">
             <div class="muted" style="font-size:0.74rem">Untung / Rugi</div>
-            <strong class="mono ${cls}">${pnl >= 0 ? '+' : ''}${formatMoney(pnl)} (${pnl >= 0 ? '+' : ''}${pnlPct}%)</strong>
+            <strong class="mono ${cls}">${pnl >= 0 ? '+' : ''}${formatBalanceDisplay(pnl)} (${pnl >= 0 ? '+' : ''}${pnlPct}%)</strong>
           </div>
         </div>
         <div class="portfolio-meta" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <span class="muted">Modal: <strong class="mono">${formatMoney(m.modalIdr)}</strong> → Nilai: <strong class="mono">${formatMoney(m.currentIdr)}</strong></span>
+          <span class="muted">Modal: <strong class="mono">${formatBalanceDisplay(m.modalIdr)}</strong> → Nilai: <strong class="mono">${formatBalanceDisplay(m.currentIdr)}</strong></span>
           <span style="display:inline-flex;gap:6px">
             <button type="button" class="btn btn-sm btn-outline" data-edit-asset="${escapeHtml(a.id)}">Edit</button>
             <button type="button" class="btn btn-sm btn-danger-outline" data-del-asset="${escapeHtml(a.id)}">Hapus</button>
