@@ -2047,7 +2047,9 @@ function openKpiDetailModal(kind) {
 
 function renderDashboard() {
   const balances = computeWalletBalances();
-  const totalBalance = Object.values(balances).reduce((sum, v) => sum + v, 0);
+  const isRdpuWallet = (w) => ['RDPU', 'RDPU PASAR UANG'].includes(String(w?.bank_name || '').toUpperCase());
+  const activeCashWallets = state.wallets.filter((w) => !isRdpuWallet(w));
+  const totalBalance = activeCashWallets.reduce((sum, w) => sum + Number(balances[w.id] || 0), 0);
   const selDate = state.selectedDate;
 
   // dateTxs = only the selected date (for recent tx list, doc count, daily status)
@@ -2076,7 +2078,7 @@ function renderDashboard() {
 
   $('kpi-total-balance').textContent = formatBalanceDisplay(totalBalance);
   updateBalanceEyeIcon();
-  $('kpi-wallet-count').textContent = typeof t === 'function' ? t('dash.kpi.wallets_count', { count: state.wallets.length }) : `${state.wallets.length} dompet aktif`;
+  $('kpi-wallet-count').textContent = typeof t === 'function' ? t('dash.kpi.wallets_count', { count: activeCashWallets.length }) : `${activeCashWallets.length} dompet aktif`;
   $('kpi-income').textContent = formatTxAmountDisplay(totalIncome);
   $('kpi-income-count').textContent = typeof t === 'function' ? t('dash.kpi.tx_count', { count: incomes.length }) : `${incomes.length} transaksi`;
   $('kpi-expense').textContent = formatTxAmountDisplay(totalExpense);
