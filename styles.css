@@ -653,13 +653,20 @@ input[type="time"] {
   min-width: 0;
 }
 
+#admin-content .topbar-left > div {
+  min-width: 0;
+}
+
 #admin-content .topbar-row > div:last-child {
   flex-shrink: 0;
 }
 
 @media (max-width: 899px) {
   #admin-content .topbar h2 {
-    font-size: 1.05rem;
+    font-size: 1rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 
