@@ -4145,6 +4145,18 @@ function bindEvents() {
     renderAvatarInto($('avatar-modal-preview'), 96);
     if ($('avatar-modal-name')) $('avatar-modal-name').textContent = state.user?.name || 'User';
     if ($('avatar-modal-email')) $('avatar-modal-email').textContent = state.user?.email || '';
+    const planBadge = $('avatar-modal-plan');
+    const planMeta = $('avatar-modal-plan-meta');
+    if (planBadge && typeof getTierInfo === 'function') {
+      const tier = typeof getUserTier === 'function' ? getUserTier() : (state.user?.tier || 'extra');
+      const info = getTierInfo(tier);
+      planBadge.textContent = info.label;
+      planBadge.className = `badge ${tier === 'extra' ? 'income' : tier === 'medium' ? 'transfer' : 'neutral'}`;
+      if (planMeta) {
+        const exp = state.user?.expires_at ? `Aktif s/d ${formatDate(String(state.user.expires_at).slice(0, 10))}` : `Maks. ${info.maxWallets} Dompet`;
+        planMeta.textContent = exp;
+      }
+    }
     openModal('modal-avatar-preview');
   });
 
