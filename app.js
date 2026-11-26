@@ -1405,10 +1405,17 @@ function applyTierVisibility() {
     if (el) el.classList.toggle('hidden', rank < 2);
   });
 
-  // Pengaturan Mata Uang, Bahasa, Financial Health & Kiwi AI hanya Paket Extra (rank >= 3)
-  ['settings-currency-wrap', 'settings-language-wrap', 'settings-ai-provider-wrap', 'insight-health-panel', 'ai-finance-panel', 'ai-portfolio-wrap', 'tx-ai-bar'].forEach((id) => {
+  // Pengaturan Mata Uang, Bahasa, Financial Health hanya Paket Extra (rank >= 3)
+  ['settings-currency-wrap', 'settings-language-wrap', 'insight-health-panel'].forEach((id) => {
     const el = $(id);
     if (el) el.classList.toggle('hidden', rank < 3);
+  });
+
+  // Fitur AI hanya Paket Extra (rank >= 3) & non-demo
+  const aiAllowed = rank >= 3 && !isDemoPreview();
+  ['settings-ai-provider-wrap', 'ai-finance-panel', 'ai-portfolio-wrap', 'tx-ai-bar', 'btn-open-ai-modal'].forEach((id) => {
+    const el = $(id);
+    if (el) el.classList.toggle('hidden', !aiAllowed);
   });
 
   const uiStyleSelect = $('set-ui-style');
@@ -2950,7 +2957,7 @@ function openTxModal(existing = null) {
   toggleTransferFields();
   updatePaymentMethodsByWallet(existing ? (existing.payment_method || '') : '');
   [$('tx-type'), $('tx-category'), $('tx-wallet'), $('tx-target-wallet'), $('tx-status')].forEach(syncSearchSelect);
-  const showAiCamera = getTierRank() >= 3 && !existing;
+  const showAiCamera = getTierRank() >= 3 && !isDemoPreview() && !existing;
   const aiBar = $('tx-ai-bar');
   if (aiBar) {
     aiBar.classList.toggle('hidden', !showAiCamera);
@@ -5411,15 +5418,64 @@ const DEFAULT_TX_PRESETS = [
   { id: 'pre_makan', type: 'expense', title: 'Makan Siang', category: 'Makan & Minum', amount: 35000 },
 ];
 
-function getTxPresets() {
+function getFrequentTxPresets(limit = 2) {
+  const counts = Object.create(null);
+  for (let i = 0; i < state.transactions.length; i++) {
+    const tx = state.transactions[i];
+    if (!tx || tx.type === 'transfer') continue;
+    const title = String(tx.title || '').trim();
+    const amount = Number(tx.amount || 0);
+    if (!title || amount <= 0) continue;
+    const key = `${tx.type || 'expense'}|${title.toLowerCase()}|${tx.category || ''}`;
+    if (!counts[key]) {
+      counts[key] = {
+        id: `freq_${key}`,
+        auto: true,
+        count: 0,
+        lastDate: String(tx.date || ''),
+        type: tx.type || 'expense',
+        title,
+        category: tx.category || 'Makan & Minum',
+        wallet_id: tx.wallet_id || '',
+        amount,
+      };
+    }
+    counts[key].count += 1;
+    const d = String(tx.date || '');
+    if (d >= counts[key].lastDate) {
+      counts[key].lastDate = d;
+      counts[key].amount = amount;
+      counts[key].wallet_id = tx.wallet_id || counts[key].wallet_id;
+    }
+  }
+  return Object.values(counts)
+    .sort((a, b) => b.count - a.count || b.lastDate.localeCompare(a.lastDate))
+    .slice(0, limit);
+}
+
+function getCustomTxPresets() {
   try {
     const raw = localStorage.getItem(TX_PRESETS_KEY);
-    if (!raw) return DEFAULT_TX_PRESETS;
+    if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : DEFAULT_TX_PRESETS;
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
-    return DEFAULT_TX_PRESETS;
+    return [];
   }
+}
+
+function getTxPresets() {
+  const frequent = getFrequentTxPresets(2);
+  const custom = getCustomTxPresets();
+  const seen = new Set(frequent.map((f) => `${f.title.toLowerCase()}|${f.amount}`));
+  const merged = [...frequent];
+  for (let i = 0; i < custom.length; i++) {
+    const c = custom[i];
+    if (!seen.has(`${String(c.title || '').toLowerCase()}|${c.amount}`)) {
+      merged.push(c);
+    }
+  }
+  return merged;
 }
 
 function renderTxPresets() {
@@ -5429,11 +5485,11 @@ function renderTxPresets() {
   box.innerHTML = presets.length
     ? presets.map((p) => `
       <span class="preset-chip" data-apply-preset="${escapeHtml(p.id)}">
-        <span>${escapeHtml(p.title)} • ${formatMoney(p.amount)}</span>
-        <button type="button" class="preset-del" data-del-preset="${escapeHtml(p.id)}" aria-label="Hapus">×</button>
+        <span>${escapeHtml(p.title)} • ${formatMoney(p.amount)}${p.auto ? ` (${p.count}×)` : ''}</span>
+        ${p.auto ? '' : `<button type="button" class="preset-del" data-del-preset="${escapeHtml(p.id)}" aria-label="Hapus">×</button>`}
       </span>
     `).join('')
-    : '<span class="muted" style="font-size:0.76rem">Belum ada template. Isi form lalu klik + Simpan Template.</span>';
+    : '<span class="muted" style="font-size:0.76rem">Belum ada template. Catat transaksi atau klik + Simpan Template.</span>';
 }
 
 function renderDashboardInsights() {
@@ -5983,6 +6039,10 @@ function bindSmartFeatureHandlers() {
   };
 
   $('btn-open-ai-modal')?.addEventListener('click', () => {
+    if (isDemoPreview()) {
+      showToast('Fitur AI dinonaktifkan pada akun demo.', 'info');
+      return;
+    }
     syncAiProviderLabels();
     openModal('modal-ai-finance');
   });
@@ -6375,7 +6435,7 @@ function bindSmartFeatureHandlers() {
       if (delBtn) {
         ev.stopPropagation();
         const id = delBtn.dataset.delPreset;
-        const next = getTxPresets().filter((p) => p.id !== id);
+        const next = getCustomTxPresets().filter((p) => p.id !== id);
         localStorage.setItem(TX_PRESETS_KEY, JSON.stringify(next));
         renderTxPresets();
         return;
@@ -6405,7 +6465,7 @@ function bindSmartFeatureHandlers() {
         showToast('Isi Judul dan Nominal terlebih dahulu untuk menyimpan template.', 'error');
         return;
       }
-      const list = getTxPresets();
+      const list = getCustomTxPresets();
       const item = {
         id: `pre_${Date.now()}`,
         type: $('tx-type').value === 'transfer' ? 'expense' : $('tx-type').value,
