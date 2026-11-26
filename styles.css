@@ -4027,3 +4027,46 @@ html.theme-animating *::after {
   object-fit: cover;
   display: block;
 }
+
+.portfolio-badge-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.asset-arrow-anim {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+}
+.asset-arrow-anim.is-up {
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.14);
+  animation: assetArrowUp 1.8s ease-in-out infinite;
+}
+.asset-arrow-anim.is-down {
+  color: #f43f5e;
+  background: rgba(244, 63, 94, 0.14);
+  animation: assetArrowDown 1.8s ease-in-out infinite;
+}
+@keyframes assetArrowUp {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5px); }
+}
+@keyframes assetArrowDown {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(2.5px); }
+}
+
+.portfolio-card.is-rdpu-premium {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(2, 132, 199, 0.09)), var(--surface);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  box-shadow: var(--neu-shadow-sm), 0 8px 20px rgba(2, 132, 199, 0.08);
+}
+.badge.rdpu-premium {
+  background: linear-gradient(135deg, #059669, #0284c7);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.25);
+}

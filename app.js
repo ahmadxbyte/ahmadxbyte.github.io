@@ -6730,17 +6730,17 @@ function renderPortfolioPanel() {
   listEl.innerHTML = rows.map((row) => {
     const { pnl, pnlPct } = row;
     const cls = pnl > 0 ? 'text-emerald' : pnl < 0 ? 'text-rose' : '';
-    const trendSvg = pnl < 0
-      ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Turun"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></svg>'
-      : '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Naik"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>';
+    const arrowSvg = pnl < 0
+      ? '<span class="asset-arrow-anim is-down" aria-label="Turun"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg></span>'
+      : '<span class="asset-arrow-anim is-up" aria-label="Naik"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span>';
     if (row.isRdpu) {
       const w = row.wallet;
       return `
-        <div class="portfolio-card">
+        <div class="portfolio-card is-rdpu-premium">
           <div class="portfolio-head">
             <div>
-              <span class="badge neutral">RDPU</span>
-              <h4 style="margin-top:4px">${escapeHtml(w.name)}</h4>
+              <div class="portfolio-badge-row">${arrowSvg}<span class="badge rdpu-premium">RDPU</span></div>
+              <h4 style="margin-top:6px">${escapeHtml(w.name)}</h4>
             </div>
             <div class="text-right">
               <div class="muted" style="font-size:0.74rem">Untung / Rugi</div>
@@ -6752,10 +6752,9 @@ function renderPortfolioPanel() {
           </div>
           <div class="field" style="margin-top:6px">
             <label style="font-size:0.76rem">Update Nilai Sekarang (Rp)</label>
-            <div class="portfolio-input-row" style="align-items:center">
+            <div class="portfolio-input-row">
               <input type="text" inputmode="numeric" class="portfolio-val-input" data-portfolio-input="${escapeHtml(w.id)}" value="${escapeHtml(formatRupiahDigits(row.currentVal))}" />
-              <button type="button" class="btn btn-outline" style="min-height:36px;padding:6px 12px" data-save-portfolio="${escapeHtml(w.id)}">Update</button>
-              <span class="${pnl < 0 ? 'text-rose' : 'text-emerald'}" style="display:inline-flex;align-items:center;opacity:0.9;margin-left:auto">${trendSvg}</span>
+              <button type="button" class="btn btn-primary" style="min-height:36px;padding:6px 14px" data-save-portfolio="${escapeHtml(w.id)}">Update</button>
             </div>
           </div>
         </div>
@@ -6774,8 +6773,8 @@ function renderPortfolioPanel() {
       <div class="portfolio-card has-wm ${wmCls}">
         <div class="portfolio-head">
           <div>
-            <span class="badge neutral">${escapeHtml(m.market.toUpperCase())}</span>
-            <h4 style="margin-top:4px">${escapeHtml(ticker)} <span class="muted" style="font-weight:500;font-size:0.82rem">${escapeHtml(a.name || '')}</span></h4>
+            <div class="portfolio-badge-row">${arrowSvg}<span class="badge neutral">${escapeHtml(m.market.toUpperCase())}</span></div>
+            <h4 style="margin-top:6px">${escapeHtml(ticker)} <span class="muted" style="font-weight:500;font-size:0.82rem">${escapeHtml(a.name || '')}</span></h4>
             <div class="muted" style="font-size:0.76rem">${escapeHtml(qtyText)} • Beli: <strong class="mono">${escapeHtml(buyText)}</strong> → Live: <strong class="mono">${escapeHtml(liveText)}</strong></div>
           </div>
           <div class="text-right">
@@ -6786,12 +6785,9 @@ function renderPortfolioPanel() {
         <div class="portfolio-meta">
           <span class="muted">Modal: <strong class="mono">${formatBalanceDisplay(m.modalIdr)}</strong> → Nilai: <strong class="mono">${formatBalanceDisplay(m.currentIdr)}</strong></span>
         </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px">
-          <span style="display:inline-flex;gap:6px">
-            <button type="button" class="btn btn-sm btn-outline" data-edit-asset="${escapeHtml(a.id)}">Edit</button>
-            <button type="button" class="btn btn-sm btn-danger-outline" data-del-asset="${escapeHtml(a.id)}">Hapus</button>
-          </span>
-          <span class="${pnl < 0 ? 'text-rose' : 'text-emerald'}" style="display:inline-flex;align-items:center;opacity:0.9">${trendSvg}</span>
+        <div style="display:flex;gap:6px;margin-top:4px">
+          <button type="button" class="btn btn-sm btn-outline" data-edit-asset="${escapeHtml(a.id)}">Edit</button>
+          <button type="button" class="btn btn-sm btn-danger-outline" data-del-asset="${escapeHtml(a.id)}">Hapus</button>
         </div>
       </div>
     `;
