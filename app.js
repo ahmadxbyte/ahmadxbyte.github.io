@@ -3394,13 +3394,6 @@ function bindEvents() {
     });
   });
 
-  $('btn-demo-preview')?.addEventListener('click', async () => {
-    const demo = getDemoPreviewData();
-    setSession('demo_preview_extra', demo.user);
-    await enterApp();
-    showToast('Anda sedang melihat Demo Paket Extra (Preview Only — semua perubahan data dinonaktifkan).', 'info', { sticky: true, title: 'Demo Paket Extra' });
-  });
-
   $('btn-forgot-pw')?.addEventListener('click', () => {
     $('forgot-step-1').reset();
     $('forgot-step-2').reset();
