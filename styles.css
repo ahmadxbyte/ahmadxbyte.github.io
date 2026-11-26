@@ -633,12 +633,25 @@ input[type="date"] {
   gap: 6px;
 }
 
+.topbar-profile-pill,
+.topbar-right .theme-toggle {
+  min-width: 98px;
+  height: 38px;
+  min-height: 38px;
+}
+
 .topbar-profile-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px 4px 4px;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 12px 4px 5px;
   cursor: default;
+}
+
+.topbar-right .theme-toggle {
+  justify-content: center;
+  padding: 4px 12px;
 }
 
 .topbar-avatar-btn {

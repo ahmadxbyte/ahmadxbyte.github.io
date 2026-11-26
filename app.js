@@ -1443,10 +1443,28 @@ function getAvatarUrl() {
 function renderAvatarInto(el, sizePx) {
   if (!el) return;
   const url = getAvatarUrl();
+  const fallbackSvg = DEFAULT_AVATAR_SVG.replace(/width="20" height="20"/, `width="${sizePx}" height="${sizePx}"`);
   if (url) {
-    el.innerHTML = `<img src="${escapeHtml(url)}" alt="Profil" referrerpolicy="no-referrer"/>`;
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = 'Profil';
+    img.referrerPolicy = 'no-referrer';
+    img.onerror = async () => {
+      const fid = String(state.user?.avatar_file_id || '').trim();
+      if (fid && typeof fetchDriveThumb === 'function' && !img.dataset.retried) {
+        img.dataset.retried = '1';
+        const dataUrl = await fetchDriveThumb(fid);
+        if (dataUrl) {
+          img.src = dataUrl;
+          return;
+        }
+      }
+      el.innerHTML = fallbackSvg;
+    };
+    el.innerHTML = '';
+    el.appendChild(img);
   } else {
-    el.innerHTML = DEFAULT_AVATAR_SVG.replace(/width="20" height="20"/, `width="${sizePx}" height="${sizePx}"`);
+    el.innerHTML = fallbackSvg;
   }
 }
 
@@ -1585,7 +1603,12 @@ async function loadAllData(rethrow = false) {
     state.sharedGoalInvites = data.shared_goal_invites || [];
     state.notifications = data.notifications || [];
     if (data.user) {
-      state.user = { ...state.user, ...data.user };
+      const merged = { ...state.user, ...data.user };
+      if (!data.user.avatar_url && !data.user.avatar_file_id && (state.user?.avatar_url || state.user?.avatar_file_id)) {
+        merged.avatar_url = state.user.avatar_url || '';
+        merged.avatar_file_id = state.user.avatar_file_id || '';
+      }
+      state.user = merged;
       localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(state.user));
       renderUserProfile();
     }
@@ -1741,9 +1764,15 @@ function renderDashboard() {
     // Check if AI analysis result is available and not stale (same date)
     const aiAnalysis = state.aiDailyAnalysis;
     const aiDate = state.aiDailyAnalysisDate;
+    const useAi = Boolean(aiAnalysis && aiDate === todayKey && aiAnalysis.label);
     let statusKey = 'dash.status.hemat';
     let cardCls = 'status-hemat';
-    if (todayExpense > 0) {
+    if (useAi) {
+      const lbl = String(aiAnalysis.label).toLowerCase();
+      if (lbl.includes('boros')) cardCls = 'status-boros';
+      else if (lbl.includes('normal')) cardCls = 'status-normal';
+      else cardCls = 'status-hemat';
+    } else if (todayExpense > 0) {
       const ratio = todayExpense / dailyRef;
       if (ratio > 1.25) {
         statusKey = 'dash.status.boros';
@@ -1755,11 +1784,11 @@ function renderDashboard() {
     }
     const statusCard = $('kpi-daily-card');
     if (statusCard) statusCard.className = `kpi-card ${cardCls}`;
-    statusEl.textContent = aiAnalysis && aiDate === todayKey
+    statusEl.textContent = useAi
       ? aiAnalysis.label
       : (typeof t === 'function' ? t(statusKey) : statusKey.split('.').pop());
     statusEl.className = 'kpi-value';
-    statusSubEl.textContent = aiAnalysis && aiDate === todayKey
+    statusSubEl.textContent = useAi
       ? aiAnalysis.sub
       : (todayExpense === 0
         ? (typeof t === 'function' ? t('dash.status.no_exp') : '0 pengeluaran')
@@ -1771,19 +1800,26 @@ function renderDashboard() {
   renderRecentTransactions();
 }
 
-// --- AI Daily Analysis Scheduler (runs at 17:00 and 23:00) ---
+// --- AI Daily Analysis Scheduler (runs at 17:00 and 23:00, plus on-open catchup) ---
 let _aiDailySchedulerTimer = null;
+let _aiDailyRunning = false;
 
-async function runAiDailyAnalysis() {
-  if (!isOnlineMode() || isDemoPreview()) return;
+async function runAiDailyAnalysis(force = false) {
+  if (_aiDailyRunning || !isOnlineMode() || isDemoPreview() || getTierRank() < 3) return;
   const provider = getAiProvider();
-  const todayKey = new Date().toISOString().slice(0, 10);
+  const todayKey = toLocalDateKey(new Date());
+  const nowHour = new Date().getHours();
+  const slot = nowHour >= 23 ? '23' : nowHour >= 17 ? '17' : 'day';
+
+  if (!force && state.aiDailyAnalysisDate === todayKey && localStorage.getItem('mm_ai_daily_slot') === `${todayKey}_${slot}_${provider}`) {
+    return;
+  }
 
   // Collect today's expenses
   const todayTxs = state.transactions.filter(
     (tx) => tx.type === 'expense' && toLocalDateKey(tx.date) === todayKey
   );
-  if (todayTxs.length === 0) return; // nothing to analyze
+  if (todayTxs.length === 0) return;
 
   const totalToday = todayTxs.reduce((s, tx) => s + Number(tx.amount || 0), 0);
   const cats = Object.create(null);
@@ -1800,48 +1836,40 @@ async function runAiDailyAnalysis() {
     .reduce((s, b) => s + Number(b.limit_amount || 0), 0);
   const dailyBudget = monthlyBudget > 0 ? Math.round(monthlyBudget / 30) : 150000;
 
-  const prompt = `Kamu adalah asisten keuangan. Analisa pengeluaran hari ini secara singkat.
-Tanggal: ${todayKey}
-Total pengeluaran hari ini: Rp ${totalToday.toLocaleString('id-ID')}
-Kategori: ${catList}
-Referensi harian (anggaran/rata-rata): Rp ${dailyBudget.toLocaleString('id-ID')}
+  const prompt = `Analisa pengeluaran hari ini (${todayKey}): total Rp ${totalToday.toLocaleString('id-ID')} (${catList}), patokan harian Rp ${dailyBudget.toLocaleString('id-ID')}. Tentukan status tepat salah satu dari: Hemat, Normal, atau Boros. Balas HANYA JSON valid: {"label":"Hemat|Normal|Boros","sub":"1 kalimat singkat santai maksimal 8 kata"}`;
 
-Tentukan status: Hemat / Normal / Boros.
-Balas HANYA dengan JSON: {"label":"Hemat|Normal|Boros","sub":"1 kalimat singkat insight"}`;
-
+  _aiDailyRunning = true;
   try {
-    let result;
-    if (provider === 'gemini') {
-      const apiKey = state.user?.gemini_api_key || '';
-      if (!apiKey) return;
-      const r = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent?key=${apiKey}`,
-        { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 128 } }) }
-      );
-      const j = await r.json();
-      const raw = j?.candidates?.[0]?.content?.parts?.find((p) => p.text)?.text || '';
-      const m = raw.match(/\{[\s\S]*\}/);
-      if (m) result = JSON.parse(m[0]);
-    } else {
-      const res = await apiCall('aiAssist', { message: prompt, provider: 'kiwi' });
-      const raw = res?.reply || '';
-      const m = raw.match(/\{[\s\S]*\}/);
-      if (m) result = JSON.parse(m[0]);
+    const res = await apiCall('aiAssist', {
+      provider,
+      mode: 'finance_chat',
+      lang: 'id',
+      question: prompt,
+      context: buildAiFinanceContext(),
+    });
+    const raw = String(res?.reply || '');
+    const m = raw.match(/\{[\s\S]*\}/);
+    if (m) {
+      const result = JSON.parse(m[0]);
+      if (result?.label && result?.sub) {
+        state.aiDailyAnalysis = result;
+        state.aiDailyAnalysisDate = todayKey;
+        localStorage.setItem('mm_ai_daily_analysis', JSON.stringify(result));
+        localStorage.setItem('mm_ai_daily_analysis_date', todayKey);
+        localStorage.setItem('mm_ai_daily_slot', `${todayKey}_${slot}_${provider}`);
+        renderDashboard();
+      }
     }
-    if (result?.label && result?.sub) {
-      state.aiDailyAnalysis = result;
-      state.aiDailyAnalysisDate = todayKey;
-      localStorage.setItem('mm_ai_daily_analysis', JSON.stringify(result));
-      localStorage.setItem('mm_ai_daily_analysis_date', todayKey);
-      renderDashboard();
-      showToast(`Analisa harian diperbarui oleh AI: ${result.label}`, 'success');
-    }
-  } catch (_) { /* silent — non-critical */ }
+  } catch (_) {
+    // silent fallback to formula
+  } finally {
+    _aiDailyRunning = false;
+  }
 }
 
 function scheduleAiDailyAnalysis() {
   if (_aiDailySchedulerTimer) clearTimeout(_aiDailySchedulerTimer);
+  runAiDailyAnalysis();
   const now = new Date();
   const targets = [17, 23]; // 17:00 dan 23:00
   let next = null;
@@ -1850,19 +1878,18 @@ function scheduleAiDailyAnalysis() {
     if (candidate > now) { next = candidate; break; }
   }
   if (!next) {
-    // Both targets passed today; schedule for 17:00 tomorrow
     next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 17, 0, 0, 0);
   }
   const delay = next.getTime() - now.getTime();
   _aiDailySchedulerTimer = setTimeout(async () => {
-    await runAiDailyAnalysis();
-    scheduleAiDailyAnalysis(); // reschedule for next slot
+    await runAiDailyAnalysis(true);
+    scheduleAiDailyAnalysis();
   }, delay);
 }
 
 // Also clear stale AI analysis on new day
 function clearStaleAiDailyAnalysis() {
-  const todayKey = new Date().toISOString().slice(0, 10);
+  const todayKey = toLocalDateKey(new Date());
   if (state.aiDailyAnalysisDate && state.aiDailyAnalysisDate !== todayKey) {
     state.aiDailyAnalysis = null;
     state.aiDailyAnalysisDate = '';
@@ -4149,7 +4176,7 @@ function bindEvents() {
         });
         if (res && res.user) {
           state.user = res.user;
-          localStorage.setItem('mm_user', JSON.stringify(res.user));
+          localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(res.user));
           renderUserProfile();
         }
         showToast('Foto profil diperbarui.', 'success');
@@ -4170,7 +4197,7 @@ function bindEvents() {
         const res = await apiCall('deleteAvatar');
         if (res && res.user) {
           state.user = res.user;
-          localStorage.setItem('mm_user', JSON.stringify(res.user));
+          localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(res.user));
           renderUserProfile();
         }
         showToast('Foto profil dihapus.', 'success');
