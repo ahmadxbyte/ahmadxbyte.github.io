@@ -4917,6 +4917,8 @@ function applyTheme(theme) {
   });
 }
 
+let _vtAnim = null;
+
 function toggleTheme(ev) {
   const root = document.documentElement;
   const current = root.getAttribute('data-theme') || 'light';
@@ -4925,6 +4927,11 @@ function toggleTheme(ev) {
   if (!document.startViewTransition || reduced) {
     applyTheme(nextTheme);
     return;
+  }
+
+  if (_vtAnim) {
+    try { _vtAnim.cancel(); } catch (_) {}
+    _vtAnim = null;
   }
 
   const target = ev && ev.currentTarget && ev.currentTarget.getBoundingClientRect ? ev.currentTarget : null;
@@ -4945,6 +4952,7 @@ function toggleTheme(ev) {
 
   root.setAttribute('data-theme-transition', nextTheme === 'dark' ? 'to-dark' : 'to-light');
   root.classList.add('theme-animating');
+  void root.offsetWidth;
 
   const vt = document.startViewTransition(() => {
     applyTheme(nextTheme);
@@ -4952,7 +4960,7 @@ function toggleTheme(ev) {
 
   vt.ready.then(() => {
     const isDark = nextTheme === 'dark';
-    root.animate(
+    _vtAnim = root.animate(
       {
         clipPath: isDark
           ? [`circle(1px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`]
@@ -4961,13 +4969,17 @@ function toggleTheme(ev) {
       {
         duration: 950,
         easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
-        fill: 'forwards',
+        fill: 'both',
         pseudoElement: isDark ? '::view-transition-new(root)' : '::view-transition-old(root)',
       }
     );
   }).catch(() => {});
 
   vt.finished.finally(() => {
+    if (_vtAnim) {
+      try { _vtAnim.cancel(); } catch (_) {}
+      _vtAnim = null;
+    }
     root.classList.remove('theme-animating');
     root.removeAttribute('data-theme-transition');
     if (vtStyle) vtStyle.textContent = '';
