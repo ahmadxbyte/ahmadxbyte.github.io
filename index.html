@@ -656,6 +656,34 @@
             </article>
 
             <article class="panel">
+              <div id="settings-permissions-wrap">
+                <h4>Izin Perangkat &amp; Aplikasi</h4>
+                <p class="muted">Simpan izin kamera, sensor gerak, dan notifikasi agar fitur berjalan otomatis tanpa bertanya ulang.</p>
+                <div class="stack-form" style="gap:10px;margin-top:10px">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+                    <div>
+                      <strong style="font-size:0.88rem">Kamera (Scan Struk)</strong>
+                      <div style="margin-top:2px"><span id="perm-status-camera" class="badge neutral">Belum Aktif</span></div>
+                    </div>
+                    <button type="button" id="btn-perm-camera" class="btn btn-outline">Izinkan</button>
+                  </div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+                    <div>
+                      <strong style="font-size:0.88rem">Sensor Gerak / Gyro</strong>
+                      <div style="margin-top:2px"><span id="perm-status-gyro" class="badge neutral">Belum Aktif</span></div>
+                    </div>
+                    <button type="button" id="btn-perm-gyro" class="btn btn-outline">Izinkan</button>
+                  </div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+                    <div>
+                      <strong style="font-size:0.88rem">Notifikasi HP</strong>
+                      <div style="margin-top:2px"><span id="perm-status-notif" class="badge neutral">Belum Aktif</span></div>
+                    </div>
+                    <button type="button" id="btn-perm-notif" class="btn btn-outline">Izinkan</button>
+                  </div>
+                </div>
+                <hr class="divider"/>
+              </div>
               <div id="settings-backup-wrap">
                 <h4>Backup &amp; Laporan</h4>
                 <p class="muted">Unduh backup seluruh data (Transaksi, Dompet, Anggaran) ke Excel atau laporan ringkas ke PDF.</p>

@@ -1769,9 +1769,9 @@ input[type="date"] {
     inset 0 -1px 0 rgba(180, 210, 255, 0.25);
   --radius: 22px;
   /* Gyro inset-only border light defaults — overridden by JS */
-  --light-ix: 2.5px;
-  --light-iy: 2.5px;
-  --light-border-glow: rgba(255, 255, 255, 0.58);
+  --light-ix: 3px;
+  --light-iy: 3px;
+  --light-border-glow: rgba(255, 255, 255, 0.72);
 }
 
 [data-ui-style="liquidglass"][data-theme="dark"] {
@@ -1790,7 +1790,7 @@ input[type="date"] {
   --glass-border: rgba(255, 255, 255, 0.24);
   --glass-shadow: 0 16px 40px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.2);
   --glass-shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  --light-border-glow: rgba(147, 197, 253, 0.42);
+  --light-border-glow: rgba(147, 197, 253, 0.52);
 }
 
 html[data-ui-style="liquidglass"],
@@ -1848,7 +1848,7 @@ html[data-ui-style="liquidglass"][data-theme="dark"] {
   border: 1.5px solid var(--glass-border);
   box-shadow:
     var(--glass-shadow),
-    inset var(--light-ix, 2.5px) var(--light-iy, 2.5px) 8px 0px var(--light-border-glow);
+    inset var(--light-ix, 3px) var(--light-iy, 3px) 18px 2px var(--light-border-glow);
   border-radius: 24px;
 }
 
@@ -1865,7 +1865,7 @@ html[data-ui-style="liquidglass"][data-theme="dark"] {
   border: 1.5px solid var(--glass-border);
   box-shadow:
     var(--glass-shadow),
-    inset var(--light-ix, 2.5px) var(--light-iy, 2.5px) 7px 0px var(--light-border-glow);
+    inset var(--light-ix, 3px) var(--light-iy, 3px) 16px 2px var(--light-border-glow);
   border-radius: 999px;
   padding: 6px 10px;
 }
@@ -1888,7 +1888,7 @@ html[data-ui-style="liquidglass"][data-theme="dark"] {
   border: 1.5px solid var(--glass-border);
   box-shadow:
     var(--glass-shadow-sm),
-    inset var(--light-ix, 2px) var(--light-iy, 2px) 5px 0px var(--light-border-glow);
+    inset var(--light-ix, 2px) var(--light-iy, 2px) 12px 1px var(--light-border-glow);
   border-radius: 999px;
 }
 

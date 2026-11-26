@@ -2870,9 +2870,13 @@ async function startTxCamera() {
     });
     video.srcObject = _txCameraStream;
     await video.play();
+    localStorage.setItem('mm_perm_camera', 'granted');
+    refreshPermissionsUi();
     if (statusEl) statusEl.classList.add('hidden');
     if (captureBtn) captureBtn.disabled = false;
   } catch (err) {
+    localStorage.setItem('mm_perm_camera', 'denied');
+    refreshPermissionsUi();
     if (statusEl) {
       statusEl.textContent = 'Izin kamera ditolak / tidak tersedia. Gunakan Galeri.';
       statusEl.classList.remove('hidden');
@@ -2903,6 +2907,7 @@ function switchView(viewName) {
   const titleKey = `view.${viewName}.title`;
   const subKey = `view.${viewName}.sub`;
   $('page-title').textContent = typeof t === 'function' ? t(titleKey) : viewName;
+  if (viewName === 'settings') refreshPermissionsUi();
   $('page-subtitle').textContent = typeof t === 'function' ? t(subKey) : '';
   $('sidebar').classList.remove('open');
   if (viewName === 'settings') renderUserProfile();
@@ -3790,7 +3795,9 @@ function bindEvents() {
       return;
     }
     const perm = await Notification.requestPermission();
+    localStorage.setItem('mm_perm_notif', perm);
     updateNotifButtonVisibility();
+    refreshPermissionsUi();
     if (perm === 'granted') {
       await initServiceWorkerNotifications();
       showToast('Notifikasi HP aktif selama browser terbuka!', 'success');
@@ -3800,6 +3807,53 @@ function bindEvents() {
   };
   $('btn-enable-notif')?.addEventListener('click', handleEnableNotif);
   $('btn-enable-notif-goal')?.addEventListener('click', handleEnableNotif);
+  $('btn-perm-notif')?.addEventListener('click', handleEnableNotif);
+
+  $('btn-perm-camera')?.addEventListener('click', async () => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showToast('Kamera tidak didukung di browser ini.', 'error');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      stream.getTracks().forEach((tr) => tr.stop());
+      localStorage.setItem('mm_perm_camera', 'granted');
+      refreshPermissionsUi();
+      showToast('Izin kamera aktif dan disimpan.', 'success');
+    } catch (_) {
+      localStorage.setItem('mm_perm_camera', 'denied');
+      refreshPermissionsUi();
+      showToast('Izin kamera ditolak oleh browser.', 'error');
+    }
+  });
+
+  $('btn-perm-gyro')?.addEventListener('click', async () => {
+    if (typeof window.DeviceOrientationEvent !== 'undefined' && typeof window.DeviceOrientationEvent.requestPermission === 'function') {
+      try {
+        const res = await window.DeviceOrientationEvent.requestPermission();
+        localStorage.setItem('mm_perm_gyro', res);
+        if (res === 'granted') {
+          localStorage.removeItem('mm_gyro_denied');
+          if (document.documentElement.getAttribute('data-ui-style') === 'liquidglass') {
+            if (_gyroCleanup) { _gyroCleanup(); _gyroCleanup = null; }
+            syncLiquidGlassGyro(true);
+          }
+          showToast('Izin sensor gerak (Gyro) aktif dan disimpan.', 'success');
+        } else {
+          localStorage.setItem('mm_gyro_denied', '1');
+          showToast('Izin sensor gerak ditolak.', 'error');
+        }
+      } catch (_) {
+        showToast('Gagal meminta izin sensor gerak.', 'error');
+      }
+    } else {
+      localStorage.setItem('mm_perm_gyro', 'granted');
+      showToast('Sensor gerak aktif otomatis di perangkat ini.', 'success');
+    }
+    refreshPermissionsUi();
+  });
+
+  refreshPermissionsUi();
 
   // Document Upload & Edit Actions
   function openDocModal(existing = null) {
@@ -4473,10 +4527,11 @@ function syncLiquidGlassGyro(enabled) {
   const onOrientation = (e) => {
     if (e.gamma == null && e.beta == null) return;
     hasGyroData = true;
+    localStorage.setItem('mm_perm_gyro', 'granted');
     const gamma = clamp(e.gamma || 0, -30, 30);
     const beta = clamp((e.beta || 35) - 35, -30, 30);
-    targetIx = -(gamma / 30) * 5;
-    targetIy = -(beta / 30) * 5;
+    targetIx = -(gamma / 30) * 8;
+    targetIy = -(beta / 30) * 8;
     scheduleTick();
   };
 
@@ -4486,8 +4541,8 @@ function syncLiquidGlassGyro(enabled) {
     if (!g || (g.x == null && g.y == null)) return;
     const gx = clamp(g.x || 0, -7, 7);
     const gy = clamp((g.y || -5) + 5, -7, 7);
-    targetIx = (gx / 7) * 5;
-    targetIy = -(gy / 7) * 5;
+    targetIx = (gx / 7) * 8;
+    targetIy = -(gy / 7) * 8;
     scheduleTick();
   };
 
@@ -4496,8 +4551,8 @@ function syncLiquidGlassGyro(enabled) {
     if (!window.innerWidth || !window.innerHeight) return;
     const nx = (e.clientX / window.innerWidth) * 2 - 1;
     const ny = (e.clientY / window.innerHeight) * 2 - 1;
-    targetIx = clamp(-nx * 5, -5, 5);
-    targetIy = clamp(-ny * 5, -5, 5);
+    targetIx = clamp(-nx * 8, -8, 8);
+    targetIy = clamp(-ny * 8, -8, 8);
     scheduleTick();
   };
 
@@ -4514,25 +4569,30 @@ function syncLiquidGlassGyro(enabled) {
     && typeof window.DeviceOrientationEvent.requestPermission === 'function';
 
   if (needsOrientPerm) {
-    // Only request permission once; never re-prompt if user already denied
-    if (localStorage.getItem('mm_gyro_denied') !== '1') {
+    // Try attaching first in case iOS already allows without re-prompt; only prompt once if not saved as granted/denied
+    const savedGyro = localStorage.getItem('mm_perm_gyro');
+    if (savedGyro === 'granted') {
+      attachSensors();
+    }
+    if (savedGyro !== 'denied' && localStorage.getItem('mm_gyro_denied') !== '1' && savedGyro !== 'granted') {
       gestureHandler = async () => {
         gestureHandler = null;
         try {
           const res = await window.DeviceOrientationEvent.requestPermission();
+          localStorage.setItem('mm_perm_gyro', res);
           if (res === 'granted') {
             localStorage.removeItem('mm_gyro_denied');
             attachSensors();
           } else if (res === 'denied') {
             localStorage.setItem('mm_gyro_denied', '1');
           }
-        } catch (_) {
-          // Ignore if gesture rejected; desktop pointer fallback stays active
-        }
+          refreshPermissionsUi();
+        } catch (_) {}
       };
       document.addEventListener('click', gestureHandler, { capture: true, once: true });
     }
   } else {
+    localStorage.setItem('mm_perm_gyro', 'granted');
     attachSensors();
   }
 
@@ -5266,6 +5326,59 @@ function updateNotifButtonVisibility() {
     const btn = $(id);
     if (btn) btn.classList.toggle('hidden', granted);
   });
+}
+
+async function refreshPermissionsUi() {
+  const applyBadge = (badgeId, btnId, status) => {
+    const badge = $(badgeId);
+    const btn = $(btnId);
+    if (badge) {
+      if (status === 'granted') {
+        badge.textContent = 'Aktif';
+        badge.className = 'badge income';
+      } else if (status === 'denied') {
+        badge.textContent = 'Ditolak';
+        badge.className = 'badge expense';
+      } else {
+        badge.textContent = 'Belum Aktif';
+        badge.className = 'badge neutral';
+      }
+    }
+    if (btn) {
+      btn.textContent = status === 'granted' ? 'Aktif' : 'Izinkan';
+      btn.disabled = status === 'granted';
+    }
+  };
+
+  // 1. Camera
+  let camStatus = localStorage.getItem('mm_perm_camera') || 'prompt';
+  if (navigator.permissions && navigator.permissions.query) {
+    try {
+      const q = await navigator.permissions.query({ name: 'camera' });
+      camStatus = q.state;
+      if (q.state === 'granted' || q.state === 'denied') {
+        localStorage.setItem('mm_perm_camera', q.state);
+      }
+    } catch (_) {}
+  }
+  applyBadge('perm-status-camera', 'btn-perm-camera', camStatus);
+
+  // 2. Gyro
+  const needsOrientPerm = typeof window.DeviceOrientationEvent !== 'undefined'
+    && typeof window.DeviceOrientationEvent.requestPermission === 'function';
+  let gyroStatus = localStorage.getItem('mm_perm_gyro') || (needsOrientPerm ? 'prompt' : 'granted');
+  if (localStorage.getItem('mm_gyro_denied') === '1') gyroStatus = 'denied';
+  applyBadge('perm-status-gyro', 'btn-perm-gyro', gyroStatus);
+
+  // 3. Notifications
+  let notifStatus = localStorage.getItem('mm_perm_notif') || 'prompt';
+  if ('Notification' in window) {
+    notifStatus = Notification.permission === 'default' ? 'prompt' : Notification.permission;
+    if (notifStatus === 'granted' || notifStatus === 'denied') {
+      localStorage.setItem('mm_perm_notif', notifStatus);
+    }
+  }
+  applyBadge('perm-status-notif', 'btn-perm-notif', notifStatus);
 }
 
 async function initServiceWorkerNotifications() {
