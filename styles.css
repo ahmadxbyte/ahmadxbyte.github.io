@@ -4006,3 +4006,24 @@ html.theme-animating *::after {
   position: relative;
   z-index: 1;
 }
+
+.tx-receipt-thumb-btn {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--divider-color);
+  background: var(--surface-alt);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
+.tx-receipt-thumb-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}

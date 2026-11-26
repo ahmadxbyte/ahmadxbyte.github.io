@@ -1815,12 +1815,51 @@ function openKpiDetailModal(kind) {
   const totalExp = expenses.reduce((s, tx) => s + Number(tx.amount || 0), 0);
   const net = totalInc - totalExp;
 
+  if (kind === 'cashflow') {
+    titleEl.textContent = 'Rincian Tren Arus Kas (6 Bulan Terakhir)';
+    const months = [];
+    const base = new Date(`${state.selectedMonth}-01T00:00:00`);
+    const locale = typeof getCurrentLocale === 'function' ? getCurrentLocale() : 'id-ID';
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(base.getFullYear(), base.getMonth() - i, 1);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const label = d.toLocaleDateString(locale, { month: 'long', year: 'numeric' });
+      const txs = state.transactions.filter((tx) => toLocalDateKey(tx.date).startsWith(key));
+      const inc = txs.filter((tx) => tx.type === 'income').reduce((s, tx) => s + Number(tx.amount || 0), 0);
+      const exp = txs.filter((tx) => tx.type === 'expense').reduce((s, tx) => s + Number(tx.amount || 0), 0);
+      months.push({ label, inc, exp, net: inc - exp, count: txs.length });
+    }
+    const tot6Inc = months.reduce((s, m) => s + m.inc, 0);
+    const tot6Exp = months.reduce((s, m) => s + m.exp, 0);
+    const tot6Net = tot6Inc - tot6Exp;
+    bodyEl.innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+        <div class="stock-metric-box"><span>Total Masuk (6 Bln)</span><strong class="mono text-emerald">${formatTxAmountDisplay(tot6Inc)}</strong></div>
+        <div class="stock-metric-box"><span>Total Keluar (6 Bln)</span><strong class="mono text-rose">${formatTxAmountDisplay(tot6Exp)}</strong></div>
+        <div class="stock-metric-box"><span>Selisih Bersih</span><strong class="mono ${tot6Net >= 0 ? 'text-emerald' : 'text-rose'}">${tot6Net >= 0 ? '+' : ''}${formatTxAmountDisplay(tot6Net)}</strong></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;max-height:320px;overflow-y:auto">
+        ${months.slice().reverse().map((m) => `
+          <div style="padding:10px 12px;border-radius:10px;background:var(--surface-alt);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <div>
+              <strong style="font-size:0.86rem">${escapeHtml(m.label)}</strong>
+              <div class="muted" style="font-size:0.74rem">${m.count} transaksi • Masuk: <span class="text-emerald mono">${formatTxAmountDisplay(m.inc)}</span> • Keluar: <span class="text-rose mono">${formatTxAmountDisplay(m.exp)}</span></div>
+            </div>
+            <strong class="mono ${m.net >= 0 ? 'text-emerald' : 'text-rose'}" style="font-size:0.86rem">${m.net >= 0 ? '+' : ''}${formatTxAmountDisplay(m.net)}</strong>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    openModal('modal-kpi-detail');
+    return;
+  }
+
   let list = [];
   if (kind === 'income') {
     titleEl.textContent = `Rincian Pemasukan (${selMonth})`;
     list = [...incomes].sort(compareTxDesc);
-  } else if (kind === 'expense') {
-    titleEl.textContent = `Rincian Pengeluaran (${selMonth})`;
+  } else if (kind === 'expense' || kind === 'category') {
+    titleEl.textContent = kind === 'category' ? `Rincian Pengeluaran per Kategori (${selMonth})` : `Rincian Pengeluaran (${selMonth})`;
     list = [...expenses].sort(compareTxDesc);
   } else {
     titleEl.textContent = `Rincian Arus Kas Bersih (${selMonth})`;
@@ -2191,6 +2230,33 @@ function renderCategoryBreakdown(expenses, totalExpense) {
   `;
 }
 
+function renderTxReceiptCell(tx) {
+  if (!tx.receipt_url) return '<span class="muted">-</span>';
+  const url = String(tx.receipt_url);
+  const urlMatch = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+  const fileId = urlMatch ? urlMatch[1] : '';
+  const isPdf = /\.pdf(\?|$)/i.test(String(tx.receipt_name || url));
+  if (isPdf) {
+    return `<button type="button" class="btn-link" data-preview-url="${escapeHtml(url)}" data-preview-title="${escapeHtml(tx.title)}">${escapeHtml(t('common.receipt'))}</button>`;
+  }
+  const fallbackIcon = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.7"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>';
+  let imgHtml = fallbackIcon;
+  if (url.startsWith('data:image/')) {
+    imgHtml = `<img src="${escapeHtml(url)}" alt="Bukti" />`;
+  } else if (fileId) {
+    const cached = state.thumbCache[fileId];
+    if (cached) {
+      imgHtml = `<img src="${cached}" alt="Bukti" />`;
+    } else {
+      const thumbUrl = `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w200`;
+      imgHtml = `<img src="${thumbUrl}" data-drive-thumb="${escapeHtml(fileId)}" alt="Bukti" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" /><span style="display:none">${fallbackIcon}</span>`;
+    }
+  } else {
+    imgHtml = `<img src="${escapeHtml(url)}" alt="Bukti" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" /><span style="display:none">${fallbackIcon}</span>`;
+  }
+  return `<button type="button" class="tx-receipt-thumb-btn" data-preview-url="${escapeHtml(url)}" data-preview-title="${escapeHtml(tx.title)}" title="Lihat Bukti">${imgHtml}</button>`;
+}
+
 function renderRecentTransactions() {
   const body = $('recent-tx-body');
   const selDate = state.selectedDate;
@@ -2208,9 +2274,7 @@ function renderRecentTransactions() {
     .map((tx) => {
       const sign = tx.type === 'income' ? '+' : tx.type === 'expense' ? '-' : '';
       const cls = tx.type === 'income' ? 'text-emerald' : tx.type === 'expense' ? 'text-rose' : '';
-      const receipt = tx.receipt_url
-        ? `<button type="button" class="btn-link" data-preview-url="${escapeHtml(tx.receipt_url)}" data-preview-title="${escapeHtml(tx.title)}">${escapeHtml(t('common.view'))}</button>`
-        : '<span class="muted">-</span>';
+      const receipt = renderTxReceiptCell(tx);
       return `
         <tr>
           <td>${formatTxDateCell(tx.date, tx.created_at)}</td>
@@ -2224,6 +2288,7 @@ function renderRecentTransactions() {
       `;
     })
     .join('');
+  hydrateDriveThumbs();
 }
 
 function getFilteredTransactions() {
@@ -2267,9 +2332,7 @@ function renderTransactions() {
       const walletLabel = tx.type === 'transfer'
         ? `${escapeHtml(getWalletName(tx.wallet_id))} <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin:0 2px"><path d="M5 12h14M13 5l7 7-7 7"/></svg> ${escapeHtml(getWalletName(tx.target_wallet_id))}`
         : escapeHtml(getWalletName(tx.wallet_id));
-      const receipt = tx.receipt_url
-        ? `<button type="button" class="btn-link" data-preview-url="${escapeHtml(tx.receipt_url)}" data-preview-title="${escapeHtml(tx.title)}">${escapeHtml(t('common.receipt'))}</button>`
-        : '<span class="muted">-</span>';
+      const receipt = renderTxReceiptCell(tx);
       const stRaw = tx.status || 'Lunas';
       const stLabel = stRaw === 'Pending' ? t('tx.status.pending') : stRaw === 'Cicilan' ? t('tx.status.installment') : t('tx.status.paid');
       return `
@@ -2299,6 +2362,7 @@ function renderTransactions() {
       `;
     })
     .join('');
+  hydrateDriveThumbs();
 }
 
 function renderWallets() {
@@ -3290,6 +3354,14 @@ function switchView(viewName) {
   $('page-subtitle').textContent = typeof t === 'function' ? t(subKey) : '';
   $('sidebar').classList.remove('open');
   if (viewName === 'settings') renderUserProfile();
+  if (viewName !== 'wallets') {
+    Object.keys(_aiPortfolioCache).forEach((k) => delete _aiPortfolioCache[k]);
+    const aiOut = $('ai-portfolio-output');
+    if (aiOut) {
+      aiOut.classList.add('hidden');
+      aiOut.innerHTML = '';
+    }
+  }
 }
 
 function openTxModal(existing = null) {
@@ -6421,6 +6493,8 @@ function getPortfolioValues() {
   }
 }
 
+const _aiPortfolioCache = {};
+
 function renderPortfolioPanel() {
   const listEl = $('portfolio-list');
   const chartPanel = $('portfolio-chart-panel');
@@ -6611,6 +6685,17 @@ function renderPortfolioPanel() {
           ${buildChartHtml(tabItems)}
         </div>
       `;
+    }
+    const aiOut = $('ai-portfolio-output');
+    if (aiOut) {
+      const cachedReply = _aiPortfolioCache[activeMarketTab];
+      if (cachedReply) {
+        aiOut.classList.remove('hidden');
+        aiOut.innerHTML = cachedReply;
+      } else {
+        aiOut.classList.add('hidden');
+        aiOut.innerHTML = '';
+      }
     }
   }
 
@@ -6944,8 +7029,11 @@ function bindSmartFeatureHandlers() {
     const outEl = $('ai-portfolio-output');
     const btn = $('btn-ai-portfolio');
     if (!outEl) return;
+    const marketFilter = $('asset-filter-market')?.value || 'all';
+    const savedMkt = localStorage.getItem('mm_portfolio_chart_market') || 'idx';
+    const activeMarketTab = marketFilter !== 'all' ? marketFilter : (['idx', 'global', 'crypto'].includes(savedMkt) ? savedMkt : 'idx');
     const items = state.assets
-      .filter((a) => (a.kind || 'holding') === 'holding')
+      .filter((a) => (a.kind || 'holding') === 'holding' && (a.market || 'idx') === activeMarketTab)
       .map((a) => {
         const m = computeAssetMetrics(a);
         return { name: a.symbol, type: (a.market || 'idx').toUpperCase(), cost: Math.round(m.modalIdr), market_value: Math.round(m.currentIdr), pnl: Math.round(m.pnlIdr) };
@@ -6956,10 +7044,12 @@ function bindSmartFeatureHandlers() {
           provider: getAiProvider(),
           mode: 'portfolio_review',
           lang: typeof getEffectiveLang === 'function' ? getEffectiveLang() : 'id',
-          context: { currency: state.user?.currency || 'IDR', portfolios: items },
+          context: { currency: state.user?.currency || 'IDR', market: activeMarketTab, portfolios: items },
         });
         outEl.classList.remove('hidden');
         renderAiFormattedText(outEl, res.reply || '-');
+        _aiPortfolioCache[activeMarketTab] = `<p>${escapeHtml(res.reply || '-')}</p>`;
+        setTimeout(() => { if (outEl.innerHTML) _aiPortfolioCache[activeMarketTab] = outEl.innerHTML; }, 1500);
       } catch (err) {
         showToast(err.message, 'error');
       }

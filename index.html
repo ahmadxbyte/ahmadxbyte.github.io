@@ -304,7 +304,7 @@
             </div>
 
             <div class="dashboard-grid">
-              <article class="panel">
+              <article class="panel" data-kpi-detail="cashflow" style="cursor:pointer" title="Klik untuk rincian tren arus kas 6 bulan">
                 <div class="panel-header">
                   <h3 data-i18n="dash.chart.cashflow">Tren Arus Kas (6 Bulan Terakhir)</h3>
                   <div class="legend">
@@ -315,7 +315,7 @@
                 <div id="cashflow-chart" class="chart-bars"></div>
               </article>
 
-              <article class="panel">
+              <article class="panel" data-kpi-detail="category" style="cursor:pointer" title="Klik untuk rincian pengeluaran per kategori">
                 <div class="panel-header">
                   <h3 data-i18n="dash.chart.category">Diagram Pengeluaran per Kategori</h3>
                 </div>
@@ -481,12 +481,12 @@
                   <button type="button" class="subtab-btn" data-portfolio-market-tab="global">Luar (US)</button>
                   <button type="button" class="subtab-btn" data-portfolio-market-tab="crypto">Crypto</button>
                 </div>
-                <div class="subtabs" role="tablist" aria-label="Tipe Grafik Portofolio" style="max-width:200px;grid-template-columns:repeat(2,1fr);margin:0 auto">
-                  <button type="button" class="subtab-btn active" data-portfolio-chart="donut" data-i18n="portfolio.chart_donut">Donat</button>
-                  <button type="button" class="subtab-btn" data-portfolio-chart="line" data-i18n="portfolio.chart_line">Line</button>
-                </div>
               </div>
               <div id="portfolio-chart" class="portfolio-chart-body"></div>
+              <div class="subtabs" role="tablist" aria-label="Tipe Grafik Portofolio" style="max-width:200px;grid-template-columns:repeat(2,1fr);margin:14px auto 0">
+                <button type="button" class="subtab-btn active" data-portfolio-chart="donut" data-i18n="portfolio.chart_donut">Donat</button>
+                <button type="button" class="subtab-btn" data-portfolio-chart="line" data-i18n="portfolio.chart_line">Line</button>
+              </div>
               <div id="ai-portfolio-wrap" class="ai-portfolio-wrap hidden">
                 <button type="button" id="btn-ai-portfolio" class="btn btn-outline btn-block" style="min-height:38px" data-i18n="ai.portfolio.btn">Analisa Portofolio (AI)</button>
                 <div id="ai-portfolio-output" class="ai-output hidden" style="margin-top:10px"></div>
