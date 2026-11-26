@@ -4933,8 +4933,16 @@ function toggleTheme(ev) {
   const y = rect ? (rect.top + rect.height / 2) : (ev?.clientY ?? 30);
   const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
 
-  root.style.setProperty('--vt-x', `${x}px`);
-  root.style.setProperty('--vt-y', `${y}px`);
+  let vtStyle = document.getElementById('vt-clip-style');
+  if (!vtStyle) {
+    vtStyle = document.createElement('style');
+    vtStyle.id = 'vt-clip-style';
+    document.head.appendChild(vtStyle);
+  }
+  vtStyle.textContent = nextTheme === 'dark'
+    ? `:root[data-theme-transition="to-dark"]::view-transition-new(root){clip-path:circle(1px at ${x}px ${y}px);}`
+    : '';
+
   root.setAttribute('data-theme-transition', nextTheme === 'dark' ? 'to-dark' : 'to-light');
   root.classList.add('theme-animating');
 
@@ -4962,6 +4970,7 @@ function toggleTheme(ev) {
   vt.finished.finally(() => {
     root.classList.remove('theme-animating');
     root.removeAttribute('data-theme-transition');
+    if (vtStyle) vtStyle.textContent = '';
   });
 }
 
