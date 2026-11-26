@@ -1768,14 +1768,12 @@ input[type="date"] {
     inset 0 1px 0 rgba(255, 255, 255, 0.90),
     inset 0 -1px 0 rgba(180, 210, 255, 0.25);
   --radius: 22px;
-  /* Gyro light defaults — overridden by JS */
-  --light-x: 25%;
-  --light-y: 18%;
-  --light-angle: 135deg;
-  --light-inset-x: 2px;
-  --light-inset-y: 2px;
-  --light-glow: rgba(255, 255, 255, 0.72);
-  --light-sheen: rgba(255, 255, 255, 0.62);
+  /* Gyro border light defaults — overridden by JS */
+  --light-bx: -4px;
+  --light-by: -4px;
+  --light-ix: 3px;
+  --light-iy: 3px;
+  --light-border-glow: rgba(255, 255, 255, 0.92);
 }
 
 [data-ui-style="liquidglass"][data-theme="dark"] {
@@ -1794,15 +1792,12 @@ input[type="date"] {
   --glass-border: rgba(255, 255, 255, 0.24);
   --glass-shadow: 0 16px 40px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.2);
   --glass-shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  --light-glow: rgba(147, 197, 253, 0.34);
-  --light-sheen: rgba(191, 219, 254, 0.24);
+  --light-border-glow: rgba(147, 197, 253, 0.65);
 }
 
-html[data-ui-style="liquidglass"] {
-  background: #9ec5ff !important;
-}
+html[data-ui-style="liquidglass"],
 html[data-ui-style="liquidglass"][data-theme="dark"] {
-  background: #071122 !important;
+  background: transparent !important;
 }
 
 [data-ui-style="liquidglass"] body {
@@ -1849,41 +1844,32 @@ html[data-ui-style="liquidglass"][data-theme="dark"] {
 [data-ui-style="liquidglass"] .sidebar,
 [data-ui-style="liquidglass"] .ai-launch-btn,
 [data-ui-style="liquidglass"] .ss-dropdown {
-  /* Gyro light: directional sheen + specular spotlight + moving rim highlight */
-  background:
-    radial-gradient(circle 160px at var(--light-x, 25%) var(--light-y, 18%), var(--light-glow) 0%, rgba(186, 230, 253, 0.16) 42%, transparent 72%),
-    linear-gradient(var(--light-angle, 135deg), var(--light-sheen) 0%, rgba(255, 255, 255, 0.12) 28%, transparent 56%),
-    var(--glass-bg);
+  background: var(--glass-bg);
   backdrop-filter: blur(32px) saturate(200%) brightness(1.08);
   -webkit-backdrop-filter: blur(32px) saturate(200%) brightness(1.08);
-  border: 1px solid var(--glass-border);
+  border: 2.5px solid var(--glass-border);
   box-shadow:
     var(--glass-shadow),
-    inset var(--light-inset-x, 2px) var(--light-inset-y, 2px) 10px rgba(255, 255, 255, 0.55);
+    var(--light-bx, -4px) var(--light-by, -4px) 22px 3px var(--light-border-glow),
+    inset var(--light-ix, 3px) var(--light-iy, 3px) 16px 2px var(--light-border-glow);
   border-radius: 24px;
-  /* NO position/overflow/z-index — avoids layout breakage */
 }
 
 
 [data-ui-style="liquidglass"] .modal-card,
 [data-ui-style="liquidglass"] .ss-dropdown {
-  background:
-    radial-gradient(circle 150px at var(--light-x, 25%) var(--light-y, 18%), var(--light-glow) 0%, transparent 68%),
-    linear-gradient(var(--light-angle, 135deg), var(--light-sheen) 0%, transparent 45%),
-    var(--glass-bg-strong);
+  background: var(--glass-bg-strong);
 }
 
 [data-ui-style="liquidglass"] .mobile-bottom-nav {
-  background:
-    radial-gradient(circle 120px at var(--light-x, 25%) 50%, var(--light-glow) 0%, transparent 65%),
-    linear-gradient(var(--light-angle, 135deg), var(--light-sheen) 0%, transparent 50%),
-    var(--glass-bg-strong);
+  background: var(--glass-bg-strong);
   backdrop-filter: blur(28px) saturate(200%);
   -webkit-backdrop-filter: blur(28px) saturate(200%);
-  border: 1px solid var(--glass-border);
+  border: 2.5px solid var(--glass-border);
   box-shadow:
     var(--glass-shadow),
-    inset var(--light-inset-x, 2px) var(--light-inset-y, 2px) 8px rgba(255, 255, 255, 0.55);
+    var(--light-bx, -4px) var(--light-by, -4px) 20px 2px var(--light-border-glow),
+    inset var(--light-ix, 3px) var(--light-iy, 3px) 14px 2px var(--light-border-glow);
   border-radius: 999px;
   padding: 6px 10px;
 }
@@ -1900,15 +1886,14 @@ html[data-ui-style="liquidglass"][data-theme="dark"] {
 [data-ui-style="liquidglass"] .icon-btn,
 [data-ui-style="liquidglass"] .theme-toggle,
 [data-ui-style="liquidglass"] .doc-edit-btn {
-  background:
-    radial-gradient(circle 80px at var(--light-x, 25%) var(--light-y, 18%), var(--light-glow) 0%, transparent 70%),
-    var(--glass-bg);
+  background: var(--glass-bg);
   backdrop-filter: blur(18px) saturate(180%);
   -webkit-backdrop-filter: blur(18px) saturate(180%);
-  border: 1px solid var(--glass-border);
+  border: 2px solid var(--glass-border);
   box-shadow:
     var(--glass-shadow-sm),
-    inset var(--light-inset-x, 1px) var(--light-inset-y, 1px) 6px rgba(255, 255, 255, 0.48);
+    var(--light-bx, -3px) var(--light-by, -3px) 14px 1px var(--light-border-glow),
+    inset var(--light-ix, 2px) var(--light-iy, 2px) 10px 1px var(--light-border-glow);
   border-radius: 999px;
 }
 

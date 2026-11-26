@@ -144,7 +144,7 @@ function formatBalanceDisplay(amount) {
 
 function formatTxAmountDisplay(amount) {
   const formatted = formatMoney(amount);
-  return (state.hideBalance || state.hideTransactions) ? formatted.replace(/\d/g, 'x') : formatted;
+  return state.hideTransactions ? formatted.replace(/\d/g, 'x') : formatted;
 }
 
 function updateBalanceEyeIcon() {
@@ -152,90 +152,58 @@ function updateBalanceEyeIcon() {
   if (!btn) return;
   const eyeOpen = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
   const eyeClosed = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
-  // Show eye-closed if either saldo or all transactions are hidden
   btn.innerHTML = (state.hideBalance || state.hideTransactions) ? eyeClosed : eyeOpen;
 }
 
 function openHideAmountPopup() {
   const anyHidden = state.hideBalance || state.hideTransactions;
-  // Show: if currently showing → ask what to hide; if currently hiding → ask what to show
   const modalId = 'modal-hide-amount';
   let modal = $(modalId);
   if (!modal) {
     modal = document.createElement('div');
     modal.id = modalId;
-    modal.className = 'modal-overlay';
+    modal.className = 'modal hidden';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
     modal.innerHTML = `
-      <div class="modal-card sm" style="max-width:320px;text-align:center;padding:28px 20px 20px">
-        <div class="modal-header" style="justify-content:center;margin-bottom:16px">
-          <h3 id="hide-amount-title" style="font-size:1.1rem;font-weight:700;margin:0"></h3>
+      <div class="modal-card sm" style="max-width:340px;text-align:center;padding:24px 20px 20px">
+        <div class="modal-header" style="justify-content:center;margin-bottom:14px">
+          <h3 id="hide-amount-title" style="font-size:1.05rem;font-weight:700;margin:0"></h3>
         </div>
-        <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px">
-          <button id="hide-amount-saldo" class="btn btn-primary" style="width:100%;font-size:0.95rem;padding:12px 0"></button>
-          <button id="hide-amount-all" class="btn" style="width:100%;font-size:0.95rem;padding:12px 0"></button>
-          <button id="hide-amount-cancel" class="btn" style="width:100%;font-size:0.88rem;color:var(--muted)">Batal</button>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button type="button" id="hide-amount-saldo" class="btn btn-primary" style="width:100%"></button>
+          <button type="button" id="hide-amount-all" class="btn" style="width:100%"></button>
+          <button type="button" id="hide-amount-cancel" class="btn" style="width:100%;color:var(--muted)">Batal</button>
         </div>
       </div>`;
     document.body.appendChild(modal);
     modal.addEventListener('click', (e) => { if (e.target === modal) closeHideAmountPopup(); });
     $('hide-amount-cancel').addEventListener('click', closeHideAmountPopup);
-    $('hide-amount-saldo').addEventListener('click', () => {
-      const isHiding = !anyHiddenAtOpen;
-      state.hideBalance = isHiding;
-      state.hideTransactions = false;
-      localStorage.setItem('mm_hide_balance', state.hideBalance ? '1' : '0');
-      localStorage.setItem('mm_hide_transactions', '0');
-      afterHideChange();
-    });
-    $('hide-amount-all').addEventListener('click', () => {
-      const isHiding = !anyHiddenAtOpen;
-      state.hideBalance = isHiding;
-      state.hideTransactions = isHiding;
-      localStorage.setItem('mm_hide_balance', isHiding ? '1' : '0');
-      localStorage.setItem('mm_hide_transactions', isHiding ? '1' : '0');
-      afterHideChange();
-    });
   }
-  const anyHiddenAtOpen = anyHidden;
-  const title = anyHidden ? 'Tampilkan Angka' : 'Sembunyikan Angka';
-  const saldoLabel = anyHidden ? 'Tampilkan Saldo Saja' : 'Sembunyikan Saldo Saja';
-  const allLabel = anyHidden ? 'Tampilkan Semua' : 'Sembunyikan Semua Transaksi';
-  $('hide-amount-title').textContent = title;
-  $('hide-amount-saldo').textContent = saldoLabel;
-  $('hide-amount-all').textContent = allLabel;
-  // Rebind with fresh closure
-  const saldoBtn = $('hide-amount-saldo');
-  const allBtn = $('hide-amount-all');
-  saldoBtn.onclick = () => {
-    if (anyHidden) {
-      state.hideBalance = false;
-      state.hideTransactions = false;
-    } else {
-      state.hideBalance = true;
-      state.hideTransactions = false;
-    }
+  $('hide-amount-title').textContent = anyHidden ? 'Tampilkan Angka' : 'Sembunyikan Angka';
+  $('hide-amount-saldo').textContent = anyHidden ? 'Tampilkan Saldo Saja' : 'Sembunyikan Saldo Saja';
+  $('hide-amount-all').textContent = anyHidden ? 'Tampilkan Semua Angka & Transaksi' : 'Sembunyikan Semua Angka & Transaksi';
+
+  $('hide-amount-saldo').onclick = () => {
+    state.hideBalance = !anyHidden;
+    state.hideTransactions = false;
     localStorage.setItem('mm_hide_balance', state.hideBalance ? '1' : '0');
     localStorage.setItem('mm_hide_transactions', '0');
     afterHideChange();
   };
-  allBtn.onclick = () => {
-    if (anyHidden) {
-      state.hideBalance = false;
-      state.hideTransactions = false;
-    } else {
-      state.hideBalance = true;
-      state.hideTransactions = true;
-    }
-    localStorage.setItem('mm_hide_balance', state.hideBalance ? '1' : '0');
-    localStorage.setItem('mm_hide_transactions', state.hideTransactions ? '1' : '0');
+  $('hide-amount-all').onclick = () => {
+    const hideAll = !anyHidden;
+    state.hideBalance = hideAll;
+    state.hideTransactions = hideAll;
+    localStorage.setItem('mm_hide_balance', hideAll ? '1' : '0');
+    localStorage.setItem('mm_hide_transactions', hideAll ? '1' : '0');
     afterHideChange();
   };
-  modal.classList.add('active');
+  openModal(modalId);
 }
 
 function closeHideAmountPopup() {
-  const modal = $('modal-hide-amount');
-  if (modal) modal.classList.remove('active');
+  closeModal('modal-hide-amount');
 }
 
 function afterHideChange() {
@@ -1658,11 +1626,11 @@ function renderDashboard() {
   $('kpi-total-balance').textContent = formatBalanceDisplay(totalBalance);
   updateBalanceEyeIcon();
   $('kpi-wallet-count').textContent = typeof t === 'function' ? t('dash.kpi.wallets_count', { count: state.wallets.length }) : `${state.wallets.length} dompet aktif`;
-  $('kpi-income').textContent = formatMoney(totalIncome);
+  $('kpi-income').textContent = formatTxAmountDisplay(totalIncome);
   $('kpi-income-count').textContent = typeof t === 'function' ? t('dash.kpi.tx_count', { count: incomes.length }) : `${incomes.length} transaksi`;
-  $('kpi-expense').textContent = formatMoney(totalExpense);
+  $('kpi-expense').textContent = formatTxAmountDisplay(totalExpense);
   $('kpi-expense-count').textContent = typeof t === 'function' ? t('dash.kpi.tx_count', { count: expenses.length }) : `${expenses.length} transaksi`;
-  $('kpi-net').textContent = formatMoney(net);
+  $('kpi-net').textContent = formatTxAmountDisplay(net);
   $('kpi-net').className = `kpi-value mono ${net >= 0 ? 'text-emerald' : 'text-rose'}`;
   $('kpi-doc-count').textContent = typeof t === 'function' ? t('dash.kpi.doc_count', { count: dateDocs.length }) : `${dateDocs.length} bukti di arsip`;
 
@@ -4466,40 +4434,34 @@ function syncLiquidGlassGyro(enabled) {
       _gyroCleanup();
       _gyroCleanup = null;
     }
-    ['--light-x', '--light-y', '--light-angle', '--light-inset-x', '--light-inset-y'].forEach((p) => {
+    ['--light-bx', '--light-by', '--light-ix', '--light-iy'].forEach((p) => {
       root.style.removeProperty(p);
     });
     return;
   }
   if (_gyroCleanup) return;
 
-  let targetX = 25;
-  let targetY = 18;
-  let curX = 25;
-  let curY = 18;
+  let targetBx = -4;
+  let targetBy = -4;
+  let curBx = -4;
+  let curBy = -4;
   let hasGyroData = false;
   let rafId = null;
 
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
-  const applyVars = (xPct, yPct) => {
-    const dx = xPct - 50;
-    const dy = yPct - 50;
-    const angle = Math.round((Math.atan2(dy, dx) * 180) / Math.PI + 180);
-    const ix = clamp((-dx / 50) * 6, -6, 6);
-    const iy = clamp((-dy / 50) * 6, -6, 6);
-    root.style.setProperty('--light-x', `${xPct.toFixed(1)}%`);
-    root.style.setProperty('--light-y', `${yPct.toFixed(1)}%`);
-    root.style.setProperty('--light-angle', `${angle}deg`);
-    root.style.setProperty('--light-inset-x', `${ix.toFixed(1)}px`);
-    root.style.setProperty('--light-inset-y', `${iy.toFixed(1)}px`);
+  const applyVars = (bx, by) => {
+    root.style.setProperty('--light-bx', `${bx.toFixed(1)}px`);
+    root.style.setProperty('--light-by', `${by.toFixed(1)}px`);
+    root.style.setProperty('--light-ix', `${(-bx * 0.85).toFixed(1)}px`);
+    root.style.setProperty('--light-iy', `${(-by * 0.85).toFixed(1)}px`);
   };
 
   const tick = () => {
-    curX += (targetX - curX) * 0.22;
-    curY += (targetY - curY) * 0.22;
-    applyVars(curX, curY);
-    if (Math.abs(targetX - curX) > 0.1 || Math.abs(targetY - curY) > 0.1) {
+    curBx += (targetBx - curBx) * 0.22;
+    curBy += (targetBy - curBy) * 0.22;
+    applyVars(curBx, curBy);
+    if (Math.abs(targetBx - curBx) > 0.08 || Math.abs(targetBy - curBy) > 0.08) {
       rafId = requestAnimationFrame(tick);
     } else {
       rafId = null;
@@ -4515,8 +4477,8 @@ function syncLiquidGlassGyro(enabled) {
     hasGyroData = true;
     const gamma = clamp(e.gamma || 0, -30, 30);
     const beta = clamp((e.beta || 35) - 35, -30, 30);
-    targetX = 50 + (gamma / 30) * 46;
-    targetY = 50 + (beta / 30) * 46;
+    targetBx = (gamma / 30) * 10;
+    targetBy = (beta / 30) * 10;
     scheduleTick();
   };
 
@@ -4526,16 +4488,18 @@ function syncLiquidGlassGyro(enabled) {
     if (!g || (g.x == null && g.y == null)) return;
     const gx = clamp(g.x || 0, -7, 7);
     const gy = clamp((g.y || -5) + 5, -7, 7);
-    targetX = 50 - (gx / 7) * 44;
-    targetY = 50 + (gy / 7) * 44;
+    targetBx = -(gx / 7) * 10;
+    targetBy = (gy / 7) * 10;
     scheduleTick();
   };
 
   const onPointerMove = (e) => {
     if (hasGyroData) return;
     if (!window.innerWidth || !window.innerHeight) return;
-    targetX = clamp((e.clientX / window.innerWidth) * 100, 4, 96);
-    targetY = clamp((e.clientY / window.innerHeight) * 100, 4, 96);
+    const nx = (e.clientX / window.innerWidth) * 2 - 1;
+    const ny = (e.clientY / window.innerHeight) * 2 - 1;
+    targetBx = clamp(nx * 10, -10, 10);
+    targetBy = clamp(ny * 10, -10, 10);
     scheduleTick();
   };
 
