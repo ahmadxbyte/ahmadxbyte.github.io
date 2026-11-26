@@ -132,6 +132,9 @@ const state = {
   pendingSubFile: null,
   thumbCache: {},
   hideBalance: localStorage.getItem('mm_hide_balance') === '1',
+  hideTransactions: localStorage.getItem('mm_hide_transactions') === '1',
+  aiDailyAnalysis: JSON.parse(localStorage.getItem('mm_ai_daily_analysis') || 'null'),
+  aiDailyAnalysisDate: localStorage.getItem('mm_ai_daily_analysis_date') || '',
 };
 
 function formatBalanceDisplay(amount) {
@@ -139,12 +142,108 @@ function formatBalanceDisplay(amount) {
   return state.hideBalance ? formatted.replace(/\d/g, 'x') : formatted;
 }
 
+function formatTxAmountDisplay(amount) {
+  const formatted = formatMoney(amount);
+  return (state.hideBalance || state.hideTransactions) ? formatted.replace(/\d/g, 'x') : formatted;
+}
+
 function updateBalanceEyeIcon() {
   const btn = $('btn-toggle-balance');
   if (!btn) return;
   const eyeOpen = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
   const eyeClosed = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
-  btn.innerHTML = state.hideBalance ? eyeClosed : eyeOpen;
+  // Show eye-closed if either saldo or all transactions are hidden
+  btn.innerHTML = (state.hideBalance || state.hideTransactions) ? eyeClosed : eyeOpen;
+}
+
+function openHideAmountPopup() {
+  const anyHidden = state.hideBalance || state.hideTransactions;
+  // Show: if currently showing → ask what to hide; if currently hiding → ask what to show
+  const modalId = 'modal-hide-amount';
+  let modal = $(modalId);
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = modalId;
+    modal.className = 'modal-overlay';
+    modal.innerHTML = `
+      <div class="modal-card sm" style="max-width:320px;text-align:center;padding:28px 20px 20px">
+        <div class="modal-header" style="justify-content:center;margin-bottom:16px">
+          <h3 id="hide-amount-title" style="font-size:1.1rem;font-weight:700;margin:0"></h3>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px">
+          <button id="hide-amount-saldo" class="btn btn-primary" style="width:100%;font-size:0.95rem;padding:12px 0"></button>
+          <button id="hide-amount-all" class="btn" style="width:100%;font-size:0.95rem;padding:12px 0"></button>
+          <button id="hide-amount-cancel" class="btn" style="width:100%;font-size:0.88rem;color:var(--muted)">Batal</button>
+        </div>
+      </div>`;
+    document.body.appendChild(modal);
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeHideAmountPopup(); });
+    $('hide-amount-cancel').addEventListener('click', closeHideAmountPopup);
+    $('hide-amount-saldo').addEventListener('click', () => {
+      const isHiding = !anyHiddenAtOpen;
+      state.hideBalance = isHiding;
+      state.hideTransactions = false;
+      localStorage.setItem('mm_hide_balance', state.hideBalance ? '1' : '0');
+      localStorage.setItem('mm_hide_transactions', '0');
+      afterHideChange();
+    });
+    $('hide-amount-all').addEventListener('click', () => {
+      const isHiding = !anyHiddenAtOpen;
+      state.hideBalance = isHiding;
+      state.hideTransactions = isHiding;
+      localStorage.setItem('mm_hide_balance', isHiding ? '1' : '0');
+      localStorage.setItem('mm_hide_transactions', isHiding ? '1' : '0');
+      afterHideChange();
+    });
+  }
+  const anyHiddenAtOpen = anyHidden;
+  const title = anyHidden ? 'Tampilkan Angka' : 'Sembunyikan Angka';
+  const saldoLabel = anyHidden ? 'Tampilkan Saldo Saja' : 'Sembunyikan Saldo Saja';
+  const allLabel = anyHidden ? 'Tampilkan Semua' : 'Sembunyikan Semua Transaksi';
+  $('hide-amount-title').textContent = title;
+  $('hide-amount-saldo').textContent = saldoLabel;
+  $('hide-amount-all').textContent = allLabel;
+  // Rebind with fresh closure
+  const saldoBtn = $('hide-amount-saldo');
+  const allBtn = $('hide-amount-all');
+  saldoBtn.onclick = () => {
+    if (anyHidden) {
+      state.hideBalance = false;
+      state.hideTransactions = false;
+    } else {
+      state.hideBalance = true;
+      state.hideTransactions = false;
+    }
+    localStorage.setItem('mm_hide_balance', state.hideBalance ? '1' : '0');
+    localStorage.setItem('mm_hide_transactions', '0');
+    afterHideChange();
+  };
+  allBtn.onclick = () => {
+    if (anyHidden) {
+      state.hideBalance = false;
+      state.hideTransactions = false;
+    } else {
+      state.hideBalance = true;
+      state.hideTransactions = true;
+    }
+    localStorage.setItem('mm_hide_balance', state.hideBalance ? '1' : '0');
+    localStorage.setItem('mm_hide_transactions', state.hideTransactions ? '1' : '0');
+    afterHideChange();
+  };
+  modal.classList.add('active');
+}
+
+function closeHideAmountPopup() {
+  const modal = $('modal-hide-amount');
+  if (modal) modal.classList.remove('active');
+}
+
+function afterHideChange() {
+  closeHideAmountPopup();
+  updateBalanceEyeIcon();
+  renderDashboard();
+  renderWallets();
+  renderTransactions();
 }
 
 // --- Utilities ---
@@ -1524,6 +1623,8 @@ function renderDashboard() {
   const balances = computeWalletBalances();
   const totalBalance = Object.values(balances).reduce((sum, v) => sum + v, 0);
   const selDate = state.selectedDate;
+
+  // dateTxs = only the selected date (for recent tx list, doc count, daily status)
   const dateTxs = selDate
     ? state.transactions.filter((t) => toLocalDateKey(t.date) === selDate)
     : state.transactions;
@@ -1531,8 +1632,18 @@ function renderDashboard() {
     ? state.documents.filter((d) => toLocalDateKey(d.uploaded_at || d.created_at) === selDate)
     : state.documents;
 
-  const incomes = dateTxs.filter((t) => t.type === 'income');
-  const expenses = dateTxs.filter((t) => t.type === 'expense');
+  // monthTxs = cumulative from start-of-month up to and including selDate
+  // "Pemasukan/Pengeluaran Bulan Ini" shows running monthly total
+  const selMonth = selDate ? selDate.slice(0, 7) : state.selectedMonth;
+  const monthTxs = selDate
+    ? state.transactions.filter((t) => {
+        const dk = toLocalDateKey(t.date);
+        return dk && dk.slice(0, 7) === selMonth && dk <= selDate;
+      })
+    : state.transactions.filter((t) => String(t.date || '').startsWith(selMonth));
+
+  const incomes = monthTxs.filter((t) => t.type === 'income');
+  const expenses = monthTxs.filter((t) => t.type === 'expense');
   const totalIncome = incomes.reduce((s, t) => s + Number(t.amount || 0), 0);
   const totalExpense = expenses.reduce((s, t) => s + Number(t.amount || 0), 0);
   const net = totalIncome - totalExpense;
@@ -1551,6 +1662,12 @@ function renderDashboard() {
   const statusEl = $('kpi-daily-status');
   const statusSubEl = $('kpi-daily-status-sub');
   if (statusEl && statusSubEl) {
+    // Daily analysis uses ONLY today's (or selected date's) expenses, not monthly cumulative
+    const todayKey = selDate || new Date().toISOString().slice(0, 10);
+    const todayExpense = state.transactions
+      .filter((tx) => tx.type === 'expense' && toLocalDateKey(tx.date) === todayKey)
+      .reduce((s, tx) => s + Number(tx.amount || 0), 0);
+
     const dayTotals = Object.create(null);
     for (let i = 0; i < state.transactions.length; i++) {
       const tx = state.transactions[i];
@@ -1569,10 +1686,13 @@ function renderDashboard() {
       .reduce((s, b) => s + Number(b.limit_amount || 0), 0);
     const dailyRef = monthlyBudget > 0 ? Math.max(50000, monthlyBudget / 30) : Math.max(50000, avgDailyExp);
 
+    // Check if AI analysis result is available and not stale (same date)
+    const aiAnalysis = state.aiDailyAnalysis;
+    const aiDate = state.aiDailyAnalysisDate;
     let statusKey = 'dash.status.hemat';
     let cardCls = 'status-hemat';
-    if (totalExpense > 0) {
-      const ratio = totalExpense / dailyRef;
+    if (todayExpense > 0) {
+      const ratio = todayExpense / dailyRef;
       if (ratio > 1.25) {
         statusKey = 'dash.status.boros';
         cardCls = 'status-boros';
@@ -1583,16 +1703,120 @@ function renderDashboard() {
     }
     const statusCard = $('kpi-daily-card');
     if (statusCard) statusCard.className = `kpi-card ${cardCls}`;
-    statusEl.textContent = typeof t === 'function' ? t(statusKey) : statusKey.split('.').pop();
+    statusEl.textContent = aiAnalysis && aiDate === todayKey
+      ? aiAnalysis.label
+      : (typeof t === 'function' ? t(statusKey) : statusKey.split('.').pop());
     statusEl.className = 'kpi-value';
-    statusSubEl.textContent = totalExpense === 0
-      ? (typeof t === 'function' ? t('dash.status.no_exp') : '0 pengeluaran')
-      : (typeof t === 'function' ? t('dash.status.vs_avg', { avg: formatMoney(Math.round(dailyRef)) }) : `Rata-rata ${formatMoney(Math.round(dailyRef))}/hr`);
+    statusSubEl.textContent = aiAnalysis && aiDate === todayKey
+      ? aiAnalysis.sub
+      : (todayExpense === 0
+        ? (typeof t === 'function' ? t('dash.status.no_exp') : '0 pengeluaran')
+        : (typeof t === 'function' ? t('dash.status.vs_avg', { avg: formatMoney(Math.round(dailyRef)) }) : `Rata-rata ${formatMoney(Math.round(dailyRef))}/hr`));
   }
 
   renderCashflowChart();
   renderCategoryBreakdown(expenses, totalExpense);
   renderRecentTransactions();
+}
+
+// --- AI Daily Analysis Scheduler (runs at 17:00 and 23:00) ---
+let _aiDailySchedulerTimer = null;
+
+async function runAiDailyAnalysis() {
+  if (!isOnlineMode() || isDemoPreview()) return;
+  const provider = getAiProvider();
+  const todayKey = new Date().toISOString().slice(0, 10);
+
+  // Collect today's expenses
+  const todayTxs = state.transactions.filter(
+    (tx) => tx.type === 'expense' && toLocalDateKey(tx.date) === todayKey
+  );
+  if (todayTxs.length === 0) return; // nothing to analyze
+
+  const totalToday = todayTxs.reduce((s, tx) => s + Number(tx.amount || 0), 0);
+  const cats = Object.create(null);
+  todayTxs.forEach((tx) => {
+    const c = tx.category || 'Lainnya';
+    cats[c] = (cats[c] || 0) + Number(tx.amount || 0);
+  });
+  const catList = Object.entries(cats).sort((a, b) => b[1] - a[1])
+    .map(([k, v]) => `${k}: Rp ${v.toLocaleString('id-ID')}`).join(', ');
+
+  const curMonth = todayKey.slice(0, 7);
+  const monthlyBudget = state.budgets
+    .filter((b) => !b.month || b.month === curMonth)
+    .reduce((s, b) => s + Number(b.limit_amount || 0), 0);
+  const dailyBudget = monthlyBudget > 0 ? Math.round(monthlyBudget / 30) : 150000;
+
+  const prompt = `Kamu adalah asisten keuangan. Analisa pengeluaran hari ini secara singkat.
+Tanggal: ${todayKey}
+Total pengeluaran hari ini: Rp ${totalToday.toLocaleString('id-ID')}
+Kategori: ${catList}
+Referensi harian (anggaran/rata-rata): Rp ${dailyBudget.toLocaleString('id-ID')}
+
+Tentukan status: Hemat / Normal / Boros.
+Balas HANYA dengan JSON: {"label":"Hemat|Normal|Boros","sub":"1 kalimat singkat insight"}`;
+
+  try {
+    let result;
+    if (provider === 'gemini') {
+      const apiKey = state.user?.gemini_api_key || '';
+      if (!apiKey) return;
+      const r = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent?key=${apiKey}`,
+        { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 128 } }) }
+      );
+      const j = await r.json();
+      const raw = j?.candidates?.[0]?.content?.parts?.find((p) => p.text)?.text || '';
+      const m = raw.match(/\{[\s\S]*\}/);
+      if (m) result = JSON.parse(m[0]);
+    } else {
+      const res = await apiCall('aiAssist', { message: prompt, provider: 'kiwi' });
+      const raw = res?.reply || '';
+      const m = raw.match(/\{[\s\S]*\}/);
+      if (m) result = JSON.parse(m[0]);
+    }
+    if (result?.label && result?.sub) {
+      state.aiDailyAnalysis = result;
+      state.aiDailyAnalysisDate = todayKey;
+      localStorage.setItem('mm_ai_daily_analysis', JSON.stringify(result));
+      localStorage.setItem('mm_ai_daily_analysis_date', todayKey);
+      renderDashboard();
+      showToast(`Analisa harian diperbarui oleh AI: ${result.label}`, 'success');
+    }
+  } catch (_) { /* silent — non-critical */ }
+}
+
+function scheduleAiDailyAnalysis() {
+  if (_aiDailySchedulerTimer) clearTimeout(_aiDailySchedulerTimer);
+  const now = new Date();
+  const targets = [17, 23]; // 17:00 dan 23:00
+  let next = null;
+  for (const h of targets) {
+    const candidate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, 0, 0, 0);
+    if (candidate > now) { next = candidate; break; }
+  }
+  if (!next) {
+    // Both targets passed today; schedule for 17:00 tomorrow
+    next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 17, 0, 0, 0);
+  }
+  const delay = next.getTime() - now.getTime();
+  _aiDailySchedulerTimer = setTimeout(async () => {
+    await runAiDailyAnalysis();
+    scheduleAiDailyAnalysis(); // reschedule for next slot
+  }, delay);
+}
+
+// Also clear stale AI analysis on new day
+function clearStaleAiDailyAnalysis() {
+  const todayKey = new Date().toISOString().slice(0, 10);
+  if (state.aiDailyAnalysisDate && state.aiDailyAnalysisDate !== todayKey) {
+    state.aiDailyAnalysis = null;
+    state.aiDailyAnalysisDate = '';
+    localStorage.removeItem('mm_ai_daily_analysis');
+    localStorage.removeItem('mm_ai_daily_analysis_date');
+  }
 }
 
 function renderCashflowChart() {
@@ -1707,7 +1931,7 @@ function renderRecentTransactions() {
           <td>${escapeHtml(getWalletName(tx.wallet_id))}</td>
           <td><span class="badge ${tx.status === 'Pending' ? 'pending' : 'neutral'}">${escapeHtml(tx.status || 'Lunas')}</span></td>
           <td>${receipt}</td>
-          <td class="text-right mono ${cls}">${sign}${formatMoney(tx.amount)}</td>
+          <td class="text-right mono ${cls}">${sign}${formatTxAmountDisplay(tx.amount)}</td>
         </tr>
       `;
     })
@@ -1772,7 +1996,7 @@ function renderTransactions() {
           <td>${walletLabel}${tx.payment_method ? `<div class="muted">${escapeHtml(tx.payment_method)}</div>` : ''}</td>
           <td><span class="badge ${tx.status === 'Pending' ? 'pending' : 'neutral'}">${escapeHtml(stLabel)}</span></td>
           <td>${receipt}</td>
-          <td class="text-right mono ${cls}">${sign}${formatMoney(tx.amount)}</td>
+          <td class="text-right mono ${cls}">${sign}${formatTxAmountDisplay(tx.amount)}</td>
           <td class="text-right">
             <button type="button" class="btn-link" data-edit-tx="${escapeHtml(tx.id)}">${escapeHtml(t('common.edit'))}</button>
             <button type="button" class="btn-link text-rose" data-del-tx="${escapeHtml(tx.id)}">${escapeHtml(t('common.delete'))}</button>
@@ -3110,11 +3334,7 @@ function bindEvents() {
     }, 450);
   });
   $('btn-toggle-balance').addEventListener('click', () => {
-    state.hideBalance = !state.hideBalance;
-    localStorage.setItem('mm_hide_balance', state.hideBalance ? '1' : '0');
-    updateBalanceEyeIcon();
-    renderDashboard();
-    renderWallets();
+    openHideAmountPopup();
   });
 
   $('btn-quick-tx').addEventListener('click', () => openTxModal());
@@ -6124,6 +6344,10 @@ function bindSmartFeatureHandlers() {
   if (isAdminRouteActive()) {
     showAdminView();
   } else if (state.token && state.user) {
-    enterApp().then(() => pollNotifications());
+    enterApp().then(() => {
+      pollNotifications();
+      clearStaleAiDailyAnalysis();
+      scheduleAiDailyAnalysis();
+    });
   }
 })();
