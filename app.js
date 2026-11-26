@@ -2036,7 +2036,7 @@ function getFilteredTransactions() {
       }
       return true;
     })
-    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    .sort((a, b) => toLocalDateKey(b.date).localeCompare(toLocalDateKey(a.date)));
 }
 
 function renderTransactions() {
@@ -3040,7 +3040,7 @@ function openTxModal(existing = null) {
   $('tx-id').value = existing ? existing.id : '';
   $('modal-tx-title').textContent = existing ? 'Edit Transaksi' : 'Catat Transaksi';
   $('tx-type').value = existing ? existing.type : 'expense';
-  $('tx-date').value = existing ? String(existing.date).slice(0, 10) : new Date().toISOString().slice(0, 10);
+  $('tx-date').value = existing ? toLocalDateKey(existing.date) : toLocalDateKey(new Date());
   $('tx-title').value = existing ? existing.title : '';
   $('tx-amount').value = existing ? formatRupiahDigits(existing.amount) : '';
   $('tx-category').value = existing ? existing.category : 'Makan & Minum';
@@ -3134,7 +3134,7 @@ async function openPreviewModal(url, title, docObj = null) {
 
 function buildTxExportRows(rows) {
   return rows.map((r) => ({
-    Tanggal: String(r.date || '').slice(0, 10),
+    Tanggal: toLocalDateKey(r.date),
     Tipe: r.type === 'income' ? 'Pemasukan' : r.type === 'expense' ? 'Pengeluaran' : 'Transfer',
     Keterangan: r.title || '',
     Kategori: r.category || '-',
@@ -3197,7 +3197,7 @@ function exportTransactionsPdf(allData = false) {
   doc.text(`Akun: ${state.user?.name || '-'} (${state.user?.email || '-'})`, 14, 22);
 
   const body = rows.map((r) => [
-    String(r.date || '').slice(0, 10),
+    toLocalDateKey(r.date),
     r.type === 'income' ? 'Pemasukan' : r.type === 'expense' ? 'Pengeluaran' : 'Transfer',
     r.title || '',
     r.category || '-',
