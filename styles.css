@@ -657,6 +657,15 @@ input[type="date"] {
   align-items: center;
   padding: 4px 10px;
   overflow: hidden;
+  view-transition-name: theme-pill;
+}
+
+.topbar-row .theme-toggle-thumb {
+  view-transition-name: theme-thumb;
+}
+
+.topbar-row .theme-toggle-label {
+  view-transition-name: theme-label;
 }
 
 .theme-toggle-thumb {
@@ -3669,6 +3678,20 @@ html[data-ui-style="glassesbubble"][data-theme="dark"] {
 }
 :root[data-theme-transition="to-light"]::view-transition-old(root) {
   z-index: 9999;
+}
+::view-transition-group(theme-pill) {
+  z-index: 10000;
+  animation-duration: 0.65s;
+}
+::view-transition-group(theme-thumb) {
+  z-index: 10002;
+  animation-duration: 0.78s;
+  animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+::view-transition-group(theme-label) {
+  z-index: 10001;
+  animation-duration: 0.65s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 html.theme-animating *,
 html.theme-animating *::before,
