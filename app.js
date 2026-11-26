@@ -1431,12 +1431,65 @@ function applyTierVisibility() {
   }
 }
 
+const DEFAULT_AVATAR_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+
+function getAvatarUrl() {
+  if (!state.user || getTierRank() < 2) return '';
+  const fid = String(state.user.avatar_file_id || '').trim();
+  if (fid) return `https://drive.google.com/thumbnail?id=${encodeURIComponent(fid)}&sz=w400`;
+  return String(state.user.avatar_url || '').trim();
+}
+
+function renderAvatarInto(el, sizePx) {
+  if (!el) return;
+  const url = getAvatarUrl();
+  if (url) {
+    el.innerHTML = `<img src="${escapeHtml(url)}" alt="Profil" referrerpolicy="no-referrer"/>`;
+  } else {
+    el.innerHTML = DEFAULT_AVATAR_SVG.replace(/width="20" height="20"/, `width="${sizePx}" height="${sizePx}"`);
+  }
+}
+
+function resizeAvatarImage(file, size = 300) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const side = Math.min(img.width, img.height);
+      const sx = Math.max(0, (img.width - side) / 2);
+      const sy = Math.max(0, (img.height - side) / 2);
+      canvas.getContext('2d').drawImage(img, sx, sy, side, side, 0, 0, size, size);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
+      resolve(dataUrl.split(',')[1] || '');
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Gagal membaca file gambar.'));
+    };
+    img.src = url;
+  });
+}
+
 function renderUserProfile() {
   if (!state.user) return;
   $('user-display-name').textContent = state.user.name || 'User';
   $('user-display-email').textContent = state.user.email || '';
   $('user-avatar').textContent = (state.user.name || 'U').charAt(0).toUpperCase();
   $('sidebar-business').textContent = 'Keuangan Pribadi';
+
+  const canAvatar = getTierRank() >= 2 && !isDemoPreview();
+  const avatarWrap = $('settings-avatar-wrap');
+  if (avatarWrap) avatarWrap.classList.toggle('hidden', !canAvatar);
+
+  renderAvatarInto($('btn-topbar-avatar'), 20);
+  renderAvatarInto($('settings-avatar-preview'), 26);
+
+  const delAvatarBtn = $('btn-delete-avatar');
+  if (delAvatarBtn) delAvatarBtn.classList.toggle('hidden', !getAvatarUrl());
 
   $('set-name').value = state.user.name || '';
   $('set-currency').value = state.user.currency || 'IDR';
@@ -4060,6 +4113,74 @@ function bindEvents() {
       if (typeof t === 'function') showToast(t('toast.lang_changed'), 'success');
     });
   }
+
+  $('btn-topbar-avatar')?.addEventListener('click', () => {
+    renderAvatarInto($('avatar-modal-preview'), 96);
+    if ($('avatar-modal-name')) $('avatar-modal-name').textContent = state.user?.name || 'User';
+    if ($('avatar-modal-email')) $('avatar-modal-email').textContent = state.user?.email || '';
+    openModal('modal-avatar-preview');
+  });
+
+  $('btn-upload-avatar')?.addEventListener('click', () => {
+    if (getTierRank() < 2) {
+      showToast('Fitur foto profil tersedia untuk paket Medium & Extra.', 'info');
+      return;
+    }
+    if (!String(state.user?.drive_folder_id || '').trim()) {
+      showToast('Isi ID / Link Folder Google Drive terlebih dahulu di Setup & Management sebelum upload foto profil.', 'error');
+      return;
+    }
+    $('avatar-file-input')?.click();
+  });
+
+  $('avatar-file-input')?.addEventListener('change', async (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    if (!file) return;
+    const btn = $('btn-upload-avatar');
+    await withSubmitLock(btn, 'Mengunggah...', async () => {
+      showLoading('Mengunggah foto profil...');
+      try {
+        const b64 = await resizeAvatarImage(file, 300);
+        const res = await apiCall('uploadAvatar', {
+          base64: b64,
+          mime_type: 'image/jpeg',
+          filename: `avatar_${Date.now()}.jpg`,
+        });
+        if (res && res.user) {
+          state.user = res.user;
+          localStorage.setItem('mm_user', JSON.stringify(res.user));
+          renderUserProfile();
+        }
+        showToast('Foto profil diperbarui.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        hideLoading();
+      }
+    });
+  });
+
+  $('btn-delete-avatar')?.addEventListener('click', async () => {
+    if (!(await confirmAction('Hapus Foto Profil?', 'Foto profil di Google Drive akan dihapus dan kembali ke icon default.'))) return;
+    const btn = $('btn-delete-avatar');
+    await withSubmitLock(btn, 'Menghapus...', async () => {
+      showLoading('Menghapus foto profil...');
+      try {
+        const res = await apiCall('deleteAvatar');
+        if (res && res.user) {
+          state.user = res.user;
+          localStorage.setItem('mm_user', JSON.stringify(res.user));
+          renderUserProfile();
+        }
+        showToast('Foto profil dihapus.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        hideLoading();
+      }
+    });
+  });
 
   $('btn-save-setup')?.addEventListener('click', () => {
     $('profile-form')?.requestSubmit();
