@@ -5653,6 +5653,17 @@ function exitAdminView() {
   }
 }
 
+function logoutAdmin() {
+  adminKeySession = '';
+  sessionStorage.removeItem(ADMIN_SESSION_KEY);
+  adminData = { users: [], licenses: [], payments: [] };
+  const keyInput = $('admin-key-input');
+  if (keyInput) keyInput.value = '';
+  $('admin-content').classList.add('hidden');
+  $('admin-login-box').classList.remove('hidden');
+  showToast('Berhasil keluar dari Admin Panel.', 'info');
+}
+
 async function loadAdminDashboard(showToastOnOk = true) {
   showLoading('Memuat data Admin...');
   try {
@@ -5828,8 +5839,25 @@ function bindAdminEvents() {
   });
 
   $('btn-admin-back').addEventListener('click', exitAdminView);
-  $('btn-admin-exit').addEventListener('click', exitAdminView);
-  $('btn-admin-refresh').addEventListener('click', () => loadAdminDashboard(true));
+  $('btn-admin-exit').addEventListener('click', async () => {
+    $('admin-sidebar').classList.remove('open');
+    $('admin-sidebar-backdrop').classList.add('hidden');
+    if (await confirmAction('Keluar Admin?', 'Anda akan keluar dari sesi Admin Panel saat ini.')) {
+      logoutAdmin();
+    }
+  });
+  $('btn-admin-refresh').addEventListener('click', () => {
+    const btn = $('btn-admin-refresh');
+    if (btn.dataset.busy === '1') return;
+    btn.dataset.busy = '1';
+    btn.disabled = true;
+    const icon = btn.querySelector('svg');
+    if (icon) icon.classList.add('loading-spinner');
+    showLoading('Memuat Ulang Admin', 'Memuat ulang halaman dan menyinkronkan data...');
+    setTimeout(() => {
+      window.location.reload();
+    }, 450);
+  });
 
   const syncAdminUiStyle = (val) => {
     applyUiStyle(val);
