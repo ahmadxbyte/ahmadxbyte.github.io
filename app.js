@@ -4410,6 +4410,101 @@ function applyUiStyle(style) {
   const active = ['liquidglass', 'handdrawn', 'terminal', 'anime'].includes(style) ? style : 'neumorphism';
   document.documentElement.setAttribute('data-ui-style', active);
   localStorage.setItem(UI_STYLE_KEY, active);
+  syncLiquidGlassGyro(active === 'liquidglass');
+}
+
+// --- Gyro / Pointer Light Silhouette for Apple Liquid Glass ---
+let _gyroCleanup = null;
+
+function syncLiquidGlassGyro(enabled) {
+  const root = document.documentElement;
+  if (!enabled) {
+    if (_gyroCleanup) {
+      _gyroCleanup();
+      _gyroCleanup = null;
+    }
+    root.style.removeProperty('--light-x');
+    root.style.removeProperty('--light-y');
+    return;
+  }
+  if (_gyroCleanup) return;
+
+  let targetX = 25;
+  let targetY = 18;
+  let curX = 25;
+  let curY = 18;
+  let hasGyroData = false;
+  let rafId = null;
+
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+  const tick = () => {
+    curX += (targetX - curX) * 0.16;
+    curY += (targetY - curY) * 0.16;
+    root.style.setProperty('--light-x', `${curX.toFixed(1)}%`);
+    root.style.setProperty('--light-y', `${curY.toFixed(1)}%`);
+    if (Math.abs(targetX - curX) > 0.1 || Math.abs(targetY - curY) > 0.1) {
+      rafId = requestAnimationFrame(tick);
+    } else {
+      rafId = null;
+    }
+  };
+
+  const scheduleTick = () => {
+    if (!rafId) rafId = requestAnimationFrame(tick);
+  };
+
+  const onOrientation = (e) => {
+    if (e.gamma == null && e.beta == null) return;
+    hasGyroData = true;
+    const gamma = clamp(e.gamma || 0, -35, 35);
+    const beta = clamp((e.beta || 35) - 35, -35, 35);
+    targetX = 50 + (gamma / 35) * 42;
+    targetY = 50 + (beta / 35) * 42;
+    scheduleTick();
+  };
+
+  const onPointerMove = (e) => {
+    if (hasGyroData) return;
+    if (!window.innerWidth || !window.innerHeight) return;
+    targetX = clamp((e.clientX / window.innerWidth) * 100, 5, 95);
+    targetY = clamp((e.clientY / window.innerHeight) * 100, 5, 95);
+    scheduleTick();
+  };
+
+  let orientationAttached = false;
+  const attachOrientation = () => {
+    if (orientationAttached) return;
+    window.addEventListener('deviceorientation', onOrientation, { passive: true });
+    orientationAttached = true;
+  };
+
+  let gestureHandler = null;
+  if (typeof window.DeviceOrientationEvent !== 'undefined') {
+    if (typeof window.DeviceOrientationEvent.requestPermission === 'function') {
+      gestureHandler = () => {
+        window.DeviceOrientationEvent.requestPermission()
+          .then((res) => {
+            if (res === 'granted') attachOrientation();
+          })
+          .catch(() => {});
+        document.removeEventListener('pointerdown', gestureHandler);
+        gestureHandler = null;
+      };
+      document.addEventListener('pointerdown', gestureHandler, { once: true, passive: true });
+    } else {
+      attachOrientation();
+    }
+  }
+
+  window.addEventListener('pointermove', onPointerMove, { passive: true });
+
+  _gyroCleanup = () => {
+    if (rafId) cancelAnimationFrame(rafId);
+    if (orientationAttached) window.removeEventListener('deviceorientation', onOrientation);
+    if (gestureHandler) document.removeEventListener('pointerdown', gestureHandler);
+    window.removeEventListener('pointermove', onPointerMove);
+  };
 }
 
 function applyTheme(theme) {

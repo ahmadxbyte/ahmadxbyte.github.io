@@ -1767,6 +1767,9 @@ input[type="date"] {
     inset 0 1px 0 rgba(255, 255, 255, 0.90),
     inset 0 -1px 0 rgba(180, 210, 255, 0.25);
   --radius: 22px;
+  /* Gyro light defaults — overridden by JS */
+  --light-x: 25%;
+  --light-y: 18%;
 }
 
 [data-ui-style="liquidglass"][data-theme="dark"] {
@@ -1833,49 +1836,30 @@ input[type="date"] {
 [data-ui-style="liquidglass"] .sidebar,
 [data-ui-style="liquidglass"] .ai-launch-btn,
 [data-ui-style="liquidglass"] .ss-dropdown {
-  background: var(--glass-bg);
+  /* Gyro light: radial-gradient follows --light-x/--light-y CSS vars set by JS */
+  background:
+    radial-gradient(circle 110px at var(--light-x, 25%) var(--light-y, 18%), rgba(255,255,255,0.46) 0%, transparent 68%),
+    var(--glass-bg);
   backdrop-filter: blur(32px) saturate(200%) brightness(1.08);
   -webkit-backdrop-filter: blur(32px) saturate(200%) brightness(1.08);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
   border-radius: 24px;
-  /* Light streak shimmer — top-left bright highlight like glass in sunlight */
-  position: relative;
-  overflow: hidden;
+  /* NO position/overflow/z-index — avoids layout breakage */
 }
 
-/* Glass light refraction shimmer overlay */
-[data-ui-style="liquidglass"] .kpi-card:not(.highlight):not(.status-hemat):not(.status-normal):not(.status-boros)::after,
-[data-ui-style="liquidglass"] .entity-card::after,
-[data-ui-style="liquidglass"] .panel::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    135deg,
-    rgba(255,255,255,0.55) 0%,
-    rgba(255,255,255,0.12) 30%,
-    transparent 60%,
-    rgba(180,210,255,0.08) 100%
-  );
-  border-radius: inherit;
-  pointer-events: none;
-  z-index: 0;
-}
-[data-ui-style="liquidglass"] .kpi-card:not(.highlight):not(.status-hemat):not(.status-normal):not(.status-boros) > *,
-[data-ui-style="liquidglass"] .entity-card > *,
-[data-ui-style="liquidglass"] .panel > * {
-  position: relative;
-  z-index: 1;
-}
 
 [data-ui-style="liquidglass"] .modal-card,
 [data-ui-style="liquidglass"] .ss-dropdown {
-  background: var(--glass-bg-strong);
+  background:
+    radial-gradient(circle 90px at var(--light-x, 25%) var(--light-y, 18%), rgba(255,255,255,0.32) 0%, transparent 65%),
+    var(--glass-bg-strong);
 }
 
 [data-ui-style="liquidglass"] .mobile-bottom-nav {
-  background: var(--glass-bg-strong);
+  background:
+    radial-gradient(circle 80px at var(--light-x, 25%) 50%, rgba(255,255,255,0.38) 0%, transparent 60%),
+    var(--glass-bg-strong);
   backdrop-filter: blur(28px) saturate(200%);
   -webkit-backdrop-filter: blur(28px) saturate(200%);
   border: 1px solid var(--glass-border);
@@ -1896,9 +1880,11 @@ input[type="date"] {
 [data-ui-style="liquidglass"] .icon-btn,
 [data-ui-style="liquidglass"] .theme-toggle,
 [data-ui-style="liquidglass"] .doc-edit-btn {
-  background: var(--glass-bg);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  background:
+    radial-gradient(circle 54px at var(--light-x, 25%) var(--light-y, 18%), rgba(255,255,255,0.45) 0%, transparent 70%),
+    var(--glass-bg);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow-sm);
   border-radius: 999px;
