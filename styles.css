@@ -263,15 +263,23 @@ body {
   resize: vertical;
 }
 
-input[type="date"] {
+input[type="date"],
+input[type="time"] {
   -webkit-appearance: none;
   appearance: none;
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
+  color-scheme: light;
 }
 
-.field input[type="date"] {
+[data-theme="dark"] input[type="date"],
+[data-theme="dark"] input[type="time"] {
+  color-scheme: dark;
+}
+
+.field input[type="date"],
+.field input[type="time"] {
   width: 100%;
   display: block;
 }

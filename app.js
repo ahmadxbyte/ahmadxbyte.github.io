@@ -1705,10 +1705,13 @@ function toLocalTimeKey(iso) {
   return `${hh}:${mm}`;
 }
 
-function formatTxDateCell(iso) {
+function formatTxDateCell(iso, createdAt) {
   const dateHtml = escapeHtml(formatDate(iso));
-  const tm = toLocalTimeKey(iso);
-  return tm && tm !== '00:00' ? `${dateHtml}<div class="muted">${escapeHtml(tm)}</div>` : dateHtml;
+  let tm = toLocalTimeKey(iso);
+  if ((!tm || tm === '00:00') && createdAt && toLocalDateKey(createdAt) === toLocalDateKey(iso)) {
+    tm = toLocalTimeKey(createdAt);
+  }
+  return tm ? `${dateHtml}<div class="muted">${escapeHtml(tm)}</div>` : dateHtml;
 }
 
 function formatTxExportDate(iso) {
@@ -2027,7 +2030,7 @@ function renderRecentTransactions() {
         : '<span class="muted">-</span>';
       return `
         <tr>
-          <td>${formatTxDateCell(tx.date)}</td>
+          <td>${formatTxDateCell(tx.date, tx.created_at)}</td>
           <td><strong>${escapeHtml(tx.title)}</strong></td>
           <td>${escapeHtml(tx.category || '-')}</td>
           <td>${escapeHtml(getWalletName(tx.wallet_id))}</td>
@@ -2088,7 +2091,7 @@ function renderTransactions() {
       const stLabel = stRaw === 'Pending' ? t('tx.status.pending') : stRaw === 'Cicilan' ? t('tx.status.installment') : t('tx.status.paid');
       return `
         <tr>
-          <td>${formatTxDateCell(tx.date)}</td>
+          <td>${formatTxDateCell(tx.date, tx.created_at)}</td>
           <td><span class="badge ${escapeHtml(tx.type)}">${escapeHtml(typeLabels[tx.type] || tx.type)}</span></td>
           <td>
             <strong>${escapeHtml(tx.title)}</strong>
