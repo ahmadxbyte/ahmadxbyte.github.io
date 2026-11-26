@@ -634,10 +634,12 @@ input[type="date"] {
 }
 
 .topbar-profile-pill,
-.topbar-right .theme-toggle {
-  min-width: 98px;
+.topbar-row [data-theme-toggle] {
+  width: 100px;
+  min-width: 100px;
   height: 38px;
   min-height: 38px;
+  box-sizing: border-box;
 }
 
 .topbar-profile-pill {
@@ -649,9 +651,9 @@ input[type="date"] {
   cursor: default;
 }
 
-.topbar-right .theme-toggle {
+.topbar-row [data-theme-toggle] {
   justify-content: center;
-  padding: 4px 12px;
+  padding: 4px 10px;
 }
 
 .topbar-avatar-btn {
