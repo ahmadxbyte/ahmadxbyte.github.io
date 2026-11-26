@@ -425,8 +425,8 @@
         <section id="view-wallets" class="view-section hidden">
           <div id="wallets-subtabs" class="subtabs hidden" role="tablist" style="grid-template-columns:repeat(3,1fr)">
             <button type="button" class="subtab-btn active" data-wallets-tab="list" data-i18n="wallets.tab.list">Dompet</button>
-            <button type="button" class="subtab-btn" data-wallets-tab="portfolio" data-i18n="wallets.tab.portfolio">Portofolio</button>
-            <button type="button" class="subtab-btn" data-wallets-tab="market" data-i18n="wallets.tab.market">Market</button>
+            <button type="button" class="subtab-btn" data-wallets-tab="portfolio">Aset Saya</button>
+            <button type="button" class="subtab-btn" data-wallets-tab="market">Pantau Aset</button>
           </div>
 
           <div id="wallets-panel-list">
@@ -437,10 +437,43 @@
           </div>
 
           <div id="wallets-panel-portfolio" class="hidden">
+            <div class="kpi-grid" style="margin-bottom:14px">
+              <article class="kpi-card">
+                <span class="kpi-label">Total Modal Aset</span>
+                <strong id="asset-kpi-modal" class="kpi-value mono">Rp 0</strong>
+                <span id="asset-kpi-count" class="kpi-sub">0 aset dimiliki</span>
+              </article>
+              <article class="kpi-card highlight">
+                <span class="kpi-label">Nilai Aset Sekarang</span>
+                <strong id="asset-kpi-current" class="kpi-value mono">Rp 0</strong>
+                <span id="asset-kpi-rate" class="kpi-sub">Kurs USD/IDR: Rp 16.000</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-label">Total Untung / Rugi</span>
+                <strong id="asset-kpi-pnl" class="kpi-value mono">Rp 0</strong>
+                <span id="asset-kpi-pnl-pct" class="kpi-sub">0.0%</span>
+              </article>
+            </div>
+
+            <div class="toolbar">
+              <div class="toolbar-filters">
+                <select id="asset-filter-market" data-searchable="true">
+                  <option value="all">Semua Pasar</option>
+                  <option value="idx">Saham IDX</option>
+                  <option value="global">Saham Luar (US)</option>
+                  <option value="crypto">Crypto</option>
+                </select>
+              </div>
+              <div class="toolbar-actions">
+                <button type="button" id="btn-refresh-assets" class="btn btn-outline">Refresh Harga Live</button>
+                <button type="button" id="btn-add-asset" class="btn btn-primary">+ Tambah Aset</button>
+              </div>
+            </div>
+
             <article id="portfolio-chart-panel" class="panel" style="margin-bottom:16px">
               <div class="portfolio-chart-header">
                 <div class="portfolio-chart-title-row">
-                  <h3 data-i18n="portfolio.chart_title">Grafik Alokasi &amp; Performa Portofolio</h3>
+                  <h3>Alokasi &amp; Performa Aset</h3>
                   <span id="portfolio-total-pnl" class="mono" style="font-weight:700;font-size:0.84rem"></span>
                 </div>
                 <div class="subtabs" role="tablist" aria-label="Tipe Grafik Portofolio" style="max-width:270px;grid-template-columns:repeat(3,1fr);margin:0 auto">
@@ -459,69 +492,29 @@
           </div>
 
           <div id="dash-panel-saham" class="hidden">
-            <div class="subtabs" role="tablist" style="max-width:460px;grid-template-columns:repeat(3,1fr)">
-              <button type="button" class="subtab-btn active" data-market-tab="idx" data-i18n="market.tab.idx">IDX (50)</button>
-              <button type="button" class="subtab-btn" data-market-tab="global" data-i18n="market.tab.global">Saham Luar (50)</button>
-              <button type="button" class="subtab-btn" data-market-tab="crypto" data-i18n="market.tab.crypto">Crypto (50)</button>
-            </div>
-
-            <div class="kpi-grid">
-              <article class="kpi-card highlight">
-                <span id="stock-kpi-title" class="kpi-label">Pantauan Pasar IDX (50 Emiten + ANTM)</span>
-                <strong id="stock-kpi-summary" class="kpi-value mono" data-i18n="market.kpi.ready">Siap Dipindai</strong>
-                <span id="stock-kpi-antm" class="kpi-sub" data-i18n="market.kpi.hint">Klik Pindai 50 Aset untuk analisa teknikal terbaru</span>
-              </article>
-              <article class="kpi-card">
-                <span class="kpi-label" data-i18n="market.kpi.up">Potensi Naik</span>
-                <strong id="stock-count-up" class="kpi-value mono text-emerald">0</strong>
-                <span class="kpi-sub" data-i18n="market.kpi.up_sub">Sinyal Bullish / Akumulasi</span>
-              </article>
-              <article class="kpi-card">
-                <span class="kpi-label" data-i18n="market.kpi.down">Potensi Turun</span>
-                <strong id="stock-count-down" class="kpi-value mono text-rose">0</strong>
-                <span class="kpi-sub" data-i18n="market.kpi.down_sub">Sinyal Bearish / Koreksi</span>
-              </article>
-              <article class="kpi-card">
-                <span class="kpi-label" data-i18n="market.kpi.neutral">Netral / Sideways</span>
-                <strong id="stock-count-neutral" class="kpi-value mono">0</strong>
-                <span class="kpi-sub" data-i18n="market.kpi.neutral_sub">Menunggu konfirmasi</span>
-              </article>
-            </div>
-
-            <div class="toolbar">
-              <div class="toolbar-filters">
-                <input type="search" id="stock-search" data-i18n-placeholder="market.search" placeholder="Cari kode / nama emiten (mis: ANTM, BBCA)..."/>
-                <select id="stock-filter-signal" data-searchable="true">
-                  <option value="all" data-i18n="market.filter.all_signal">Semua Sinyal</option>
-                  <option value="naik" data-i18n="market.kpi.up">Potensi Naik</option>
-                  <option value="netral" data-i18n="market.kpi.neutral">Netral</option>
-                  <option value="turun" data-i18n="market.kpi.down">Potensi Turun</option>
-                </select>
-                <select id="stock-filter-sector" data-searchable="true">
-                  <option value="all" data-i18n="market.filter.all_sector">Semua Sektor</option>
-                  <option value="Blue Chip" data-i18n="market.filter.bluechip">Bank &amp; Blue Chip</option>
-                  <option value="Tambang" data-i18n="market.filter.mining">Tambang &amp; Energi</option>
-                  <option value="Konsumer" data-i18n="market.filter.consumer">Konsumer &amp; Telko</option>
-                  <option value="Lainnya" data-i18n="market.filter.other">Properti &amp; Lainnya</option>
-                </select>
-              </div>
-              <div class="toolbar-actions" style="grid-template-columns:1fr">
-                <button type="button" id="btn-scan-stocks" class="btn btn-primary" data-i18n="market.scan_btn">Pindai 50 Saham IDX</button>
-              </div>
-            </div>
-
-            <div id="stock-progress-wrap" class="panel hidden" style="margin-bottom:16px">
-              <div class="breakdown-top" style="margin-bottom:8px">
-                <span id="stock-progress-label">Memindai emiten...</span>
-                <span id="stock-progress-pct" class="mono">0%</span>
-              </div>
-              <div class="progress-track">
-                <div id="stock-progress-bar" class="progress-fill" style="width:0%"></div>
-              </div>
-            </div>
+            <article class="panel" style="margin-bottom:14px">
+              <h3 style="margin-top:0;margin-bottom:8px">Pantau Saham &amp; Crypto (Watchlist)</h3>
+              <p class="muted" style="margin-top:0;margin-bottom:12px;font-size:0.84rem">Pilih dari 150 daftar populer atau ketik kode ticker apa saja (misal: <code>BBCA.JK</code>, <code>NVDA</code>, <code>SOL-USD</code>) untuk memantau harga &amp; sinyal teknikal.</p>
+              <form id="watch-add-form" class="toolbar" style="margin-bottom:0">
+                <div class="toolbar-filters">
+                  <select id="watch-market" data-searchable="true">
+                    <option value="idx">Saham IDX</option>
+                    <option value="global">Saham Luar (US)</option>
+                    <option value="crypto">Crypto</option>
+                  </select>
+                  <input type="text" id="watch-symbol-input" list="market-symbol-suggestions" placeholder="Kode ticker (mis: BBCA.JK, AAPL, BTC-USD)" style="text-transform:uppercase" required/>
+                  <input type="search" id="stock-search" placeholder="Filter pantauan..."/>
+                </div>
+                <div class="toolbar-actions">
+                  <button type="button" id="btn-refresh-watch" class="btn btn-outline">Refresh Harga</button>
+                  <button type="submit" class="btn btn-primary">+ Pantau</button>
+                </div>
+              </form>
+              <datalist id="market-symbol-suggestions"></datalist>
+            </article>
 
             <div id="stocks-grid" class="stocks-grid"></div>
-            <p class="muted" style="margin-top:14px;font-size:0.78rem" data-i18n="market.disclaimer">Catatan: Analisa dihitung otomatis dari indikator teknikal historis (MA20, MA50, RSI14, dan rasio volume). Bukan merupakan ajakan/rekomendasi beli atau jual mutlak.</p>
+            <p class="muted" style="margin-top:14px;font-size:0.78rem">Catatan: Harga diambil dari Yahoo Finance hanya untuk aset yang Anda miliki dan pantau. Indikator teknikal (MA20, MA50, RSI14) bersifat informatif.</p>
           </div>
         </section>
 
@@ -1411,9 +1404,6 @@
                 <option value="GOPAY">GOPAY (E-Wallet)</option>
                 <option value="OVO">OVO (E-Wallet)</option>
                 <option value="CASH">Cash / Tunai</option>
-                <option value="RDPU">RDPU</option>
-                <option value="Stockbit">Stockbit</option>
-                <option value="Cryptocurrency">Cryptocurrency</option>
                 <option value="Lain-Lain">Lain-Lain</option>
               </select>
             </div>
@@ -1446,6 +1436,56 @@
           <div class="modal-footer">
             <button type="button" class="btn btn-outline" data-close-modal="modal-wallet">Batal</button>
             <button type="submit" class="btn btn-primary">Simpan Dompet</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL: ASSET HOLDING -->
+    <div id="modal-asset" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-card sm">
+        <div class="modal-header">
+          <h3 id="modal-asset-title">Tambah Aset</h3>
+          <button type="button" class="icon-btn" data-close-modal="modal-asset" aria-label="Tutup"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </div>
+        <form id="asset-form" class="stack-form">
+          <input type="hidden" id="asset-id"/>
+          <div class="field-row">
+            <div class="field">
+              <label for="asset-market">Pasar</label>
+              <select id="asset-market" data-searchable="true" required>
+                <option value="idx">Saham IDX</option>
+                <option value="global">Saham Luar (US)</option>
+                <option value="crypto">Crypto</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="asset-symbol">Kode Ticker</label>
+              <input id="asset-symbol" type="text" list="market-symbol-suggestions" required placeholder="BBCA.JK / AAPL / BTC-USD" style="text-transform:uppercase"/>
+            </div>
+          </div>
+          <div class="field">
+            <label for="asset-name">Nama Aset (Opsional)</label>
+            <input id="asset-name" type="text" placeholder="Otomatis terisi atau isi manual"/>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label id="asset-qty-label" for="asset-qty">Jumlah Lot (1 Lot = 100 lbr)</label>
+              <input id="asset-qty" type="number" step="any" min="0.00000001" required placeholder="10"/>
+            </div>
+            <div class="field">
+              <label id="asset-buy-price-label" for="asset-buy-price">Harga Beli / Lembar (Rp)</label>
+              <input id="asset-buy-price" type="number" step="any" min="0" required placeholder="9500"/>
+            </div>
+          </div>
+          <div id="asset-modal-preview" class="muted" style="font-size:0.84rem;font-weight:700;padding:8px 10px;border-radius:10px;background:var(--surface-alt)">Estimasi Modal: Rp 0</div>
+          <div class="field">
+            <label for="asset-notes">Catatan (Opsional)</label>
+            <input id="asset-notes" type="text" placeholder="Contoh: Investasi jangka panjang"/>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline" data-close-modal="modal-asset">Batal</button>
+            <button type="submit" class="btn btn-primary">Simpan Aset</button>
           </div>
         </form>
       </div>

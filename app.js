@@ -121,6 +121,8 @@ const state = {
   sharedGoalDeposits: [],
   sharedGoalInvites: [],
   notifications: [],
+  assets: [],
+  assetQuotes: JSON.parse(localStorage.getItem('mm_asset_quotes_v1') || '{}'),
   marketTab: 'idx',
   marketCache: JSON.parse(localStorage.getItem('mm_market_cache_v2') || '{}'),
   marketUpdatedAt: JSON.parse(localStorage.getItem('mm_market_times_v2') || '{}'),
@@ -353,7 +355,7 @@ function bindRupiahInputs() {
 
 // --- Master Bank, Kategori & Cara Bayar (Dinamis dari Admin Panel) ---
 const DEFAULT_MASTERS = {
-  banks: ['BRI', 'BCA', 'JAGO', 'SEA BANK', 'DANA', 'GOPAY', 'OVO', 'CASH', 'RDPU', 'Stockbit', 'Cryptocurrency', 'Lain-Lain'],
+  banks: ['BRI', 'BCA', 'JAGO', 'SEA BANK', 'DANA', 'GOPAY', 'OVO', 'CASH', 'Lain-Lain'],
   categories: ['Gaji & Pendapatan', 'Bonus & Hadiah', 'Makan & Minum', 'Belanja Harian', 'Transportasi & BBM', 'Tagihan & Utilitas', 'Kesehatan', 'Hiburan', 'Tabungan & Investasi', 'Lainnya'],
   payment_methods: ['Transfer', 'QRIS', 'Tarik Tunai'],
 };
@@ -1162,6 +1164,7 @@ function logout() {
   state.transactions = [];
   state.budgets = [];
   state.documents = [];
+  state.assets = [];
   localStorage.removeItem(STORAGE_KEYS.token);
   localStorage.removeItem(STORAGE_KEYS.user);
   $('app-view').classList.add('hidden');
@@ -1629,6 +1632,7 @@ async function loadAllData(rethrow = false) {
     state.budgets = data.budgets || [];
     state.goals = data.goals || [];
     state.documents = data.documents || [];
+    state.assets = data.assets || [];
     state.subscriptions = data.subscriptions || [];
     state.subscriptionPayments = data.subscription_payments || [];
     state.subscriptionInvites = data.subscription_invites || [];
@@ -2676,162 +2680,182 @@ function buildSparklineSvg(closes, isUp) {
   return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="32" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/></svg>`;
 }
 
-function renderStocks() {
-  const grid = $('stocks-grid');
-  if (!grid) return;
+function normalizeAssetSymbol(raw, market) {
+  let sym = String(raw || '').trim().toUpperCase();
+  if (!sym) return '';
+  if (market === 'idx' && !sym.includes('.')) sym += '.JK';
+  if (market === 'crypto' && !sym.includes('-')) sym += '-USD';
+  return sym;
+}
 
-  const mKey = state.marketTab || 'idx';
-  const ds = MARKET_DATASETS[mKey] || MARKET_DATASETS.idx;
-  const list = state.marketCache[mKey] || (mKey === 'idx' ? state.stocks : []) || [];
-
-  const titleEl = $('stock-kpi-title');
-  if (titleEl) titleEl.textContent = ds.label;
-  const scanBtn = $('btn-scan-stocks');
-  if (scanBtn) scanBtn.textContent = mKey === 'idx' ? 'Pindai 50 Saham IDX' : mKey === 'global' ? 'Pindai 50 Saham Luar' : 'Pindai 50 Crypto';
-
-  const sectorSel = $('stock-filter-sector');
-  if (sectorSel) {
-    const sectors = [...new Set(ds.items.map((i) => i.sector))];
-    const curSec = sectorSel.value;
-    sectorSel.innerHTML = '<option value="all">Semua Sektor</option>' + sectors.map((sec) => `<option value="${escapeHtml(sec)}">${escapeHtml(sec)}</option>`).join('');
-    sectorSel.value = sectors.includes(curSec) ? curSec : 'all';
-    syncSearchSelect(sectorSel);
+function findBuiltInAssetMeta(sym) {
+  const clean = String(sym || '').trim().toUpperCase();
+  for (const mKey of ['idx', 'global', 'crypto']) {
+    const found = (MARKET_DATASETS[mKey]?.items || []).find((i) => i.symbol === clean);
+    if (found) return { ...found, market: mKey };
   }
+  return null;
+}
 
-  const upCount = list.filter((s) => s.signal === 'naik').length;
-  const downCount = list.filter((s) => s.signal === 'turun').length;
-  const neutralCount = list.filter((s) => s.signal === 'netral').length;
-
-  $('stock-count-up').textContent = String(upCount);
-  $('stock-count-down').textContent = String(downCount);
-  $('stock-count-neutral').textContent = String(neutralCount);
-
-  if (list.length) {
-    $('stock-kpi-summary').textContent = `${list.length} Aset Teranalisa`;
-    const highlight = mKey === 'idx'
-      ? list.find((s) => s.symbol === 'ANTM.JK')
-      : mKey === 'crypto'
-        ? list.find((s) => s.symbol === 'BTC-USD')
-        : list.find((s) => s.symbol === 'NVDA');
-    $('stock-kpi-antm').textContent = highlight
-      ? `${highlight.symbol.replace('.JK', '').replace('-USD', '')}: ${convertToUserCurrency(highlight.price, ds.isUsd)} (${highlight.changePct >= 0 ? '+' : ''}${highlight.changePct}% • ${highlight.signal.toUpperCase()}) • ${state.marketUpdatedAt[mKey] || ''}`
-      : `Diperbarui: ${state.marketUpdatedAt[mKey] || 'Baru saja'}`;
-  } else {
-    $('stock-kpi-summary').textContent = 'Siap Dipindai';
-    $('stock-kpi-antm').textContent = 'Klik tombol Pindai untuk analisa teknikal terbaru';
-    grid.innerHTML = `<p class="muted">Belum ada hasil pindai ${escapeHtml(ds.label)}. Tekan tombol Pindai untuk menarik data terbaru.</p>`;
-    return;
-  }
-
-  const q = ($('stock-search')?.value || '').trim().toLowerCase();
-  const sigFilter = $('stock-filter-signal')?.value || 'all';
-  const secFilter = $('stock-filter-sector')?.value || 'all';
-
-  const filtered = list.filter((s) => {
-    const meta = ds.items.find((m) => m.symbol === s.symbol) || { name: s.symbol, sector: 'Lainnya' };
-    const matchQ = !q || s.symbol.toLowerCase().includes(q) || meta.name.toLowerCase().includes(q);
-    const matchSig = sigFilter === 'all' || s.signal === sigFilter;
-    const matchSec = secFilter === 'all' || meta.sector === secFilter;
-    return matchQ && matchSig && matchSec;
-  });
-
-  if (!filtered.length) {
-    grid.innerHTML = '<p class="muted">Tidak ada aset yang sesuai dengan filter.</p>';
-    return;
-  }
-
-  grid.innerHTML = filtered
-    .map((s) => {
-      const meta = ds.items.find((m) => m.symbol === s.symbol) || { name: s.symbol, sector: 'Lainnya' };
-      const ticker = s.symbol.replace('.JK', '').replace('-USD', '');
-      const sigBadge = s.signal === 'naik' ? 'income' : s.signal === 'turun' ? 'expense' : 'neutral';
-      const sigText = s.signal === 'naik' ? 'Naik' : s.signal === 'turun' ? 'Turun' : 'Netral';
-      const isUp = Number(s.changePct) >= 0;
-      const chgCls = isUp ? 'text-emerald' : 'text-rose';
-      const chgSign = isUp ? '+' : '';
-      const arrowSvg = isUp
-        ? '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'
-        : '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>';
-      return `
-        <article class="stock-card">
-          <div class="stock-head">
-            <div style="min-width:0">
-              <strong class="mono" style="font-size:1.02rem">${escapeHtml(ticker)}</strong>
-              <div class="muted" style="font-size:0.74rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(meta.name)} • ${escapeHtml(meta.sector)}</div>
-            </div>
-            <span class="badge ${sigBadge}" style="flex-shrink:0">${sigText}</span>
-          </div>
-          <div class="stock-price-row">
-            <strong class="mono stock-price">${convertToUserCurrency(s.price || 0, ds.isUsd)}</strong>
-            <span class="mono ${chgCls} stock-chg">${arrowSvg}<span>${chgSign}${Number(s.changePct || 0).toFixed(2)}%</span></span>
-          </div>
-          ${buildSparklineSvg(s.sparkline, Number(s.changePct) >= 0)}
-          <div class="stock-metrics">
-            <div class="stock-metric-box"><span>MA20/MA50</span><strong class="mono">${Number(s.ma20 || 0).toLocaleString('id-ID')}/${Number(s.ma50 || 0).toLocaleString('id-ID')}</strong></div>
-            <div class="stock-metric-box"><span>RSI(14)</span><strong class="mono">${s.rsi14 ?? s.rsi ?? '-'}</strong></div>
-            <div class="stock-metric-box"><span>Vol Ratio</span><strong class="mono">${s.volRatio ?? '-'}x</strong></div>
-          </div>
-          <p class="muted stock-reason">${escapeHtml(s.reason || '')}</p>
-        </article>
-      `;
-    })
+function populateMarketSuggestions(filterMarket = 'all') {
+  const dl = $('market-symbol-suggestions');
+  if (!dl) return;
+  const keys = filterMarket && filterMarket !== 'all' && MARKET_DATASETS[filterMarket]
+    ? [filterMarket]
+    : ['idx', 'global', 'crypto'];
+  dl.innerHTML = keys
+    .flatMap((k) => (MARKET_DATASETS[k]?.items || []).map((item) => `<option value="${escapeHtml(item.symbol)}">${escapeHtml(item.name)} (${k.toUpperCase()})</option>`))
     .join('');
 }
 
-async function scanAllStocks() {
-  const mKey = state.marketTab || 'idx';
-  const ds = MARKET_DATASETS[mKey] || MARKET_DATASETS.idx;
-  const btn = $('btn-scan-stocks');
-  const wrap = $('stock-progress-wrap');
-  const bar = $('stock-progress-bar');
-  const label = $('stock-progress-label');
-  const pctEl = $('stock-progress-pct');
+function computeAssetMetrics(asset) {
+  const market = asset.market || 'idx';
+  const isIdx = market === 'idx';
+  const isUsd = !isIdx;
+  const qty = Number(asset.qty || 0);
+  const buyPrice = Number(asset.buy_price || 0);
+  const units = isIdx ? qty * 100 : qty;
+  const rate = isUsd ? (Number(state.usdIdrRate) || 16000) : 1;
+  const modalIdr = units * buyPrice * rate;
+  const quote = state.assetQuotes[asset.symbol] || null;
+  const hasLive = Boolean(quote && Number(quote.price) > 0);
+  const livePrice = hasLive ? Number(quote.price) : buyPrice;
+  const currentIdr = units * livePrice * rate;
+  const pnlIdr = currentIdr - modalIdr;
+  const pnlPct = modalIdr > 0 ? (pnlIdr / modalIdr) * 100 : 0;
+  return { market, isIdx, isUsd, qty, buyPrice, units, rate, modalIdr, quote, hasLive, livePrice, currentIdr, pnlIdr, pnlPct };
+}
 
-  const chunks = [
-    ds.items.slice(0, 17).map((s) => s.symbol),
-    ds.items.slice(17, 34).map((s) => s.symbol),
-    ds.items.slice(34, 50).map((s) => s.symbol),
-  ];
-
-  await withSubmitLock(btn, 'Memindai...', async () => {
-    wrap.classList.remove('hidden');
-    const collected = [];
+async function refreshAssetQuotes(symbols = null, btn = null) {
+  const targetSyms = [...new Set(
+    (Array.isArray(symbols) && symbols.length ? symbols : state.assets.map((a) => a.symbol))
+      .map((s) => String(s || '').trim().toUpperCase())
+      .filter(Boolean)
+  )];
+  if (!targetSyms.length) {
+    showToast('Belum ada aset atau pantauan untuk diperbarui.', 'info');
+    return;
+  }
+  const run = async () => {
     try {
-      for (let i = 0; i < chunks.length; i += 1) {
-        const pct = Math.round(((i) / chunks.length) * 100);
-        bar.style.width = `${pct}%`;
-        pctEl.textContent = `${pct}%`;
-        label.textContent = `Memindai batch ${i + 1} dari ${chunks.length} (${chunks[i].length} aset)...`;
-        const res = await apiCall('analyzeStocks', { symbols: chunks[i], force: true });
+      for (let i = 0; i < targetSyms.length; i += 20) {
+        const chunk = targetSyms.slice(i, i + 20);
+        const res = await apiCall('analyzeStocks', { symbols: chunk, force: true });
         if (res && res.usdIdrRate) {
           state.usdIdrRate = Number(res.usdIdrRate) || 16000;
           localStorage.setItem('mm_usdidr_rate', String(state.usdIdrRate));
         }
         if (res && Array.isArray(res.stocks)) {
-          collected.push(...res.stocks);
+          res.stocks.forEach((s) => {
+            if (s && s.symbol) state.assetQuotes[String(s.symbol).toUpperCase()] = s;
+          });
         }
       }
-      bar.style.width = '100%';
-      pctEl.textContent = '100%';
-      label.textContent = `Selesai memindai ${collected.length} aset.`;
-
-      state.marketCache[mKey] = collected;
-      state.marketUpdatedAt[mKey] = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-      localStorage.setItem('mm_market_cache_v2', JSON.stringify(state.marketCache));
-      localStorage.setItem('mm_market_times_v2', JSON.stringify(state.marketUpdatedAt));
+      localStorage.setItem('mm_asset_quotes_v1', JSON.stringify(state.assetQuotes));
+      renderPortfolioPanel();
       renderStocks();
-      showToast(`Analisa ${collected.length} aset selesai.`, 'success');
+      showToast(`Harga live ${targetSyms.length} aset diperbarui.`, 'success');
     } catch (err) {
-      const msg = String(err.message || '');
-      if (msg.includes('UrlFetchApp') || msg.includes('script.external_request')) {
-        showToast('Izin UrlFetchApp belum diaktifkan di Google Apps Script. Buka editor GAS -> pilih fungsi authorizeExternalRequest -> klik Run -> izinkan akses -> lalu Deploy New Version.', 'error');
-      } else {
-        showToast(msg, 'error');
-      }
-    } finally {
-      setTimeout(() => wrap.classList.add('hidden'), 1200);
+      showToast(err.message, 'error');
     }
+  };
+  if (btn) await withSubmitLock(btn, 'Memuat...', run);
+  else await run();
+}
+
+function updateAssetModalLabelsAndPreview() {
+  const market = $('asset-market')?.value || 'idx';
+  const isIdx = market === 'idx';
+  if ($('asset-qty-label')) $('asset-qty-label').textContent = isIdx ? 'Jumlah Lot (1 Lot = 100 lbr)' : 'Jumlah Unit / Koin';
+  if ($('asset-buy-price-label')) $('asset-buy-price-label').textContent = isIdx ? 'Harga Beli / Lembar (Rp)' : 'Harga Beli / Unit (USD)';
+  const qty = Number($('asset-qty')?.value || 0);
+  const buy = Number($('asset-buy-price')?.value || 0);
+  const rate = isIdx ? 1 : (Number(state.usdIdrRate) || 16000);
+  const units = isIdx ? qty * 100 : qty;
+  const estIdr = units * buy * rate;
+  if ($('asset-modal-preview')) {
+    $('asset-modal-preview').textContent = isIdx
+      ? `Estimasi Modal: ${formatMoney(estIdr)} (${units.toLocaleString('id-ID')} lembar)`
+      : `Estimasi Modal: ${formatMoney(estIdr)} ($${(qty * buy).toLocaleString('en-US', { maximumFractionDigits: 2 })} • Kurs ${formatMoney(rate)})`;
+  }
+}
+
+function openAssetModal(existingOrPreset = null) {
+  $('asset-form')?.reset();
+  const isEdit = Boolean(existingOrPreset && existingOrPreset.id);
+  $('asset-id').value = isEdit ? existingOrPreset.id : '';
+  $('modal-asset-title').textContent = isEdit ? 'Edit Aset' : 'Tambah Aset';
+  const market = existingOrPreset?.market || 'idx';
+  $('asset-market').value = market;
+  syncSearchSelect($('asset-market'));
+  populateMarketSuggestions(market);
+  $('asset-symbol').value = existingOrPreset?.symbol || '';
+  $('asset-name').value = existingOrPreset?.name || '';
+  $('asset-qty').value = existingOrPreset?.qty ? String(existingOrPreset.qty) : '';
+  $('asset-buy-price').value = existingOrPreset?.buy_price ? String(existingOrPreset.buy_price) : '';
+  $('asset-notes').value = existingOrPreset?.notes || '';
+  updateAssetModalLabelsAndPreview();
+  openModal('modal-asset');
+}
+
+function renderStocks() {
+  const grid = $('stocks-grid');
+  if (!grid) return;
+  populateMarketSuggestions($('watch-market')?.value || 'all');
+
+  const q = ($('stock-search')?.value || '').trim().toLowerCase();
+  const watchlist = state.assets.filter((a) => a.kind === 'watchlist').filter((a) => {
+    if (!q) return true;
+    return String(a.symbol || '').toLowerCase().includes(q) || String(a.name || '').toLowerCase().includes(q);
   });
+
+  if (!watchlist.length) {
+    grid.innerHTML = '<p class="muted">Belum ada saham/crypto yang dipantau. Ketik atau pilih kode ticker di atas lalu klik <strong>+ Pantau</strong>.</p>';
+    return;
+  }
+
+  grid.innerHTML = watchlist
+    .map((a) => {
+      const s = state.assetQuotes[a.symbol] || {};
+      const isUsd = a.market !== 'idx';
+      const meta = findBuiltInAssetMeta(a.symbol);
+      const displayName = a.name || meta?.name || a.symbol;
+      const ticker = String(a.symbol || '').replace('.JK', '').replace('-USD', '');
+      const sig = s.signal || 'netral';
+      const sigBadge = sig === 'naik' ? 'income' : sig === 'turun' ? 'expense' : 'neutral';
+      const sigText = sig === 'naik' ? 'Naik' : sig === 'turun' ? 'Turun' : 'Netral';
+      const isUp = Number(s.changePct || 0) >= 0;
+      const chgCls = isUp ? 'text-emerald' : 'text-rose';
+      const chgSign = isUp ? '+' : '';
+      return `
+        <article class="stock-card">
+          <div class="stock-head">
+            <div style="min-width:0">
+              <strong class="mono" style="font-size:1.02rem">${escapeHtml(ticker)}</strong>
+              <div class="muted" style="font-size:0.74rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(displayName)} • ${escapeHtml((a.market || 'idx').toUpperCase())}</div>
+            </div>
+            <span class="badge ${sigBadge}" style="flex-shrink:0">${sigText}</span>
+          </div>
+          <div class="stock-price-row">
+            <strong class="mono stock-price">${s.price ? convertToUserCurrency(s.price, isUsd) : 'Belum dimuat'}</strong>
+            ${s.price ? `<span class="mono ${chgCls} stock-chg">${chgSign}${Number(s.changePct || 0).toFixed(2)}%</span>` : ''}
+          </div>
+          ${s.sparkline ? buildSparklineSvg(s.sparkline, isUp) : ''}
+          ${s.price ? `
+            <div class="stock-metrics">
+              <div class="stock-metric-box"><span>MA20/MA50</span><strong class="mono">${Number(s.ma20 || 0).toLocaleString('id-ID')}/${Number(s.ma50 || 0).toLocaleString('id-ID')}</strong></div>
+              <div class="stock-metric-box"><span>RSI(14)</span><strong class="mono">${s.rsi14 ?? s.rsi ?? '-'}</strong></div>
+              <div class="stock-metric-box"><span>Vol Ratio</span><strong class="mono">${s.volRatio ?? '-'}x</strong></div>
+            </div>
+          ` : ''}
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button type="button" class="btn btn-sm btn-primary" style="flex:1" data-buy-watch="${escapeHtml(a.id)}">Beli / Pindah ke Aset</button>
+            <button type="button" class="btn btn-sm btn-danger-outline" data-del-asset="${escapeHtml(a.id)}">Hapus</button>
+          </div>
+        </article>
+      `;
+    })
+    .join('');
 }
 
 function renderSubscriptions() {
@@ -3897,18 +3921,124 @@ function bindEvents() {
   });
 
   // IDX / Global / Crypto Market Actions
-  document.querySelectorAll('[data-market-tab]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.marketTab = btn.dataset.marketTab;
-      localStorage.setItem('mm_market_tab', state.marketTab);
-      document.querySelectorAll('[data-market-tab]').forEach((b) => b.classList.toggle('active', b === btn));
-      renderStocks();
+  $('watch-market')?.addEventListener('change', () => {
+    populateMarketSuggestions($('watch-market').value);
+  });
+  $('stock-search')?.addEventListener('input', renderStocks);
+  $('btn-refresh-watch')?.addEventListener('click', () => {
+    const syms = state.assets.filter((a) => a.kind === 'watchlist').map((a) => a.symbol);
+    refreshAssetQuotes(syms, $('btn-refresh-watch'));
+  });
+  $('watch-add-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const market = $('watch-market')?.value || 'idx';
+    const symbol = normalizeAssetSymbol($('watch-symbol-input')?.value, market);
+    if (!symbol) return;
+    if (state.assets.some((a) => a.kind === 'watchlist' && a.symbol === symbol)) {
+      showToast(`${symbol} sudah ada di daftar pantauan.`, 'info');
+      return;
+    }
+    const btn = e.target.querySelector('button[type="submit"]');
+    await withSubmitLock(btn, 'Menambah...', async () => {
+      try {
+        const meta = findBuiltInAssetMeta(symbol);
+        const res = await apiCall('upsertItem', {
+          module: 'assets',
+          item: { kind: 'watchlist', market: meta?.market || market, symbol, name: meta?.name || symbol, qty: 0, buy_price: 0, notes: '' },
+        });
+        state.assets.push(res.item);
+        $('watch-symbol-input').value = '';
+        await refreshAssetQuotes([symbol]);
+        showToast(`${symbol} ditambahkan ke pantauan.`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
     });
   });
-  $('btn-scan-stocks').addEventListener('click', scanAllStocks);
-  ['stock-search', 'stock-filter-signal', 'stock-filter-sector'].forEach((id) => {
-    $(id).addEventListener('input', renderStocks);
-    $(id).addEventListener('change', renderStocks);
+
+  $('btn-add-asset')?.addEventListener('click', () => openAssetModal(null));
+  $('btn-refresh-assets')?.addEventListener('click', () => {
+    const syms = state.assets.filter((a) => (a.kind || 'holding') === 'holding').map((a) => a.symbol);
+    refreshAssetQuotes(syms, $('btn-refresh-assets'));
+  });
+  $('asset-filter-market')?.addEventListener('change', renderPortfolioPanel);
+  $('asset-market')?.addEventListener('change', () => {
+    populateMarketSuggestions($('asset-market').value);
+    updateAssetModalLabelsAndPreview();
+  });
+  $('asset-symbol')?.addEventListener('change', () => {
+    const market = $('asset-market').value || 'idx';
+    const sym = normalizeAssetSymbol($('asset-symbol').value, market);
+    $('asset-symbol').value = sym;
+    const meta = findBuiltInAssetMeta(sym);
+    if (meta && !$('asset-name').value.trim()) $('asset-name').value = meta.name;
+  });
+  ['asset-qty', 'asset-buy-price'].forEach((id) => {
+    $(id)?.addEventListener('input', updateAssetModalLabelsAndPreview);
+  });
+  $('asset-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type="submit"]');
+    await withSubmitLock(btn, 'Menyimpan...', async () => {
+      try {
+        const id = $('asset-id').value;
+        const market = $('asset-market').value || 'idx';
+        const symbol = normalizeAssetSymbol($('asset-symbol').value, market);
+        const meta = findBuiltInAssetMeta(symbol);
+        const item = {
+          id: id || undefined,
+          kind: 'holding',
+          market,
+          symbol,
+          name: $('asset-name').value.trim() || meta?.name || symbol,
+          qty: Number($('asset-qty').value || 0),
+          buy_price: Number($('asset-buy-price').value || 0),
+          notes: $('asset-notes').value.trim(),
+        };
+        const res = await apiCall('upsertItem', { module: 'assets', item });
+        const idx = state.assets.findIndex((a) => a.id === res.item.id);
+        if (idx !== -1) state.assets[idx] = res.item;
+        else state.assets.push(res.item);
+        closeModal('modal-asset');
+        renderPortfolioPanel();
+        if (!state.assetQuotes[symbol]) await refreshAssetQuotes([symbol]);
+        showToast('Aset berhasil disimpan.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  });
+
+  document.addEventListener('click', async (e) => {
+    const editAsset = e.target.closest('[data-edit-asset]');
+    if (editAsset) {
+      const a = state.assets.find((x) => x.id === editAsset.dataset.editAsset);
+      if (a) openAssetModal(a);
+      return;
+    }
+    const buyWatch = e.target.closest('[data-buy-watch]');
+    if (buyWatch) {
+      const w = state.assets.find((x) => x.id === buyWatch.dataset.buyWatch);
+      if (w) {
+        const q = state.assetQuotes[w.symbol];
+        openAssetModal({ market: w.market, symbol: w.symbol, name: w.name, buy_price: q?.price || '' });
+      }
+      return;
+    }
+    const delAsset = e.target.closest('[data-del-asset]');
+    if (delAsset) {
+      const id = delAsset.dataset.delAsset;
+      if (!(await confirmAction('Hapus Aset?', 'Item ini akan dihapus dari daftar Anda.'))) return;
+      try {
+        await apiCall('deleteItem', { module: 'assets', id });
+        state.assets = state.assets.filter((x) => x.id !== id);
+        renderPortfolioPanel();
+        renderStocks();
+        showToast('Aset dihapus.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
   });
 
   // Document & Langganan Actions
@@ -6075,11 +6205,7 @@ function renderDashboardInsights() {
 
   if (rank >= 3 && healthEl) {
     const balances = computeWalletBalances();
-    const totalLiquid = state.wallets.reduce((sum, w) => {
-      const bank = String(w.bank_name || '').toUpperCase();
-      if (bank === 'STOCKBIT' || bank === 'CRYPTOCURRENCY') return sum;
-      return sum + Math.max(0, Number(balances[w.id] || 0));
-    }, 0);
+    const totalLiquid = state.wallets.reduce((sum, w) => sum + Math.max(0, Number(balances[w.id] || 0)), 0);
     const monthVals = Object.values(expByMonth).filter((v) => v > 0);
     const avgMonthlyExp = monthVals.length
       ? monthVals.reduce((s, v) => s + v, 0) / monthVals.length
@@ -6133,54 +6259,51 @@ function renderPortfolioPanel() {
   const chartEl = $('portfolio-chart');
   const totalPnlEl = $('portfolio-total-pnl');
   if (!listEl || getTierRank() < 3) return;
-  const investBanks = ['RDPU', 'RDPU PASAR UANG', 'STOCKBIT', 'CRYPTOCURRENCY'];
-  const investWallets = state.wallets.filter((w) => investBanks.includes(String(w.bank_name || '').toUpperCase()));
-  if (!investWallets.length) {
+
+  const marketFilter = $('asset-filter-market')?.value || 'all';
+  const allHoldings = state.assets.filter((a) => (a.kind || 'holding') === 'holding');
+  const holdings = allHoldings.filter((a) => marketFilter === 'all' || a.market === marketFilter);
+
+  const marketColor = { idx: '#10b981', global: '#0284c7', crypto: '#7c3aed' };
+  let totalModal = 0;
+  let totalCurrent = 0;
+  const rows = holdings.map((a) => {
+    const m = computeAssetMetrics(a);
+    totalModal += m.modalIdr;
+    totalCurrent += m.currentIdr;
+    const ticker = String(a.symbol || '').replace('.JK', '').replace('-USD', '');
+    return {
+      a,
+      m,
+      w: { id: a.id, name: ticker },
+      ico: { color: marketColor[m.market] || '#10b981' },
+      modal: m.modalIdr,
+      currentVal: m.currentIdr,
+      pnl: m.pnlIdr,
+      pnlPct: m.pnlPct.toFixed(1),
+    };
+  });
+
+  const totPnl = totalCurrent - totalModal;
+  const totPct = totalModal > 0 ? ((totPnl / totalModal) * 100).toFixed(1) : '0.0';
+  if ($('asset-kpi-modal')) $('asset-kpi-modal').textContent = formatMoney(totalModal);
+  if ($('asset-kpi-count')) $('asset-kpi-count').textContent = `${holdings.length} aset dimiliki`;
+  if ($('asset-kpi-current')) $('asset-kpi-current').textContent = formatMoney(totalCurrent);
+  if ($('asset-kpi-rate')) $('asset-kpi-rate').textContent = `Kurs USD/IDR: ${formatMoney(Number(state.usdIdrRate) || 16000)}`;
+  if ($('asset-kpi-pnl')) {
+    $('asset-kpi-pnl').className = `kpi-value mono ${totPnl > 0 ? 'text-emerald' : totPnl < 0 ? 'text-rose' : ''}`;
+    $('asset-kpi-pnl').textContent = `${totPnl >= 0 ? '+' : ''}${formatMoney(totPnl)}`;
+  }
+  if ($('asset-kpi-pnl-pct')) $('asset-kpi-pnl-pct').textContent = `${totPnl >= 0 ? '+' : ''}${totPct}%`;
+
+  if (!holdings.length) {
     if (chartPanel) chartPanel.classList.add('hidden');
-    listEl.innerHTML = `<p class="muted" style="font-size:0.84rem">${escapeHtml(t('portfolio.empty'))}</p>`;
+    listEl.innerHTML = '<p class="muted" style="font-size:0.84rem">Belum ada aset. Klik <strong>+ Tambah Aset</strong> untuk memilih saham atau crypto dan memasukkan harga beli.</p>';
     return;
   }
   if (chartPanel) chartPanel.classList.remove('hidden');
-  const balances = computeWalletBalances();
-  const savedVals = getPortfolioValues();
-
-  const rdpuIcon = {
-    cls: 'is-rdpu',
-    color: '#0284c7',
-    svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>',
-  };
-  const iconMap = {
-    RDPU: rdpuIcon,
-    'RDPU PASAR UANG': rdpuIcon,
-    STOCKBIT: {
-      cls: 'is-stockbit',
-      color: '#10b981',
-      svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>',
-    },
-    CRYPTOCURRENCY: {
-      cls: 'is-crypto',
-      color: '#7c3aed',
-      svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 8h4a2 2 0 0 1 0 4h-4V8zm0 4h4.5a2 2 0 0 1 0 4H9.5v-4z"/><path d="M11 6v2m0 8v2m3-12v2m0 8v2"/></svg>',
-    },
-  };
-
-  let totalModal = 0;
-  let totalCurrent = 0;
-  const rows = investWallets.map((w) => {
-    const bankKey = String(w.bank_name || '').toUpperCase();
-    const ico = iconMap[bankKey] || iconMap.STOCKBIT;
-    const modal = Number(balances[w.id] || 0);
-    const currentVal = savedVals[w.id] !== undefined ? Number(savedVals[w.id]) : modal;
-    const pnl = currentVal - modal;
-    const pnlPct = modal > 0 ? ((pnl / modal) * 100).toFixed(1) : '0.0';
-    totalModal += modal;
-    totalCurrent += currentVal;
-    return { w, ico, modal, currentVal, pnl, pnlPct };
-  });
 
   if (totalPnlEl) {
-    const totPnl = totalCurrent - totalModal;
-    const totPct = totalModal > 0 ? ((totPnl / totalModal) * 100).toFixed(1) : '0.0';
     totalPnlEl.className = `mono ${totPnl > 0 ? 'text-emerald' : totPnl < 0 ? 'text-rose' : ''}`;
     totalPnlEl.textContent = `${totPnl >= 0 ? '+' : ''}${formatMoney(totPnl)} (${totPnl >= 0 ? '+' : ''}${totPct}%)`;
   }
@@ -6324,32 +6447,33 @@ function renderPortfolioPanel() {
     }
   }
 
-  listEl.innerHTML = rows.map(({ w, ico, modal, currentVal, pnl, pnlPct }) => {
+  listEl.innerHTML = rows.map(({ a, m, pnl, pnlPct }) => {
     const cls = pnl > 0 ? 'text-emerald' : pnl < 0 ? 'text-rose' : '';
+    const ticker = String(a.symbol || '').replace('.JK', '').replace('-USD', '');
+    const qtyText = m.isIdx ? `${m.qty} Lot (${m.units.toLocaleString('id-ID')} lbr)` : `${m.qty} Unit`;
+    const buyText = m.isIdx ? formatMoney(m.buyPrice) : `$${m.buyPrice.toLocaleString('en-US', { maximumFractionDigits: 4 })}`;
+    const liveText = m.hasLive
+      ? (m.isIdx ? formatMoney(m.livePrice) : `$${m.livePrice.toLocaleString('en-US', { maximumFractionDigits: 4 })}`)
+      : 'Belum refresh';
     return `
       <div class="portfolio-card">
         <div class="portfolio-head">
-          <div class="portfolio-title-wrap">
-            <span class="portfolio-icon ${ico.cls}" aria-hidden="true">${ico.svg}</span>
-            <div>
-              <span class="badge neutral">${escapeHtml(String(w.bank_name || '').toUpperCase() === 'RDPU PASAR UANG' ? 'RDPU' : (w.bank_name || ''))}</span>
-              <h4 style="margin-top:4px">${escapeHtml(w.name)}</h4>
-            </div>
+          <div>
+            <span class="badge neutral">${escapeHtml(m.market.toUpperCase())}</span>
+            <h4 style="margin-top:4px">${escapeHtml(ticker)} <span class="muted" style="font-weight:500;font-size:0.82rem">${escapeHtml(a.name || '')}</span></h4>
+            <div class="muted" style="font-size:0.76rem">${escapeHtml(qtyText)} • Beli: <strong class="mono">${escapeHtml(buyText)}</strong> → Live: <strong class="mono">${escapeHtml(liveText)}</strong></div>
           </div>
           <div class="text-right">
-            <div class="muted" style="font-size:0.74rem">${escapeHtml(t('portfolio.est_pnl'))}</div>
+            <div class="muted" style="font-size:0.74rem">Untung / Rugi</div>
             <strong class="mono ${cls}">${pnl >= 0 ? '+' : ''}${formatMoney(pnl)} (${pnl >= 0 ? '+' : ''}${pnlPct}%)</strong>
           </div>
         </div>
-        <div class="portfolio-meta">
-          <span class="muted">${escapeHtml(t('portfolio.recorded_modal'))} <strong class="mono">${formatMoney(modal)}</strong></span>
-        </div>
-        <div class="field" style="margin-top:6px">
-          <label style="font-size:0.76rem">${escapeHtml(t('portfolio.current_val_label'))}</label>
-          <div class="portfolio-input-row">
-            <input type="text" inputmode="numeric" class="portfolio-val-input" data-portfolio-input="${escapeHtml(w.id)}" value="${escapeHtml(formatRupiahDigits(currentVal))}" />
-            <button type="button" class="btn btn-outline" style="min-height:36px;padding:6px 12px" data-save-portfolio="${escapeHtml(w.id)}">${escapeHtml(t('common.update'))}</button>
-          </div>
+        <div class="portfolio-meta" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="muted">Modal: <strong class="mono">${formatMoney(m.modalIdr)}</strong> → Nilai: <strong class="mono">${formatMoney(m.currentIdr)}</strong></span>
+          <span style="display:inline-flex;gap:6px">
+            <button type="button" class="btn btn-sm btn-outline" data-edit-asset="${escapeHtml(a.id)}">Edit</button>
+            <button type="button" class="btn btn-sm btn-danger-outline" data-del-asset="${escapeHtml(a.id)}">Hapus</button>
+          </span>
         </div>
       </div>
     `;
@@ -6638,15 +6762,11 @@ function bindSmartFeatureHandlers() {
     const outEl = $('ai-portfolio-output');
     const btn = $('btn-ai-portfolio');
     if (!outEl) return;
-    const investBanks = ['RDPU', 'RDPU PASAR UANG', 'STOCKBIT', 'CRYPTOCURRENCY'];
-    const balances = computeWalletBalances();
-    const savedVals = getPortfolioValues();
-    const items = state.wallets
-      .filter((w) => investBanks.includes(String(w.bank_name || '').toUpperCase()))
-      .map((w) => {
-        const modal = Number(balances[w.id] || 0);
-        const market = savedVals[w.id] !== undefined ? Number(savedVals[w.id]) : modal;
-        return { name: w.name, type: w.bank_name, cost: modal, market_value: market, pnl: market - modal };
+    const items = state.assets
+      .filter((a) => (a.kind || 'holding') === 'holding')
+      .map((a) => {
+        const m = computeAssetMetrics(a);
+        return { name: a.symbol, type: (a.market || 'idx').toUpperCase(), cost: Math.round(m.modalIdr), market_value: Math.round(m.currentIdr), pnl: Math.round(m.pnlIdr) };
       });
     await withSubmitLock(btn, 'Menganalisa...', async () => {
       try {
