@@ -1694,6 +1694,29 @@ function toLocalDateKey(iso) {
   return `${y}-${m}-${day}`;
 }
 
+function toLocalTimeKey(iso) {
+  if (!iso) return '';
+  const s = String(iso);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return '';
+  const d = iso instanceof Date ? iso : new Date(s);
+  if (Number.isNaN(d.getTime())) return '';
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
+
+function formatTxDateCell(iso) {
+  const dateHtml = escapeHtml(formatDate(iso));
+  const tm = toLocalTimeKey(iso);
+  return tm && tm !== '00:00' ? `${dateHtml}<div class="muted">${escapeHtml(tm)}</div>` : dateHtml;
+}
+
+function formatTxExportDate(iso) {
+  const dk = toLocalDateKey(iso);
+  const tm = toLocalTimeKey(iso);
+  return tm && tm !== '00:00' ? `${dk} ${tm}` : dk;
+}
+
 function renderDashboard() {
   const balances = computeWalletBalances();
   const totalBalance = Object.values(balances).reduce((sum, v) => sum + v, 0);
@@ -1989,7 +2012,7 @@ function renderRecentTransactions() {
     ? state.transactions.filter((t) => toLocalDateKey(t.date) === selDate)
     : state.transactions;
   const recent = [...baseList]
-    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))
+    .sort((a, b) => (new Date(b.date || 0).getTime() || 0) - (new Date(a.date || 0).getTime() || 0))
     .slice(0, 5);
   if (!recent.length) {
     body.innerHTML = `<tr><td colspan="7" class="muted">${escapeHtml(t('common.no_tx'))}</td></tr>`;
@@ -2004,7 +2027,7 @@ function renderRecentTransactions() {
         : '<span class="muted">-</span>';
       return `
         <tr>
-          <td>${formatDate(tx.date)}</td>
+          <td>${formatTxDateCell(tx.date)}</td>
           <td><strong>${escapeHtml(tx.title)}</strong></td>
           <td>${escapeHtml(tx.category || '-')}</td>
           <td>${escapeHtml(getWalletName(tx.wallet_id))}</td>
@@ -2036,7 +2059,7 @@ function getFilteredTransactions() {
       }
       return true;
     })
-    .sort((a, b) => toLocalDateKey(b.date).localeCompare(toLocalDateKey(a.date)));
+    .sort((a, b) => (new Date(b.date || 0).getTime() || 0) - (new Date(a.date || 0).getTime() || 0));
 }
 
 function renderTransactions() {
@@ -2065,7 +2088,7 @@ function renderTransactions() {
       const stLabel = stRaw === 'Pending' ? t('tx.status.pending') : stRaw === 'Cicilan' ? t('tx.status.installment') : t('tx.status.paid');
       return `
         <tr>
-          <td>${formatDate(tx.date)}</td>
+          <td>${formatTxDateCell(tx.date)}</td>
           <td><span class="badge ${escapeHtml(tx.type)}">${escapeHtml(typeLabels[tx.type] || tx.type)}</span></td>
           <td>
             <strong>${escapeHtml(tx.title)}</strong>
@@ -3041,6 +3064,7 @@ function openTxModal(existing = null) {
   $('modal-tx-title').textContent = existing ? 'Edit Transaksi' : 'Catat Transaksi';
   $('tx-type').value = existing ? existing.type : 'expense';
   $('tx-date').value = existing ? toLocalDateKey(existing.date) : toLocalDateKey(new Date());
+  if ($('tx-time')) $('tx-time').value = existing ? (toLocalTimeKey(existing.date) || '00:00') : toLocalTimeKey(new Date());
   $('tx-title').value = existing ? existing.title : '';
   $('tx-amount').value = existing ? formatRupiahDigits(existing.amount) : '';
   $('tx-category').value = existing ? existing.category : 'Makan & Minum';
@@ -3134,7 +3158,7 @@ async function openPreviewModal(url, title, docObj = null) {
 
 function buildTxExportRows(rows) {
   return rows.map((r) => ({
-    Tanggal: toLocalDateKey(r.date),
+    Tanggal: formatTxExportDate(r.date),
     Tipe: r.type === 'income' ? 'Pemasukan' : r.type === 'expense' ? 'Pengeluaran' : 'Transfer',
     Keterangan: r.title || '',
     Kategori: r.category || '-',
@@ -3197,7 +3221,7 @@ function exportTransactionsPdf(allData = false) {
   doc.text(`Akun: ${state.user?.name || '-'} (${state.user?.email || '-'})`, 14, 22);
 
   const body = rows.map((r) => [
-    toLocalDateKey(r.date),
+    formatTxExportDate(r.date),
     r.type === 'income' ? 'Pemasukan' : r.type === 'expense' ? 'Pengeluaran' : 'Transfer',
     r.title || '',
     r.category || '-',
@@ -3551,10 +3575,15 @@ function bindEvents() {
           if (uploadRes.document) state.documents.push(uploadRes.document);
         }
 
+        const txDateVal = $('tx-date').value;
+        const txTimeVal = $('tx-time')?.value || '00:00';
+        const txParsedDt = txDateVal ? new Date(`${txDateVal}T${txTimeVal}:00`) : null;
+        const txDateIso = txParsedDt && !Number.isNaN(txParsedDt.getTime()) ? txParsedDt.toISOString() : txDateVal;
+
         const item = {
           id: existingId || undefined,
           type: $('tx-type').value,
-          date: $('tx-date').value,
+          date: txDateIso,
           title: $('tx-title').value.trim(),
           amount: parseRupiah($('tx-amount').value),
           category: $('tx-category').value.trim(),

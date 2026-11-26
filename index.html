@@ -1263,18 +1263,22 @@
             </div>
             <div id="tx-preset-chips" class="tx-preset-chips"></div>
           </div>
+          <div class="field">
+            <label for="tx-type">Tipe Transaksi</label>
+            <select id="tx-type" data-searchable="true" required>
+              <option value="expense">Pengeluaran</option>
+              <option value="income">Pemasukan</option>
+              <option value="transfer">Transfer Antar Dompet</option>
+            </select>
+          </div>
           <div class="field-row">
-            <div class="field">
-              <label for="tx-type">Tipe Transaksi</label>
-              <select id="tx-type" data-searchable="true" required>
-                <option value="expense">Pengeluaran</option>
-                <option value="income">Pemasukan</option>
-                <option value="transfer">Transfer Antar Dompet</option>
-              </select>
-            </div>
             <div class="field">
               <label for="tx-date">Tanggal</label>
               <input id="tx-date" type="date" required/>
+            </div>
+            <div class="field">
+              <label for="tx-time">Waktu</label>
+              <input id="tx-time" type="time" required/>
             </div>
           </div>
           <div class="field">
