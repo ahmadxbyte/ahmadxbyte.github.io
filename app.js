@@ -1202,6 +1202,7 @@ async function enterApp() {
   const savedView = localStorage.getItem(ACTIVE_VIEW_KEY);
   const validViews = ['dashboard', 'transactions', 'wallets', 'budgets', 'documents', 'settings'];
   renderUserProfile();
+  renderTrialBanner();
   if (typeof applyI18n === 'function') applyI18n();
   applyTheme(localStorage.getItem(THEME_KEY) || 'light');
   if (savedView && validViews.includes(savedView)) {
@@ -1213,8 +1214,41 @@ async function enterApp() {
   showLoading(typeof t === 'function' ? t('common.processing') : 'Memuat data...');
   try {
     await loadAllData();
+    renderTrialBanner();
   } finally {
     hideLoading();
+  }
+}
+
+function renderTrialBanner() {
+  const el = $('trial-status-banner');
+  if (!el || !state.user) return;
+  const u = state.user;
+  const isExpired = Boolean(u.is_expired) || (u.expires_at ? new Date(u.expires_at).getTime() < Date.now() : false);
+  const isTrial = String(u.license_code || '').toUpperCase() === 'TRIAL-7D';
+  if (!isExpired && !isTrial) {
+    el.classList.add('hidden');
+    el.innerHTML = '';
+    return;
+  }
+  el.classList.remove('hidden');
+  el.classList.toggle('expired', isExpired);
+  if (isExpired) {
+    el.innerHTML = `
+      <span>Masa aktif paket telah berakhir (Mode Lihat Saja). Aktivasi kode lisensi untuk mencatat &amp; mengedit data kembali.</span>
+      <span class="trial-banner-actions">
+        <button type="button" class="btn btn-sm btn-primary" data-jump-view="settings">Aktivasi Lisensi</button>
+      </span>
+    `;
+  } else {
+    const msLeft = Math.max(0, new Date(u.expires_at).getTime() - Date.now());
+    const daysLeft = Math.max(1, Math.ceil(msLeft / 86400000));
+    el.innerHTML = `
+      <span>Free Trial <strong>Paket Extra</strong>: tersisa <strong>${daysLeft} hari</strong>.</span>
+      <span class="trial-banner-actions">
+        <button type="button" class="btn btn-sm btn-outline" data-jump-view="settings">Redeem Kode Lisensi</button>
+      </span>
+    `;
   }
 }
 
@@ -3420,20 +3454,82 @@ function bindEvents() {
     });
   });
 
+  let regMode = 'trial';
+  let regOtpSent = false;
+  const syncRegModeUi = () => {
+    const isTrial = regMode === 'trial';
+    $('reg-license-wrap')?.classList.toggle('hidden', isTrial);
+    if ($('reg-license')) $('reg-license').required = !isTrial;
+    $('reg-otp-wrap')?.classList.toggle('hidden', !isTrial || !regOtpSent);
+    if ($('reg-otp')) $('reg-otp').required = isTrial && regOtpSent;
+    const btn = $('btn-reg-submit');
+    if (btn) {
+      btn.textContent = isTrial
+        ? (regOtpSent ? 'Verifikasi OTP & Mulai Trial 7 Hari' : 'Kirim OTP & Mulai Trial 7 Hari')
+        : 'Buat Akun Baru';
+    }
+  };
+  document.querySelectorAll('[data-reg-mode]').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('[data-reg-mode]').forEach((b) => b.classList.remove('active'));
+      tab.classList.add('active');
+      regMode = tab.dataset.regMode === 'license' ? 'license' : 'trial';
+      regOtpSent = false;
+      if ($('reg-otp')) $('reg-otp').value = '';
+      syncRegModeUi();
+    });
+  });
+  $('btn-resend-reg-otp')?.addEventListener('click', async () => {
+    const name = $('reg-name').value.trim();
+    const email = $('reg-email').value.trim();
+    const password = $('reg-password').value;
+    if (!name || !email || password.length < 6) {
+      showToast('Lengkapi nama, email, dan password minimal 6 karakter.', 'error');
+      return;
+    }
+    try {
+      await apiCall('requestRegisterOtp', { name, email, password });
+      showToast('Kode OTP baru dikirim ke email Anda.', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+  syncRegModeUi();
+
   $('register-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const btn = e.target.querySelector('button[type="submit"]');
+    const btn = $('btn-reg-submit') || e.target.querySelector('button[type="submit"]');
+    const name = $('reg-name').value.trim();
+    const email = $('reg-email').value.trim();
+    const password = $('reg-password').value;
+
+    if (regMode === 'trial' && !regOtpSent) {
+      await withSubmitLock(btn, 'Mengirim OTP...', async () => {
+        try {
+          await apiCall('requestRegisterOtp', { name, email, password });
+          regOtpSent = true;
+          syncRegModeUi();
+          $('reg-otp')?.focus();
+          showToast('Kode OTP dikirim ke email Anda (berlaku 15 menit).', 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+      return;
+    }
+
     await withSubmitLock(btn, 'Mendaftar...', async () => {
       try {
         const data = await apiCall('register', {
-          name: $('reg-name').value.trim(),
-          email: $('reg-email').value.trim(),
+          name,
+          email,
           currency: $('reg-currency').value,
-          password: $('reg-password').value,
-          license_code: $('reg-license').value.trim().toUpperCase(),
+          password,
+          license_code: regMode === 'license' ? $('reg-license').value.trim().toUpperCase() : '',
+          otp: regMode === 'trial' ? ($('reg-otp')?.value.trim() || '') : '',
         });
         setSession(data.token, data.user);
-        showToast('Akun berhasil dibuat!', 'success');
+        showToast(regMode === 'trial' ? 'Free Trial 7 Hari Paket Extra aktif!' : 'Akun berhasil dibuat!', 'success');
         await enterApp();
       } catch (err) {
         showToast(err.message, 'error');
@@ -4331,11 +4427,13 @@ function bindEvents() {
       await withSubmitLock(btn, 'Mengaktifkan...', async () => {
         try {
           const res = await apiCall('redeemLicense', { license_code: code });
-          state.user = { ...state.user, ...res.user };
+          state.user = { ...state.user, ...res.user, is_expired: false };
           localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(state.user));
           $('redeem-license-form').reset();
           renderUserProfile();
+          renderTrialBanner();
           await loadAllData();
+          renderTrialBanner();
           showToast(`Paket aktif: ${TIER_LIMITS[getUserTier()].label}`, 'success');
         } catch (err) {
           showToast(err.message, 'error');

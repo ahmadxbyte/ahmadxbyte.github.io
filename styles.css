@@ -3899,3 +3899,35 @@ html.theme-animating *::after {
   border-radius: 12px;
   background: var(--surface-alt);
 }
+
+.reg-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 4px;
+}
+
+.trial-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: var(--primary-soft);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  color: var(--text);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.trial-banner.expired {
+  background: rgba(244, 63, 94, 0.12);
+  border-color: rgba(244, 63, 94, 0.35);
+}
+.trial-banner-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}

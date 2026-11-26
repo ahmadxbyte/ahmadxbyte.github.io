@@ -100,6 +100,10 @@
 
           <!-- Register Form -->
           <form id="register-form" class="auth-form hidden">
+            <div class="subtabs reg-mode-tabs" id="reg-mode-tabs" role="tablist">
+              <button type="button" class="subtab-btn active" data-reg-mode="trial">Trial 7 Hari (Extra)</button>
+              <button type="button" class="subtab-btn" data-reg-mode="license">Pakai Kode Lisensi</button>
+            </div>
             <div class="field">
               <label for="reg-name">Nama Lengkap</label>
               <input id="reg-name" type="text" required placeholder="Ahmad Husain"/>
@@ -118,11 +122,18 @@
               <label for="reg-password">Password</label>
               <input id="reg-password" type="password" required minlength="6" placeholder="Minimal 6 karakter" autocomplete="new-password"/>
             </div>
-            <div class="field">
+            <div id="reg-license-wrap" class="field hidden">
               <label for="reg-license">Kode Lisensi</label>
-              <input id="reg-license" type="text" required placeholder="Contoh: SML-XXXX-XXXX / MED-XXXX / EXT-XXXX" style="text-transform:uppercase"/>
+              <input id="reg-license" type="text" placeholder="Contoh: SML-XXXX-XXXX / MED-XXXX / EXT-XXXX" style="text-transform:uppercase"/>
             </div>
-            <button type="submit" class="btn btn-primary btn-block">Buat Akun Baru</button>
+            <div id="reg-otp-wrap" class="field hidden">
+              <div class="field-label-row">
+                <label for="reg-otp">Kode OTP Email</label>
+                <button type="button" id="btn-resend-reg-otp" class="btn-link">Kirim Ulang OTP</button>
+              </div>
+              <input id="reg-otp" type="text" inputmode="numeric" maxlength="6" placeholder="6 digit kode OTP dari email"/>
+            </div>
+            <button type="submit" id="btn-reg-submit" class="btn btn-primary btn-block">Kirim OTP &amp; Mulai Trial 7 Hari</button>
           </form>
         </div>
 
@@ -249,6 +260,8 @@
             </button>
           </div>
         </header>
+
+        <div id="trial-status-banner" class="trial-banner hidden"></div>
 
         <!-- VIEW: DASHBOARD -->
         <section id="view-dashboard" class="view-section">
