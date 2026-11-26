@@ -3586,6 +3586,9 @@ html.theme-animating *::after {
   object-fit: cover;
   display: block;
 }
+.tx-camera-box video.mirrored {
+  transform: scaleX(-1);
+}
 .tx-camera-guide {
   position: absolute;
   inset: 14px;

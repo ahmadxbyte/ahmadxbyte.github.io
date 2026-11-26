@@ -2903,6 +2903,7 @@ async function startTxCamera() {
       audio: false,
     });
     video.srcObject = _txCameraStream;
+    video.classList.toggle('mirrored', _txCameraFacing === 'user');
     await video.play();
     localStorage.setItem('mm_perm_camera', 'granted');
     refreshPermissionsUi();
@@ -4040,6 +4041,10 @@ function bindEvents() {
       if (typeof t === 'function') showToast(t('toast.lang_changed'), 'success');
     });
   }
+
+  $('btn-save-setup')?.addEventListener('click', () => {
+    $('profile-form')?.requestSubmit();
+  });
 
   $('profile-form').addEventListener('submit', async (e) => {
     e.preventDefault();
