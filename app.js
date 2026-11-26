@@ -3218,11 +3218,6 @@ function openTxModal(existing = null) {
     preview.innerHTML = '';
   }
   openModal('modal-tx');
-  if (showAiCamera) {
-    startTxCamera();
-  } else {
-    stopTxCamera();
-  }
 }
 
 function toggleTransferFields() {
@@ -7140,44 +7135,18 @@ function bindSmartFeatureHandlers() {
   };
 
   $('tx-form')?.addEventListener('click', async (ev) => {
-    const flipBtn = ev.target.closest('#btn-tx-camera-flip');
-    if (flipBtn) {
-      _txCameraFacing = _txCameraFacing === 'environment' ? 'user' : 'environment';
-      await startTxCamera();
+    const scanBtn = ev.target.closest('#btn-tx-scan-ai');
+    if (!scanBtn) return;
+    const file = state.pendingTxFile || ($('tx-receipt-file')?.files && $('tx-receipt-file').files[0]);
+    if (!file) {
+      showToast('Ambil foto atau pilih file struk terlebih dahulu.', 'info');
       return;
     }
-    const captureBtn = ev.target.closest('#btn-tx-camera-capture');
-    if (captureBtn) {
-      const video = $('tx-camera-video');
-      if (!video || !video.videoWidth || !video.videoHeight) {
-        showToast('Kamera belum siap. Tunggu sebentar atau gunakan Galeri.', 'error');
-        return;
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
-      if (!blob) {
-        showToast('Gagal mengambil gambar dari kamera.', 'error');
-        return;
-      }
-      const file = new File([blob], `struk-${Date.now()}.jpg`, { type: 'image/jpeg' });
-      await processReceiptFile(file, captureBtn);
+    if (file.type && !file.type.startsWith('image/')) {
+      showToast('Scan AI hanya mendukung file gambar/foto struk.', 'error');
       return;
     }
-    const ocrBtn = ev.target.closest('#btn-tx-ai-ocr');
-    if (ocrBtn) {
-      $('tx-ai-ocr-file')?.click();
-    }
-  });
-
-  $('tx-form')?.addEventListener('change', async (ev) => {
-    if (ev.target.id !== 'tx-ai-ocr-file') return;
-    const file = ev.target.files && ev.target.files[0];
-    ev.target.value = '';
-    if (!file) return;
-    await processReceiptFile(file, $('btn-tx-ai-ocr') || $('btn-tx-camera-capture'));
+    await processReceiptFile(file, scanBtn);
   });
 
   const presetBox = $('tx-preset-chips');
