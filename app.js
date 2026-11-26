@@ -3834,7 +3834,8 @@ function bindEvents() {
         localStorage.setItem('mm_perm_gyro', res);
         if (res === 'granted') {
           localStorage.removeItem('mm_gyro_denied');
-          if (document.documentElement.getAttribute('data-ui-style') === 'liquidglass') {
+          const curUi = document.documentElement.getAttribute('data-ui-style');
+          if (curUi === 'liquidglass' || curUi === 'glassesbubble') {
             if (_gyroCleanup) { _gyroCleanup(); _gyroCleanup = null; }
             syncLiquidGlassGyro(true);
           }
@@ -4082,6 +4083,7 @@ function bindEvents() {
     applyUiStyle(e.target.value);
     const labels = {
       liquidglass: 'Tema Apple Liquid Glass aktif.',
+      glassesbubble: 'Tema Glasses Bubble aktif.',
       handdrawn: 'Tema Hand-drawn (Sketchbook) aktif.',
       terminal: 'Tema Terminal (Hacker) aktif.',
       anime: 'Tema Manga (Gaya Komik) aktif.',
@@ -4471,11 +4473,30 @@ function bindEvents() {
 const THEME_KEY = 'mm_theme';
 const UI_STYLE_KEY = 'mm_ui_style';
 
+function syncThemeColorMeta() {
+  if (isAdminRouteActive()) return;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (!meta) return;
+  const ui = document.documentElement.getAttribute('data-ui-style') || 'neumorphism';
+  const theme = document.documentElement.getAttribute('data-theme') || 'light';
+  const map = {
+    liquidglass: { light: '#9ec5ff', dark: '#071122' },
+    glassesbubble: { light: '#dce8ff', dark: '#0b0e14' },
+    neumorphism: { light: '#e6ebf2', dark: '#1e232a' },
+    handdrawn: { light: '#fdfbf7', dark: '#1c1917' },
+    terminal: { light: '#020617', dark: '#020617' },
+    anime: { light: '#fff9fb', dark: '#18181b' },
+  };
+  const color = (map[ui] && map[ui][theme]) || '#059669';
+  meta.setAttribute('content', color);
+}
+
 function applyUiStyle(style) {
-  const active = ['liquidglass', 'handdrawn', 'terminal', 'anime'].includes(style) ? style : 'neumorphism';
+  const active = ['liquidglass', 'glassesbubble', 'handdrawn', 'terminal', 'anime'].includes(style) ? style : 'neumorphism';
   document.documentElement.setAttribute('data-ui-style', active);
   localStorage.setItem(UI_STYLE_KEY, active);
-  syncLiquidGlassGyro(active === 'liquidglass');
+  syncLiquidGlassGyro(active === 'liquidglass' || active === 'glassesbubble');
+  syncThemeColorMeta();
 }
 
 // --- Gyro / Pointer Light Silhouette for Apple Liquid Glass ---
@@ -4615,6 +4636,7 @@ function applyTheme(theme) {
   const active = theme === 'dark' ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', active);
   localStorage.setItem(THEME_KEY, active);
+  syncThemeColorMeta();
   const sunSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
   const moonSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
   document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
@@ -6471,7 +6493,6 @@ function bindSmartFeatureHandlers() {
         return;
       }
       const file = new File([blob], `struk-${Date.now()}.jpg`, { type: 'image/jpeg' });
-      stopTxCamera();
       await processReceiptFile(file, captureBtn);
       return;
     }
@@ -6486,7 +6507,6 @@ function bindSmartFeatureHandlers() {
     const file = ev.target.files && ev.target.files[0];
     ev.target.value = '';
     if (!file) return;
-    stopTxCamera();
     await processReceiptFile(file, $('btn-tx-ai-ocr') || $('btn-tx-camera-capture'));
   });
 
