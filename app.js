@@ -6623,8 +6623,12 @@ function renderPortfolioPanel() {
     const liveText = m.hasLive
       ? (m.isIdx ? formatMoney(m.livePrice) : `$${m.livePrice.toLocaleString('en-US', { maximumFractionDigits: 4 })}`)
       : 'Belum refresh';
+    const trendSvg = pnl < 0
+      ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Turun"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></svg>'
+      : '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Naik"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>';
+    const wmCls = m.market === 'global' ? 'wm-global' : m.market === 'crypto' ? 'wm-crypto' : 'wm-idx';
     return `
-      <div class="portfolio-card">
+      <div class="portfolio-card has-wm ${wmCls}">
         <div class="portfolio-head">
           <div>
             <span class="badge neutral">${escapeHtml(m.market.toUpperCase())}</span>
@@ -6636,12 +6640,15 @@ function renderPortfolioPanel() {
             <strong class="mono ${cls}">${pnl >= 0 ? '+' : ''}${formatBalanceDisplay(pnl)} (${pnl >= 0 ? '+' : ''}${pnlPct}%)</strong>
           </div>
         </div>
-        <div class="portfolio-meta" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <div class="portfolio-meta">
           <span class="muted">Modal: <strong class="mono">${formatBalanceDisplay(m.modalIdr)}</strong> → Nilai: <strong class="mono">${formatBalanceDisplay(m.currentIdr)}</strong></span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px">
           <span style="display:inline-flex;gap:6px">
             <button type="button" class="btn btn-sm btn-outline" data-edit-asset="${escapeHtml(a.id)}">Edit</button>
             <button type="button" class="btn btn-sm btn-danger-outline" data-del-asset="${escapeHtml(a.id)}">Hapus</button>
           </span>
+          <span class="${pnl < 0 ? 'text-rose' : 'text-emerald'}" style="display:inline-flex;align-items:center;opacity:0.9">${trendSvg}</span>
         </div>
       </div>
     `;

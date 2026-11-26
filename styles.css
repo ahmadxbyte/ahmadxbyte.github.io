@@ -3973,3 +3973,36 @@ html.theme-animating *::after {
 #wallets-panel-portfolio .toolbar-filters {
   grid-template-columns: 1fr;
 }
+
+.portfolio-card.has-wm {
+  position: relative;
+  overflow: hidden;
+}
+.portfolio-card.has-wm::before {
+  content: '';
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 108px;
+  height: 108px;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  opacity: 0.085;
+  pointer-events: none;
+  z-index: 0;
+}
+.portfolio-card.wm-idx::before {
+  background-image: url('./assets/wm-idx.png');
+}
+.portfolio-card.wm-global::before {
+  background-image: url('./assets/wm-global.png');
+}
+.portfolio-card.wm-crypto::before {
+  background-image: url('./assets/wm-crypto.png');
+}
+.portfolio-card.has-wm > * {
+  position: relative;
+  z-index: 1;
+}
