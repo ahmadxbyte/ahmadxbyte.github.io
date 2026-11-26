@@ -1705,12 +1705,26 @@ function toLocalTimeKey(iso) {
   return `${hh}:${mm}`;
 }
 
+function getTxEffectiveTimeKey(tx) {
+  let tm = toLocalTimeKey(tx?.date);
+  if ((!tm || tm === '00:00') && tx?.created_at && toLocalDateKey(tx.created_at) === toLocalDateKey(tx?.date)) {
+    tm = toLocalTimeKey(tx.created_at);
+  }
+  return tm;
+}
+
+function compareTxDesc(a, b) {
+  const keyA = `${toLocalDateKey(a?.date)} ${getTxEffectiveTimeKey(a) || '00:00'}`;
+  const keyB = `${toLocalDateKey(b?.date)} ${getTxEffectiveTimeKey(b) || '00:00'}`;
+  if (keyB !== keyA) return keyB.localeCompare(keyA);
+  const tsA = new Date(a?.created_at || a?.updated_at || 0).getTime() || 0;
+  const tsB = new Date(b?.created_at || b?.updated_at || 0).getTime() || 0;
+  return tsB - tsA;
+}
+
 function formatTxDateCell(iso, createdAt) {
   const dateHtml = escapeHtml(formatDate(iso));
-  let tm = toLocalTimeKey(iso);
-  if ((!tm || tm === '00:00') && createdAt && toLocalDateKey(createdAt) === toLocalDateKey(iso)) {
-    tm = toLocalTimeKey(createdAt);
-  }
+  const tm = getTxEffectiveTimeKey({ date: iso, created_at: createdAt });
   return tm ? `${dateHtml}<div class="muted">${escapeHtml(tm)}</div>` : dateHtml;
 }
 
@@ -2015,7 +2029,7 @@ function renderRecentTransactions() {
     ? state.transactions.filter((t) => toLocalDateKey(t.date) === selDate)
     : state.transactions;
   const recent = [...baseList]
-    .sort((a, b) => (new Date(b.date || 0).getTime() || 0) - (new Date(a.date || 0).getTime() || 0))
+    .sort(compareTxDesc)
     .slice(0, 5);
   if (!recent.length) {
     body.innerHTML = `<tr><td colspan="7" class="muted">${escapeHtml(t('common.no_tx'))}</td></tr>`;
@@ -2062,7 +2076,7 @@ function getFilteredTransactions() {
       }
       return true;
     })
-    .sort((a, b) => (new Date(b.date || 0).getTime() || 0) - (new Date(a.date || 0).getTime() || 0));
+    .sort(compareTxDesc);
 }
 
 function renderTransactions() {
