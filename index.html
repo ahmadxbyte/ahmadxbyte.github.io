@@ -281,17 +281,17 @@
                 <span id="kpi-wallet-count" class="kpi-sub">0 dompet terdaftar</span>
                 <button type="button" id="btn-toggle-balance" class="balance-eye-btn" aria-label="Sembunyikan / Tampilkan Saldo" title="Sembunyikan / Tampilkan Saldo"></button>
               </article>
-              <article class="kpi-card">
+              <article class="kpi-card" data-kpi-detail="income" style="cursor:pointer" title="Klik untuk rincian pemasukan">
                 <span class="kpi-label" data-i18n="dash.kpi.income">Pemasukan Bulan Ini</span>
                 <strong id="kpi-income" class="kpi-value mono text-emerald">Rp 0</strong>
                 <span id="kpi-income-count" class="kpi-sub">0 transaksi</span>
               </article>
-              <article class="kpi-card">
+              <article class="kpi-card" data-kpi-detail="expense" style="cursor:pointer" title="Klik untuk rincian pengeluaran">
                 <span class="kpi-label" data-i18n="dash.kpi.expense">Pengeluaran Bulan Ini</span>
                 <strong id="kpi-expense" class="kpi-value mono text-rose">Rp 0</strong>
                 <span id="kpi-expense-count" class="kpi-sub">0 transaksi</span>
               </article>
-              <article class="kpi-card">
+              <article class="kpi-card" data-kpi-detail="net" style="cursor:pointer" title="Klik untuk rincian arus kas bersih">
                 <span class="kpi-label" data-i18n="dash.kpi.net">Arus Kas Bersih</span>
                 <strong id="kpi-net" class="kpi-value mono">Rp 0</strong>
                 <span id="kpi-doc-count" class="kpi-sub">0 bukti tersimpan</span>
@@ -1468,6 +1468,17 @@
             <button type="submit" class="btn btn-primary">Simpan Aset</button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- MODAL: KPI DETAIL -->
+    <div id="modal-kpi-detail" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="kpi-detail-title">Rincian Bulan Ini</h3>
+          <button type="button" class="icon-btn" data-close-modal="modal-kpi-detail" aria-label="Tutup"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </div>
+        <div id="kpi-detail-body" class="stack-form"></div>
       </div>
     </div>
 

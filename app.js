@@ -1795,6 +1795,114 @@ function formatTxExportDate(iso) {
   return tm && tm !== '00:00' ? `${dk} ${tm}` : dk;
 }
 
+function openKpiDetailModal(kind) {
+  const titleEl = $('kpi-detail-title');
+  const bodyEl = $('kpi-detail-body');
+  if (!titleEl || !bodyEl) return;
+
+  const selDate = state.selectedDate;
+  const selMonth = selDate ? selDate.slice(0, 7) : state.selectedMonth;
+  const monthTxs = selDate
+    ? state.transactions.filter((tx) => {
+        const dk = toLocalDateKey(tx.date);
+        return dk && dk.slice(0, 7) === selMonth && dk <= selDate;
+      })
+    : state.transactions.filter((tx) => toLocalDateKey(tx.date).slice(0, 7) === selMonth);
+
+  const incomes = monthTxs.filter((tx) => tx.type === 'income');
+  const expenses = monthTxs.filter((tx) => tx.type === 'expense');
+  const totalInc = incomes.reduce((s, tx) => s + Number(tx.amount || 0), 0);
+  const totalExp = expenses.reduce((s, tx) => s + Number(tx.amount || 0), 0);
+  const net = totalInc - totalExp;
+
+  let list = [];
+  if (kind === 'income') {
+    titleEl.textContent = `Rincian Pemasukan (${selMonth})`;
+    list = [...incomes].sort(compareTxDesc);
+  } else if (kind === 'expense') {
+    titleEl.textContent = `Rincian Pengeluaran (${selMonth})`;
+    list = [...expenses].sort(compareTxDesc);
+  } else {
+    titleEl.textContent = `Rincian Arus Kas Bersih (${selMonth})`;
+    list = [...incomes, ...expenses].sort(compareTxDesc);
+  }
+
+  const byCat = {};
+  list.forEach((tx) => {
+    const cat = tx.category || 'Lainnya';
+    const key = kind === 'net' ? `${tx.type === 'income' ? '+' : '−'} ${cat}` : cat;
+    byCat[key] = (byCat[key] || 0) + Number(tx.amount || 0);
+  });
+  const catEntries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+  const totalForPct = Math.max(1, list.reduce((s, tx) => s + Number(tx.amount || 0), 0));
+
+  const summaryHtml = kind === 'net'
+    ? `
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+        <div class="stock-metric-box"><span>Pemasukan</span><strong class="mono text-emerald">${formatTxAmountDisplay(totalInc)}</strong></div>
+        <div class="stock-metric-box"><span>Pengeluaran</span><strong class="mono text-rose">${formatTxAmountDisplay(totalExp)}</strong></div>
+        <div class="stock-metric-box"><span>Arus Kas Bersih</span><strong class="mono ${net >= 0 ? 'text-emerald' : 'text-rose'}">${net >= 0 ? '+' : ''}${formatTxAmountDisplay(net)}</strong></div>
+      </div>
+    `
+    : `
+      <div class="stock-metric-box" style="display:flex;justify-content:space-between;align-items:center">
+        <span>Total (${list.length} transaksi s/d ${escapeHtml(selDate || selMonth)})</span>
+        <strong class="mono ${kind === 'income' ? 'text-emerald' : 'text-rose'}" style="font-size:1rem">${formatTxAmountDisplay(kind === 'income' ? totalInc : totalExp)}</strong>
+      </div>
+    `;
+
+  const catHtml = catEntries.length
+    ? `
+      <div>
+        <div class="muted" style="font-size:0.78rem;font-weight:700;margin-bottom:6px">Ringkasan per Kategori</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          ${catEntries.map(([cat, amt]) => {
+            const pct = Math.round((amt / totalForPct) * 100);
+            const isInc = kind === 'income' || (kind === 'net' && cat.startsWith('+'));
+            return `
+              <div>
+                <div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:3px">
+                  <span>${escapeHtml(cat)} <span class="muted">(${pct}%)</span></span>
+                  <strong class="mono">${formatTxAmountDisplay(amt)}</strong>
+                </div>
+                <div class="progress-track" style="height:6px">
+                  <div class="progress-fill" style="width:${pct}%;background:${isInc ? '#10b981' : '#f43f5e'}"></div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `
+    : '';
+
+  const listHtml = list.length
+    ? `
+      <div>
+        <div class="muted" style="font-size:0.78rem;font-weight:700;margin-bottom:6px">Daftar Transaksi (${list.length})</div>
+        <div style="display:flex;flex-direction:column;gap:8px;max-height:280px;overflow-y:auto">
+          ${list.map((tx) => {
+            const isInc = tx.type === 'income';
+            const tm = getTxEffectiveTimeKey(tx);
+            return `
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--surface-alt)">
+                <div style="min-width:0">
+                  <div style="font-weight:700;font-size:0.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(tx.title || '-')}</div>
+                  <div class="muted" style="font-size:0.74rem">${escapeHtml(formatDate(tx.date))}${tm ? ` • ${escapeHtml(tm)}` : ''} • ${escapeHtml(tx.category || '-')} • ${escapeHtml(getWalletName(tx.wallet_id))}</div>
+                </div>
+                <strong class="mono ${isInc ? 'text-emerald' : 'text-rose'}" style="flex-shrink:0;font-size:0.84rem">${isInc ? '+' : '-'}${formatTxAmountDisplay(tx.amount)}</strong>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `
+    : '<p class="muted" style="font-size:0.84rem">Belum ada transaksi pada periode ini.</p>';
+
+  bodyEl.innerHTML = summaryHtml + catHtml + listHtml;
+  openModal('modal-kpi-detail');
+}
+
 function renderDashboard() {
   const balances = computeWalletBalances();
   const totalBalance = Object.values(balances).reduce((sum, v) => sum + v, 0);
@@ -4060,6 +4168,11 @@ function bindEvents() {
   });
 
   document.addEventListener('click', async (e) => {
+    const kpiCard = e.target.closest('[data-kpi-detail]');
+    if (kpiCard) {
+      openKpiDetailModal(kpiCard.dataset.kpiDetail);
+      return;
+    }
     const editAsset = e.target.closest('[data-edit-asset]');
     if (editAsset) {
       const a = state.assets.find((x) => x.id === editAsset.dataset.editAsset);
@@ -4691,6 +4804,11 @@ function bindEvents() {
 
   // Delegated Edit / Delete / Preview clicks
   document.addEventListener('click', async (e) => {
+    const kpiCard = e.target.closest('[data-kpi-detail]');
+    if (kpiCard) {
+      openKpiDetailModal(kpiCard.dataset.kpiDetail);
+      return;
+    }
     const previewDocBtn = e.target.closest('[data-preview-doc]');
     if (previewDocBtn) {
       const docObj = state.documents.find((d) => d.id === previewDocBtn.dataset.previewDoc);
