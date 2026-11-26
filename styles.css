@@ -3964,6 +3964,12 @@ html.theme-animating *::after {
 .kpi-grid.asset-kpi-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+.kpi-grid.asset-kpi-grid .kpi-card {
+  grid-column: auto;
+}
 .kpi-grid.asset-kpi-grid .asset-kpi-main {
   grid-column: 1 / -1;
+}
+#wallets-panel-portfolio .toolbar-filters {
+  grid-template-columns: 1fr;
 }
