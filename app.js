@@ -6397,7 +6397,7 @@ function renderPortfolioPanel() {
       const padL = 54;
       const padR = 24;
       const padT = 16;
-      const padB = 28;
+      const padB = 38;
       const plotW = wSvg - padL - padR;
       const plotH = hSvg - padT - padB;
       const getX = (idx) => rows.length === 1 ? padL + plotW / 2 : padL + (idx / (rows.length - 1)) * plotW;
@@ -6431,21 +6431,16 @@ function renderPortfolioPanel() {
               const ym = getY(r.modal);
               const yc = getY(r.currentVal);
               const shortName = r.w.name.length > 12 ? `${r.w.name.slice(0, 11)}…` : r.w.name;
+              const pctColor = r.pnl > 0 ? '#10b981' : r.pnl < 0 ? '#f43f5e' : 'var(--muted)';
+              const pctText = `${r.pnl >= 0 ? '+' : ''}${r.pnlPct}%`;
               return `
                 <polygon points="${cx.toFixed(1)},${(ym - 4.5).toFixed(1)} ${(cx + 4.5).toFixed(1)},${ym.toFixed(1)} ${cx.toFixed(1)},${(ym + 4.5).toFixed(1)} ${(cx - 4.5).toFixed(1)},${ym.toFixed(1)}" fill="${modalColor}" stroke="var(--surface)" stroke-width="1.2" />
                 <circle cx="${cx.toFixed(1)}" cy="${yc.toFixed(1)}" r="4.5" fill="${marketColor}" stroke="var(--surface)" stroke-width="1.5" />
-                <text x="${cx.toFixed(1)}" y="${padT + plotH + 16}" text-anchor="middle" fill="var(--text)" font-size="9.5" font-weight="700">${escapeHtml(shortName)}</text>
+                <text x="${cx.toFixed(1)}" y="${padT + plotH + 14}" text-anchor="middle" fill="var(--text)" font-size="9.5" font-weight="700">${escapeHtml(shortName)}</text>
+                <text x="${cx.toFixed(1)}" y="${padT + plotH + 25}" text-anchor="middle" fill="${pctColor}" font-size="8" font-weight="700" font-family="JetBrains Mono, monospace">${escapeHtml(pctText)}</text>
               `;
             }).join('')}
           </svg>
-          <div class="portfolio-line-labels">
-            ${rows.map((r) => `
-              <div class="portfolio-line-lbl">
-                <strong>${escapeHtml(r.w.name)}</strong>
-                <span class="mono ${r.pnl > 0 ? 'text-emerald' : r.pnl < 0 ? 'text-rose' : ''}">${formatBalanceDisplay(r.currentVal)} (${r.pnl >= 0 ? '+' : ''}${r.pnlPct}%)</span>
-              </div>
-            `).join('')}
-          </div>
           <div class="portfolio-legend-box">
             <span><span class="legend-diamond" style="background:${modalColor}"></span>${escapeHtml(t('portfolio.modal_short'))}</span>
             <span><span class="legend-circle" style="background:${marketColor}"></span>${escapeHtml(t('portfolio.market_short'))}</span>
