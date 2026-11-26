@@ -641,6 +641,28 @@ input[type="time"] {
   gap: 6px;
 }
 
+#admin-content .topbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+#admin-content .topbar-left {
+  flex: 1;
+  min-width: 0;
+}
+
+#admin-content .topbar-row > div:last-child {
+  flex-shrink: 0;
+}
+
+@media (max-width: 899px) {
+  #admin-content .topbar h2 {
+    font-size: 1.05rem;
+  }
+}
+
 .topbar-profile-pill,
 [data-theme-toggle] {
   width: 100px;
