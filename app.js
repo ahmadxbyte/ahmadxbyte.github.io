@@ -173,7 +173,7 @@ function openHideAmountPopup() {
         <div style="display:flex;flex-direction:column;gap:8px">
           <button type="button" id="hide-amount-saldo" class="btn btn-primary" style="width:100%"></button>
           <button type="button" id="hide-amount-all" class="btn" style="width:100%"></button>
-          <button type="button" id="hide-amount-cancel" class="btn" style="width:100%;color:var(--muted)">Batal</button>
+          <button type="button" id="hide-amount-cancel" class="btn" style="width:100%;background:linear-gradient(135deg,#f43f5e,#e11d48);color:#ffffff;border:none">Batal</button>
         </div>
       </div>`;
     document.body.appendChild(modal);
@@ -4434,34 +4434,32 @@ function syncLiquidGlassGyro(enabled) {
       _gyroCleanup();
       _gyroCleanup = null;
     }
-    ['--light-bx', '--light-by', '--light-ix', '--light-iy'].forEach((p) => {
+    ['--light-ix', '--light-iy'].forEach((p) => {
       root.style.removeProperty(p);
     });
     return;
   }
   if (_gyroCleanup) return;
 
-  let targetBx = -4;
-  let targetBy = -4;
-  let curBx = -4;
-  let curBy = -4;
+  let targetIx = 2.5;
+  let targetIy = 2.5;
+  let curIx = 2.5;
+  let curIy = 2.5;
   let hasGyroData = false;
   let rafId = null;
 
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
-  const applyVars = (bx, by) => {
-    root.style.setProperty('--light-bx', `${bx.toFixed(1)}px`);
-    root.style.setProperty('--light-by', `${by.toFixed(1)}px`);
-    root.style.setProperty('--light-ix', `${(-bx * 0.85).toFixed(1)}px`);
-    root.style.setProperty('--light-iy', `${(-by * 0.85).toFixed(1)}px`);
+  const applyVars = (ix, iy) => {
+    root.style.setProperty('--light-ix', `${ix.toFixed(1)}px`);
+    root.style.setProperty('--light-iy', `${iy.toFixed(1)}px`);
   };
 
   const tick = () => {
-    curBx += (targetBx - curBx) * 0.22;
-    curBy += (targetBy - curBy) * 0.22;
-    applyVars(curBx, curBy);
-    if (Math.abs(targetBx - curBx) > 0.08 || Math.abs(targetBy - curBy) > 0.08) {
+    curIx += (targetIx - curIx) * 0.22;
+    curIy += (targetIy - curIy) * 0.22;
+    applyVars(curIx, curIy);
+    if (Math.abs(targetIx - curIx) > 0.06 || Math.abs(targetIy - curIy) > 0.06) {
       rafId = requestAnimationFrame(tick);
     } else {
       rafId = null;
@@ -4477,8 +4475,8 @@ function syncLiquidGlassGyro(enabled) {
     hasGyroData = true;
     const gamma = clamp(e.gamma || 0, -30, 30);
     const beta = clamp((e.beta || 35) - 35, -30, 30);
-    targetBx = (gamma / 30) * 10;
-    targetBy = (beta / 30) * 10;
+    targetIx = -(gamma / 30) * 5;
+    targetIy = -(beta / 30) * 5;
     scheduleTick();
   };
 
@@ -4488,8 +4486,8 @@ function syncLiquidGlassGyro(enabled) {
     if (!g || (g.x == null && g.y == null)) return;
     const gx = clamp(g.x || 0, -7, 7);
     const gy = clamp((g.y || -5) + 5, -7, 7);
-    targetBx = -(gx / 7) * 10;
-    targetBy = (gy / 7) * 10;
+    targetIx = (gx / 7) * 5;
+    targetIy = -(gy / 7) * 5;
     scheduleTick();
   };
 
@@ -4498,8 +4496,8 @@ function syncLiquidGlassGyro(enabled) {
     if (!window.innerWidth || !window.innerHeight) return;
     const nx = (e.clientX / window.innerWidth) * 2 - 1;
     const ny = (e.clientY / window.innerHeight) * 2 - 1;
-    targetBx = clamp(nx * 10, -10, 10);
-    targetBy = clamp(ny * 10, -10, 10);
+    targetIx = clamp(-nx * 5, -5, 5);
+    targetIy = clamp(-ny * 5, -5, 5);
     scheduleTick();
   };
 
@@ -4512,40 +4510,28 @@ function syncLiquidGlassGyro(enabled) {
   };
 
   let gestureHandler = null;
-  let requesting = false;
   const needsOrientPerm = typeof window.DeviceOrientationEvent !== 'undefined'
     && typeof window.DeviceOrientationEvent.requestPermission === 'function';
-  const needsMotionPerm = typeof window.DeviceMotionEvent !== 'undefined'
-    && typeof window.DeviceMotionEvent.requestPermission === 'function';
 
-  if (needsOrientPerm || needsMotionPerm) {
-    gestureHandler = async () => {
-      if (requesting || sensorsAttached) return;
-      requesting = true;
-      try {
-        let granted = false;
-        if (needsOrientPerm) {
-          const r1 = await window.DeviceOrientationEvent.requestPermission();
-          if (r1 === 'granted') granted = true;
+  if (needsOrientPerm) {
+    // Only request permission once; never re-prompt if user already denied
+    if (localStorage.getItem('mm_gyro_denied') !== '1') {
+      gestureHandler = async () => {
+        gestureHandler = null;
+        try {
+          const res = await window.DeviceOrientationEvent.requestPermission();
+          if (res === 'granted') {
+            localStorage.removeItem('mm_gyro_denied');
+            attachSensors();
+          } else if (res === 'denied') {
+            localStorage.setItem('mm_gyro_denied', '1');
+          }
+        } catch (_) {
+          // Ignore if gesture rejected; desktop pointer fallback stays active
         }
-        if (needsMotionPerm) {
-          const r2 = await window.DeviceMotionEvent.requestPermission();
-          if (r2 === 'granted') granted = true;
-        }
-        if (granted) {
-          attachSensors();
-          document.removeEventListener('click', gestureHandler, true);
-          document.removeEventListener('touchend', gestureHandler, true);
-          gestureHandler = null;
-        }
-      } catch (_) {
-        // iOS may reject non-activating gestures; keep listener for next tap
-      } finally {
-        requesting = false;
-      }
-    };
-    document.addEventListener('click', gestureHandler, true);
-    document.addEventListener('touchend', gestureHandler, { capture: true, passive: true });
+      };
+      document.addEventListener('click', gestureHandler, { capture: true, once: true });
+    }
   } else {
     attachSensors();
   }
@@ -4560,7 +4546,6 @@ function syncLiquidGlassGyro(enabled) {
     }
     if (gestureHandler) {
       document.removeEventListener('click', gestureHandler, true);
-      document.removeEventListener('touchend', gestureHandler, true);
     }
     window.removeEventListener('pointermove', onPointerMove);
   };
