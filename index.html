@@ -12,10 +12,22 @@
     <meta name="apple-mobile-web-app-title" content="E-Management Money"/>
     <meta name="theme-color" content="#059669"/>
     <script>
-      if (location.search.indexOf('adminLogin') !== -1 || location.hash === '#admin') {
+      if (location.search.indexOf('adminLogin') !== -1 || location.hash === '#admin' || location.hash === '#adminLogin') {
+        if (window.self === window.top && location.pathname.indexOf('adminLogin') === -1) {
+          location.replace('./adminLogin/');
+        }
         document.title = 'Admin Panel — E-Management Money';
         var setAttr = function (sel, attr, val) { var el = document.querySelector(sel); if (el) el.setAttribute(attr, val); };
-        setAttr('link[rel="icon"]', 'href', 'assets/admin-icon.svg');
+        document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"]').forEach(function (el) { el.remove(); });
+        [
+          { rel: 'icon', type: 'image/svg+xml', href: 'assets/admin-icon.svg?v=2' },
+          { rel: 'icon', type: 'image/png', sizes: '192x192', href: 'adminLogin/admin-icon-192.png' },
+          { rel: 'shortcut icon', href: 'adminLogin/admin-icon-192.png' }
+        ].forEach(function (cfg) {
+          var link = document.createElement('link');
+          Object.keys(cfg).forEach(function (k) { link.setAttribute(k, cfg[k]); });
+          document.head.appendChild(link);
+        });
         setAttr('link[rel="apple-touch-icon"]', 'href', './admin-apple-touch-icon.png');
         setAttr('link[rel="manifest"]', 'href', 'admin-manifest.webmanifest');
         setAttr('meta[name="apple-mobile-web-app-title"]', 'content', 'Admin Money');
@@ -25,7 +37,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="styles.css?v=20261125a"/>
+    <link rel="stylesheet" href="styles.css?v=20261126b"/>
   </head>
   <body>
     <!-- Toast notification -->

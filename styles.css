@@ -465,7 +465,7 @@ input[type="date"] {
   box-shadow: var(--neu-shadow-out);
   display: flex;
   flex-direction: column;
-  padding: 20px 16px;
+  padding: max(20px, calc(env(safe-area-inset-top) + 12px)) 16px max(20px, env(safe-area-inset-bottom));
   z-index: 1100;
   transition: left 0.22s ease;
 }
@@ -2202,6 +2202,7 @@ html[data-ui-style="glassesbubble"][data-theme="dark"] {
     height: calc(100vh - 40px);
     margin: 20px 0 20px 20px;
     border-radius: 24px;
+    padding: 20px 16px;
     border: var(--neu-border);
     box-shadow: var(--neu-shadow-out);
     flex-shrink: 0;
