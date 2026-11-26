@@ -20,22 +20,14 @@ function copyRecursive(src, dest) {
   }
 }
 
-function minifyHtml(html) {
-  return html
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/>\s+</g, '><')
-    .trim();
-}
-
-function buildJs(relPath) {
-  const src = fs.readFileSync(path.join(ROOT, relPath), 'utf8');
+function obfuscateJsCode(src) {
   const min = transformSync(src, {
     loader: 'js',
     minify: true,
     target: 'es2020',
   }).code;
 
-  const obf = JavaScriptObfuscator.obfuscate(min, {
+  return JavaScriptObfuscator.obfuscate(min, {
     compact: true,
     identifierNamesGenerator: 'hexadecimal',
     renameGlobals: false,
@@ -51,6 +43,22 @@ function buildJs(relPath) {
     debugProtection: false,
     disableConsoleOutput: false,
   }).getObfuscatedCode();
+}
+
+function minifyHtml(html) {
+  const withObfScripts = html.replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi, (m, attrs, code) => {
+    if (/\bsrc\s*=/i.test(attrs) || !code.trim()) return m;
+    return `<script${attrs}>${obfuscateJsCode(code)}</script>`;
+  });
+  return withObfScripts
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/>\s+</g, '><')
+    .trim();
+}
+
+function buildJs(relPath) {
+  const src = fs.readFileSync(path.join(ROOT, relPath), 'utf8');
+  const obf = obfuscateJsCode(src);
 
   const dest = path.join(OUT, relPath);
   fs.writeFileSync(dest, obf, 'utf8');
