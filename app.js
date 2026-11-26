@@ -6585,33 +6585,33 @@ function renderPortfolioPanel() {
       `;
     };
 
-    const marketGroups = [
-      { key: 'idx', label: 'Saham Indo (IDX)' },
-      { key: 'global', label: 'Saham Luar (US)' },
-      { key: 'crypto', label: 'Crypto' },
-    ]
-      .map((g) => ({ ...g, items: rows.filter((r) => r.m.market === g.key) }))
-      .filter((g) => g.items.length > 0);
+    const marketLabels = { idx: 'Saham Indo (IDX)', global: 'Saham Luar (US)', crypto: 'Crypto' };
+    const savedMkt = localStorage.getItem('mm_portfolio_chart_market') || 'idx';
+    const activeMarketTab = marketFilter !== 'all' ? marketFilter : (marketLabels[savedMkt] ? savedMkt : 'idx');
+    document.querySelectorAll('[data-portfolio-market-tab]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.portfolioMarketTab === activeMarketTab);
+    });
 
+    const tabItems = rows.filter((r) => r.m.market === activeMarketTab);
     chartEl.className = 'portfolio-chart-full';
-    chartEl.innerHTML = marketGroups
-      .map((g, idx) => {
-        const gModal = g.items.reduce((s, r) => s + r.modal, 0);
-        const gCur = g.items.reduce((s, r) => s + r.currentVal, 0);
-        const gPnl = gCur - gModal;
-        const gPct = gModal > 0 ? ((gPnl / gModal) * 100).toFixed(1) : '0.0';
-        const gCls = gPnl > 0 ? 'text-emerald' : gPnl < 0 ? 'text-rose' : '';
-        return `
-          <div style="${idx > 0 ? 'margin-top:16px;padding-top:14px;border-top:1px solid var(--divider-color)' : ''}">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-              <strong style="font-size:0.86rem">${escapeHtml(g.label)} (${g.items.length})</strong>
-              <span class="mono ${gCls}" style="font-size:0.8rem;font-weight:700">${gPnl >= 0 ? '+' : ''}${formatBalanceDisplay(gPnl)} (${gPnl >= 0 ? '+' : ''}${gPct}%)</span>
-            </div>
-            ${buildChartHtml(g.items)}
+    if (!tabItems.length) {
+      chartEl.innerHTML = `<p class="muted" style="text-align:center;font-size:0.84rem;padding:12px 0">Belum ada aset di kategori ${escapeHtml(marketLabels[activeMarketTab] || activeMarketTab)}.</p>`;
+    } else {
+      const gModal = tabItems.reduce((s, r) => s + r.modal, 0);
+      const gCur = tabItems.reduce((s, r) => s + r.currentVal, 0);
+      const gPnl = gCur - gModal;
+      const gPct = gModal > 0 ? ((gPnl / gModal) * 100).toFixed(1) : '0.0';
+      const gCls = gPnl > 0 ? 'text-emerald' : gPnl < 0 ? 'text-rose' : '';
+      chartEl.innerHTML = `
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+            <strong style="font-size:0.86rem">${escapeHtml(marketLabels[activeMarketTab])} (${tabItems.length})</strong>
+            <span class="mono ${gCls}" style="font-size:0.8rem;font-weight:700">${gPnl >= 0 ? '+' : ''}${formatBalanceDisplay(gPnl)} (${gPnl >= 0 ? '+' : ''}${gPct}%)</span>
           </div>
-        `;
-      })
-      .join('');
+          ${buildChartHtml(tabItems)}
+        </div>
+      `;
+    }
   }
 
   listEl.innerHTML = rows.map(({ a, m, pnl, pnlPct }) => {
@@ -6796,6 +6796,13 @@ function bindSmartFeatureHandlers() {
   document.querySelectorAll('[data-portfolio-chart]').forEach((btn) => {
     btn.addEventListener('click', () => {
       localStorage.setItem('mm_portfolio_chart_type', btn.dataset.portfolioChart || 'donut');
+      renderPortfolioPanel();
+    });
+  });
+
+  document.querySelectorAll('[data-portfolio-market-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      localStorage.setItem('mm_portfolio_chart_market', btn.dataset.portfolioMarketTab || 'idx');
       renderPortfolioPanel();
     });
   });
