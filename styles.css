@@ -634,7 +634,7 @@ input[type="date"] {
 }
 
 .topbar-profile-pill,
-.topbar-row [data-theme-toggle] {
+[data-theme-toggle] {
   width: 100px;
   min-width: 100px;
   height: 38px;
@@ -651,7 +651,7 @@ input[type="date"] {
   cursor: default;
 }
 
-.topbar-row [data-theme-toggle] {
+[data-theme-toggle] {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -660,11 +660,11 @@ input[type="date"] {
   view-transition-name: theme-pill;
 }
 
-.topbar-row .theme-toggle-thumb {
+.theme-toggle-thumb {
   view-transition-name: theme-thumb;
 }
 
-.topbar-row .theme-toggle-label {
+.theme-toggle-label {
   view-transition-name: theme-label;
 }
 
