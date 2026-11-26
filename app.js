@@ -238,6 +238,7 @@ function afterHideChange() {
   renderDashboard();
   renderWallets();
   renderTransactions();
+  renderInvestments();
 }
 
 // --- Utilities ---
@@ -5626,7 +5627,7 @@ function lockMobileZoom() {
 
 // --- Admin Panel Logic ---
 const ADMIN_SESSION_KEY = 'mm_admin_key_session';
-let adminKeySession = sessionStorage.getItem(ADMIN_SESSION_KEY) || '';
+let adminKeySession = localStorage.getItem(ADMIN_SESSION_KEY) || '';
 let adminData = { users: [], licenses: [], payments: [] };
 
 function isAdminRouteActive() {
@@ -5648,7 +5649,7 @@ function showAdminView() {
 
 function exitAdminView() {
   adminKeySession = '';
-  sessionStorage.removeItem(ADMIN_SESSION_KEY);
+  localStorage.removeItem(ADMIN_SESSION_KEY);
   const url = new URL(window.location.href);
   url.searchParams.delete('adminLogin');
   url.hash = '';
@@ -5663,7 +5664,7 @@ function exitAdminView() {
 
 function logoutAdmin() {
   adminKeySession = '';
-  sessionStorage.removeItem(ADMIN_SESSION_KEY);
+  localStorage.removeItem(ADMIN_SESSION_KEY);
   adminData = { users: [], licenses: [], payments: [] };
   const keyInput = $('admin-key-input');
   if (keyInput) keyInput.value = '';
@@ -5688,7 +5689,7 @@ async function loadAdminDashboard(showToastOnOk = true) {
       applyDynamicMasters();
       renderPricingShowcase();
     }
-    sessionStorage.setItem(ADMIN_SESSION_KEY, adminKeySession);
+    localStorage.setItem(ADMIN_SESSION_KEY, adminKeySession);
     $('admin-login-box').classList.add('hidden');
     $('admin-content').classList.remove('hidden');
     renderAdminDashboard();
@@ -5696,7 +5697,7 @@ async function loadAdminDashboard(showToastOnOk = true) {
     if (showToastOnOk) showToast('Data admin dimuat.', 'success');
   } catch (err) {
     adminKeySession = '';
-    sessionStorage.removeItem(ADMIN_SESSION_KEY);
+    localStorage.removeItem(ADMIN_SESSION_KEY);
     $('admin-login-box').classList.remove('hidden');
     $('admin-content').classList.add('hidden');
     showToast(err.message, 'error');
@@ -5873,7 +5874,7 @@ function bindAdminEvents() {
     btn.disabled = true;
     const icon = btn.querySelector('svg');
     if (icon) icon.classList.add('loading-spinner');
-    showLoading('Memuat Ulang Admin', 'Memuat ulang halaman dan menyinkronkan data...');
+    showLoading('Sinkronisasi', 'Memuat ulang halaman dan menyinkronkan data...');
     setTimeout(() => {
       window.location.reload();
     }, 450);
@@ -6188,7 +6189,7 @@ function bindAdminEvents() {
       try {
         await apiCall('adminUpdateKey', { admin_key: adminKeySession, new_key: newKey });
         adminKeySession = newKey;
-        sessionStorage.setItem(ADMIN_SESSION_KEY, newKey);
+        localStorage.setItem(ADMIN_SESSION_KEY, newKey);
         $('admin-key-form').reset();
         showToast('Admin Key berhasil diperbarui.', 'success');
       } catch (err) {
@@ -6919,7 +6920,7 @@ function renderPortfolioPanel() {
     const qtyText = maskDigits(m.isIdx ? `${m.qty} Lot (${m.units.toLocaleString('id-ID')} lbr)` : `${m.qty} Unit`);
     const buyText = maskDigits(m.isIdx ? formatMoney(m.buyPrice) : `$${m.buyPrice.toLocaleString('en-US', { maximumFractionDigits: 4 })}`);
     const liveText = m.hasLive
-      ? (m.isIdx ? formatMoney(m.livePrice) : `$${m.livePrice.toLocaleString('en-US', { maximumFractionDigits: 4 })}`)
+      ? maskDigits(m.isIdx ? formatMoney(m.livePrice) : `$${m.livePrice.toLocaleString('en-US', { maximumFractionDigits: 4 })}`)
       : 'Belum refresh';
     const wmCls = m.market === 'global' ? 'wm-global' : m.market === 'crypto' ? 'wm-crypto' : 'wm-idx';
     return `
