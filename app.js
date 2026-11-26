@@ -6171,23 +6171,79 @@ function bindSmartFeatureHandlers() {
 
   const renderAiFormattedText = (el, rawText) => {
     if (!el) return;
+    if (el._aiTypeTimer) {
+      clearInterval(el._aiTypeTimer);
+      el._aiTypeTimer = null;
+    }
     const text = String(rawText || '-').replace(/\r\n/g, '\n').trim();
-    const lines = text.split('\n').map((line) => {
-      let l = line.trim();
-      if (!l) return '';
-      l = l.replace(/^#{1,6}\s+/, '');
-      const isBullet = /^[-*•]\s+/.test(l);
-      if (isBullet) l = l.replace(/^[-*•]\s+/, '');
-      const safe = escapeHtml(l)
-        .replace(/\*\*\*(.+?)\*\*\*/g, '<strong>$1</strong>')
-        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-        .replace(/\*(.+?)\*/g, '$1')
-        .replace(/\*/g, '');
-      return isBullet
-        ? `<div class="ai-line ai-bullet"><span>•</span><span>${safe}</span></div>`
-        : `<div class="ai-line">${safe}</div>`;
-    });
-    el.innerHTML = lines.filter(Boolean).join('');
+    const parsedLines = text
+      .split('\n')
+      .map((line) => {
+        let l = line.trim();
+        if (!l) return null;
+        l = l.replace(/^#{1,6}\s+/, '');
+        const isBullet = /^[-*•]\s+/.test(l);
+        if (isBullet) l = l.replace(/^[-*•]\s+/, '');
+        const cleanText = l.replace(/\*\*\*(.+?)\*\*\*/g, '$1').replace(/\*\*(.+?)\*\*/g, '$1').replace(/\*/g, '');
+        return { isBullet, cleanText };
+      })
+      .filter(Boolean);
+
+    if (!parsedLines.length) {
+      el.innerHTML = '';
+      return;
+    }
+
+    el.innerHTML = '';
+    let lineIdx = 0;
+    let charIdx = 0;
+    let curSpan = null;
+
+    const cursor = document.createElement('span');
+    cursor.textContent = '|';
+    cursor.style.cssText = 'display:inline-block;margin-left:2px;opacity:0.75;font-weight:700';
+
+    const ensureLineEl = () => {
+      const item = parsedLines[lineIdx];
+      const row = document.createElement('div');
+      row.className = item.isBullet ? 'ai-line ai-bullet' : 'ai-line';
+      if (item.isBullet) {
+        const dot = document.createElement('span');
+        dot.textContent = '•';
+        row.appendChild(dot);
+      }
+      curSpan = document.createElement('span');
+      row.appendChild(curSpan);
+      el.appendChild(row);
+    };
+
+    ensureLineEl();
+    curSpan.appendChild(cursor);
+
+    el._aiTypeTimer = setInterval(() => {
+      const item = parsedLines[lineIdx];
+      if (!item) {
+        clearInterval(el._aiTypeTimer);
+        el._aiTypeTimer = null;
+        cursor.remove();
+        return;
+      }
+      charIdx = Math.min(item.cleanText.length, charIdx + 3);
+      curSpan.textContent = item.cleanText.slice(0, charIdx);
+      curSpan.appendChild(cursor);
+      if (charIdx >= item.cleanText.length) {
+        lineIdx += 1;
+        charIdx = 0;
+        if (lineIdx < parsedLines.length) {
+          ensureLineEl();
+          curSpan.appendChild(cursor);
+        } else {
+          clearInterval(el._aiTypeTimer);
+          el._aiTypeTimer = null;
+          cursor.remove();
+        }
+      }
+    }, 16);
   };
 
   const runAiFinanceChat = async (questionText) => {
