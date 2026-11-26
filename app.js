@@ -413,10 +413,18 @@ function renderAdminMastersTable() {
             <td><strong>${escapeHtml(item.name)}</strong></td>
             <td><span class="badge ${active ? 'income' : 'expense'}">${active ? 'Active' : 'In-Active'}</span></td>
             <td class="text-right">
-              <div class="btn-row" style="justify-content:flex-end;flex-wrap:nowrap;white-space:nowrap">
-                <button type="button" class="btn-link" data-master-edit="${kind}:${idx}">Edit</button>
-                <button type="button" class="btn-link" data-master-toggle="${kind}:${idx}">${active ? 'Nonaktifkan' : 'Aktifkan'}</button>
-                <button type="button" class="btn-link text-rose" data-master-del="${kind}:${idx}">Hapus</button>
+              <div class="tx-action-btns">
+                <button type="button" class="icon-btn sm" data-master-edit="${kind}:${idx}" title="Edit" aria-label="Edit">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                </button>
+                <button type="button" class="icon-btn sm ${active ? 'text-amber' : 'text-emerald'}" data-master-toggle="${kind}:${idx}" title="${active ? 'Nonaktifkan' : 'Aktifkan'}" aria-label="${active ? 'Nonaktifkan' : 'Aktifkan'}">
+                  ${active
+                    ? '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"/></svg>'
+                    : '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>'}
+                </button>
+                <button type="button" class="icon-btn sm text-rose" data-master-del="${kind}:${idx}" title="Hapus" aria-label="Hapus">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                </button>
               </div>
             </td>
           </tr>
@@ -5749,10 +5757,18 @@ function renderAdminDashboard() {
               <td class="mono">${escapeHtml(exp)}</td>
               <td class="mono">${escapeHtml(u.license_code || '-')}</td>
               <td class="text-right">
-                <div class="btn-row" style="justify-content:flex-end">
-                  <button type="button" class="btn-link" data-admin-reset-pw="${escapeHtml(u.id)}" data-user-email="${escapeHtml(u.email)}">Reset PW</button>
-                  <button type="button" class="btn-link" data-admin-status="${escapeHtml(u.id)}" data-next-status="${nextSt}">${st === 'active' ? 'Nonaktifkan' : 'Aktifkan'}</button>
-                  <button type="button" class="btn-link text-rose" data-admin-del-user="${escapeHtml(u.id)}">Hapus</button>
+                <div class="tx-action-btns">
+                  <button type="button" class="icon-btn sm" data-admin-reset-pw="${escapeHtml(u.id)}" data-user-email="${escapeHtml(u.email)}" title="Reset Password" aria-label="Reset Password">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                  </button>
+                  <button type="button" class="icon-btn sm ${st === 'active' ? 'text-amber' : 'text-emerald'}" data-admin-status="${escapeHtml(u.id)}" data-next-status="${nextSt}" title="${st === 'active' ? 'Nonaktifkan' : 'Aktifkan'}" aria-label="${st === 'active' ? 'Nonaktifkan' : 'Aktifkan'}">
+                    ${st === 'active'
+                      ? '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"/></svg>'
+                      : '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>'}
+                  </button>
+                  <button type="button" class="icon-btn sm text-rose" data-admin-del-user="${escapeHtml(u.id)}" title="Hapus" aria-label="Hapus">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                  </button>
                 </div>
               </td>
             </tr>
@@ -5779,10 +5795,14 @@ function renderAdminDashboard() {
               <td><span class="badge ${stCls}">${escapeHtml(st)}</span></td>
               <td>${escapeHtml(l.used_by_email || '-')}</td>
               <td class="text-right">
-                <div class="btn-row" style="justify-content:flex-end">
-                  <button type="button" class="btn-link" data-copy-code="${escapeHtml(l.code)}">Salin</button>
-                  ${st !== 'unused' ? `<button type="button" class="btn-link" data-admin-toggle-lic="${escapeHtml(l.code)}" data-next-lic="${st === 'used' ? 'in-active' : 'used'}">${st === 'used' ? 'Blokir' : 'Aktifkan'}</button>` : ''}
-                  ${st === 'unused' ? `<button type="button" class="btn-link text-rose" data-admin-del-lic="${escapeHtml(l.code)}">Hapus</button>` : ''}
+                <div class="tx-action-btns">
+                  <button type="button" class="icon-btn sm" data-copy-code="${escapeHtml(l.code)}" title="Salin Kode" aria-label="Salin Kode">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  </button>
+                  ${st !== 'unused' ? `<button type="button" class="icon-btn sm ${st === 'used' ? 'text-amber' : 'text-emerald'}" data-admin-toggle-lic="${escapeHtml(l.code)}" data-next-lic="${st === 'used' ? 'in-active' : 'used'}" title="${st === 'used' ? 'Blokir' : 'Aktifkan'}" aria-label="${st === 'used' ? 'Blokir' : 'Aktifkan'}">${st === 'used'
+                    ? '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"/></svg>'
+                    : '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>'}</button>` : ''}
+                  ${st === 'unused' ? `<button type="button" class="icon-btn sm text-rose" data-admin-del-lic="${escapeHtml(l.code)}" title="Hapus" aria-label="Hapus"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>` : ''}
                 </div>
               </td>
             </tr>
