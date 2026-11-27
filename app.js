@@ -5241,6 +5241,25 @@ function bindEvents() {
   safeBindClick('btn-check-app-update', () => checkAppUpdate(true));
   safeBindClick('btn-version-changelog', () => openVersionChangelogModal());
   safeBindClick('btn-test-update-anim', () => applyAppUpdate(true));
+  if ($('set-beta-optin')) {
+    $('set-beta-optin').checked = isBetaOptIn();
+    $('set-beta-optin').addEventListener('change', (e) => {
+      const enabled = Boolean(e.target.checked);
+      try { localStorage.setItem('mm_beta_optin', enabled ? '1' : '0'); } catch {}
+      if (!enabled) {
+        pendingAppUpdate = null;
+        try { localStorage.removeItem('mm_pending_update'); } catch {}
+      }
+      renderAppVersionUi();
+      showToast(
+        enabled
+          ? 'Program Beta diaktifkan. Anda akan mendapat update uji coba lebih awal.'
+          : 'Program Beta dinonaktifkan. Kembali ke jalur rilis stabil.',
+        'info'
+      );
+      if (enabled) checkAppUpdate(false);
+    });
+  }
   safeBindClick('btn-apply-app-update', () => applyAppUpdate(false));
   safeBindClick('btn-app-update-later', () => {
     if (pendingAppUpdate && pendingAppUpdate.version) {
@@ -6679,37 +6698,74 @@ async function refreshPermissionsUi() {
 
 let pendingAppUpdate = null;
 
+function isBetaOptIn() {
+  try { return localStorage.getItem('mm_beta_optin') === '1'; } catch { return false; }
+}
+
 function compareSemver(a, b) {
-  const pa = String(a || '0').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
-  const pb = String(b || '0').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
-  const len = Math.max(pa.length, pb.length);
+  const parse = (v) => {
+    const clean = String(v || '0').replace(/^v/i, '').trim();
+    const [core, pre] = clean.split('-', 2);
+    const nums = core.split('.').map((n) => parseInt(n, 10) || 0);
+    const preNum = pre ? (parseInt(pre.replace(/[^0-9]/g, ''), 10) || 0) : null;
+    return { nums, pre: pre || '', preNum };
+  };
+  const pa = parse(a);
+  const pb = parse(b);
+  const len = Math.max(pa.nums.length, pb.nums.length);
   for (let i = 0; i < len; i++) {
-    const diff = (pa[i] || 0) - (pb[i] || 0);
+    const diff = (pa.nums[i] || 0) - (pb.nums[i] || 0);
     if (diff !== 0) return diff;
+  }
+  if (!pa.pre && pb.pre) return 1;
+  if (pa.pre && !pb.pre) return -1;
+  if (pa.pre && pb.pre) {
+    if (pa.preNum !== pb.preNum) return pa.preNum - pb.preNum;
+    return pa.pre.localeCompare(pb.pre);
   }
   return 0;
 }
 
+function resolveRemoteUpdateCandidate(info) {
+  if (!info || !info.version) return null;
+  if (isBetaOptIn() && info.beta && info.beta.version && compareSemver(info.beta.version, info.version) > 0) {
+    return {
+      ...info.beta,
+      isBeta: true,
+      history: Array.isArray(info.history) ? info.history : [],
+    };
+  }
+  return info;
+}
+
 function renderAppVersionUi() {
   const verEl = $('set-app-version');
+  const betaBadge = $('set-beta-badge');
+  const betaCheck = $('set-beta-optin');
   const dockVerEl = $('dock-app-version');
   const statusEl = $('set-version-status');
   const applyBtn = $('btn-apply-app-update');
+  const betaOn = isBetaOptIn();
   if (verEl) verEl.textContent = `v${APP_VERSION}`;
-  if (dockVerEl) dockVerEl.textContent = `v${APP_VERSION}`;
+  if (dockVerEl) dockVerEl.textContent = betaOn ? `v${APP_VERSION} • Beta` : `v${APP_VERSION}`;
+  if (betaBadge) {
+    betaBadge.hidden = !betaOn;
+    betaBadge.classList.toggle('hidden', !betaOn);
+  }
+  if (betaCheck) betaCheck.checked = betaOn;
   if (!statusEl || !applyBtn) return;
 
   const hasRemoteUpdate = Boolean(pendingAppUpdate && compareSemver(pendingAppUpdate.version, APP_VERSION) > 0);
   if (hasRemoteUpdate) {
     const targetVer = `v${pendingAppUpdate.version}`;
-    statusEl.textContent = `Update tersedia: ${targetVer}`;
+    statusEl.textContent = pendingAppUpdate.isBeta ? `Update Beta tersedia: ${targetVer}` : `Update tersedia: ${targetVer}`;
     statusEl.style.color = 'var(--income)';
     statusEl.classList.remove('version-checking-pulse');
     applyBtn.textContent = `Update ke ${targetVer}`;
     applyBtn.hidden = false;
     applyBtn.classList.remove('hidden');
   } else {
-    statusEl.textContent = 'Versi terbaru terpasang';
+    statusEl.textContent = betaOn ? 'Versi terbaru terpasang (Jalur Beta)' : 'Versi terbaru terpasang';
     statusEl.style.color = '';
     statusEl.classList.remove('version-checking-pulse');
     applyBtn.hidden = true;
@@ -6826,19 +6882,20 @@ async function checkAppUpdate(manual = false) {
     if (!res.ok) throw new Error('Gagal cek versi');
     const info = await res.json();
     latestVersionInfo = info;
+    const candidate = resolveRemoteUpdateCandidate(info);
     if (manual) {
       const elapsed = Date.now() - startedAt;
       if (elapsed < 750) await new Promise((r) => setTimeout(r, 750 - elapsed));
     }
-    if (info && info.version && compareSemver(info.version, APP_VERSION) > 0) {
-      pendingAppUpdate = info;
-      try { localStorage.setItem('mm_pending_update', JSON.stringify(info)); } catch {}
+    if (candidate && candidate.version && compareSemver(candidate.version, APP_VERSION) > 0) {
+      pendingAppUpdate = candidate;
+      try { localStorage.setItem('mm_pending_update', JSON.stringify(candidate)); } catch {}
       renderAppVersionUi();
       const dismissed = (() => {
         try { return localStorage.getItem('mm_dismissed_update_version') || ''; } catch { return ''; }
       })();
-      if (manual || dismissed !== info.version) {
-        openAppUpdateModal(info);
+      if (manual || dismissed !== candidate.version) {
+        openAppUpdateModal(candidate);
       }
       return;
     }
