@@ -4,5 +4,22 @@
   "notes": [
     "Fitur baru: Talangan / Piutang Teman (tidak mencemari pengeluaran & pemasukan pribadi)",
     "Tombol Sudah Diganti per talangan dengan pilihan dompet tujuan & cicilan"
+  ],
+  "history": [
+    {
+      "version": "1.0.1",
+      "releasedAt": "2026-11-27",
+      "notes": [
+        "Fitur baru: Talangan / Piutang Teman (tidak mencemari pengeluaran & pemasukan pribadi)",
+        "Tombol Sudah Diganti per talangan dengan pilihan dompet tujuan & cicilan"
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "releasedAt": "2026-11-27",
+      "notes": [
+        "Rilis awal E-Management Money v1.0.0"
+      ]
+    }
   ]
 }

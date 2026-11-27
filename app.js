@@ -5239,6 +5239,7 @@ function bindEvents() {
     if (el) el.addEventListener('click', handler);
   };
   safeBindClick('btn-check-app-update', () => checkAppUpdate(true));
+  safeBindClick('btn-version-changelog', () => openVersionChangelogModal());
   safeBindClick('btn-test-update-anim', () => applyAppUpdate(true));
   safeBindClick('btn-apply-app-update', () => applyAppUpdate(false));
   safeBindClick('btn-app-update-later', () => {
@@ -6716,6 +6717,31 @@ function renderAppVersionUi() {
   }
 }
 
+let latestVersionInfo = null;
+
+function getChangelogHistory(info) {
+  const src = info || pendingAppUpdate || latestVersionInfo;
+  if (src && Array.isArray(src.history) && src.history.length) return src.history;
+  if (src && src.version) {
+    return [{
+      version: src.version,
+      releasedAt: src.releasedAt || '',
+      notes: Array.isArray(src.notes) && src.notes.length ? src.notes : ['Perbaikan dan peningkatan performa aplikasi.'],
+    }];
+  }
+  return [{
+    version: APP_VERSION,
+    releasedAt: '',
+    notes: ['Versi aplikasi saat ini terpasang.'],
+  }];
+}
+
+function getPendingChangelogEntries(info) {
+  const hist = getChangelogHistory(info);
+  const newer = hist.filter((e) => e && e.version && compareSemver(e.version, APP_VERSION) > 0);
+  return newer.length ? newer : hist.slice(0, 1);
+}
+
 function openAppUpdateModal(info) {
   const curEl = $('upd-current-ver');
   const newEl = $('upd-new-ver');
@@ -6724,12 +6750,55 @@ function openAppUpdateModal(info) {
   if (curEl) curEl.textContent = `v${APP_VERSION}`;
   if (newEl) newEl.textContent = `v${targetVer}`;
   if (notesEl) {
-    const notes = Array.isArray(info?.notes) && info.notes.length
-      ? info.notes
-      : ['Perbaikan dan peningkatan performa aplikasi.'];
-    notesEl.innerHTML = notes.map((n) => `<li>${escapeHtml(String(n))}</li>`).join('');
+    const entries = getPendingChangelogEntries(info);
+    const items = [];
+    entries.forEach((entry) => {
+      const notes = Array.isArray(entry.notes) ? entry.notes : [];
+      notes.forEach((n) => {
+        items.push(entries.length > 1 ? `<li><strong>v${escapeHtml(entry.version)}:</strong> ${escapeHtml(String(n))}</li>` : `<li>${escapeHtml(String(n))}</li>`);
+      });
+    });
+    notesEl.innerHTML = items.length ? items.join('') : '<li>Perbaikan dan peningkatan performa aplikasi.</li>';
   }
   openModal('modal-app-update');
+}
+
+async function openVersionChangelogModal() {
+  if (!latestVersionInfo && !pendingAppUpdate) {
+    try {
+      const res = await fetch(`./version.json?ts=${Date.now()}`, { cache: 'no-store' });
+      if (res.ok) latestVersionInfo = await res.json();
+    } catch {}
+  }
+  const body = $('changelog-modal-body');
+  const titleEl = $('changelog-modal-title');
+  if (!body) return;
+  const hasNewer = Boolean(pendingAppUpdate && compareSemver(pendingAppUpdate.version, APP_VERSION) > 0);
+  if (titleEl) {
+    titleEl.textContent = hasNewer ? `Fitur Baru Tersedia (v${pendingAppUpdate.version})` : `Riwayat Versi (Terpasang v${APP_VERSION})`;
+  }
+  const entries = hasNewer ? getPendingChangelogEntries(pendingAppUpdate) : getChangelogHistory(latestVersionInfo);
+  body.innerHTML = entries.map((entry) => {
+    const isInstalled = compareSemver(entry.version, APP_VERSION) === 0;
+    const isNewer = compareSemver(entry.version, APP_VERSION) > 0;
+    const badgeCls = isNewer ? 'income' : isInstalled ? 'neutral' : 'neutral';
+    const badgeTxt = isNewer ? `v${entry.version} (Baru)` : isInstalled ? `v${entry.version} (Aktif)` : `v${entry.version}`;
+    const notes = Array.isArray(entry.notes) && entry.notes.length
+      ? entry.notes
+      : ['Perbaikan dan peningkatan performa aplikasi.'];
+    return `
+      <div style="padding:10px 12px;border-radius:12px;background:var(--surface-alt)">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+          <span class="badge ${badgeCls}">${escapeHtml(badgeTxt)}</span>
+          ${entry.releasedAt ? `<span class="muted" style="font-size:0.75rem">${escapeHtml(entry.releasedAt)}</span>` : ''}
+        </div>
+        <ul style="margin:0;padding-left:18px;font-size:0.84rem;line-height:1.5">
+          ${notes.map((n) => `<li>${escapeHtml(String(n))}</li>`).join('')}
+        </ul>
+      </div>
+    `;
+  }).join('');
+  openModal('modal-version-changelog');
 }
 
 async function checkAppUpdate(manual = false) {
@@ -6756,6 +6825,7 @@ async function checkAppUpdate(manual = false) {
     const res = await fetch(`./version.json?ts=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) throw new Error('Gagal cek versi');
     const info = await res.json();
+    latestVersionInfo = info;
     if (manual) {
       const elapsed = Date.now() - startedAt;
       if (elapsed < 750) await new Promise((r) => setTimeout(r, 750 - elapsed));
@@ -6821,6 +6891,50 @@ function animateRingSegment(fromPct, toPct, durationMs) {
   });
 }
 
+let _updTickerTimer = null;
+
+function stopUpdateFeatureTicker() {
+  if (_updTickerTimer) {
+    clearInterval(_updTickerTimer);
+    _updTickerTimer = null;
+  }
+  const wrap = $('upd-ticker-wrap');
+  if (wrap) {
+    wrap.hidden = true;
+    wrap.classList.add('hidden');
+  }
+}
+
+function startUpdateFeatureTicker(lines, stageDurationMs) {
+  stopUpdateFeatureTicker();
+  const wrap = $('upd-ticker-wrap');
+  const lineEl = $('upd-ticker-text');
+  if (!wrap || !lineEl || !lines.length) return;
+  wrap.hidden = false;
+  wrap.classList.remove('hidden');
+
+  let idx = 0;
+  const showLine = (text) => {
+    lineEl.classList.remove('slide-in', 'slide-out');
+    lineEl.textContent = text;
+    void lineEl.offsetWidth;
+    lineEl.classList.add('slide-in');
+  };
+  showLine(lines[0]);
+  if (lines.length <= 1) return;
+
+  const intervalMs = Math.max(950, Math.floor(stageDurationMs / lines.length));
+  _updTickerTimer = setInterval(() => {
+    idx = (idx + 1) % lines.length;
+    lineEl.classList.remove('slide-in');
+    lineEl.classList.add('slide-out');
+    setTimeout(() => {
+      if (!_updTickerTimer) return;
+      showLine(lines[idx]);
+    }, 220);
+  }, intervalMs);
+}
+
 async function applyAppUpdate(isTest = false) {
   closeModal('modal-app-update');
   const modal = $('modal-app-update-progress');
@@ -6849,13 +6963,24 @@ async function applyAppUpdate(isTest = false) {
     });
   };
 
+  const pendingEntries = getPendingChangelogEntries(pendingAppUpdate || latestVersionInfo);
+  const featureTexts = [];
+  pendingEntries.forEach((entry) => {
+    (Array.isArray(entry.notes) ? entry.notes : []).forEach((n) => featureTexts.push(String(n)));
+  });
+  if (!featureTexts.length) {
+    featureTexts.push('Pembaruan inti & optimasi performa');
+  }
+  const versionGap = Math.max(1, pendingEntries.length);
+  const stageMs = isTest ? 5000 : Math.min(12000, 5000 + (versionGap - 1) * 1500);
+
   if (arcEl) arcEl.style.strokeDashoffset = '263.89';
   if (pctEl) { pctEl.hidden = false; pctEl.classList.remove('hidden'); pctEl.textContent = '1%'; }
   if (cogsEl) { cogsEl.hidden = true; cogsEl.classList.add('hidden'); }
   if (doneActions) { doneActions.hidden = true; doneActions.classList.add('hidden'); }
   showOnly(ringWrap);
   if (titleEl) titleEl.textContent = 'Sedang mendownload';
-  if (subEl) subEl.textContent = 'Mengunduh pembaruan sistem...';
+  if (subEl) subEl.textContent = `Mengunduh pembaruan (${versionGap} versi)...`;
   openModal('modal-app-update-progress');
 
   if (!isTest) {
@@ -6866,18 +6991,20 @@ async function applyAppUpdate(isTest = false) {
   }
 
   const swUpdatePromise = (!isTest && swReg) ? swReg.update().catch(() => {}) : Promise.resolve();
+  startUpdateFeatureTicker(featureTexts.map((f) => `Mengunduh: ${f}`), stageMs);
 
-  // Tahap 1: 3/4 lingkaran (0% -> 75%) selama 5 detik untuk download
+  // Tahap 1: 3/4 lingkaran (0% -> 75%) untuk download
   await Promise.all([
     swUpdatePromise,
-    animateRingSegment(0, 75, 5000),
+    animateRingSegment(0, 75, stageMs),
   ]);
 
-  // Tahap 2: 1/4 lingkaran (75% -> 100%) selama 5 detik untuk proses instalasi dengan animasi cogs
+  // Tahap 2: 1/4 lingkaran (75% -> 100%) untuk proses instalasi dengan animasi cogs
   if (pctEl) { pctEl.hidden = true; pctEl.classList.add('hidden'); }
   if (cogsEl) { cogsEl.hidden = false; cogsEl.classList.remove('hidden'); }
   if (titleEl) titleEl.textContent = 'Sedang proses instalasi';
   if (subEl) subEl.textContent = 'Memasang fitur & pembaruan aplikasi...';
+  startUpdateFeatureTicker(featureTexts.map((f) => `Menginstal: ${f}`), stageMs);
 
   const activatePromise = isTest ? Promise.resolve() : (async () => {
     try {
@@ -6899,10 +7026,11 @@ async function applyAppUpdate(isTest = false) {
 
   await Promise.all([
     activatePromise,
-    animateRingSegment(75, 100, 5000),
+    animateRingSegment(75, 100, stageMs),
   ]);
 
   // Tahap 3: Loading singkat 2 detik
+  stopUpdateFeatureTicker();
   showOnly(finalSpinner);
   if (titleEl) titleEl.textContent = 'Menyelesaikan pembaruan...';
   if (subEl) subEl.textContent = 'Mohon tunggu sebentar...';
