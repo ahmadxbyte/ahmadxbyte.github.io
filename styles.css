@@ -4231,18 +4231,7 @@ html.theme-animating *::after {
     transform: translateX(0) rotate(360deg);
   }
   .admin-bottom-nav {
-    bottom: max(14px, calc(env(safe-area-inset-bottom) - 14px));
-  }
-  .admin-bottom-nav::before {
-    content: '';
-    position: absolute;
-    left: -14px;
-    right: -14px;
-    top: 18px;
-    bottom: -40px;
-    background: linear-gradient(to bottom, transparent, var(--bg) 36%);
-    pointer-events: none;
-    z-index: -1;
+    bottom: 16px;
   }
 }
 
