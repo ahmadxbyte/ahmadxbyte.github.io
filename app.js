@@ -1231,7 +1231,10 @@ function restoreSavedSubtabs() {
   }
 }
 
+let _isEnteringApp = false;
+
 async function enterApp() {
+  _isEnteringApp = true;
   $('auth-view').classList.add('hidden');
   $('app-view').classList.remove('hidden');
   const savedView = localStorage.getItem(ACTIVE_VIEW_KEY);
@@ -1251,6 +1254,7 @@ async function enterApp() {
     await loadAllData();
     renderTrialBanner();
   } finally {
+    _isEnteringApp = false;
     hideLoading();
   }
 }
@@ -3479,7 +3483,9 @@ function switchView(viewName) {
   $('page-subtitle').textContent = typeof t === 'function' ? t(subKey) : '';
   $('sidebar').classList.remove('open');
   if (viewName === 'settings') renderUserProfile();
-  if (typeof triggerViewContextTour === 'function') {
+  if (typeof closeAppTour === 'function') closeAppTour(false);
+  _pendingTourKey = '';
+  if (!_isEnteringApp && typeof triggerViewContextTour === 'function') {
     setTimeout(() => triggerViewContextTour(viewName), 350);
   }
   if (viewName !== 'wallets') {
@@ -3700,8 +3706,11 @@ function showLoading(title = 'Memproses...', message = 'Mohon tunggu sebentar, j
 
 function hideLoading() {
   $('modal-loading').classList.add('hidden');
-  if (typeof flushPendingContextTour === 'function') {
-    setTimeout(flushPendingContextTour, 250);
+  if (!_isEnteringApp && typeof flushPendingContextTour === 'function') {
+    setTimeout(() => {
+      if (_pendingTourKey) flushPendingContextTour();
+      else if (state.currentView) triggerViewContextTour(state.currentView);
+    }, 350);
   }
 }
 
@@ -8568,14 +8577,15 @@ function renderTourStep() {
   if (!step) return closeAppTour(true);
 
   const target = findVisibleTourTarget(step.selectors);
-  if (target && typeof target.scrollIntoView === 'function') {
+  if (!target) return closeAppTour(false);
+  if (typeof target.scrollIntoView === 'function') {
     target.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
   }
 
   requestAnimationFrame(() => {
     const pad = 6;
-    const rect = target ? target.getBoundingClientRect() : null;
-    if (!rect || rect.width === 0) return closeAppTour(true);
+    const rect = target.getBoundingClientRect();
+    if (!rect || rect.width === 0 || rect.height === 0) return closeAppTour(false);
     const sl = Math.max(4, rect.left - pad);
     const st = Math.max(4, rect.top - pad);
     const sw = Math.min(window.innerWidth - 8, rect.width + pad * 2);
