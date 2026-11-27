@@ -95,6 +95,7 @@ for (const item of [
   'apple-touch-icon.png',
   'admin-apple-touch-icon.png',
   'sw.js',
+  'version.json',
   'assets',
   'adminLogin',
 ]) {

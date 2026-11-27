@@ -4,6 +4,8 @@
  * serta Mode Demo Lokal (localStorage) otomatis bila URL API belum diisi.
  */
 
+const APP_VERSION = '1.0.0';
+
 // --- Origin Lock & Encrypted API Config ---
 const SEALED_API_HOST = 'CAt0+XVs3/PKcCgXHkW9E+g38tHdgSxrS2fkQiGRvmVPDC/ITTCJv9tqADInQ/1C9Azv+PLBIkBjPv9BLdGIfhQvU/FeBMGxyWk+Bxd2pT3LIfvu6P8HQmExwRMLh4FhBRhYzUwQg5PoPD8GC1I=';
 const SEALED_API_OWNER = 'jhdNgAs7m2hWzc2O4NcaeM5W/uLDNwu/AlGJtog1SzvJEBaxM2fNJEfX5avZ0Vop0m3jy+x3BZQqCJK1hHV9IJIzaoggU4UqVdTbnunkAlbtQPfd9kkgligHrOeiI3Q/gwRhtDJHxwh0gdqf9cA=';
@@ -5050,6 +5052,21 @@ function bindEvents() {
     }
   });
 
+  const safeBindClick = (id, handler) => {
+    const el = $(id);
+    if (el) el.addEventListener('click', handler);
+  };
+  safeBindClick('btn-check-app-update', () => checkAppUpdate(true));
+  safeBindClick('btn-apply-app-update', () => applyAppUpdate());
+  safeBindClick('btn-app-update-later', () => {
+    if (pendingAppUpdate && pendingAppUpdate.version) {
+      try { localStorage.setItem('mm_dismissed_update_version', pendingAppUpdate.version); } catch {}
+    }
+    closeModal('modal-app-update');
+    showToast('Update ditunda. Anda bisa memperbarui kapan saja di menu Pengaturan.', 'info');
+  });
+  safeBindClick('btn-app-update-now', () => applyAppUpdate());
+
   $('btn-reset-demo').addEventListener('click', async () => {
     if (isDemoPreview()) {
       showToast('Mode Demo Readonly: Daftar paket untuk menyimpan atau mengubah data.', 'info');
@@ -6470,17 +6487,154 @@ async function refreshPermissionsUi() {
   applyBadge('perm-status-notif', 'btn-perm-notif', notifStatus);
 }
 
+let pendingAppUpdate = null;
+
+function compareSemver(a, b) {
+  const pa = String(a || '0').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = String(b || '0').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i++) {
+    const diff = (pa[i] || 0) - (pb[i] || 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+function renderAppVersionUi() {
+  const verEl = $('set-app-version');
+  const statusEl = $('set-version-status');
+  const applyBtn = $('btn-apply-app-update');
+  if (verEl) verEl.textContent = `v${APP_VERSION}`;
+  if (!statusEl || !applyBtn) return;
+
+  const hasRemoteUpdate = Boolean(pendingAppUpdate && compareSemver(pendingAppUpdate.version, APP_VERSION) > 0);
+  const hasWaitingSw = Boolean(swReg && swReg.waiting);
+  if (hasRemoteUpdate || hasWaitingSw) {
+    const targetVer = hasRemoteUpdate ? `v${pendingAppUpdate.version}` : 'Versi Baru';
+    statusEl.textContent = `Update tersedia: ${targetVer}`;
+    statusEl.style.color = 'var(--income)';
+    applyBtn.textContent = hasRemoteUpdate ? `Update ke ${targetVer}` : 'Update Sekarang';
+    applyBtn.classList.remove('hidden');
+  } else {
+    statusEl.textContent = 'Versi terbaru terpasang';
+    statusEl.style.color = '';
+    applyBtn.classList.add('hidden');
+  }
+}
+
+function openAppUpdateModal(info) {
+  const curEl = $('upd-current-ver');
+  const newEl = $('upd-new-ver');
+  const notesEl = $('upd-notes-list');
+  const targetVer = info && info.version ? info.version : APP_VERSION;
+  if (curEl) curEl.textContent = `v${APP_VERSION}`;
+  if (newEl) newEl.textContent = `v${targetVer}`;
+  if (notesEl) {
+    const notes = Array.isArray(info?.notes) && info.notes.length
+      ? info.notes
+      : ['Perbaikan dan peningkatan performa aplikasi.'];
+    notesEl.innerHTML = notes.map((n) => `<li>${escapeHtml(String(n))}</li>`).join('');
+  }
+  openModal('modal-app-update');
+}
+
+async function checkAppUpdate(manual = false) {
+  renderAppVersionUi();
+  try {
+    if (swReg && typeof swReg.update === 'function') {
+      swReg.update().catch(() => {});
+    }
+    const res = await fetch(`./version.json?ts=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error('Gagal cek versi');
+    const info = await res.json();
+    if (info && info.version && compareSemver(info.version, APP_VERSION) > 0) {
+      pendingAppUpdate = info;
+      try { localStorage.setItem('mm_pending_update', JSON.stringify(info)); } catch {}
+      renderAppVersionUi();
+      const dismissed = (() => {
+        try { return localStorage.getItem('mm_dismissed_update_version') || ''; } catch { return ''; }
+      })();
+      if (manual || dismissed !== info.version) {
+        openAppUpdateModal(info);
+      }
+      return;
+    }
+    pendingAppUpdate = null;
+    try {
+      localStorage.removeItem('mm_pending_update');
+      localStorage.removeItem('mm_dismissed_update_version');
+    } catch {}
+    renderAppVersionUi();
+    if (manual) {
+      showToast(`Aplikasi sudah menggunakan versi terbaru (v${APP_VERSION}).`, 'success');
+    }
+  } catch {
+    renderAppVersionUi();
+    if (manual) {
+      showToast('Tidak dapat memeriksa update saat ini.', 'error');
+    }
+  }
+}
+
+async function applyAppUpdate() {
+  showLoading('Memperbarui aplikasi...');
+  try {
+    localStorage.removeItem('mm_dismissed_update_version');
+    localStorage.removeItem('mm_pending_update');
+  } catch {}
+  try {
+    if (swReg) {
+      await swReg.update().catch(() => {});
+      if (swReg.waiting) {
+        await new Promise((resolve) => {
+          let done = false;
+          const finish = () => { if (!done) { done = true; resolve(); } };
+          navigator.serviceWorker.addEventListener('controllerchange', finish, { once: true });
+          swReg.waiting.postMessage({ type: 'SKIP_WAITING' });
+          setTimeout(finish, 1800);
+        });
+      }
+    }
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((k) => k !== `mm-v${APP_VERSION}`).map((k) => caches.delete(k)));
+    }
+  } catch {}
+  window.location.reload();
+}
+
 async function initServiceWorkerNotifications() {
   updateNotifButtonVisibility();
-  if (!('serviceWorker' in navigator)) return null;
+  try {
+    const cachedPending = JSON.parse(localStorage.getItem('mm_pending_update') || 'null');
+    if (cachedPending && compareSemver(cachedPending.version, APP_VERSION) > 0) {
+      pendingAppUpdate = cachedPending;
+    }
+  } catch {}
+  renderAppVersionUi();
+
+  if (!('serviceWorker' in navigator)) {
+    checkAppUpdate(false);
+    return null;
+  }
   try {
     swReg = await navigator.serviceWorker.register('./sw.js');
+    swReg.addEventListener('updatefound', () => {
+      const nw = swReg.installing;
+      if (!nw) return;
+      nw.addEventListener('statechange', () => {
+        if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+          renderAppVersionUi();
+        }
+      });
+    });
     navigator.serviceWorker.addEventListener('message', (ev) => {
       if (ev.data && ev.data.type === 'OPEN_SUBSCRIPTION_RECEIPT') {
         openNotifTarget(ev.data.notification);
       }
     });
   } catch {}
+  checkAppUpdate(false);
   if (state.token && !notifTimer) {
     notifTimer = setInterval(pollNotifications, 45000);
     document.addEventListener('visibilitychange', () => {
