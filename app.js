@@ -5239,7 +5239,8 @@ function bindEvents() {
     if (el) el.addEventListener('click', handler);
   };
   safeBindClick('btn-check-app-update', () => checkAppUpdate(true));
-  safeBindClick('btn-apply-app-update', () => applyAppUpdate());
+  safeBindClick('btn-test-update-anim', () => applyAppUpdate(true));
+  safeBindClick('btn-apply-app-update', () => applyAppUpdate(false));
   safeBindClick('btn-app-update-later', () => {
     if (pendingAppUpdate && pendingAppUpdate.version) {
       try { localStorage.setItem('mm_dismissed_update_version', pendingAppUpdate.version); } catch {}
@@ -6798,24 +6799,18 @@ async function checkAppUpdate(manual = false) {
   }
 }
 
-function runCircularUpdateStage(title, subtitle, durationMs) {
-  const titleEl = $('upd-stage-title');
-  const subEl = $('upd-stage-sub');
+function animateRingSegment(fromPct, toPct, durationMs) {
   const pctEl = $('upd-ring-pct');
   const arcEl = $('upd-ring-arc');
   const circumference = 263.89;
-  if (titleEl) titleEl.textContent = title;
-  if (subEl) subEl.textContent = subtitle;
-  if (pctEl) pctEl.textContent = '1%';
-  if (arcEl) arcEl.style.strokeDashoffset = String(circumference * 0.99);
-
   return new Promise((resolve) => {
     const start = performance.now();
     const tick = (now) => {
       const ratio = Math.min(1, (now - start) / durationMs);
-      const pct = Math.max(1, Math.min(100, Math.round(ratio * 100)));
-      if (pctEl) pctEl.textContent = `${pct}%`;
-      if (arcEl) arcEl.style.strokeDashoffset = String(circumference * (1 - pct / 100));
+      const currentPct = fromPct + (toPct - fromPct) * ratio;
+      const shownPct = Math.max(1, Math.min(100, Math.round(currentPct)));
+      if (pctEl) pctEl.textContent = `${shownPct}%`;
+      if (arcEl) arcEl.style.strokeDashoffset = String(circumference * (1 - currentPct / 100));
       if (ratio < 1) {
         requestAnimationFrame(tick);
       } else {
@@ -6826,46 +6821,66 @@ function runCircularUpdateStage(title, subtitle, durationMs) {
   });
 }
 
-async function applyAppUpdate() {
+async function applyAppUpdate(isTest = false) {
   closeModal('modal-app-update');
-  const hasProgressModal = Boolean($('modal-app-update-progress'));
-  if (hasProgressModal) {
-    openModal('modal-app-update-progress');
-  } else {
-    showLoading('Memperbarui aplikasi...');
+  const modal = $('modal-app-update-progress');
+  if (!modal) {
+    window.location.reload();
+    return;
   }
-  try {
-    localStorage.removeItem('mm_dismissed_update_version');
-    localStorage.removeItem('mm_pending_update');
-  } catch {}
-  try {
-    const swUpdatePromise = swReg ? swReg.update().catch(() => {}) : Promise.resolve();
-    if (hasProgressModal) {
-      await Promise.all([
-        swUpdatePromise,
-        runCircularUpdateStage('Mengunduh Pembaruan...', 'Mengunduh paket pembaruan sistem...', 5000),
-      ]);
-      const activatePromise = (async () => {
-        if (swReg && swReg.waiting) {
-          await new Promise((resolve) => {
-            let done = false;
-            const finish = () => { if (!done) { done = true; resolve(); } };
-            navigator.serviceWorker.addEventListener('controllerchange', finish, { once: true });
-            swReg.waiting.postMessage({ type: 'SKIP_WAITING' });
-            setTimeout(finish, 1800);
-          });
-        }
-        if ('caches' in window) {
-          const keys = await caches.keys();
-          await Promise.all(keys.filter((k) => k !== `mm-v${APP_VERSION}`).map((k) => caches.delete(k)));
-        }
-      })();
-      await Promise.all([
-        activatePromise,
-        runCircularUpdateStage('Menginstal Pembaruan...', 'Memasang fitur & pembaruan terbaru...', 5000),
-      ]);
-    } else {
-      await swUpdatePromise;
+
+  const ringWrap = $('upd-ring-container');
+  const pctEl = $('upd-ring-pct');
+  const cogsEl = $('upd-ring-cogs');
+  const finalSpinner = $('upd-final-spinner');
+  const doneBadge = $('upd-done-badge');
+  const doneActions = $('upd-done-actions');
+  const doneOkBtn = $('btn-upd-done-ok');
+  const titleEl = $('upd-stage-title');
+  const subEl = $('upd-stage-sub');
+  const arcEl = $('upd-ring-arc');
+
+  const showOnly = (target) => {
+    [ringWrap, finalSpinner, doneBadge].forEach((el) => {
+      if (!el) return;
+      const on = el === target;
+      el.hidden = !on;
+      el.classList.toggle('hidden', !on);
+    });
+  };
+
+  if (arcEl) arcEl.style.strokeDashoffset = '263.89';
+  if (pctEl) { pctEl.hidden = false; pctEl.classList.remove('hidden'); pctEl.textContent = '1%'; }
+  if (cogsEl) { cogsEl.hidden = true; cogsEl.classList.add('hidden'); }
+  if (doneActions) { doneActions.hidden = true; doneActions.classList.add('hidden'); }
+  showOnly(ringWrap);
+  if (titleEl) titleEl.textContent = 'Sedang mendownload';
+  if (subEl) subEl.textContent = 'Mengunduh pembaruan sistem...';
+  openModal('modal-app-update-progress');
+
+  if (!isTest) {
+    try {
+      localStorage.removeItem('mm_dismissed_update_version');
+      localStorage.removeItem('mm_pending_update');
+    } catch {}
+  }
+
+  const swUpdatePromise = (!isTest && swReg) ? swReg.update().catch(() => {}) : Promise.resolve();
+
+  // Tahap 1: 3/4 lingkaran (0% -> 75%) selama 5 detik untuk download
+  await Promise.all([
+    swUpdatePromise,
+    animateRingSegment(0, 75, 5000),
+  ]);
+
+  // Tahap 2: 1/4 lingkaran (75% -> 100%) selama 5 detik untuk proses instalasi dengan animasi cogs
+  if (pctEl) { pctEl.hidden = true; pctEl.classList.add('hidden'); }
+  if (cogsEl) { cogsEl.hidden = false; cogsEl.classList.remove('hidden'); }
+  if (titleEl) titleEl.textContent = 'Sedang proses instalasi';
+  if (subEl) subEl.textContent = 'Memasang fitur & pembaruan aplikasi...';
+
+  const activatePromise = isTest ? Promise.resolve() : (async () => {
+    try {
       if (swReg && swReg.waiting) {
         await new Promise((resolve) => {
           let done = false;
@@ -6879,9 +6894,33 @@ async function applyAppUpdate() {
         const keys = await caches.keys();
         await Promise.all(keys.filter((k) => k !== `mm-v${APP_VERSION}`).map((k) => caches.delete(k)));
       }
-    }
-  } catch {}
-  window.location.reload();
+    } catch {}
+  })();
+
+  await Promise.all([
+    activatePromise,
+    animateRingSegment(75, 100, 5000),
+  ]);
+
+  // Tahap 3: Loading singkat 2 detik
+  showOnly(finalSpinner);
+  if (titleEl) titleEl.textContent = 'Menyelesaikan pembaruan...';
+  if (subEl) subEl.textContent = 'Mohon tunggu sebentar...';
+  await new Promise((r) => setTimeout(r, 2000));
+
+  // Tahap 4: Modal selesai
+  showOnly(doneBadge);
+  if (titleEl) titleEl.textContent = 'Update Berhasil!';
+  if (subEl) subEl.textContent = isTest
+    ? 'Simulasi animasi pembaruan sistem selesai.'
+    : 'Aplikasi berhasil diperbarui ke versi terbaru.';
+  if (doneActions) { doneActions.hidden = false; doneActions.classList.remove('hidden'); }
+  if (doneOkBtn) {
+    doneOkBtn.onclick = () => {
+      closeModal('modal-app-update-progress');
+      if (!isTest) window.location.reload();
+    };
+  }
 }
 
 async function initServiceWorkerNotifications() {

@@ -1610,7 +1610,6 @@ input[type="time"] {
   stroke-linecap: round;
   stroke-dasharray: 263.89;
   stroke-dashoffset: 263.89;
-  transition: stroke-dashoffset 0.06s linear;
 }
 
 .ios-update-ring-pct {
@@ -1619,6 +1618,40 @@ input[type="time"] {
   font-weight: 800;
   color: var(--text);
   font-variant-numeric: tabular-nums;
+}
+
+.ios-update-ring-cogs {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary);
+}
+
+.ios-update-ring-cogs .cog-big {
+  animation: updateCheckSpin 1.6s linear infinite;
+}
+
+.ios-update-final-spinner {
+  width: 56px;
+  height: 56px;
+  margin: 18px auto 6px;
+  border-radius: 50%;
+  border: 4px solid var(--divider-color);
+  border-top-color: var(--primary);
+  animation: updateCheckSpin 0.8s linear infinite;
+}
+
+.ios-update-done-badge {
+  width: 64px;
+  height: 64px;
+  margin: 8px auto 0;
+  border-radius: 50%;
+  background: rgba(16, 185, 129, 0.14);
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 [data-ui-style="anime"] .bottom-nav-add {
