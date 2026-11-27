@@ -8558,8 +8558,12 @@ function resetAllAppTours() {
 
 function findVisibleTourTarget(selectors) {
   for (const sel of selectors) {
-    const el = document.querySelector(sel);
+    let el = document.querySelector(sel);
     if (!el) continue;
+    if (el.classList && el.classList.contains('ss-native')) {
+      const wrap = el.closest('.ss-wrap');
+      if (wrap) el = wrap.querySelector('.ss-trigger') || wrap;
+    }
     const rect = el.getBoundingClientRect();
     if (rect.width > 0 && rect.height > 0) return el;
   }
@@ -8582,7 +8586,7 @@ function renderTourStep() {
     target.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
   }
 
-  requestAnimationFrame(() => {
+  const positionTour = () => {
     const pad = 6;
     const rect = target.getBoundingClientRect();
     if (!rect || rect.width === 0 || rect.height === 0) return closeAppTour(false);
@@ -8616,7 +8620,9 @@ function renderTourStep() {
     const leftPos = Math.max(12, Math.min(window.innerWidth - ttW - 12, sl + sw / 2 - ttW / 2));
     tooltip.style.top = `${topPos}px`;
     tooltip.style.left = `${leftPos}px`;
-  });
+  };
+
+  requestAnimationFrame(() => requestAnimationFrame(positionTour));
 }
 
 function closeAppTour(markDone = true) {
