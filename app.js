@@ -6798,16 +6798,75 @@ async function checkAppUpdate(manual = false) {
   }
 }
 
+function runCircularUpdateStage(title, subtitle, durationMs) {
+  const titleEl = $('upd-stage-title');
+  const subEl = $('upd-stage-sub');
+  const pctEl = $('upd-ring-pct');
+  const arcEl = $('upd-ring-arc');
+  const circumference = 263.89;
+  if (titleEl) titleEl.textContent = title;
+  if (subEl) subEl.textContent = subtitle;
+  if (pctEl) pctEl.textContent = '1%';
+  if (arcEl) arcEl.style.strokeDashoffset = String(circumference * 0.99);
+
+  return new Promise((resolve) => {
+    const start = performance.now();
+    const tick = (now) => {
+      const ratio = Math.min(1, (now - start) / durationMs);
+      const pct = Math.max(1, Math.min(100, Math.round(ratio * 100)));
+      if (pctEl) pctEl.textContent = `${pct}%`;
+      if (arcEl) arcEl.style.strokeDashoffset = String(circumference * (1 - pct / 100));
+      if (ratio < 1) {
+        requestAnimationFrame(tick);
+      } else {
+        resolve();
+      }
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
 async function applyAppUpdate() {
-  showLoading('Memperbarui aplikasi...');
+  closeModal('modal-app-update');
+  const hasProgressModal = Boolean($('modal-app-update-progress'));
+  if (hasProgressModal) {
+    openModal('modal-app-update-progress');
+  } else {
+    showLoading('Memperbarui aplikasi...');
+  }
   try {
     localStorage.removeItem('mm_dismissed_update_version');
     localStorage.removeItem('mm_pending_update');
   } catch {}
   try {
-    if (swReg) {
-      await swReg.update().catch(() => {});
-      if (swReg.waiting) {
+    const swUpdatePromise = swReg ? swReg.update().catch(() => {}) : Promise.resolve();
+    if (hasProgressModal) {
+      await Promise.all([
+        swUpdatePromise,
+        runCircularUpdateStage('Mengunduh Pembaruan...', 'Mengunduh paket pembaruan sistem...', 5000),
+      ]);
+      const activatePromise = (async () => {
+        if (swReg && swReg.waiting) {
+          await new Promise((resolve) => {
+            let done = false;
+            const finish = () => { if (!done) { done = true; resolve(); } };
+            navigator.serviceWorker.addEventListener('controllerchange', finish, { once: true });
+            swReg.waiting.postMessage({ type: 'SKIP_WAITING' });
+            setTimeout(finish, 1800);
+          });
+        }
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.filter((k) => k !== `mm-v${APP_VERSION}`).map((k) => caches.delete(k)));
+        }
+      })();
+      await Promise.all([
+        activatePromise,
+        runCircularUpdateStage('Menginstal Pembaruan...', 'Memasang fitur & pembaruan terbaru...', 5000),
+      ]);
+    } else {
+      await swUpdatePromise;
+      if (swReg && swReg.waiting) {
         await new Promise((resolve) => {
           let done = false;
           const finish = () => { if (!done) { done = true; resolve(); } };
@@ -6816,10 +6875,10 @@ async function applyAppUpdate() {
           setTimeout(finish, 1800);
         });
       }
-    }
-    if ('caches' in window) {
-      const keys = await caches.keys();
-      await Promise.all(keys.filter((k) => k !== `mm-v${APP_VERSION}`).map((k) => caches.delete(k)));
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.filter((k) => k !== `mm-v${APP_VERSION}`).map((k) => caches.delete(k)));
+      }
     }
   } catch {}
   window.location.reload();

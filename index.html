@@ -37,7 +37,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="styles.css?v=20261127ag"/>
+    <link rel="stylesheet" href="styles.css?v=20261127ah"/>
   </head>
   <body>
     <!-- Toast notification -->
@@ -1419,6 +1419,21 @@
       </div>
     </div>
 
+    <!-- MODAL: APP UPDATE PROGRESS -->
+    <div id="modal-app-update-progress" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-card ios-update-card">
+        <div class="ios-update-ring-wrap">
+          <svg class="ios-update-ring" viewBox="0 0 100 100" aria-hidden="true">
+            <circle class="ios-update-ring-track" cx="50" cy="50" r="42"/>
+            <circle id="upd-ring-arc" class="ios-update-ring-arc" cx="50" cy="50" r="42"/>
+          </svg>
+          <span id="upd-ring-pct" class="ios-update-ring-pct">1%</span>
+        </div>
+        <h3 id="upd-stage-title" style="margin:14px 0 4px;font-size:1.05rem">Mengunduh Pembaruan...</h3>
+        <p id="upd-stage-sub" class="muted" style="margin:0;font-size:0.84rem">Menyiapkan paket pembaruan sistem...</p>
+      </div>
+    </div>
+
     <!-- MODAL: TALANGAN REPAY -->
     <div id="modal-talangan-repay" class="modal hidden" role="dialog" aria-modal="true">
       <div class="modal-card" style="max-width:420px">
@@ -2303,7 +2318,7 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-    <script src="i18n.js?v=20261127ag"></script>
-    <script src="app.js?v=20261127ag"></script>
+    <script src="i18n.js?v=20261127ah"></script>
+    <script src="app.js?v=20261127ah"></script>
   </body>
 </html>

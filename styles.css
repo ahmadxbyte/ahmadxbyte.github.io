@@ -1575,6 +1575,52 @@ input[type="time"] {
   50% { opacity: 0.45; }
 }
 
+.ios-update-card {
+  max-width: 320px;
+  text-align: center;
+  padding: 28px 22px;
+}
+
+.ios-update-ring-wrap {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  margin: 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ios-update-ring {
+  width: 96px;
+  height: 96px;
+  transform: rotate(-90deg);
+}
+
+.ios-update-ring-track {
+  fill: none;
+  stroke: var(--divider-color);
+  stroke-width: 6.5;
+}
+
+.ios-update-ring-arc {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 6.5;
+  stroke-linecap: round;
+  stroke-dasharray: 263.89;
+  stroke-dashoffset: 263.89;
+  transition: stroke-dashoffset 0.06s linear;
+}
+
+.ios-update-ring-pct {
+  position: absolute;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
 [data-ui-style="anime"] .bottom-nav-add {
   --dock-border: var(--anime-border);
 }
