@@ -3700,6 +3700,9 @@ function showLoading(title = 'Memproses...', message = 'Mohon tunggu sebentar, j
 
 function hideLoading() {
   $('modal-loading').classList.add('hidden');
+  if (typeof flushPendingContextTour === 'function') {
+    setTimeout(flushPendingContextTour, 250);
+  }
 }
 
 async function withSubmitLock(btn, loadingText, fn) {
@@ -8335,6 +8338,7 @@ const TOUR_DONE_KEY = 'mm_app_tour_done';
 const TOUR_CTX_PREFIX = 'mm_tour_ctx_';
 let _tourIdx = 0;
 let _activeTourKey = 'dashboard';
+let _pendingTourKey = '';
 
 const TOUR_CATALOG = {
   dashboard: [
@@ -8610,13 +8614,30 @@ function closeAppTour(markDone = true) {
   if (markDone) markTourCtxDone(_activeTourKey);
 }
 
+function hasOpenBlockingModal() {
+  return Boolean(document.querySelector('.modal:not(.hidden)'));
+}
+
+function flushPendingContextTour() {
+  if (!_pendingTourKey) return;
+  const key = _pendingTourKey;
+  _pendingTourKey = '';
+  startContextTour(key, false);
+}
+
 function startContextTour(ctxKey, force = false) {
   if (isAdminRouteActive()) return;
   if ($('app-view')?.classList.contains('hidden')) return;
   if (!TOUR_CATALOG[ctxKey]) return;
+  const expectedPrefix = ctxKey.split(':')[0];
+  if (state.currentView !== expectedPrefix) return;
   if (!force && isTourCtxDone(ctxKey)) return;
-  if (!force && !$('modal-pwa-install')?.classList.contains('hidden')) return;
+  if (!force && hasOpenBlockingModal()) {
+    _pendingTourKey = ctxKey;
+    return;
+  }
   if (!force && !$('tour-overlay')?.classList.contains('hidden')) return;
+  _pendingTourKey = '';
   _activeTourKey = ctxKey;
   _tourIdx = 0;
   $('tour-overlay')?.classList.remove('hidden');
@@ -8624,12 +8645,16 @@ function startContextTour(ctxKey, force = false) {
 }
 
 function triggerViewContextTour(viewName) {
+  if (state.currentView !== viewName) return;
   const ctxKey = getActiveContextTourKey(viewName);
   startContextTour(ctxKey, false);
 }
 
 function startAppTour(force = false) {
-  if (force) resetAllAppTours();
+  if (force) {
+    resetAllAppTours();
+    _pendingTourKey = '';
+  }
   if (state.currentView !== 'dashboard') switchView('dashboard');
   startContextTour('dashboard', force);
 }
@@ -8653,18 +8678,19 @@ function bindTourEvents() {
   });
   $('btn-replay-tour')?.addEventListener('click', () => startAppTour(true));
   document.addEventListener('click', (e) => {
+    if (!e.isTrusted) return;
     const walTab = e.target.closest('[data-wallets-tab]');
-    if (walTab) {
+    if (walTab && state.currentView === 'wallets') {
       setTimeout(() => startContextTour(`wallets:${walTab.dataset.walletsTab}`, false), 300);
       return;
     }
     const budTab = e.target.closest('[data-budget-tab]');
-    if (budTab) {
+    if (budTab && state.currentView === 'budgets') {
       setTimeout(() => startContextTour(`budgets:${budTab.dataset.budgetTab}`, false), 300);
       return;
     }
     const docTab = e.target.closest('[data-doc-tab]');
-    if (docTab) {
+    if (docTab && state.currentView === 'documents') {
       setTimeout(() => startContextTour(`documents:${docTab.dataset.docTab}`, false), 300);
     }
   });
