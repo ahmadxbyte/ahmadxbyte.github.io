@@ -6031,16 +6031,26 @@ function bindAdminEvents() {
   $('btn-admin-menu-close').addEventListener('click', () => toggleAdminSidebar(false));
   $('admin-sidebar-backdrop').addEventListener('click', () => toggleAdminSidebar(false));
 
+  const setAdminTab = (target) => {
+    if (!target || !$(`admin-tab-${target}`)) return;
+    document.querySelectorAll('[data-admin-tab]').forEach((b) => b.classList.toggle('active', b.dataset.adminTab === target));
+    document.querySelectorAll('.admin-tab-panel').forEach((p) => p.classList.add('hidden'));
+    $(`admin-tab-${target}`).classList.remove('hidden');
+    $('admin-page-title').textContent = adminTitles[target] || 'Admin Panel';
+    try { localStorage.setItem('mm_admin_active_tab', target); } catch (_) {}
+  };
+
   document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const target = btn.dataset.adminTab;
-      document.querySelectorAll('[data-admin-tab]').forEach((b) => b.classList.toggle('active', b.dataset.adminTab === target));
-      document.querySelectorAll('.admin-tab-panel').forEach((p) => p.classList.add('hidden'));
-      $(`admin-tab-${target}`).classList.remove('hidden');
-      $('admin-page-title').textContent = adminTitles[target] || 'Admin Panel';
+      setAdminTab(btn.dataset.adminTab);
       toggleAdminSidebar(false);
     });
   });
+
+  try {
+    const savedTab = localStorage.getItem('mm_admin_active_tab');
+    if (savedTab) setAdminTab(savedTab);
+  } catch (_) {}
 
   $('admin-gen-form').addEventListener('submit', async (e) => {
     e.preventDefault();
