@@ -2127,10 +2127,17 @@ function renderDashboard() {
       .reduce((s, b) => s + Number(b.limit_amount || 0), 0);
     const dailyRef = monthlyBudget > 0 ? Math.max(50000, monthlyBudget / 30) : Math.max(50000, avgDailyExp);
 
-    // Check if AI analysis result is available and not stale (same date)
-    const aiAnalysis = state.aiDailyAnalysis;
+    // Check if AI analysis result is available, valid, and not stale (same date)
+    const aiAnalysis = normalizeAiDailyAnalysis(state.aiDailyAnalysis);
+    if (state.aiDailyAnalysis && !aiAnalysis) {
+      state.aiDailyAnalysis = null;
+      state.aiDailyAnalysisDate = '';
+      localStorage.removeItem('mm_ai_daily_analysis');
+      localStorage.removeItem('mm_ai_daily_analysis_date');
+      localStorage.removeItem('mm_ai_daily_slot');
+    }
     const aiDate = state.aiDailyAnalysisDate;
-    const useAi = Boolean(aiAnalysis && aiDate === todayKey && aiAnalysis.label);
+    const useAi = Boolean(aiAnalysis && aiDate === todayKey);
     let statusKey = 'dash.status.hemat';
     let cardCls = 'status-hemat';
     if (useAi) {
@@ -2170,6 +2177,46 @@ function renderDashboard() {
 let _aiDailySchedulerTimer = null;
 let _aiDailyRunning = false;
 
+function normalizeAiDailyAnalysis(item) {
+  if (!item || typeof item !== 'object') return null;
+  const rawLabel = String(item.label || '').trim();
+  const rawSub = String(item.sub || '').trim();
+  if (!rawLabel || !rawSub || /[|/]/.test(rawLabel)) return null;
+  const lower = rawLabel.toLowerCase();
+  let label = '';
+  if (lower === 'hemat') label = 'Hemat';
+  else if (lower === 'normal') label = 'Normal';
+  else if (lower === 'boros') label = 'Boros';
+  else return null;
+  if (rawSub.length > 140) return null;
+  if (/kalimat singkat|maksimal \d+ kata|hemat\|normal\|boros|placeholder/i.test(rawSub)) return null;
+  return { label, sub: rawSub };
+}
+
+function parseAiDailyAnalysisReply(rawText) {
+  const raw = String(rawText || '').trim();
+  if (!raw) return null;
+  const candidates = [];
+  const fenced = raw.replace(/```(?:json)?/gi, '').replace(/```/g, '').trim();
+  candidates.push(fenced);
+  const matches = fenced.match(/\{[^{}]*\}/g);
+  if (matches) {
+    for (let i = matches.length - 1; i >= 0; i--) candidates.push(matches[i]);
+  }
+  const greedy = fenced.match(/\{[\s\S]*\}/);
+  if (greedy) candidates.push(greedy[0]);
+  for (const cand of candidates) {
+    try {
+      const parsed = JSON.parse(cand);
+      const valid = normalizeAiDailyAnalysis(parsed);
+      if (valid) return valid;
+    } catch (_) {
+      // try next candidate
+    }
+  }
+  return null;
+}
+
 async function runAiDailyAnalysis(force = false) {
   if (_aiDailyRunning || !isOnlineMode() || isDemoPreview() || getTierRank() < 3) return;
   const provider = getAiProvider();
@@ -2177,7 +2224,8 @@ async function runAiDailyAnalysis(force = false) {
   const nowHour = new Date().getHours();
   const slot = nowHour >= 23 ? '23' : nowHour >= 17 ? '17' : 'day';
 
-  if (!force && state.aiDailyAnalysisDate === todayKey && localStorage.getItem('mm_ai_daily_slot') === `${todayKey}_${slot}_${provider}`) {
+  const cachedValid = normalizeAiDailyAnalysis(state.aiDailyAnalysis);
+  if (!force && cachedValid && state.aiDailyAnalysisDate === todayKey && localStorage.getItem('mm_ai_daily_slot') === `${todayKey}_${slot}_${provider}`) {
     return;
   }
 
@@ -2202,7 +2250,7 @@ async function runAiDailyAnalysis(force = false) {
     .reduce((s, b) => s + Number(b.limit_amount || 0), 0);
   const dailyBudget = monthlyBudget > 0 ? Math.round(monthlyBudget / 30) : 150000;
 
-  const prompt = `Analisa pengeluaran hari ini (${todayKey}): total Rp ${totalToday.toLocaleString('id-ID')} (${catList}), patokan harian Rp ${dailyBudget.toLocaleString('id-ID')}. Tentukan status tepat salah satu dari: Hemat, Normal, atau Boros. Balas HANYA JSON valid: {"label":"Hemat|Normal|Boros","sub":"1 kalimat singkat santai maksimal 8 kata"}`;
+  const prompt = `Analisa pengeluaran hari ini (${todayKey}): total Rp ${totalToday.toLocaleString('id-ID')} (${catList}), patokan harian Rp ${dailyBudget.toLocaleString('id-ID')}. Balas HANYA 1 objek JSON valid tanpa markdown atau teks lain. Isi "label" dengan tepat satu kata (Hemat, Normal, atau Boros) dan "sub" dengan 1 komentar singkat santai maksimal 8 kata sesuai data pengeluaran hari ini. Contoh format: {"label":"Normal","sub":"Pengeluaran hari ini masih aman terkendali."}`;
 
   _aiDailyRunning = true;
   try {
@@ -2213,18 +2261,14 @@ async function runAiDailyAnalysis(force = false) {
       question: prompt,
       context: buildAiFinanceContext(),
     });
-    const raw = String(res?.reply || '');
-    const m = raw.match(/\{[\s\S]*\}/);
-    if (m) {
-      const result = JSON.parse(m[0]);
-      if (result?.label && result?.sub) {
-        state.aiDailyAnalysis = result;
-        state.aiDailyAnalysisDate = todayKey;
-        localStorage.setItem('mm_ai_daily_analysis', JSON.stringify(result));
-        localStorage.setItem('mm_ai_daily_analysis_date', todayKey);
-        localStorage.setItem('mm_ai_daily_slot', `${todayKey}_${slot}_${provider}`);
-        renderDashboard();
-      }
+    const result = parseAiDailyAnalysisReply(res?.reply);
+    if (result) {
+      state.aiDailyAnalysis = result;
+      state.aiDailyAnalysisDate = todayKey;
+      localStorage.setItem('mm_ai_daily_analysis', JSON.stringify(result));
+      localStorage.setItem('mm_ai_daily_analysis_date', todayKey);
+      localStorage.setItem('mm_ai_daily_slot', `${todayKey}_${slot}_${provider}`);
+      renderDashboard();
     }
   } catch (_) {
     // silent fallback to formula
