@@ -4230,9 +4230,6 @@ html.theme-animating *::after {
   [data-theme="dark"] #admin-content .topbar .admin-topbar-btn[data-theme-toggle] .theme-toggle-thumb {
     transform: translateX(0) rotate(360deg);
   }
-  .admin-bottom-nav {
-    bottom: 16px;
-  }
 }
 
 /* Mobile More Chat-Bubble Popover */
