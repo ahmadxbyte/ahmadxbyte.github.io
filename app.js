@@ -5981,7 +5981,7 @@ function bindAdminEvents() {
   document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = btn.dataset.adminTab;
-      document.querySelectorAll('[data-admin-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('[data-admin-tab]').forEach((b) => b.classList.toggle('active', b.dataset.adminTab === target));
       document.querySelectorAll('.admin-tab-panel').forEach((p) => p.classList.add('hidden'));
       $(`admin-tab-${target}`).classList.remove('hidden');
       $('admin-page-title').textContent = adminTitles[target] || 'Admin Panel';
