@@ -8184,7 +8184,13 @@ function openSupportModal() {
     const name = state.user?.name || 'Guest / Demo';
     const email = state.user?.email || '-';
     const tier = getUserTier().toUpperCase();
-    sumEl.innerHTML = `<span>Akun</span><strong>${escapeHtml(name)} (${escapeHtml(email)}) • ${escapeHtml(tier)}</strong>`;
+    sumEl.innerHTML = `
+      <div style="min-width:0;text-align:left">
+        <strong style="display:block;font-size:0.9rem;line-height:1.25">${escapeHtml(name)}</strong>
+        <span class="muted" style="display:block;font-size:0.78rem;word-break:break-all">${escapeHtml(email)}</span>
+      </div>
+      <span class="badge income" style="flex-shrink:0">${escapeHtml(tier)}</span>
+    `;
   }
   syncSearchSelect($('support-topic'));
   if ($('support-note')) $('support-note').value = '';
