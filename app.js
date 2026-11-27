@@ -8270,6 +8270,63 @@ function bindReportsAndMoreEvents() {
   });
 }
 
+let _deferredPwaPrompt = null;
+
+function initPwaInstallPrompt() {
+  if (isAdminRouteActive()) return;
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (isStandalone) return;
+  if (localStorage.getItem('mm_pwa_dismiss') === 'never') return;
+  if (Number(localStorage.getItem('mm_pwa_later_ts') || 0) > Date.now()) return;
+  const isMobile = window.innerWidth < 900 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+  if (!isMobile) return;
+
+  const modal = $('modal-pwa-install');
+  if (!modal) return;
+
+  const showPwaModal = (platform) => {
+    if (!modal.classList.contains('hidden')) return;
+    $('pwa-android-body')?.classList.toggle('hidden', platform !== 'android');
+    $('pwa-ios-body')?.classList.toggle('hidden', platform !== 'ios');
+    modal.classList.remove('hidden');
+  };
+
+  const dismissLater = () => {
+    localStorage.setItem('mm_pwa_later_ts', String(Date.now() + 7 * 24 * 60 * 60 * 1000));
+    modal.classList.add('hidden');
+  };
+
+  $('btn-pwa-later')?.addEventListener('click', dismissLater);
+  $('btn-pwa-close-x')?.addEventListener('click', dismissLater);
+  $('btn-pwa-never')?.addEventListener('click', () => {
+    localStorage.setItem('mm_pwa_dismiss', 'never');
+    modal.classList.add('hidden');
+  });
+
+  $('btn-pwa-install-now')?.addEventListener('click', async () => {
+    if (!_deferredPwaPrompt) return dismissLater();
+    try {
+      _deferredPwaPrompt.prompt();
+      await _deferredPwaPrompt.userChoice;
+    } catch {}
+    _deferredPwaPrompt = null;
+    modal.classList.add('hidden');
+  });
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    _deferredPwaPrompt = e;
+    setTimeout(() => showPwaModal('android'), 1200);
+  });
+
+  const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') && !window.MSStream;
+  if (isIos) {
+    setTimeout(() => {
+      if (!_deferredPwaPrompt) showPwaModal('ios');
+    }, 1800);
+  }
+}
+
 (function init() {
   lockInspectAndContextMenu();
   lockMobileZoom();
@@ -8285,6 +8342,7 @@ function bindReportsAndMoreEvents() {
   applyDynamicMasters();
   bindEvents();
   bindReportsAndMoreEvents();
+  initPwaInstallPrompt();
   bindAdminEvents();
   updateModeIndicators();
   loadPublicPricing();

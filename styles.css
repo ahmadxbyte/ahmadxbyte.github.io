@@ -2058,7 +2058,8 @@ html[data-ui-style="liquidglass"][data-theme="dark"] {
 [data-ui-style="liquidglass"] .modal-card,
 [data-ui-style="liquidglass"] .sidebar,
 [data-ui-style="liquidglass"] .ai-launch-btn,
-[data-ui-style="liquidglass"] .ss-dropdown {
+[data-ui-style="liquidglass"] .ss-dropdown,
+[data-ui-style="liquidglass"] .mobile-more-popover {
   background: var(--glass-bg);
   backdrop-filter: blur(32px) saturate(200%) brightness(1.08);
   -webkit-backdrop-filter: blur(32px) saturate(200%) brightness(1.08);
@@ -2071,7 +2072,8 @@ html[data-ui-style="liquidglass"][data-theme="dark"] {
 
 
 [data-ui-style="liquidglass"] .modal-card,
-[data-ui-style="liquidglass"] .ss-dropdown {
+[data-ui-style="liquidglass"] .ss-dropdown,
+[data-ui-style="liquidglass"] .mobile-more-popover {
   background: var(--glass-bg-strong);
 }
 
@@ -2273,7 +2275,8 @@ html[data-ui-style="glassesbubble"][data-theme="dark"] {
 [data-ui-style="glassesbubble"] .modal-card,
 [data-ui-style="glassesbubble"] .sidebar,
 [data-ui-style="glassesbubble"] .ai-launch-btn,
-[data-ui-style="glassesbubble"] .ss-dropdown {
+[data-ui-style="glassesbubble"] .ss-dropdown,
+[data-ui-style="glassesbubble"] .mobile-more-popover {
   background: var(--gb-bg);
   backdrop-filter: blur(22px) saturate(185%);
   -webkit-backdrop-filter: blur(22px) saturate(185%);
@@ -2285,7 +2288,8 @@ html[data-ui-style="glassesbubble"][data-theme="dark"] {
 }
 
 [data-ui-style="glassesbubble"] .modal-card,
-[data-ui-style="glassesbubble"] .ss-dropdown {
+[data-ui-style="glassesbubble"] .ss-dropdown,
+[data-ui-style="glassesbubble"] .mobile-more-popover {
   background: var(--gb-bg-strong);
 }
 
@@ -2540,7 +2544,8 @@ html[data-ui-style="glassesbubble"][data-theme="dark"] {
 [data-ui-style="handdrawn"] .modal-card,
 [data-ui-style="handdrawn"] .sidebar,
 [data-ui-style="handdrawn"] .mobile-bottom-nav,
-[data-ui-style="handdrawn"] .ss-dropdown {
+[data-ui-style="handdrawn"] .ss-dropdown,
+[data-ui-style="handdrawn"] .mobile-more-popover {
   background: var(--hd-paper);
   border: 2.5px solid var(--hd-ink);
   border-radius: var(--hd-radius);
@@ -2682,7 +2687,8 @@ html[data-ui-style="glassesbubble"][data-theme="dark"] {
 [data-ui-style="terminal"] .modal-card,
 [data-ui-style="terminal"] .sidebar,
 [data-ui-style="terminal"] .mobile-bottom-nav,
-[data-ui-style="terminal"] .ss-dropdown {
+[data-ui-style="terminal"] .ss-dropdown,
+[data-ui-style="terminal"] .mobile-more-popover {
   background: var(--surface);
   border: 1px solid var(--term-border);
   border-radius: 6px;
@@ -2815,7 +2821,8 @@ html[data-ui-style="glassesbubble"][data-theme="dark"] {
 [data-ui-style="anime"] .modal-card,
 [data-ui-style="anime"] .sidebar,
 [data-ui-style="anime"] .mobile-bottom-nav,
-[data-ui-style="anime"] .ss-dropdown {
+[data-ui-style="anime"] .ss-dropdown,
+[data-ui-style="anime"] .mobile-more-popover {
   background: var(--surface);
   border: 2px solid var(--anime-border);
   border-radius: 6px;
@@ -4241,8 +4248,66 @@ html.theme-animating *::after {
   min-width: 18px;
   flex-shrink: 0;
   margin: 0;
-  accent-color: var(--emerald);
+  accent-color: var(--primary);
   cursor: pointer;
+}
+
+[data-ui-style="liquidglass"] .mobile-more-popover::after,
+[data-ui-style="glassesbubble"] .mobile-more-popover::after {
+  display: none;
+}
+[data-ui-style="handdrawn"] .mobile-more-popover::after {
+  background: var(--hd-paper);
+  border-right: 2.5px solid var(--hd-ink);
+  border-bottom: 2.5px solid var(--hd-ink);
+}
+[data-ui-style="terminal"] .mobile-more-popover::after {
+  background: var(--surface);
+  border-right: 1px solid var(--term-border);
+  border-bottom: 1px solid var(--term-border);
+}
+[data-ui-style="anime"] .mobile-more-popover::after {
+  background: var(--surface);
+  border-right: 2px solid var(--anime-border);
+  border-bottom: 2px solid var(--anime-border);
+}
+
+/* PWA Install Modal */
+.pwa-install-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.pwa-ios-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+.pwa-ios-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--divider-color);
+  font-size: 0.84rem;
+}
+.pwa-step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.76rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .field-label-row {

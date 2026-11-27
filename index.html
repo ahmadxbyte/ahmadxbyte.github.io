@@ -37,7 +37,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="styles.css?v=20261127e"/>
+    <link rel="stylesheet" href="styles.css?v=20261127g"/>
   </head>
   <body>
     <!-- Toast notification -->
@@ -2118,6 +2118,50 @@
       </div>
     </div>
 
+    <!-- MODAL: PWA ADD TO HOME SCREEN -->
+    <div id="modal-pwa-install" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-card sm pwa-install-card">
+        <div class="modal-header">
+          <div class="brand-inline">
+            <img src="assets/icon-192.png" alt="E-Management Money" class="pwa-install-icon"/>
+            <div>
+              <h3 style="margin:0;font-size:1.02rem">Pasang di Layar Utama</h3>
+              <p class="muted" style="margin:2px 0 0;font-size:0.78rem">Akses lebih cepat &amp; layar penuh seperti aplikasi</p>
+            </div>
+          </div>
+          <button type="button" id="btn-pwa-close-x" class="icon-btn" aria-label="Tutup">✕</button>
+        </div>
+        <div id="pwa-android-body" class="hidden">
+          <p class="muted" style="font-size:0.86rem;margin:4px 0 14px">
+            Tambahkan <strong>E-Management Money</strong> ke layar utama HP Anda agar lebih cepat dibuka kapan saja.
+          </p>
+          <button type="button" id="btn-pwa-install-now" class="btn btn-primary btn-block">Pasang Sekarang</button>
+        </div>
+        <div id="pwa-ios-body" class="hidden">
+          <div class="pwa-ios-steps">
+            <div class="pwa-ios-step">
+              <span class="pwa-step-num">1</span>
+              <span>Ketuk ikon <strong>Bagikan (Share)</strong> di bar Safari bawah
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+              </span>
+            </div>
+            <div class="pwa-ios-step">
+              <span class="pwa-step-num">2</span>
+              <span>Pilih <strong>Tambah ke Layar Utama</strong> (<em>Add to Home Screen</em>)</span>
+            </div>
+            <div class="pwa-ios-step">
+              <span class="pwa-step-num">3</span>
+              <span>Ketuk <strong>Tambah (Add)</strong> di pojok kanan atas</span>
+            </div>
+          </div>
+        </div>
+        <div class="btn-row" style="justify-content:space-between;margin-top:14px">
+          <button type="button" id="btn-pwa-never" class="btn-link muted" style="font-size:0.8rem">Jangan tampilkan lagi</button>
+          <button type="button" id="btn-pwa-later" class="btn btn-outline" style="min-height:36px;padding:6px 14px">Nanti Saja</button>
+        </div>
+      </div>
+    </div>
+
     <!-- MODAL: STATIC LOADING -->
     <div id="modal-loading" class="modal hidden" role="dialog" aria-modal="true" aria-busy="true">
       <div class="modal-card sm">
@@ -2134,7 +2178,7 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-    <script src="i18n.js?v=20261127f"></script>
-    <script src="app.js?v=20261127f"></script>
+    <script src="i18n.js?v=20261127g"></script>
+    <script src="app.js?v=20261127g"></script>
   </body>
 </html>
