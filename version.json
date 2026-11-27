@@ -1,7 +1,8 @@
 {
-  "version": "1.0.0",
+  "version": "1.0.1",
   "releasedAt": "2026-11-27",
   "notes": [
-    "Rilis awal E-Management Money v1.0.0"
+    "Fitur baru: Talangan / Piutang Teman (tidak mencemari pengeluaran & pemasukan pribadi)",
+    "Tombol Sudah Diganti per talangan dengan pilihan dompet tujuan & cicilan"
   ]
 }

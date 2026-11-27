@@ -4,7 +4,7 @@
  * serta Mode Demo Lokal (localStorage) otomatis bila URL API belum diisi.
  */
 
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.0.1';
 
 // --- Origin Lock & Encrypted API Config ---
 const SEALED_API_HOST = 'CAt0+XVs3/PKcCgXHkW9E+g38tHdgSxrS2fkQiGRvmVPDC/ITTCJv9tqADInQ/1C9Azv+PLBIkBjPv9BLdGIfhQvU/FeBMGxyWk+Bxd2pT3LIfvu6P8HQmExwRMLh4FhBRhYzUwQg5PoPD8GC1I=';
@@ -1696,6 +1696,27 @@ async function loadAllData(rethrow = false) {
 }
 
 // --- Calculations ---
+const TALANGAN_CATS = ['Talangan', 'Pengembalian Talangan'];
+
+function isTalanganTx(tx) {
+  return Boolean(tx && TALANGAN_CATS.includes(String(tx.category || '')));
+}
+
+function extractTalanganFriend(tx) {
+  const m = String(tx?.notes || '').match(/\[Teman:\s*([^\]]+)\]/i);
+  if (m && m[1]) return m[1].trim();
+  const t = String(tx?.title || '');
+  const tm = t.match(/^Talangan\s*:\s*(.+)$/i);
+  return tm && tm[1] ? tm[1].trim() : '';
+}
+
+function getTalanganRepaidAmount(tx) {
+  if (!tx) return 0;
+  if (tx.status === 'Lunas') return Number(tx.amount || 0);
+  const m = String(tx.notes || '').match(/\[Terbayar:\s*([0-9]+)\]/i);
+  return m ? Math.min(Number(tx.amount || 0), Number(m[1] || 0)) : 0;
+}
+
 function computeWalletBalances() {
   const balances = {};
   state.wallets.forEach((w) => {
@@ -1752,6 +1773,10 @@ function populateWalletSelects() {
   const currentFilter = $('tx-filter-wallet').value;
   $('tx-filter-wallet').innerHTML = '<option value="all">Semua Dompet</option>' + options;
   if (currentFilter) $('tx-filter-wallet').value = currentFilter;
+  if ($('repay-wallet')) {
+    $('repay-wallet').innerHTML = options || '<option value="">Belum ada dompet</option>';
+    syncSearchSelect($('repay-wallet'));
+  }
   syncSearchSelect($('tx-wallet'));
   syncSearchSelect($('tx-target-wallet'));
   syncSearchSelect($('tx-filter-wallet'));
@@ -1927,8 +1952,8 @@ function openKpiDetailModal(kind) {
       })
     : state.transactions.filter((tx) => toLocalDateKey(tx.date).slice(0, 7) === selMonth);
 
-  const incomes = monthTxs.filter((tx) => tx.type === 'income');
-  const expenses = monthTxs.filter((tx) => tx.type === 'expense');
+  const incomes = monthTxs.filter((tx) => tx.type === 'income' && !isTalanganTx(tx));
+  const expenses = monthTxs.filter((tx) => tx.type === 'expense' && !isTalanganTx(tx));
   const totalInc = incomes.reduce((s, tx) => s + Number(tx.amount || 0), 0);
   const totalExp = expenses.reduce((s, tx) => s + Number(tx.amount || 0), 0);
   const net = totalInc - totalExp;
@@ -1943,8 +1968,8 @@ function openKpiDetailModal(kind) {
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
       const label = d.toLocaleDateString(locale, { month: 'long', year: 'numeric' });
       const txs = state.transactions.filter((tx) => toLocalDateKey(tx.date).startsWith(key));
-      const inc = txs.filter((tx) => tx.type === 'income').reduce((s, tx) => s + Number(tx.amount || 0), 0);
-      const exp = txs.filter((tx) => tx.type === 'expense').reduce((s, tx) => s + Number(tx.amount || 0), 0);
+      const inc = txs.filter((tx) => tx.type === 'income' && !isTalanganTx(tx)).reduce((s, tx) => s + Number(tx.amount || 0), 0);
+      const exp = txs.filter((tx) => tx.type === 'expense' && !isTalanganTx(tx)).reduce((s, tx) => s + Number(tx.amount || 0), 0);
       months.push({ label, inc, exp, net: inc - exp, count: txs.length });
     }
     const tot6Inc = months.reduce((s, m) => s + m.inc, 0);
@@ -2085,8 +2110,8 @@ function renderDashboard() {
       })
     : state.transactions.filter((t) => String(t.date || '').startsWith(selMonth));
 
-  const incomes = monthTxs.filter((t) => t.type === 'income');
-  const expenses = monthTxs.filter((t) => t.type === 'expense');
+  const incomes = monthTxs.filter((t) => t.type === 'income' && !isTalanganTx(t));
+  const expenses = monthTxs.filter((t) => t.type === 'expense' && !isTalanganTx(t));
   const totalIncome = incomes.reduce((s, t) => s + Number(t.amount || 0), 0);
   const totalExpense = expenses.reduce((s, t) => s + Number(t.amount || 0), 0);
   const net = totalIncome - totalExpense;
@@ -2320,8 +2345,8 @@ function renderCashflowChart() {
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     const label = d.toLocaleDateString(locale, { month: 'short' });
     const txs = state.transactions.filter((t) => String(t.date || '').startsWith(key));
-    const inc = txs.filter((t) => t.type === 'income').reduce((s, t) => s + Number(t.amount || 0), 0);
-    const exp = txs.filter((t) => t.type === 'expense').reduce((s, t) => s + Number(t.amount || 0), 0);
+    const inc = txs.filter((t) => t.type === 'income' && !isTalanganTx(t)).reduce((s, t) => s + Number(t.amount || 0), 0);
+    const exp = txs.filter((t) => t.type === 'expense' && !isTalanganTx(t)).reduce((s, t) => s + Number(t.amount || 0), 0);
     months.push({ label, inc, exp });
   }
   const maxVal = Math.max(1, ...months.flatMap((m) => [m.inc, m.exp]));
@@ -2477,7 +2502,50 @@ function getFilteredTransactions() {
     .sort(compareTxDesc);
 }
 
+function renderTalanganPendingCard() {
+  const card = $('talangan-pending-card');
+  const listEl = $('talangan-pending-list');
+  const totalEl = $('talangan-pending-total');
+  if (!card || !listEl || !totalEl) return;
+
+  const pending = state.transactions
+    .filter((tx) => tx.type === 'expense' && tx.category === 'Talangan' && tx.status !== 'Lunas')
+    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+
+  if (!pending.length) {
+    card.classList.add('hidden');
+    listEl.innerHTML = '';
+    return;
+  }
+
+  let totalRemaining = 0;
+  listEl.innerHTML = pending.map((tx) => {
+    const totalAmt = Number(tx.amount || 0);
+    const repaid = getTalanganRepaidAmount(tx);
+    const remaining = Math.max(0, totalAmt - repaid);
+    totalRemaining += remaining;
+    const friend = extractTalanganFriend(tx);
+    const label = friend ? `${friend} — ${tx.title}` : tx.title;
+    return `
+      <div class="goal-item" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface-alt)">
+        <div style="min-width:0">
+          <div style="font-weight:700;font-size:0.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(label)}</div>
+          <div class="muted" style="font-size:0.78rem">${formatTxDateCell(tx.date, tx.created_at)} • ${escapeHtml(getWalletName(tx.wallet_id))}${repaid > 0 ? ` • Terbayar ${formatMoney(repaid)}` : ''}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+          <span class="mono text-rose" style="font-weight:700;font-size:0.88rem">${formatMoney(remaining)}</span>
+          <button type="button" class="btn btn-primary" style="padding:6px 10px;font-size:0.78rem" data-repay-talangan="${escapeHtml(tx.id)}">Sudah Diganti</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  totalEl.textContent = `Total: ${formatMoney(totalRemaining)}`;
+  card.classList.remove('hidden');
+}
+
 function renderTransactions() {
+  renderTalanganPendingCard();
   const body = $('tx-table-body');
   const list = getFilteredTransactions();
   if (!list.length) {
@@ -2499,10 +2567,17 @@ function renderTransactions() {
       const receipt = renderTxReceiptCell(tx);
       const stRaw = tx.status || 'Lunas';
       const stLabel = stRaw === 'Pending' ? t('tx.status.pending') : stRaw === 'Cicilan' ? t('tx.status.installment') : t('tx.status.paid');
+      const isTalanganOut = tx.type === 'expense' && tx.category === 'Talangan';
+      const isTalanganIn = tx.type === 'income' && tx.category === 'Pengembalian Talangan';
+      const typeText = isTalanganOut ? 'Talangan' : isTalanganIn ? 'Pengembalian' : (typeLabels[tx.type] || tx.type);
+      const typeBadgeCls = isTalanganOut ? 'pending' : isTalanganIn ? 'income' : escapeHtml(tx.type);
+      const repayBtnHtml = isTalanganOut && stRaw !== 'Lunas'
+        ? `<button type="button" class="icon-btn sm text-emerald" data-repay-talangan="${escapeHtml(tx.id)}" title="Tandai Sudah Diganti" aria-label="Sudah Diganti"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>`
+        : '';
       return `
         <tr>
           <td>${formatTxDateCell(tx.date, tx.created_at)}</td>
-          <td><span class="badge ${escapeHtml(tx.type)}">${escapeHtml(typeLabels[tx.type] || tx.type)}</span></td>
+          <td><span class="badge ${typeBadgeCls}">${escapeHtml(typeText)}</span></td>
           <td>
             <strong>${escapeHtml(tx.title)}</strong>
             ${tx.notes ? `<div class="muted">${escapeHtml(tx.notes)}</div>` : ''}
@@ -2514,6 +2589,7 @@ function renderTransactions() {
           <td class="text-right mono ${cls}">${sign}${formatTxAmountDisplay(tx.amount)}</td>
           <td class="text-right">
             <div class="tx-action-btns">
+              ${repayBtnHtml}
               <button type="button" class="icon-btn sm" data-edit-tx="${escapeHtml(tx.id)}" title="${escapeHtml(t('common.edit'))}" aria-label="${escapeHtml(t('common.edit'))}">
                 <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
               </button>
@@ -2679,7 +2755,7 @@ function renderBudgets() {
       const spent = state.transactions
         .filter((t) => {
           const d = String(t.date || '');
-          return t.type === 'expense' && d >= start && d <= end && (t.category || '').toLowerCase() === (b.category || '').toLowerCase();
+          return t.type === 'expense' && !isTalanganTx(t) && d >= start && d <= end && (t.category || '').toLowerCase() === (b.category || '').toLowerCase();
         })
         .reduce((s, t) => s + Number(t.amount || 0), 0);
       const limit = Number(b.limit_amount || 0);
@@ -3549,7 +3625,11 @@ function openTxModal(existing = null) {
   state.pendingTxFile = null;
   $('tx-id').value = existing ? existing.id : '';
   $('modal-tx-title').textContent = existing ? 'Edit Transaksi' : 'Catat Transaksi';
-  $('tx-type').value = existing ? existing.type : 'expense';
+  const isExistingTalangan = Boolean(existing && existing.type === 'expense' && existing.category === 'Talangan');
+  $('tx-type').value = existing ? (isExistingTalangan ? 'talangan' : existing.type) : 'expense';
+  if ($('tx-talangan-friend')) {
+    $('tx-talangan-friend').value = existing ? extractTalanganFriend(existing) : '';
+  }
   $('tx-date').value = existing ? toLocalDateKey(existing.date) : toLocalDateKey(new Date());
   if ($('tx-time')) $('tx-time').value = existing ? (toLocalTimeKey(existing.date) || '00:00') : toLocalTimeKey(new Date());
   $('tx-title').value = existing ? existing.title : '';
@@ -3581,9 +3661,45 @@ function openTxModal(existing = null) {
 }
 
 function toggleTransferFields() {
-  const isTransfer = $('tx-type').value === 'transfer';
+  const val = $('tx-type').value;
+  const isTransfer = val === 'transfer';
+  const isTalangan = val === 'talangan';
   $('tx-target-wallet-wrap').classList.toggle('hidden', !isTransfer);
-  $('tx-status-wrap').classList.toggle('hidden', isTransfer);
+  $('tx-status-wrap').classList.toggle('hidden', isTransfer || isTalangan);
+  if ($('tx-talangan-friend-wrap')) {
+    $('tx-talangan-friend-wrap').classList.toggle('hidden', !isTalangan);
+  }
+  if (isTalangan) {
+    $('tx-category').value = 'Talangan';
+    syncSearchSelect($('tx-category'));
+    if (!$('tx-id').value) {
+      $('tx-status').value = 'Pending';
+      syncSearchSelect($('tx-status'));
+    }
+  }
+}
+
+function openTalanganRepayModal(txId) {
+  const tx = state.transactions.find((item) => item.id === txId);
+  if (!tx) return;
+  const totalAmt = Number(tx.amount || 0);
+  const repaid = getTalanganRepaidAmount(tx);
+  const remaining = Math.max(0, totalAmt - repaid);
+  const friend = extractTalanganFriend(tx);
+
+  $('repay-tx-id').value = tx.id;
+  $('repay-summary').innerHTML = `
+    <strong>${escapeHtml(friend ? `${friend} — ${tx.title}` : tx.title)}</strong><br/>
+    Dompet asal: ${escapeHtml(getWalletName(tx.wallet_id))} • Sisa piutang: <strong class="text-rose">${formatMoney(remaining)}</strong>
+  `;
+  populateWalletSelects();
+  if ($('repay-wallet')) {
+    $('repay-wallet').value = tx.wallet_id || (state.wallets[0]?.id || '');
+    syncSearchSelect($('repay-wallet'));
+  }
+  $('repay-amount').value = formatRupiahDigits(remaining);
+  $('repay-date').value = toLocalDateKey(new Date());
+  openModal('modal-talangan-repay');
 }
 
 async function openPreviewModal(url, title, docObj = null) {
@@ -4144,18 +4260,27 @@ function bindEvents() {
         const txParsedDt = txDateVal ? new Date(`${txDateVal}T${txTimeVal}:00`) : null;
         const txDateIso = txParsedDt && !Number.isNaN(txParsedDt.getTime()) ? txParsedDt.toISOString() : txDateVal;
 
+        const rawType = $('tx-type').value;
+        const isTalangan = rawType === 'talangan';
+        const friendName = ($('tx-talangan-friend')?.value || '').trim();
+        let txNotes = $('tx-notes').value.trim();
+        if (isTalangan && friendName && !/\[Teman:/i.test(txNotes)) {
+          txNotes = `[Teman: ${friendName}]${txNotes ? ` ${txNotes}` : ''}`;
+        }
+        const txTitleInput = $('tx-title').value.trim();
+
         const item = {
           id: existingId || undefined,
-          type: $('tx-type').value,
+          type: isTalangan ? 'expense' : rawType,
           date: txDateIso,
-          title: $('tx-title').value.trim(),
+          title: txTitleInput || (isTalangan && friendName ? `Talangan: ${friendName}` : ''),
           amount: parseRupiah($('tx-amount').value),
-          category: $('tx-category').value.trim(),
+          category: isTalangan ? 'Talangan' : $('tx-category').value.trim(),
           wallet_id: $('tx-wallet').value,
-          target_wallet_id: $('tx-type').value === 'transfer' ? $('tx-target-wallet').value : '',
+          target_wallet_id: rawType === 'transfer' ? $('tx-target-wallet').value : '',
           payment_method: $('tx-payment-method').value,
-          status: $('tx-type').value === 'transfer' ? 'Lunas' : $('tx-status').value,
-          notes: $('tx-notes').value.trim(),
+          status: rawType === 'transfer' ? 'Lunas' : (isTalangan && !existingId ? 'Pending' : $('tx-status').value),
+          notes: txNotes,
           receipt_url: receiptUrl,
           receipt_name: receiptName,
           receipt_uploaded_at: receiptUploadedAt,
@@ -4173,6 +4298,63 @@ function bindEvents() {
       }
     });
   });
+
+  if ($('talangan-repay-form')) {
+    $('talangan-repay-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (isDemoPreview()) {
+        showToast('Mode Demo Readonly: Daftar paket untuk menyimpan atau mengubah data.', 'info');
+        return;
+      }
+      const btn = $('talangan-repay-form').querySelector('button[type="submit"]');
+      await withSubmitLock(btn, 'Menyimpan...', async () => {
+        try {
+          const origId = $('repay-tx-id').value;
+          const orig = state.transactions.find((t) => t.id === origId);
+          if (!orig) throw new Error('Data talangan tidak ditemukan.');
+          const repayAmt = parseRupiah($('repay-amount').value);
+          if (!repayAmt || repayAmt <= 0) throw new Error('Nominal harus lebih dari 0.');
+          const walletId = $('repay-wallet').value;
+          const dateVal = $('repay-date').value || toLocalDateKey(new Date());
+          const friend = extractTalanganFriend(orig);
+
+          const repayItem = {
+            type: 'income',
+            date: new Date(`${dateVal}T${toLocalTimeKey(new Date()) || '00:00'}:00`).toISOString(),
+            title: `Pengembalian: ${orig.title}`,
+            amount: repayAmt,
+            category: 'Pengembalian Talangan',
+            wallet_id: walletId,
+            target_wallet_id: '',
+            payment_method: orig.payment_method || 'Transfer',
+            status: 'Lunas',
+            notes: `[Ref:${orig.id}]${friend ? ` Dari ${friend}` : ''}`,
+          };
+          const resIn = await apiCall('upsertItem', { module: 'transactions', item: repayItem });
+          state.transactions.push(resIn.item);
+
+          const prevPaid = getTalanganRepaidAmount(orig);
+          const totalPaid = prevPaid + repayAmt;
+          const isFullyPaid = totalPaid >= Number(orig.amount || 0);
+          const cleanedNotes = String(orig.notes || '').replace(/\s*\[Terbayar:\s*[0-9]+\]/gi, '').trim();
+          const updatedOrig = {
+            ...orig,
+            status: isFullyPaid ? 'Lunas' : 'Cicilan',
+            notes: isFullyPaid ? cleanedNotes : `${cleanedNotes ? `${cleanedNotes} ` : ''}[Terbayar: ${totalPaid}]`,
+          };
+          const resOrig = await apiCall('upsertItem', { module: 'transactions', item: updatedOrig });
+          const idx = state.transactions.findIndex((t) => t.id === orig.id);
+          if (idx !== -1) state.transactions[idx] = resOrig.item;
+
+          closeModal('modal-talangan-repay');
+          renderAll();
+          showToast(isFullyPaid ? 'Talangan ditandai Lunas & saldo dompet bertambah.' : 'Cicilan pengembalian dicatat & saldo dompet bertambah.', 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+    });
+  }
 
   // Wallet Actions
   $('wallet-bank').addEventListener('change', () => {
@@ -5120,6 +5302,12 @@ function bindEvents() {
     const previewBtn = e.target.closest('[data-preview-url]');
     if (previewBtn) {
       openPreviewModal(previewBtn.dataset.previewUrl, previewBtn.dataset.previewTitle);
+      return;
+    }
+
+    const repayTalanganBtn = e.target.closest('[data-repay-talangan]');
+    if (repayTalanganBtn) {
+      openTalanganRepayModal(repayTalanganBtn.dataset.repayTalangan);
       return;
     }
 
