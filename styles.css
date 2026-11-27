@@ -1671,6 +1671,29 @@ input[type="time"] {
   justify-content: center;
 }
 
+.ios-update-done-badge:not(.hidden) {
+  animation: iosDonePop 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ios-check-path {
+  stroke-dasharray: 28;
+  stroke-dashoffset: 28;
+}
+
+.ios-update-done-badge:not(.hidden) .ios-check-path {
+  animation: iosCheckDraw 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.14s forwards;
+}
+
+@keyframes iosDonePop {
+  from { opacity: 0; transform: scale(0.75); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes iosCheckDraw {
+  from { stroke-dashoffset: 28; }
+  to { stroke-dashoffset: 0; }
+}
+
 [data-ui-style="anime"] .bottom-nav-add {
   --dock-border: var(--anime-border);
 }
