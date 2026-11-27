@@ -3479,6 +3479,9 @@ function switchView(viewName) {
   $('page-subtitle').textContent = typeof t === 'function' ? t(subKey) : '';
   $('sidebar').classList.remove('open');
   if (viewName === 'settings') renderUserProfile();
+  if (typeof triggerViewContextTour === 'function') {
+    setTimeout(() => triggerViewContextTour(viewName), 350);
+  }
   if (viewName !== 'wallets') {
     Object.keys(_aiPortfolioCache).forEach((k) => delete _aiPortfolioCache[k]);
     const aiOut = $('ai-portfolio-output');
@@ -8327,12 +8330,14 @@ function initPwaInstallPrompt() {
   }
 }
 
-// --- Interactive App Onboarding Tour ---
+// --- Interactive App Onboarding Tour (Per-Menu & Per-Tab) ---
 const TOUR_DONE_KEY = 'mm_app_tour_done';
+const TOUR_CTX_PREFIX = 'mm_tour_ctx_';
 let _tourIdx = 0;
+let _activeTourKey = 'dashboard';
 
-function getTourSteps() {
-  return [
+const TOUR_CATALOG = {
+  dashboard: [
     {
       selectors: ['#btn-sync-data', '.topbar-actions'],
       title: 'Filter Tanggal & Sinkronisasi',
@@ -8363,7 +8368,177 @@ function getTourSteps() {
       title: 'Pengaturan & Tutorial',
       desc: 'Ubah tema tampilan, atur link folder Google Drive, atau putar ulang panduan aplikasi ini kapan saja.',
     },
-  ];
+  ],
+  transactions: [
+    {
+      selectors: ['#tx-search-input', '#view-transactions .toolbar-filters'],
+      title: 'Cari & Filter Mutasi',
+      desc: 'Cari transaksi berdasarkan judul, tipe pemasukan/pengeluaran/transfer, atau kategori tertentu.',
+    },
+    {
+      selectors: ['#btn-export-pdf', '#btn-export-excel'],
+      title: 'Unduh Excel & PDF Ber-Watermark',
+      desc: 'Ekspor riwayat mutasi sesuai filter aktif ke format Excel atau PDF ber-watermark.',
+    },
+    {
+      selectors: ['#view-transactions [data-jump-view="documents"]'],
+      title: 'Tab Kwitansi & Langganan',
+      desc: 'Ketuk tab ini untuk membuka arsip bukti kwitansi dan pengelola tagihan langganan bersama.',
+    },
+  ],
+  'wallets:list': [
+    {
+      selectors: ['#btn-add-wallet'],
+      title: 'Tambah Dompet Baru',
+      desc: 'Buat dompet Bank, E-Wallet, Kas Tunai, atau RDPU untuk memisahkan pencatatan saldo Anda.',
+    },
+    {
+      selectors: ['[data-wallets-tab="portfolio"]'],
+      title: 'Tab Aset Saya',
+      desc: 'Pindah ke tab ini untuk mencatat saham IDX, saham US, Crypto, serta memantau grafik performa.',
+    },
+    {
+      selectors: ['[data-wallets-tab="market"]'],
+      title: 'Tab Pantau Aset',
+      desc: 'Lihat pergerakan harga pasar dan analisa saham secara langsung di sini.',
+    },
+  ],
+  'wallets:portfolio': [
+    {
+      selectors: ['#btn-add-asset'],
+      title: 'Tambah Aset Investasi',
+      desc: 'Tambahkan saham IDX, saham US, atau Crypto lengkap dengan jumlah lot/unit dan harga beli.',
+    },
+    {
+      selectors: ['[data-portfolio-market-tab="rdpu"]', '[data-portfolio-market-tab="idx"]'],
+      title: 'Tab Pasar & Grafik Performa',
+      desc: 'Pilih kategori RDPU, IDX, US, atau Crypto serta ubah tampilan grafik Donat atau Line.',
+    },
+    {
+      selectors: ['#btn-ai-portfolio'],
+      title: 'Analisa Portofolio (AI)',
+      desc: 'Minta AI mengevaluasi keseimbangan alokasi, risiko, dan langkah lanjutan portofolio Anda.',
+    },
+  ],
+  'wallets:market': [
+    {
+      selectors: ['#view-wallets [data-wallets-tab="market"]'],
+      title: 'Pantau Harga Pasar Live',
+      desc: 'Pantau pergerakan harga saham dan aset secara langsung sebelum menambahkannya ke portofolio.',
+    },
+  ],
+  'budgets:limit': [
+    {
+      selectors: ['#btn-add-budget'],
+      title: 'Atur Anggaran Bulanan',
+      desc: 'Tetapkan batas pengeluaran per kategori agar arus kas bulanan tetap terjaga.',
+    },
+    {
+      selectors: ['[data-budget-tab="goals"]'],
+      title: 'Tab Tabungan & Target',
+      desc: 'Pindah ke tab Tabungan untuk mengelola target dana pribadi maupun tabungan bersama.',
+    },
+  ],
+  'budgets:goals': [
+    {
+      selectors: ['[data-goals-tab="pribadi"]', '[data-goals-tab="bersama"]'],
+      title: 'Tabungan Pribadi & Bersama',
+      desc: 'Pilih antara target tabungan pribadi atau tabungan patungan bersama pengguna lain.',
+    },
+    {
+      selectors: ['#btn-add-goal', '#btn-add-goal-shared'],
+      title: 'Tambah Target Dana',
+      desc: 'Buat target tabungan baru dan catat progres setorannya setiap saat.',
+    },
+  ],
+  'documents:archive': [
+    {
+      selectors: ['#btn-add-doc'],
+      title: 'Upload Bukti & Kwitansi',
+      desc: 'Simpan foto kwitansi atau dokumen keuangan penting langsung ke folder Google Drive Anda.',
+    },
+    {
+      selectors: ['[data-doc-tab="subs"]'],
+      title: 'Tab Langganan Bersama',
+      desc: 'Kelola tagihan rutin (streaming, internet, dll) dan bagi porsi bayar dengan anggota.',
+    },
+  ],
+  'documents:subs': [
+    {
+      selectors: ['#btn-add-sub'],
+      title: 'Buat Langganan Bersama',
+      desc: 'Catat tagihan langganan rutin, undang anggota via kode, dan pantau status lunas tiap bulan.',
+    },
+  ],
+  reports: [
+    {
+      selectors: ['#rep-period', '#view-reports .rep-check-list'],
+      title: 'Pilih Periode & Cakupan Data',
+      desc: 'Tentukan rentang waktu laporan dan centang bagian data yang ingin disertakan.',
+    },
+    {
+      selectors: ['#btn-rep-send-email', '#btn-rep-download-pdf'],
+      title: 'Unduh & Kirim ke Email',
+      desc: 'Unduh PDF ber-watermark / Excel langsung, atau kirim laporan lengkap ke email beserta analisa AI.',
+    },
+    {
+      selectors: ['#btn-rep-save-auto'],
+      title: 'Kirim Otomatis Tiap Tanggal 1',
+      desc: 'Aktifkan agar setiap tanggal 1 server otomatis mengirim laporan penuh bulan lalu + saran AI bulan berikutnya.',
+    },
+  ],
+  settings: [
+    {
+      selectors: ['#btn-drive-folder-info', '#set-drive-folder'],
+      title: 'Folder Google Drive Pribadi',
+      desc: 'Masukkan Link/ID folder Google Drive (izin Editor) untuk menyimpan bukti transaksi dan backup Anda.',
+    },
+    {
+      selectors: ['#set-ui-style', '#btn-save-setup'],
+      title: 'Tema, Bahasa & Mata Uang',
+      desc: 'Sesuaikan gaya tampilan (Neumorphism, Liquid Glass, Manga, Terminal), bahasa, dan mata uang lalu simpan.',
+    },
+    {
+      selectors: ['#btn-replay-tour'],
+      title: 'Putar Ulang Semua Tutorial',
+      desc: 'Klik tombol ini kapan saja untuk mengulang panduan di semua menu dan tab dari awal.',
+    },
+  ],
+};
+
+function getTourSteps() {
+  return TOUR_CATALOG[_activeTourKey] || TOUR_CATALOG.dashboard;
+}
+
+function getActiveContextTourKey(viewName) {
+  if (viewName === 'wallets') {
+    const activeTab = document.querySelector('[data-wallets-tab].active')?.dataset.walletsTab || 'list';
+    return `wallets:${activeTab}`;
+  }
+  if (viewName === 'budgets') {
+    const activeTab = document.querySelector('[data-budget-tab].active')?.dataset.budgetTab || 'limit';
+    return `budgets:${activeTab}`;
+  }
+  if (viewName === 'documents') {
+    const activeTab = document.querySelector('[data-doc-tab].active')?.dataset.docTab || 'archive';
+    return `documents:${activeTab}`;
+  }
+  return viewName || 'dashboard';
+}
+
+function isTourCtxDone(ctxKey) {
+  if (ctxKey === 'dashboard' && localStorage.getItem(TOUR_DONE_KEY) === '1') return true;
+  return localStorage.getItem(`${TOUR_CTX_PREFIX}${ctxKey}`) === '1';
+}
+
+function markTourCtxDone(ctxKey) {
+  localStorage.setItem(`${TOUR_CTX_PREFIX}${ctxKey}`, '1');
+  if (ctxKey === 'dashboard') localStorage.setItem(TOUR_DONE_KEY, '1');
+}
+
+function resetAllAppTours() {
+  localStorage.removeItem(TOUR_DONE_KEY);
+  Object.keys(TOUR_CATALOG).forEach((k) => localStorage.removeItem(`${TOUR_CTX_PREFIX}${k}`));
 }
 
 function findVisibleTourTarget(selectors) {
@@ -8432,18 +8607,31 @@ function renderTourStep() {
 
 function closeAppTour(markDone = true) {
   $('tour-overlay')?.classList.add('hidden');
-  if (markDone) localStorage.setItem(TOUR_DONE_KEY, '1');
+  if (markDone) markTourCtxDone(_activeTourKey);
 }
 
-function startAppTour(force = false) {
+function startContextTour(ctxKey, force = false) {
   if (isAdminRouteActive()) return;
   if ($('app-view')?.classList.contains('hidden')) return;
-  if (!force && localStorage.getItem(TOUR_DONE_KEY) === '1') return;
+  if (!TOUR_CATALOG[ctxKey]) return;
+  if (!force && isTourCtxDone(ctxKey)) return;
   if (!force && !$('modal-pwa-install')?.classList.contains('hidden')) return;
-  if (state.currentView !== 'dashboard') switchView('dashboard');
+  if (!force && !$('tour-overlay')?.classList.contains('hidden')) return;
+  _activeTourKey = ctxKey;
   _tourIdx = 0;
   $('tour-overlay')?.classList.remove('hidden');
   renderTourStep();
+}
+
+function triggerViewContextTour(viewName) {
+  const ctxKey = getActiveContextTourKey(viewName);
+  startContextTour(ctxKey, false);
+}
+
+function startAppTour(force = false) {
+  if (force) resetAllAppTours();
+  if (state.currentView !== 'dashboard') switchView('dashboard');
+  startContextTour('dashboard', force);
 }
 
 function bindTourEvents() {
@@ -8464,6 +8652,22 @@ function bindTourEvents() {
     }
   });
   $('btn-replay-tour')?.addEventListener('click', () => startAppTour(true));
+  document.addEventListener('click', (e) => {
+    const walTab = e.target.closest('[data-wallets-tab]');
+    if (walTab) {
+      setTimeout(() => startContextTour(`wallets:${walTab.dataset.walletsTab}`, false), 300);
+      return;
+    }
+    const budTab = e.target.closest('[data-budget-tab]');
+    if (budTab) {
+      setTimeout(() => startContextTour(`budgets:${budTab.dataset.budgetTab}`, false), 300);
+      return;
+    }
+    const docTab = e.target.closest('[data-doc-tab]');
+    if (docTab) {
+      setTimeout(() => startContextTour(`documents:${docTab.dataset.docTab}`, false), 300);
+    }
+  });
   window.addEventListener('resize', () => {
     if (!$('tour-overlay')?.classList.contains('hidden')) renderTourStep();
   });
