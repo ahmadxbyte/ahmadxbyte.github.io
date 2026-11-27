@@ -5,6 +5,7 @@
  */
 
 const APP_VERSION = '1.0.1';
+const BETA_APP_VERSION = '1.0.2-beta.1';
 
 // --- Origin Lock & Encrypted API Config ---
 const SEALED_API_HOST = 'CAt0+XVs3/PKcCgXHkW9E+g38tHdgSxrS2fkQiGRvmVPDC/ITTCJv9tqADInQ/1C9Azv+PLBIkBjPv9BLdGIfhQvU/FeBMGxyWk+Bxd2pT3LIfvu6P8HQmExwRMLh4FhBRhYzUwQg5PoPD8GC1I=';
@@ -2489,6 +2490,7 @@ function getFilteredTransactions() {
 
   return state.transactions
     .filter((tx) => {
+      if (isBeta102Active() && isTalanganTx(tx)) return false;
       if (selDate && toLocalDateKey(tx.date) !== selDate) return false;
       if (type !== 'all' && tx.type !== type) return false;
       if (wallet !== 'all' && tx.wallet_id !== wallet && tx.target_wallet_id !== wallet) return false;
@@ -2544,8 +2546,106 @@ function renderTalanganPendingCard() {
   card.classList.remove('hidden');
 }
 
+let activeTxSubtab = 'riwayat';
+
+function setTxSubtab(tab = 'riwayat') {
+  const betaOn = isBeta102Active();
+  const nextTab = betaOn && tab === 'talangan' ? 'talangan' : 'riwayat';
+  activeTxSubtab = nextTab;
+
+  const subtabsEl = $('tx-subtabs');
+  const talanganTabBtn = $('btn-tab-talangan');
+  if (talanganTabBtn) {
+    talanganTabBtn.hidden = !betaOn;
+    talanganTabBtn.classList.toggle('hidden', !betaOn);
+  }
+  if (subtabsEl) {
+    subtabsEl.style.gridTemplateColumns = betaOn ? 'repeat(3, 1fr)' : '';
+    subtabsEl.querySelectorAll('[data-tx-subtab]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.txSubtab === nextTab);
+    });
+  }
+
+  const showTalanganOnly = betaOn && nextTab === 'talangan';
+  const riwayatToolbar = $('tx-riwayat-toolbar');
+  const txTablePanel = $('tx-table-panel');
+  const talanganToolbar = $('tx-talangan-toolbar-panel');
+  const talanganHistoryPanel = $('tx-talangan-history-panel');
+  if (riwayatToolbar) {
+    riwayatToolbar.hidden = showTalanganOnly;
+    riwayatToolbar.classList.toggle('hidden', showTalanganOnly);
+  }
+  if (txTablePanel) {
+    txTablePanel.hidden = showTalanganOnly;
+    txTablePanel.classList.toggle('hidden', showTalanganOnly);
+  }
+  if (talanganToolbar) {
+    talanganToolbar.hidden = !showTalanganOnly;
+    talanganToolbar.classList.toggle('hidden', !showTalanganOnly);
+  }
+  if (talanganHistoryPanel) {
+    talanganHistoryPanel.hidden = !showTalanganOnly;
+    talanganHistoryPanel.classList.toggle('hidden', !showTalanganOnly);
+  }
+
+  const pendingCard = $('talangan-pending-card');
+  if (pendingCard && betaOn && nextTab !== 'talangan') {
+    pendingCard.classList.add('hidden');
+  }
+}
+
+function renderTalanganHistoryTable() {
+  const body = $('talangan-history-body');
+  if (!body) return;
+  const rows = state.transactions
+    .filter((tx) => isTalanganTx(tx))
+    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="7" class="muted">Belum ada catatan talangan atau pengembalian.</td></tr>';
+    return;
+  }
+  body.innerHTML = rows.map((tx) => {
+    const isOut = tx.type === 'expense' && tx.category === 'Talangan';
+    const typeText = isOut ? 'Talangan' : 'Pengembalian';
+    const typeCls = isOut ? 'pending' : 'income';
+    const sign = isOut ? '-' : '+';
+    const amtCls = isOut ? 'text-rose' : 'text-emerald';
+    const stRaw = tx.status || 'Lunas';
+    const stLabel = stRaw === 'Pending' ? t('tx.status.pending') : stRaw === 'Cicilan' ? t('tx.status.installment') : t('tx.status.paid');
+    const repayBtn = isOut && stRaw !== 'Lunas'
+      ? `<button type="button" class="icon-btn sm text-emerald" data-repay-talangan="${escapeHtml(tx.id)}" title="Sudah Diganti" aria-label="Sudah Diganti"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>`
+      : '';
+    return `
+      <tr>
+        <td>${formatTxDateCell(tx.date, tx.created_at)}</td>
+        <td><span class="badge ${typeCls}">${typeText}</span></td>
+        <td>
+          <strong>${escapeHtml(tx.title)}</strong>
+          ${tx.notes ? `<div class="muted">${escapeHtml(tx.notes)}</div>` : ''}
+        </td>
+        <td>${escapeHtml(getWalletName(tx.wallet_id))}</td>
+        <td><span class="badge ${stRaw === 'Pending' ? 'pending' : 'neutral'}">${escapeHtml(stLabel)}</span></td>
+        <td class="text-right mono ${amtCls}">${sign}${formatTxAmountDisplay(tx.amount)}</td>
+        <td class="text-right">
+          <div class="tx-action-btns">
+            ${repayBtn}
+            <button type="button" class="icon-btn sm" data-edit-tx="${escapeHtml(tx.id)}" title="${escapeHtml(t('common.edit'))}" aria-label="${escapeHtml(t('common.edit'))}">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            </button>
+            <button type="button" class="icon-btn sm text-rose" data-del-tx="${escapeHtml(tx.id)}" title="${escapeHtml(t('common.delete'))}" aria-label="${escapeHtml(t('common.delete'))}">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
 function renderTransactions() {
   renderTalanganPendingCard();
+  renderTalanganHistoryTable();
+  setTxSubtab(activeTxSubtab);
   const body = $('tx-table-body');
   const list = getFilteredTransactions();
   if (!list.length) {
@@ -5241,6 +5341,20 @@ function bindEvents() {
   safeBindClick('btn-check-app-update', () => checkAppUpdate(true));
   safeBindClick('btn-version-changelog', () => openVersionChangelogModal());
   safeBindClick('btn-test-update-anim', () => applyAppUpdate(true));
+  safeBindClick('btn-add-talangan', () => {
+    openTxModal(null);
+    if ($('tx-type')) {
+      $('tx-type').value = 'talangan';
+      toggleTransferFields();
+      syncSearchSelect($('tx-type'));
+    }
+  });
+  document.querySelectorAll('[data-tx-subtab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setTxSubtab(btn.dataset.txSubtab || 'riwayat');
+    });
+  });
+
   if ($('set-beta-optin')) {
     $('set-beta-optin').checked = isBetaOptIn();
     $('set-beta-optin').addEventListener('change', (e) => {
@@ -5248,9 +5362,14 @@ function bindEvents() {
       try { localStorage.setItem('mm_beta_optin', enabled ? '1' : '0'); } catch {}
       if (!enabled) {
         pendingAppUpdate = null;
-        try { localStorage.removeItem('mm_pending_update'); } catch {}
+        try {
+          localStorage.removeItem('mm_pending_update');
+          localStorage.removeItem('mm_installed_beta_version');
+        } catch {}
+        activeTxSubtab = 'riwayat';
       }
       renderAppVersionUi();
+      renderTransactions();
       showToast(
         enabled
           ? 'Program Beta diaktifkan. Anda akan mendapat update uji coba lebih awal.'
@@ -6702,6 +6821,22 @@ function isBetaOptIn() {
   try { return localStorage.getItem('mm_beta_optin') === '1'; } catch { return false; }
 }
 
+function getEffectiveAppVersion() {
+  if (isBetaOptIn()) {
+    try {
+      const installedBeta = localStorage.getItem('mm_installed_beta_version') || '';
+      if (installedBeta && compareSemver(installedBeta, APP_VERSION) > 0) {
+        return installedBeta;
+      }
+    } catch {}
+  }
+  return APP_VERSION;
+}
+
+function isBeta102Active() {
+  return isBetaOptIn() && compareSemver(getEffectiveAppVersion(), BETA_APP_VERSION) >= 0;
+}
+
 function compareSemver(a, b) {
   const parse = (v) => {
     const clean = String(v || '0').replace(/^v/i, '').trim();
@@ -6746,8 +6881,9 @@ function renderAppVersionUi() {
   const statusEl = $('set-version-status');
   const applyBtn = $('btn-apply-app-update');
   const betaOn = isBetaOptIn();
-  if (verEl) verEl.textContent = `v${APP_VERSION}`;
-  if (dockVerEl) dockVerEl.textContent = betaOn ? `v${APP_VERSION} • Beta` : `v${APP_VERSION}`;
+  const activeVer = getEffectiveAppVersion();
+  if (verEl) verEl.textContent = `v${activeVer}`;
+  if (dockVerEl) dockVerEl.textContent = betaOn && !activeVer.includes('beta') ? `v${activeVer} • Beta` : `v${activeVer}`;
   if (betaBadge) {
     betaBadge.hidden = !betaOn;
     betaBadge.classList.toggle('hidden', !betaOn);
@@ -6755,7 +6891,7 @@ function renderAppVersionUi() {
   if (betaCheck) betaCheck.checked = betaOn;
   if (!statusEl || !applyBtn) return;
 
-  const hasRemoteUpdate = Boolean(pendingAppUpdate && compareSemver(pendingAppUpdate.version, APP_VERSION) > 0);
+  const hasRemoteUpdate = Boolean(pendingAppUpdate && compareSemver(pendingAppUpdate.version, activeVer) > 0);
   if (hasRemoteUpdate) {
     const targetVer = `v${pendingAppUpdate.version}`;
     statusEl.textContent = pendingAppUpdate.isBeta ? `Update Beta tersedia: ${targetVer}` : `Update tersedia: ${targetVer}`;
@@ -6786,15 +6922,23 @@ function getChangelogHistory(info) {
     }];
   }
   return [{
-    version: APP_VERSION,
+    version: getEffectiveAppVersion(),
     releasedAt: '',
     notes: ['Versi aplikasi saat ini terpasang.'],
   }];
 }
 
 function getPendingChangelogEntries(info) {
+  const activeVer = getEffectiveAppVersion();
   const hist = getChangelogHistory(info);
-  const newer = hist.filter((e) => e && e.version && compareSemver(e.version, APP_VERSION) > 0);
+  const newer = hist.filter((e) => e && e.version && compareSemver(e.version, activeVer) > 0);
+  if (info && info.isBeta && info.version && compareSemver(info.version, activeVer) > 0) {
+    return [{
+      version: info.version,
+      releasedAt: info.releasedAt || '',
+      notes: Array.isArray(info.notes) && info.notes.length ? info.notes : ['Pembaruan fitur uji coba Beta.'],
+    }, ...newer];
+  }
   return newer.length ? newer : hist.slice(0, 1);
 }
 
@@ -6802,8 +6946,9 @@ function openAppUpdateModal(info) {
   const curEl = $('upd-current-ver');
   const newEl = $('upd-new-ver');
   const notesEl = $('upd-notes-list');
-  const targetVer = info && info.version ? info.version : APP_VERSION;
-  if (curEl) curEl.textContent = `v${APP_VERSION}`;
+  const activeVer = getEffectiveAppVersion();
+  const targetVer = info && info.version ? info.version : activeVer;
+  if (curEl) curEl.textContent = `v${activeVer}`;
   if (newEl) newEl.textContent = `v${targetVer}`;
   if (notesEl) {
     const entries = getPendingChangelogEntries(info);
@@ -6829,14 +6974,15 @@ async function openVersionChangelogModal() {
   const body = $('changelog-modal-body');
   const titleEl = $('changelog-modal-title');
   if (!body) return;
-  const hasNewer = Boolean(pendingAppUpdate && compareSemver(pendingAppUpdate.version, APP_VERSION) > 0);
+  const activeVer = getEffectiveAppVersion();
+  const hasNewer = Boolean(pendingAppUpdate && compareSemver(pendingAppUpdate.version, activeVer) > 0);
   if (titleEl) {
-    titleEl.textContent = hasNewer ? `Fitur Baru Tersedia (v${pendingAppUpdate.version})` : `Riwayat Versi (Terpasang v${APP_VERSION})`;
+    titleEl.textContent = hasNewer ? `Fitur Baru Tersedia (v${pendingAppUpdate.version})` : `Riwayat Versi (Terpasang v${activeVer})`;
   }
   const entries = hasNewer ? getPendingChangelogEntries(pendingAppUpdate) : getChangelogHistory(latestVersionInfo);
   body.innerHTML = entries.map((entry) => {
-    const isInstalled = compareSemver(entry.version, APP_VERSION) === 0;
-    const isNewer = compareSemver(entry.version, APP_VERSION) > 0;
+    const isInstalled = compareSemver(entry.version, activeVer) === 0;
+    const isNewer = compareSemver(entry.version, activeVer) > 0;
     const badgeCls = isNewer ? 'income' : isInstalled ? 'neutral' : 'neutral';
     const badgeTxt = isNewer ? `v${entry.version} (Baru)` : isInstalled ? `v${entry.version} (Aktif)` : `v${entry.version}`;
     const notes = Array.isArray(entry.notes) && entry.notes.length
@@ -6887,7 +7033,8 @@ async function checkAppUpdate(manual = false) {
       const elapsed = Date.now() - startedAt;
       if (elapsed < 750) await new Promise((r) => setTimeout(r, 750 - elapsed));
     }
-    if (candidate && candidate.version && compareSemver(candidate.version, APP_VERSION) > 0) {
+    const activeVer = getEffectiveAppVersion();
+    if (candidate && candidate.version && compareSemver(candidate.version, activeVer) > 0) {
       pendingAppUpdate = candidate;
       try { localStorage.setItem('mm_pending_update', JSON.stringify(candidate)); } catch {}
       renderAppVersionUi();
@@ -6906,7 +7053,7 @@ async function checkAppUpdate(manual = false) {
     } catch {}
     renderAppVersionUi();
     if (manual) {
-      showToast(`Aplikasi sudah menggunakan versi terbaru (v${APP_VERSION}).`, 'success');
+      showToast(`Aplikasi sudah menggunakan versi terbaru (v${activeVer}).`, 'success');
     }
   } catch {
     if (manual) {
@@ -7042,6 +7189,11 @@ async function applyAppUpdate(isTest = false) {
 
   if (!isTest) {
     try {
+      if (pendingAppUpdate && pendingAppUpdate.isBeta && pendingAppUpdate.version) {
+        localStorage.setItem('mm_installed_beta_version', pendingAppUpdate.version);
+      } else {
+        localStorage.removeItem('mm_installed_beta_version');
+      }
       localStorage.removeItem('mm_dismissed_update_version');
       localStorage.removeItem('mm_pending_update');
     } catch {}
@@ -7112,7 +7264,7 @@ async function initServiceWorkerNotifications() {
   updateNotifButtonVisibility();
   try {
     const cachedPending = JSON.parse(localStorage.getItem('mm_pending_update') || 'null');
-    if (cachedPending && compareSemver(cachedPending.version, APP_VERSION) > 0) {
+    if (cachedPending && compareSemver(cachedPending.version, getEffectiveAppVersion()) > 0 && (!cachedPending.isBeta || isBetaOptIn())) {
       pendingAppUpdate = cachedPending;
     }
   } catch {}

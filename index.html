@@ -37,7 +37,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="styles.css?v=20261127am"/>
+    <link rel="stylesheet" href="styles.css?v=20261127an"/>
   </head>
   <body>
     <!-- Toast notification -->
@@ -358,10 +358,11 @@
         <!-- VIEW: TRANSACTIONS -->
         <section id="view-transactions" class="view-section hidden">
           <div id="tx-subtabs" class="subtabs" role="tablist">
-            <button type="button" class="subtab-btn active" data-jump-view="transactions">Riwayat</button>
+            <button type="button" class="subtab-btn active" data-tx-subtab="riwayat" data-jump-view="transactions">Riwayat</button>
+            <button type="button" id="btn-tab-talangan" class="subtab-btn hidden" hidden data-tx-subtab="talangan">Talangan</button>
             <button type="button" class="subtab-btn" data-view="documents" data-jump-view="documents">Kwitansi &amp; Langganan</button>
           </div>
-          <div class="toolbar">
+          <div id="tx-riwayat-toolbar" class="toolbar">
             <div class="toolbar-filters">
               <input type="search" id="tx-search" data-i18n-placeholder="tx.search" placeholder="Cari transaksi / catatan..."/>
               <select id="tx-filter-type" data-searchable="true">
@@ -387,6 +388,16 @@
             </div>
           </div>
 
+          <article id="tx-talangan-toolbar-panel" class="panel hidden" hidden style="margin-bottom:14px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+              <div>
+                <h3 style="margin:0">Talangan &amp; Piutang Teman</h3>
+                <p class="muted" style="margin:2px 0 0;font-size:0.8rem">Catat uang yang dipinjamkan ke teman tanpa mencemari pengeluaran pribadi.</p>
+              </div>
+              <button type="button" id="btn-add-talangan" class="btn btn-primary">+ Catat Talangan</button>
+            </div>
+          </article>
+
           <article id="talangan-pending-card" class="panel hidden" style="margin-bottom:14px">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap">
               <div>
@@ -398,7 +409,27 @@
             <div id="talangan-pending-list" class="stack-list"></div>
           </article>
 
-          <article class="panel">
+          <article id="tx-talangan-history-panel" class="panel hidden" hidden>
+            <h3 style="margin:0 0 10px">Riwayat Talangan &amp; Pengembalian</h3>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Tanggal</th>
+                    <th>Tipe</th>
+                    <th>Keterangan</th>
+                    <th>Dompet</th>
+                    <th>Status</th>
+                    <th class="text-right">Nominal</th>
+                    <th class="text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="talangan-history-body"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article id="tx-table-panel" class="panel">
             <div class="table-wrap">
               <table class="data-table">
                 <thead>
@@ -2359,7 +2390,7 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-    <script src="i18n.js?v=20261127am"></script>
-    <script src="app.js?v=20261127am"></script>
+    <script src="i18n.js?v=20261127an"></script>
+    <script src="app.js?v=20261127an"></script>
   </body>
 </html>

@@ -5,7 +5,14 @@
     "Fitur baru: Talangan / Piutang Teman (tidak mencemari pengeluaran & pemasukan pribadi)",
     "Tombol Sudah Diganti per talangan dengan pilihan dompet tujuan & cicilan"
   ],
-  "beta": null,
+  "beta": {
+    "version": "1.0.2-beta.1",
+    "releasedAt": "2026-11-27",
+    "notes": [
+      "Beta: Pemisahan tab Riwayat Transaksi dan Talangan pada halaman Mutasi",
+      "Tab khusus Talangan dengan tombol + Catat Talangan & riwayat pengembalian"
+    ]
+  },
   "history": [
     {
       "version": "1.0.1",
