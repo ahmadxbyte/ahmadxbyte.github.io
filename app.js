@@ -8511,7 +8511,9 @@ const TOUR_CATALOG = {
 };
 
 function getTourSteps() {
-  return TOUR_CATALOG[_activeTourKey] || TOUR_CATALOG.dashboard;
+  const list = TOUR_CATALOG[_activeTourKey] || TOUR_CATALOG.dashboard;
+  const visible = list.filter((step) => findVisibleTourTarget(step.selectors) !== null);
+  return visible.length ? visible : list;
 }
 
 function getActiveContextTourKey(viewName) {
@@ -8567,15 +8569,13 @@ function renderTourStep() {
 
   const target = findVisibleTourTarget(step.selectors);
   if (target && typeof target.scrollIntoView === 'function') {
-    target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+    target.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
   }
 
   requestAnimationFrame(() => {
     const pad = 6;
-    let rect = target ? target.getBoundingClientRect() : null;
-    if (!rect || rect.width === 0) {
-      rect = { left: window.innerWidth / 2 - 40, top: window.innerHeight / 2 - 20, width: 80, height: 40, right: window.innerWidth / 2 + 40, bottom: window.innerHeight / 2 + 20 };
-    }
+    const rect = target ? target.getBoundingClientRect() : null;
+    if (!rect || rect.width === 0) return closeAppTour(true);
     const sl = Math.max(4, rect.left - pad);
     const st = Math.max(4, rect.top - pad);
     const sw = Math.min(window.innerWidth - 8, rect.width + pad * 2);
