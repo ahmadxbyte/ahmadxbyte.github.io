@@ -5405,7 +5405,6 @@ const THEME_KEY = 'mm_theme';
 const UI_STYLE_KEY = 'mm_ui_style';
 
 function syncThemeColorMeta() {
-  if (isAdminRouteActive()) return;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) return;
   const ui = document.documentElement.getAttribute('data-ui-style') || 'neumorphism';
@@ -5420,6 +5419,14 @@ function syncThemeColorMeta() {
   };
   const color = (map[ui] && map[ui][theme]) || '#059669';
   meta.setAttribute('content', color);
+  try {
+    if (window.parent && window.parent !== window && window.parent.document) {
+      const pMeta = window.parent.document.querySelector('meta[name="theme-color"]');
+      if (pMeta) pMeta.setAttribute('content', color);
+      window.parent.document.documentElement.style.backgroundColor = color;
+      if (window.parent.document.body) window.parent.document.body.style.backgroundColor = color;
+    }
+  } catch {}
 }
 
 function applyUiStyle(style) {

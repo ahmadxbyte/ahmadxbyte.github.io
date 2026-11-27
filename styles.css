@@ -4183,6 +4183,21 @@ html.theme-animating *::after {
   #admin-sidebar-backdrop {
     display: none !important;
   }
+  #admin-content .main-content {
+    padding-top: calc(74px + env(safe-area-inset-top));
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  #admin-content .topbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1040;
+    background: var(--bg);
+    margin: 0;
+    padding: max(12px, calc(env(safe-area-inset-top) + 8px)) 14px 10px;
+    border-bottom: 1px solid var(--divider-color);
+  }
   #admin-content .topbar-row {
     display: grid;
     grid-template-columns: 92px minmax(0, 1fr) 92px;
