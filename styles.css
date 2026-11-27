@@ -4224,8 +4224,25 @@ html.theme-animating *::after {
     gap: 6px;
     padding: 6px 10px;
   }
+  #admin-content .topbar .admin-topbar-btn[data-theme-toggle] .theme-toggle-thumb {
+    transform: translateX(52px) rotate(0deg);
+  }
+  [data-theme="dark"] #admin-content .topbar .admin-topbar-btn[data-theme-toggle] .theme-toggle-thumb {
+    transform: translateX(0) rotate(360deg);
+  }
   .admin-bottom-nav {
-    bottom: max(14px, env(safe-area-inset-bottom));
+    bottom: max(14px, calc(env(safe-area-inset-bottom) - 14px));
+  }
+  .admin-bottom-nav::before {
+    content: '';
+    position: absolute;
+    left: -14px;
+    right: -14px;
+    top: 18px;
+    bottom: -40px;
+    background: linear-gradient(to bottom, transparent, var(--bg) 36%);
+    pointer-events: none;
+    z-index: -1;
   }
 }
 
