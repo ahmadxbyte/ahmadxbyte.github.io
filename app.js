@@ -8582,7 +8582,8 @@ function renderTourStep() {
 
   const target = findVisibleTourTarget(step.selectors);
   if (!target) return closeAppTour(false);
-  if (typeof target.scrollIntoView === 'function') {
+  const preRect = target.getBoundingClientRect();
+  if ((preRect.top < 60 || preRect.bottom > window.innerHeight - 80) && typeof target.scrollIntoView === 'function') {
     target.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
   }
 
@@ -8590,10 +8591,15 @@ function renderTourStep() {
     const pad = 6;
     const rect = target.getBoundingClientRect();
     if (!rect || rect.width === 0 || rect.height === 0) return closeAppTour(false);
-    const sl = Math.max(4, rect.left - pad);
-    const st = Math.max(4, rect.top - pad);
-    const sw = Math.min(window.innerWidth - 8, rect.width + pad * 2);
-    const sh = Math.min(window.innerHeight - 8, rect.height + pad * 2);
+    const oRect = overlay.getBoundingClientRect();
+    const relLeft = rect.left - oRect.left;
+    const relTop = rect.top - oRect.top;
+    const vw = oRect.width || window.innerWidth;
+    const vh = oRect.height || window.innerHeight;
+    const sl = Math.max(4, relLeft - pad);
+    const st = Math.max(4, relTop - pad);
+    const sw = Math.min(vw - 8, rect.width + pad * 2);
+    const sh = Math.min(vh - 8, rect.height + pad * 2);
 
     spotlight.style.left = `${sl}px`;
     spotlight.style.top = `${st}px`;
@@ -8611,13 +8617,13 @@ function renderTourStep() {
       dotsEl.innerHTML = steps.map((_, i) => `<span class="tour-dot ${i === _tourIdx ? 'active' : ''}"></span>`).join('');
     }
 
-    const ttW = Math.min(330, window.innerWidth - 24);
+    const ttW = Math.min(330, vw - 24);
     const ttH = tooltip.offsetHeight || 165;
-    const spaceBelow = window.innerHeight - (st + sh);
+    const spaceBelow = vh - (st + sh);
     const topPos = spaceBelow >= ttH + 18
       ? st + sh + 12
       : Math.max(12, st - ttH - 12);
-    const leftPos = Math.max(12, Math.min(window.innerWidth - ttW - 12, sl + sw / 2 - ttW / 2));
+    const leftPos = Math.max(12, Math.min(vw - ttW - 12, sl + sw / 2 - ttW / 2));
     tooltip.style.top = `${topPos}px`;
     tooltip.style.left = `${leftPos}px`;
   };
