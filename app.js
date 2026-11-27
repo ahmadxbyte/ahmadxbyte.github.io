@@ -8327,6 +8327,148 @@ function initPwaInstallPrompt() {
   }
 }
 
+// --- Interactive App Onboarding Tour ---
+const TOUR_DONE_KEY = 'mm_app_tour_done';
+let _tourIdx = 0;
+
+function getTourSteps() {
+  return [
+    {
+      selectors: ['#btn-sync-data', '.topbar-actions'],
+      title: 'Filter Tanggal & Sinkronisasi',
+      desc: 'Pilih bulan/tanggal untuk memfilter ringkasan, lalu ketuk ikon reload untuk menyegarkan data terbaru.',
+    },
+    {
+      selectors: ['#btn-toggle-balance'],
+      title: 'Sembunyikan / Tampilkan Angka',
+      desc: 'Ketuk ikon mata ini untuk menyembunyikan atau menampilkan nominal saldo, mutasi, dan aset secara real-time.',
+    },
+    {
+      selectors: ['#btn-mobile-fab-tx', '#btn-quick-tx'],
+      title: 'Catat Cepat & Scan Struk AI',
+      desc: 'Catat pemasukan/pengeluaran dengan cepat, atau foto struk belanja agar otomatis terbaca oleh AI.',
+    },
+    {
+      selectors: ['.bottom-nav-btn[data-view="wallets"]', '.nav-item[data-view="wallets"]'],
+      title: 'Dompet, RDPU & Portofolio Aset',
+      desc: 'Kelola saldo dompet, RDPU, serta pantau pergerakan harga saham IDX, US, dan Crypto secara live.',
+    },
+    {
+      selectors: ['#btn-mobile-more', '.nav-item[data-view="reports"]'],
+      title: 'Rencana, Laporan & Support',
+      desc: 'Atur Anggaran & Target, unduh/kirim email Laporan PDF ber-watermark & Excel otomatis tiap tanggal 1, atau chat Support Admin.',
+    },
+    {
+      selectors: ['.topbar-gear-btn', '.nav-item[data-view="settings"]'],
+      title: 'Pengaturan & Tutorial',
+      desc: 'Ubah tema tampilan, atur link folder Google Drive, atau putar ulang panduan aplikasi ini kapan saja.',
+    },
+  ];
+}
+
+function findVisibleTourTarget(selectors) {
+  for (const sel of selectors) {
+    const el = document.querySelector(sel);
+    if (!el) continue;
+    const rect = el.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) return el;
+  }
+  return null;
+}
+
+function renderTourStep() {
+  const overlay = $('tour-overlay');
+  const spotlight = $('tour-spotlight');
+  const tooltip = $('tour-tooltip');
+  if (!overlay || !spotlight || !tooltip) return;
+
+  const steps = getTourSteps();
+  const step = steps[_tourIdx];
+  if (!step) return closeAppTour(true);
+
+  const target = findVisibleTourTarget(step.selectors);
+  if (target && typeof target.scrollIntoView === 'function') {
+    target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+  }
+
+  requestAnimationFrame(() => {
+    const pad = 6;
+    let rect = target ? target.getBoundingClientRect() : null;
+    if (!rect || rect.width === 0) {
+      rect = { left: window.innerWidth / 2 - 40, top: window.innerHeight / 2 - 20, width: 80, height: 40, right: window.innerWidth / 2 + 40, bottom: window.innerHeight / 2 + 20 };
+    }
+    const sl = Math.max(4, rect.left - pad);
+    const st = Math.max(4, rect.top - pad);
+    const sw = Math.min(window.innerWidth - 8, rect.width + pad * 2);
+    const sh = Math.min(window.innerHeight - 8, rect.height + pad * 2);
+
+    spotlight.style.left = `${sl}px`;
+    spotlight.style.top = `${st}px`;
+    spotlight.style.width = `${sw}px`;
+    spotlight.style.height = `${sh}px`;
+
+    $('tour-step-badge').textContent = `${_tourIdx + 1} / ${steps.length}`;
+    $('tour-title').textContent = step.title;
+    $('tour-desc').textContent = step.desc;
+    $('btn-tour-prev').disabled = _tourIdx === 0;
+    $('btn-tour-next').textContent = _tourIdx === steps.length - 1 ? 'Selesai' : 'Lanjut';
+
+    const dotsEl = $('tour-dots');
+    if (dotsEl) {
+      dotsEl.innerHTML = steps.map((_, i) => `<span class="tour-dot ${i === _tourIdx ? 'active' : ''}"></span>`).join('');
+    }
+
+    const ttW = Math.min(330, window.innerWidth - 24);
+    const ttH = tooltip.offsetHeight || 165;
+    const spaceBelow = window.innerHeight - (st + sh);
+    const topPos = spaceBelow >= ttH + 18
+      ? st + sh + 12
+      : Math.max(12, st - ttH - 12);
+    const leftPos = Math.max(12, Math.min(window.innerWidth - ttW - 12, sl + sw / 2 - ttW / 2));
+    tooltip.style.top = `${topPos}px`;
+    tooltip.style.left = `${leftPos}px`;
+  });
+}
+
+function closeAppTour(markDone = true) {
+  $('tour-overlay')?.classList.add('hidden');
+  if (markDone) localStorage.setItem(TOUR_DONE_KEY, '1');
+}
+
+function startAppTour(force = false) {
+  if (isAdminRouteActive()) return;
+  if ($('app-view')?.classList.contains('hidden')) return;
+  if (!force && localStorage.getItem(TOUR_DONE_KEY) === '1') return;
+  if (!force && !$('modal-pwa-install')?.classList.contains('hidden')) return;
+  if (state.currentView !== 'dashboard') switchView('dashboard');
+  _tourIdx = 0;
+  $('tour-overlay')?.classList.remove('hidden');
+  renderTourStep();
+}
+
+function bindTourEvents() {
+  $('btn-tour-skip')?.addEventListener('click', () => closeAppTour(true));
+  $('btn-tour-prev')?.addEventListener('click', () => {
+    if (_tourIdx > 0) {
+      _tourIdx -= 1;
+      renderTourStep();
+    }
+  });
+  $('btn-tour-next')?.addEventListener('click', () => {
+    const steps = getTourSteps();
+    if (_tourIdx < steps.length - 1) {
+      _tourIdx += 1;
+      renderTourStep();
+    } else {
+      closeAppTour(true);
+    }
+  });
+  $('btn-replay-tour')?.addEventListener('click', () => startAppTour(true));
+  window.addEventListener('resize', () => {
+    if (!$('tour-overlay')?.classList.contains('hidden')) renderTourStep();
+  });
+}
+
 (function init() {
   lockInspectAndContextMenu();
   lockMobileZoom();
@@ -8342,6 +8484,7 @@ function initPwaInstallPrompt() {
   applyDynamicMasters();
   bindEvents();
   bindReportsAndMoreEvents();
+  bindTourEvents();
   initPwaInstallPrompt();
   bindAdminEvents();
   updateModeIndicators();
@@ -8354,6 +8497,7 @@ function initPwaInstallPrompt() {
       pollNotifications();
       clearStaleAiDailyAnalysis();
       scheduleAiDailyAnalysis();
+      setTimeout(() => startAppTour(false), 1100);
     });
   }
 })();

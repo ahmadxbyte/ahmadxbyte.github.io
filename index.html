@@ -37,7 +37,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="styles.css?v=20261127g"/>
+    <link rel="stylesheet" href="styles.css?v=20261127h"/>
   </head>
   <body>
     <!-- Toast notification -->
@@ -811,7 +811,10 @@
                     <option value="JPY">JPY (¥)</option>
                   </select>
                 </div>
-                <button type="button" id="btn-save-setup" class="btn btn-primary">Simpan Pengaturan</button>
+                <div class="btn-row">
+                  <button type="button" id="btn-save-setup" class="btn btn-primary">Simpan Pengaturan</button>
+                  <button type="button" id="btn-replay-tour" class="btn btn-outline">Putar Ulang Tutorial</button>
+                </div>
               </div>
             </article>
 
@@ -2162,6 +2165,26 @@
       </div>
     </div>
 
+    <!-- APP ONBOARDING TOUR OVERLAY -->
+    <div id="tour-overlay" class="tour-overlay hidden" role="dialog" aria-modal="true" aria-label="Panduan Aplikasi">
+      <div id="tour-spotlight" class="tour-spotlight"></div>
+      <div id="tour-tooltip" class="tour-tooltip">
+        <div class="tour-head">
+          <span id="tour-step-badge" class="badge income">1 / 6</span>
+          <button type="button" id="btn-tour-skip" class="btn-link muted" style="font-size:0.8rem">Lewati</button>
+        </div>
+        <h4 id="tour-title" style="margin:6px 0 4px;font-size:0.98rem"></h4>
+        <p id="tour-desc" class="muted" style="margin:0 0 12px;font-size:0.84rem;line-height:1.45"></p>
+        <div class="tour-foot">
+          <div id="tour-dots" class="tour-dots"></div>
+          <div class="btn-row" style="gap:6px">
+            <button type="button" id="btn-tour-prev" class="btn btn-outline" style="min-height:34px;padding:6px 12px;font-size:0.82rem">Kembali</button>
+            <button type="button" id="btn-tour-next" class="btn btn-primary" style="min-height:34px;padding:6px 14px;font-size:0.82rem">Lanjut</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- MODAL: STATIC LOADING -->
     <div id="modal-loading" class="modal hidden" role="dialog" aria-modal="true" aria-busy="true">
       <div class="modal-card sm">
@@ -2178,7 +2201,7 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-    <script src="i18n.js?v=20261127g"></script>
-    <script src="app.js?v=20261127g"></script>
+    <script src="i18n.js?v=20261127h"></script>
+    <script src="app.js?v=20261127h"></script>
   </body>
 </html>

@@ -2059,7 +2059,8 @@ html[data-ui-style="liquidglass"][data-theme="dark"] {
 [data-ui-style="liquidglass"] .sidebar,
 [data-ui-style="liquidglass"] .ai-launch-btn,
 [data-ui-style="liquidglass"] .ss-dropdown,
-[data-ui-style="liquidglass"] .mobile-more-popover {
+[data-ui-style="liquidglass"] .mobile-more-popover,
+[data-ui-style="liquidglass"] .tour-tooltip {
   background: var(--glass-bg);
   backdrop-filter: blur(32px) saturate(200%) brightness(1.08);
   -webkit-backdrop-filter: blur(32px) saturate(200%) brightness(1.08);
@@ -2073,7 +2074,8 @@ html[data-ui-style="liquidglass"][data-theme="dark"] {
 
 [data-ui-style="liquidglass"] .modal-card,
 [data-ui-style="liquidglass"] .ss-dropdown,
-[data-ui-style="liquidglass"] .mobile-more-popover {
+[data-ui-style="liquidglass"] .mobile-more-popover,
+[data-ui-style="liquidglass"] .tour-tooltip {
   background: var(--glass-bg-strong);
 }
 
@@ -2276,7 +2278,8 @@ html[data-ui-style="glassesbubble"][data-theme="dark"] {
 [data-ui-style="glassesbubble"] .sidebar,
 [data-ui-style="glassesbubble"] .ai-launch-btn,
 [data-ui-style="glassesbubble"] .ss-dropdown,
-[data-ui-style="glassesbubble"] .mobile-more-popover {
+[data-ui-style="glassesbubble"] .mobile-more-popover,
+[data-ui-style="glassesbubble"] .tour-tooltip {
   background: var(--gb-bg);
   backdrop-filter: blur(22px) saturate(185%);
   -webkit-backdrop-filter: blur(22px) saturate(185%);
@@ -2289,7 +2292,8 @@ html[data-ui-style="glassesbubble"][data-theme="dark"] {
 
 [data-ui-style="glassesbubble"] .modal-card,
 [data-ui-style="glassesbubble"] .ss-dropdown,
-[data-ui-style="glassesbubble"] .mobile-more-popover {
+[data-ui-style="glassesbubble"] .mobile-more-popover,
+[data-ui-style="glassesbubble"] .tour-tooltip {
   background: var(--gb-bg-strong);
 }
 
@@ -2545,7 +2549,8 @@ html[data-ui-style="glassesbubble"][data-theme="dark"] {
 [data-ui-style="handdrawn"] .sidebar,
 [data-ui-style="handdrawn"] .mobile-bottom-nav,
 [data-ui-style="handdrawn"] .ss-dropdown,
-[data-ui-style="handdrawn"] .mobile-more-popover {
+[data-ui-style="handdrawn"] .mobile-more-popover,
+[data-ui-style="handdrawn"] .tour-tooltip {
   background: var(--hd-paper);
   border: 2.5px solid var(--hd-ink);
   border-radius: var(--hd-radius);
@@ -2688,7 +2693,8 @@ html[data-ui-style="glassesbubble"][data-theme="dark"] {
 [data-ui-style="terminal"] .sidebar,
 [data-ui-style="terminal"] .mobile-bottom-nav,
 [data-ui-style="terminal"] .ss-dropdown,
-[data-ui-style="terminal"] .mobile-more-popover {
+[data-ui-style="terminal"] .mobile-more-popover,
+[data-ui-style="terminal"] .tour-tooltip {
   background: var(--surface);
   border: 1px solid var(--term-border);
   border-radius: 6px;
@@ -2822,7 +2828,8 @@ html[data-ui-style="glassesbubble"][data-theme="dark"] {
 [data-ui-style="anime"] .sidebar,
 [data-ui-style="anime"] .mobile-bottom-nav,
 [data-ui-style="anime"] .ss-dropdown,
-[data-ui-style="anime"] .mobile-more-popover {
+[data-ui-style="anime"] .mobile-more-popover,
+[data-ui-style="anime"] .tour-tooltip {
   background: var(--surface);
   border: 2px solid var(--anime-border);
   border-radius: 6px;
@@ -4308,6 +4315,63 @@ html.theme-animating *::after {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+/* Interactive App Onboarding Tour */
+.tour-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  pointer-events: auto;
+}
+.tour-spotlight {
+  position: fixed;
+  border-radius: 16px;
+  box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.72);
+  border: 2px solid var(--primary);
+  transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.tour-tooltip {
+  position: fixed;
+  width: min(330px, calc(100vw - 24px));
+  background: var(--surface);
+  color: var(--text);
+  border: var(--neu-border);
+  border-radius: 18px;
+  box-shadow: var(--neu-shadow-out), 0 18px 40px rgba(2, 6, 23, 0.35);
+  padding: 16px;
+  z-index: 10051;
+  transition: top 0.22s ease, left 0.22s ease;
+}
+.tour-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tour-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tour-dots {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.tour-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--divider-color);
+  transition: all 0.2s ease;
+}
+.tour-dot.active {
+  width: 18px;
+  border-radius: 999px;
+  background: var(--primary);
 }
 
 .field-label-row {
