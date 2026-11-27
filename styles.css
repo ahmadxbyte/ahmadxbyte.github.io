@@ -1551,6 +1551,30 @@ input[type="time"] {
   z-index: 3;
 }
 
+#btn-check-app-update {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+#btn-check-app-update.is-checking .update-check-icon {
+  animation: updateCheckSpin 0.85s linear infinite;
+}
+
+.version-checking-pulse {
+  animation: versionCheckingPulse 1.1s ease-in-out infinite;
+}
+
+@keyframes updateCheckSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes versionCheckingPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
 [data-ui-style="anime"] .bottom-nav-add {
   --dock-border: var(--anime-border);
 }

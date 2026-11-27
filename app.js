@@ -6510,16 +6510,19 @@ function renderAppVersionUi() {
   if (!statusEl || !applyBtn) return;
 
   const hasRemoteUpdate = Boolean(pendingAppUpdate && compareSemver(pendingAppUpdate.version, APP_VERSION) > 0);
-  const hasWaitingSw = Boolean(swReg && swReg.waiting);
-  if (hasRemoteUpdate || hasWaitingSw) {
-    const targetVer = hasRemoteUpdate ? `v${pendingAppUpdate.version}` : 'Versi Baru';
+  if (hasRemoteUpdate) {
+    const targetVer = `v${pendingAppUpdate.version}`;
     statusEl.textContent = `Update tersedia: ${targetVer}`;
     statusEl.style.color = 'var(--income)';
-    applyBtn.textContent = hasRemoteUpdate ? `Update ke ${targetVer}` : 'Update Sekarang';
+    statusEl.classList.remove('version-checking-pulse');
+    applyBtn.textContent = `Update ke ${targetVer}`;
+    applyBtn.hidden = false;
     applyBtn.classList.remove('hidden');
   } else {
     statusEl.textContent = 'Versi terbaru terpasang';
     statusEl.style.color = '';
+    statusEl.classList.remove('version-checking-pulse');
+    applyBtn.hidden = true;
     applyBtn.classList.add('hidden');
   }
 }
@@ -6541,7 +6544,22 @@ function openAppUpdateModal(info) {
 }
 
 async function checkAppUpdate(manual = false) {
-  renderAppVersionUi();
+  const checkBtn = $('btn-check-app-update');
+  const checkLabel = checkBtn ? checkBtn.querySelector('.update-check-label') : null;
+  const statusEl = $('set-version-status');
+  const startedAt = Date.now();
+  if (manual && checkBtn) {
+    checkBtn.disabled = true;
+    checkBtn.classList.add('is-checking');
+    if (checkLabel) checkLabel.textContent = 'Mencari update...';
+    if (statusEl) {
+      statusEl.textContent = 'Memeriksa pembaruan sistem...';
+      statusEl.style.color = '';
+      statusEl.classList.add('version-checking-pulse');
+    }
+  } else {
+    renderAppVersionUi();
+  }
   try {
     if (swReg && typeof swReg.update === 'function') {
       swReg.update().catch(() => {});
@@ -6549,6 +6567,10 @@ async function checkAppUpdate(manual = false) {
     const res = await fetch(`./version.json?ts=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) throw new Error('Gagal cek versi');
     const info = await res.json();
+    if (manual) {
+      const elapsed = Date.now() - startedAt;
+      if (elapsed < 750) await new Promise((r) => setTimeout(r, 750 - elapsed));
+    }
     if (info && info.version && compareSemver(info.version, APP_VERSION) > 0) {
       pendingAppUpdate = info;
       try { localStorage.setItem('mm_pending_update', JSON.stringify(info)); } catch {}
@@ -6571,9 +6593,19 @@ async function checkAppUpdate(manual = false) {
       showToast(`Aplikasi sudah menggunakan versi terbaru (v${APP_VERSION}).`, 'success');
     }
   } catch {
+    if (manual) {
+      const elapsed = Date.now() - startedAt;
+      if (elapsed < 750) await new Promise((r) => setTimeout(r, 750 - elapsed));
+    }
     renderAppVersionUi();
     if (manual) {
       showToast('Tidak dapat memeriksa update saat ini.', 'error');
+    }
+  } finally {
+    if (manual && checkBtn) {
+      checkBtn.disabled = false;
+      checkBtn.classList.remove('is-checking');
+      if (checkLabel) checkLabel.textContent = 'Cek Update';
     }
   }
 }
