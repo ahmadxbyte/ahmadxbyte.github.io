@@ -62,9 +62,9 @@ body {
   -webkit-text-size-adjust: 100%;
   font-size: 16px;
 }
-html[data-font-size="small"] { font-size: 13.5px; }
-html[data-font-size="medium"] { font-size: 15px; }
-html[data-font-size="large"] { font-size: 16px; }
+html[data-font-size="small"] { font-size: 12px; }
+html[data-font-size="medium"] { font-size: 13.5px; }
+html[data-font-size="large"] { font-size: 15px; }
 
 body {
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
