@@ -8261,6 +8261,13 @@ function bindReportsAndMoreEvents() {
   });
   $('btn-rep-send-email')?.addEventListener('click', (e) => sendReportByEmail(e.currentTarget));
   $('btn-rep-save-auto')?.addEventListener('click', (e) => saveReportPrefs(e.currentTarget));
+  $('btn-drive-folder-info')?.addEventListener('click', () => {
+    showToast(
+      'Isi kolom ini dengan Link atau ID folder Google Drive Anda. Pastikan folder tersebut sudah diatur akses berbagi menjadi "Siapa saja yang memiliki link" dengan izin "Editor" agar aplikasi dapat menyimpan file ke folder tersebut. Kosongkan jika ingin menggunakan folder otomatis E-Management Money.',
+      'info',
+      { title: 'Info Folder Penyimpanan Drive', sticky: true }
+    );
+  });
 }
 
 (function init() {

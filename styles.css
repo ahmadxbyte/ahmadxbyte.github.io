@@ -4244,3 +4244,27 @@ html.theme-animating *::after {
   accent-color: var(--emerald);
   cursor: pointer;
 }
+
+.field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.field-info-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--indigo);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.field-info-btn:hover {
+  background: var(--surface-alt);
+}
