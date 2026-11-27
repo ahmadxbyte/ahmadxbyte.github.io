@@ -3726,7 +3726,20 @@ function openTxModal(existing = null) {
   $('tx-id').value = existing ? existing.id : '';
   $('modal-tx-title').textContent = existing ? 'Edit Transaksi' : 'Catat Transaksi';
   const isExistingTalangan = Boolean(existing && existing.type === 'expense' && existing.category === 'Talangan');
-  $('tx-type').value = existing ? (isExistingTalangan ? 'talangan' : existing.type) : 'expense';
+  const betaModal = isBeta102Active();
+  const typeSel = $('tx-type');
+  if (typeSel) {
+    let talOpt = typeSel.querySelector('option[value="talangan"]');
+    if (betaModal && talOpt) {
+      talOpt.remove();
+    } else if (!betaModal && !talOpt) {
+      talOpt = document.createElement('option');
+      talOpt.value = 'talangan';
+      talOpt.textContent = 'Talangan / Piutang Teman';
+      typeSel.appendChild(talOpt);
+    }
+  }
+  $('tx-type').value = existing ? (isExistingTalangan && !betaModal ? 'talangan' : (isExistingTalangan ? 'expense' : existing.type)) : 'expense';
   if ($('tx-talangan-friend')) {
     $('tx-talangan-friend').value = existing ? extractTalanganFriend(existing) : '';
   }
@@ -3739,7 +3752,7 @@ function openTxModal(existing = null) {
   $('tx-target-wallet').value = existing ? (existing.target_wallet_id || '') : (state.wallets[1]?.id || state.wallets[0]?.id || '');
   $('tx-status').value = existing ? (existing.status || 'Lunas') : 'Lunas';
   $('tx-notes').value = existing ? (existing.notes || '') : '';
-  toggleTransferFields();
+  setTxModalTab(betaModal && isExistingTalangan ? 'talangan' : 'transaksi');
   updatePaymentMethodsByWallet(existing ? (existing.payment_method || '') : '');
   [$('tx-type'), $('tx-category'), $('tx-wallet'), $('tx-target-wallet'), $('tx-status')].forEach(syncSearchSelect);
   const showAiCamera = getTierRank() >= 3 && !isDemoPreview() && !existing;
@@ -3758,6 +3771,52 @@ function openTxModal(existing = null) {
     preview.innerHTML = '';
   }
   openModal('modal-tx');
+}
+
+let activeTxModalTab = 'transaksi';
+
+function setTxModalTab(tab = 'transaksi') {
+  const betaOn = isBeta102Active();
+  const nextTab = betaOn && tab === 'talangan' ? 'talangan' : 'transaksi';
+  activeTxModalTab = nextTab;
+
+  const tabsEl = $('tx-modal-subtabs');
+  if (tabsEl) {
+    tabsEl.hidden = !betaOn;
+    tabsEl.classList.toggle('hidden', !betaOn);
+    tabsEl.querySelectorAll('[data-tx-modal-tab]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.txModalTab === nextTab);
+    });
+  }
+
+  const isEditing = Boolean($('tx-id') && $('tx-id').value);
+  const isTalanganMode = betaOn && nextTab === 'talangan';
+  const typeWrap = $('tx-type-wrap');
+  const catWrap = $('tx-category-wrap');
+  const presetsBar = $('tx-presets-bar');
+  const saveBtn = $('btn-save-tx');
+
+  if (typeWrap) typeWrap.classList.toggle('hidden', isTalanganMode);
+  if (catWrap) catWrap.classList.toggle('hidden', isTalanganMode);
+  if (presetsBar && betaOn) presetsBar.classList.toggle('hidden', isTalanganMode);
+
+  if (isTalanganMode) {
+    $('tx-target-wallet-wrap').classList.add('hidden');
+    $('tx-status-wrap').classList.add('hidden');
+    if ($('tx-talangan-friend-wrap')) $('tx-talangan-friend-wrap').classList.remove('hidden');
+    $('tx-category').value = 'Talangan';
+    syncSearchSelect($('tx-category'));
+    if (!isEditing) {
+      $('modal-tx-title').textContent = 'Catat Talangan';
+      $('tx-status').value = 'Pending';
+      syncSearchSelect($('tx-status'));
+    }
+    if (saveBtn) saveBtn.textContent = 'Simpan Talangan';
+  } else {
+    if (!isEditing && $('modal-tx-title')) $('modal-tx-title').textContent = 'Catat Transaksi';
+    if (saveBtn) saveBtn.textContent = 'Simpan Transaksi';
+    toggleTransferFields();
+  }
 }
 
 function toggleTransferFields() {
@@ -4361,7 +4420,7 @@ function bindEvents() {
         const txDateIso = txParsedDt && !Number.isNaN(txParsedDt.getTime()) ? txParsedDt.toISOString() : txDateVal;
 
         const rawType = $('tx-type').value;
-        const isTalangan = rawType === 'talangan';
+        const isTalangan = isBeta102Active() ? activeTxModalTab === 'talangan' : rawType === 'talangan';
         const friendName = ($('tx-talangan-friend')?.value || '').trim();
         let txNotes = $('tx-notes').value.trim();
         if (isTalangan && friendName && !/\[Teman:/i.test(txNotes)) {
@@ -5343,11 +5402,12 @@ function bindEvents() {
   safeBindClick('btn-test-update-anim', () => applyAppUpdate(true));
   safeBindClick('btn-add-talangan', () => {
     openTxModal(null);
-    if ($('tx-type')) {
-      $('tx-type').value = 'talangan';
-      toggleTransferFields();
-      syncSearchSelect($('tx-type'));
-    }
+    setTxModalTab('talangan');
+  });
+  document.querySelectorAll('[data-tx-modal-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setTxModalTab(btn.dataset.txModalTab || 'transaksi');
+    });
   });
   document.querySelectorAll('[data-tx-subtab]').forEach((btn) => {
     btn.addEventListener('click', () => {
