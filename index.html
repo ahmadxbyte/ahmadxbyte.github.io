@@ -4,8 +4,8 @@
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
     <title>E-Management Money — Manajemen Keuangan Pribadi</title>
-    <link rel="icon" type="image/svg+xml" href="assets/icon.svg"/>
-    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"/>
+    <link rel="icon" type="image/svg+xml" href="assets/member_login.svg?v=20261127q"/>
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=4"/>
     <link rel="manifest" href="manifest.webmanifest"/>
     <meta name="apple-mobile-web-app-capable" content="yes"/>
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
@@ -20,9 +20,9 @@
         var setAttr = function (sel, attr, val) { var el = document.querySelector(sel); if (el) el.setAttribute(attr, val); };
         document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"]').forEach(function (el) { el.remove(); });
         [
-          { rel: 'icon', type: 'image/svg+xml', href: 'assets/admin-icon.svg?v=2' },
-          { rel: 'icon', type: 'image/png', sizes: '192x192', href: 'adminLogin/admin-icon-192.png' },
-          { rel: 'shortcut icon', href: 'adminLogin/admin-icon-192.png' }
+          { rel: 'icon', type: 'image/svg+xml', href: 'assets/admin_login.svg?v=20261127q' },
+          { rel: 'icon', type: 'image/png', sizes: '192x192', href: 'adminLogin/admin-icon-192.png?v=4' },
+          { rel: 'shortcut icon', href: 'adminLogin/admin-icon-192.png?v=4' }
         ].forEach(function (cfg) {
           var link = document.createElement('link');
           Object.keys(cfg).forEach(function (k) { link.setAttribute(k, cfg[k]); });
@@ -54,19 +54,7 @@
         <div class="auth-card">
           <div class="auth-brand">
             <div class="brand-badge" aria-hidden="true">
-              <svg viewBox="0 0 512 512" fill="none">
-                <defs>
-                  <linearGradient id="mmGrad" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
-                    <stop stop-color="#10b981"/>
-                    <stop offset="1" stop-color="#047857"/>
-                  </linearGradient>
-                </defs>
-                <rect width="512" height="512" rx="120" fill="url(#mmGrad)"/>
-                <rect x="96" y="136" width="320" height="240" rx="44" fill="#ffffff" fill-opacity="0.16" stroke="#ffffff" stroke-opacity="0.4" stroke-width="10"/>
-                <path d="M148 308L216 240L268 286L364 190" stroke="#ffffff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M306 190H364V248" stroke="#ffffff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
-                <circle cx="152" cy="184" r="16" fill="#fde68a"/>
-              </svg>
+              <img src="assets/member_login.svg?v=20261127q" alt="E-Management Money" style="width:100%;height:100%;object-fit:contain"/>
             </div>
             <div>
               <h1>E-Management Money</h1>
@@ -160,11 +148,7 @@
         <div class="sidebar-header">
           <div class="brand-inline">
             <div class="brand-badge sm" aria-hidden="true">
-              <svg viewBox="0 0 40 40" fill="none">
-                <rect width="40" height="40" rx="12" fill="#059669"/>
-                <path d="M11 25.5L17.2 19.3L21.8 23.5L29 15.5" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M24.5 15.5H29V20" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
+              <img src="assets/member_login.svg?v=20261127q" alt="E-Management Money" style="width:100%;height:100%;object-fit:contain"/>
             </div>
             <div>
               <strong>E-Management Money</strong>
@@ -940,10 +924,7 @@
         <div class="auth-card">
           <div class="auth-brand">
             <div class="brand-badge" aria-hidden="true">
-              <svg viewBox="0 0 40 40" fill="none">
-                <rect width="40" height="40" rx="12" fill="#059669"/>
-                <path d="M12 20h16M20 12v16" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/>
-              </svg>
+              <img src="assets/admin_login.svg?v=20261127q" alt="Admin Panel" style="width:100%;height:100%;object-fit:contain"/>
             </div>
             <div>
               <h1>Admin Panel</h1>
@@ -967,10 +948,7 @@
           <div class="sidebar-header">
             <div class="brand-inline">
               <div class="brand-badge sm" aria-hidden="true">
-                <svg viewBox="0 0 40 40" fill="none">
-                  <rect width="40" height="40" rx="12" fill="#059669"/>
-                  <path d="M11 25.5L17.2 19.3L21.8 23.5L29 15.5" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
+                <img src="assets/admin_login.svg?v=20261127q" alt="Admin Panel" style="width:100%;height:100%;object-fit:contain"/>
               </div>
               <div>
                 <strong>Admin Panel</strong>
@@ -2201,7 +2179,7 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-    <script src="i18n.js?v=20261127p"></script>
-    <script src="app.js?v=20261127p"></script>
+    <script src="i18n.js?v=20261127q"></script>
+    <script src="app.js?v=20261127q"></script>
   </body>
 </html>
