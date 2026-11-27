@@ -4183,6 +4183,35 @@ html.theme-animating *::after {
   #admin-sidebar-backdrop {
     display: none !important;
   }
+  #admin-content .topbar-row {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr) 92px;
+    align-items: center;
+    gap: 8px;
+  }
+  #admin-content .topbar-title-wrap {
+    text-align: center;
+    min-width: 0;
+  }
+  #admin-content #admin-page-title {
+    font-size: 1.02rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #admin-content .page-subtitle {
+    display: none;
+  }
+  .admin-topbar-btn {
+    width: 92px;
+    min-width: 92px;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 10px;
+  }
+  .admin-bottom-nav {
+    bottom: max(14px, env(safe-area-inset-bottom));
+  }
 }
 
 /* Mobile More Chat-Bubble Popover */
