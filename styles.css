@@ -4178,6 +4178,11 @@ html.theme-animating *::after {
     padding-top: 10px;
     gap: 8px;
   }
+  #btn-admin-menu-toggle,
+  #admin-sidebar,
+  #admin-sidebar-backdrop {
+    display: none !important;
+  }
 }
 
 /* Mobile More Chat-Bubble Popover */

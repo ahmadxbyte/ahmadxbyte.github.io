@@ -5906,14 +5906,16 @@ function bindAdminEvents() {
     await loadAdminDashboard(true);
   });
 
-  $('btn-admin-back').addEventListener('click', exitAdminView);
-  $('btn-admin-exit').addEventListener('click', async () => {
+  const handleAdminExitClick = async () => {
     $('admin-sidebar').classList.remove('open');
     $('admin-sidebar-backdrop').classList.add('hidden');
     if (await confirmAction('Keluar Admin?', 'Anda akan keluar dari sesi Admin Panel saat ini.')) {
       logoutAdmin();
     }
-  });
+  };
+  $('btn-admin-back').addEventListener('click', exitAdminView);
+  $('btn-admin-exit').addEventListener('click', handleAdminExitClick);
+  $('btn-admin-exit-mobile')?.addEventListener('click', handleAdminExitClick);
   $('btn-admin-refresh').addEventListener('click', () => {
     const btn = $('btn-admin-refresh');
     if (btn.dataset.busy === '1') return;
