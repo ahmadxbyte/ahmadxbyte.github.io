@@ -1536,6 +1536,21 @@ input[type="time"] {
   z-index: 2;
 }
 
+.bottom-nav-version {
+  position: absolute;
+  left: 50%;
+  bottom: 7px;
+  transform: translateX(-50%);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  opacity: 0.78;
+  line-height: 1;
+  pointer-events: none;
+  z-index: 3;
+}
+
 [data-ui-style="anime"] .bottom-nav-add {
   --dock-border: var(--anime-border);
 }

@@ -6502,9 +6502,11 @@ function compareSemver(a, b) {
 
 function renderAppVersionUi() {
   const verEl = $('set-app-version');
+  const dockVerEl = $('dock-app-version');
   const statusEl = $('set-version-status');
   const applyBtn = $('btn-apply-app-update');
   if (verEl) verEl.textContent = `v${APP_VERSION}`;
+  if (dockVerEl) dockVerEl.textContent = `v${APP_VERSION}`;
   if (!statusEl || !applyBtn) return;
 
   const hasRemoteUpdate = Boolean(pendingAppUpdate && compareSemver(pendingAppUpdate.version, APP_VERSION) > 0);
