@@ -7,14 +7,21 @@
     "Kategori Talangan disembunyikan dari form transaksi biasa & cara bayar pengembalian otomatis"
   ],
   "beta": {
-    "version": "1.0.2-beta.1",
+    "version": "1.0.2-beta.2",
     "releasedAt": "2026-11-28",
     "notes": [
-      "Akses awal Program Beta v1.0.2-beta.1 aktif",
-      "Optimasi sinkronisasi pembaruan & persiapan fitur uji coba berikutnya"
+      "Tutorial interaktif khusus fitur Talangan (otomatis hanya fitur baru bagi user yang sudah selesai tutorial)",
+      "Pembaruan teks panduan Asisten Keuangan The Hawa & tema GTA VI"
     ]
   },
   "history": [
+    {
+      "version": "1.0.2-beta.1",
+      "releasedAt": "2026-11-28",
+      "notes": [
+        "Akses awal Program Beta v1.0.2-beta.1 & optimasi sinkronisasi pembaruan"
+      ]
+    },
     {
       "version": "1.0.1",
       "releasedAt": "2026-11-28",

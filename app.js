@@ -9482,8 +9482,8 @@ const TOUR_CATALOG = {
     },
     {
       selectors: ['#btn-mobile-fab-tx', '#btn-quick-tx'],
-      title: 'Catat Cepat & Scan Struk AI',
-      desc: 'Catat pemasukan/pengeluaran dengan cepat, atau foto struk belanja agar otomatis terbaca oleh AI.',
+      title: 'Catat Cepat & Scan Struk The Hawa',
+      desc: 'Catat pemasukan/pengeluaran dengan cepat, atau foto struk belanja agar otomatis terbaca oleh The Hawa.',
     },
     {
       selectors: ['.bottom-nav-btn[data-view="wallets"]', '.nav-item[data-view="wallets"]'],
@@ -9516,6 +9516,30 @@ const TOUR_CATALOG = {
       selectors: ['#view-transactions [data-jump-view="documents"]'],
       title: 'Tab Kwitansi & Langganan',
       desc: 'Ketuk tab ini untuk membuka arsip bukti kwitansi dan pengelola tagihan langganan bersama.',
+    },
+    {
+      selectors: ['#btn-tab-talangan'],
+      title: 'Tab Talangan Teman',
+      desc: 'Catat uang yang ditalangkan ke teman tanpa mencemari pengeluaran pribadi Anda.',
+    },
+  ],
+  'transactions:talangan_intro': [
+    {
+      selectors: ['#btn-tab-talangan'],
+      title: 'Fitur Baru: Tab Talangan Teman',
+      desc: 'Sekarang catatan talangan dipisah di tab ini agar pengeluaran pribadi tetap rapi. Ketuk tab Talangan untuk mencoba!',
+    },
+  ],
+  'transactions:talangan': [
+    {
+      selectors: ['#btn-add-talangan'],
+      title: 'Catat Talangan Baru',
+      desc: 'Catat uang yang dipinjamkan ke teman. Saldo dompet langsung berkurang tanpa masuk hitungan pengeluaran pribadi.',
+    },
+    {
+      selectors: ['#talangan-pending-card', '#tx-talangan-history-panel'],
+      title: 'Pantau, Tandai Lunas, atau Ikhlaskan',
+      desc: 'Klik Sudah Diganti saat teman mengembalikan (bisa cicil & bebas pilih dompet tujuan), atau klik Ikhlaskan ke Sosial / Hibah.',
     },
   ],
   'wallets:list': [
@@ -9628,7 +9652,7 @@ const TOUR_CATALOG = {
     {
       selectors: ['#set-ui-style', '#btn-save-setup'],
       title: 'Tema, Bahasa & Mata Uang',
-      desc: 'Sesuaikan gaya tampilan (Neumorphism, Liquid Glass, Manga, Terminal), bahasa, dan mata uang lalu simpan.',
+      desc: 'Sesuaikan gaya tampilan (Neumorphism, Liquid Glass, Glasses Bubble, Hand-drawn, GTA VI), bahasa, dan mata uang lalu simpan.',
     },
     {
       selectors: ['#btn-replay-tour'],
@@ -9645,6 +9669,15 @@ function getTourSteps() {
 }
 
 function getActiveContextTourKey(viewName) {
+  if (viewName === 'transactions') {
+    if (typeof activeTxSubtab !== 'undefined' && activeTxSubtab === 'talangan') {
+      return 'transactions:talangan';
+    }
+    if (isTourCtxDone('transactions') && !isTourCtxDone('transactions:talangan_intro')) {
+      return 'transactions:talangan_intro';
+    }
+    return 'transactions';
+  }
   if (viewName === 'wallets') {
     const activeTab = document.querySelector('[data-wallets-tab].active')?.dataset.walletsTab || 'list';
     return `wallets:${activeTab}`;
@@ -9836,6 +9869,12 @@ function bindTourEvents() {
     const docTab = e.target.closest('[data-doc-tab]');
     if (docTab && state.currentView === 'documents') {
       setTimeout(() => startContextTour(`documents:${docTab.dataset.docTab}`, false), 300);
+      return;
+    }
+    const txSub = e.target.closest('[data-tx-subtab="talangan"]');
+    if (txSub && state.currentView === 'transactions') {
+      markTourCtxDone('transactions:talangan_intro');
+      setTimeout(() => startContextTour('transactions:talangan', false), 300);
     }
   });
   window.addEventListener('resize', () => {
