@@ -6993,7 +6993,12 @@ function getChangelogHistory(info) {
   if (includeBeta && latestVersionInfo?.beta?.version && !list.some((e) => e && e.version === latestVersionInfo.beta.version)) {
     list.unshift(latestVersionInfo.beta);
   }
-  return list.filter((e) => e && e.version && (includeBeta || !String(e.version).includes('-beta')));
+  const seen = new Set();
+  return list.filter((e) => {
+    if (!e || !e.version || seen.has(e.version)) return false;
+    seen.add(e.version);
+    return includeBeta || !String(e.version).includes('-beta');
+  });
 }
 
 function getPendingChangelogEntries(info) {
