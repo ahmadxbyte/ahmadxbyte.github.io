@@ -3795,17 +3795,31 @@ function setTxModalTab(tab = 'transaksi') {
   const catWrap = $('tx-category-wrap');
   const presetsBar = $('tx-presets-bar');
   const saveBtn = $('btn-save-tx');
+  const typeEl = $('tx-type');
+  const catEl = $('tx-category');
+  const titleEl = $('tx-title');
 
   if (typeWrap) typeWrap.classList.toggle('hidden', isTalanganMode);
   if (catWrap) catWrap.classList.toggle('hidden', isTalanganMode);
   if (presetsBar && betaOn) presetsBar.classList.toggle('hidden', isTalanganMode);
+  if (typeEl) typeEl.required = !isTalanganMode;
+  if (catEl) catEl.required = !isTalanganMode;
+  if (titleEl) titleEl.required = !isTalanganMode;
 
   if (isTalanganMode) {
     $('tx-target-wallet-wrap').classList.add('hidden');
     $('tx-status-wrap').classList.add('hidden');
     if ($('tx-talangan-friend-wrap')) $('tx-talangan-friend-wrap').classList.remove('hidden');
-    $('tx-category').value = 'Talangan';
-    syncSearchSelect($('tx-category'));
+    if (catEl) {
+      if (!catEl.querySelector('option[value="Talangan"]')) {
+        const opt = document.createElement('option');
+        opt.value = 'Talangan';
+        opt.textContent = 'Talangan';
+        catEl.appendChild(opt);
+      }
+      catEl.value = 'Talangan';
+      syncSearchSelect(catEl);
+    }
     if (!isEditing) {
       $('modal-tx-title').textContent = 'Catat Talangan';
       $('tx-status').value = 'Pending';
@@ -4427,6 +4441,9 @@ function bindEvents() {
           txNotes = `[Teman: ${friendName}]${txNotes ? ` ${txNotes}` : ''}`;
         }
         const txTitleInput = $('tx-title').value.trim();
+        if (!txTitleInput && !(isTalangan && friendName)) {
+          throw new Error(isTalangan ? 'Isi Nama Teman atau Keterangan.' : 'Keterangan / Judul wajib diisi.');
+        }
 
         const item = {
           id: existingId || undefined,
