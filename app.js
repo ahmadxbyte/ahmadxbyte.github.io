@@ -1303,7 +1303,7 @@ function renderTrialBanner() {
     const msLeft = Math.max(0, new Date(u.expires_at).getTime() - Date.now());
     const daysLeft = Math.max(1, Math.ceil(msLeft / 86400000));
     el.innerHTML = `
-      <span>Free Trial <strong>Paket Extra</strong>: tersisa <strong>${daysLeft} hari</strong>.</span>
+      <span>Free Trial <strong>Paket Medium</strong>: tersisa <strong>${daysLeft} hari</strong>.</span>
       <span class="trial-banner-actions">
         <button type="button" class="btn btn-sm btn-outline" data-jump-view="settings">Redeem Kode Lisensi</button>
       </span>
@@ -4316,7 +4316,7 @@ function bindEvents() {
           otp: regMode === 'trial' ? ($('reg-otp')?.value.trim() || '') : '',
         });
         setSession(data.token, data.user);
-        showToast(regMode === 'trial' ? 'Free Trial 7 Hari Paket Extra aktif!' : 'Akun berhasil dibuat!', 'success');
+        showToast(regMode === 'trial' ? 'Free Trial 7 Hari Paket Medium aktif!' : 'Akun berhasil dibuat!', 'success');
         await enterApp();
       } catch (err) {
         showToast(err.message, 'error');
