@@ -4405,9 +4405,16 @@ function bindEvents() {
     const icon = btn.querySelector('svg');
     if (icon) icon.classList.add('loading-spinner');
     showLoading('Sinkronisasi', 'Memuat ulang halaman dan menyinkronkan data...');
-    setTimeout(() => {
+    setTimeout(async () => {
+      try {
+        if (swReg && typeof swReg.update === 'function') await swReg.update().catch(() => {});
+        if (!pendingAppUpdate && 'caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+        }
+      } catch {}
       window.location.reload();
-    }, 450);
+    }, 350);
   });
   $('btn-toggle-balance').addEventListener('click', () => {
     openHideAmountPopup();
@@ -7518,11 +7525,14 @@ async function initServiceWorkerNotifications() {
     });
   } catch {}
   checkAppUpdate(false);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      if (swReg && typeof swReg.update === 'function') swReg.update().catch(() => {});
+      if (state.token) pollNotifications();
+    }
+  });
   if (state.token && !notifTimer) {
     notifTimer = setInterval(pollNotifications, 45000);
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') pollNotifications();
-    });
   }
   return swReg;
 }
@@ -9782,9 +9792,12 @@ function startAppTour(force = false) {
   if (force) {
     resetAllAppTours();
     _pendingTourKey = '';
+    if (state.currentView !== 'dashboard') switchView('dashboard');
+    startContextTour('dashboard', true);
+    return;
   }
-  if (state.currentView !== 'dashboard') switchView('dashboard');
-  startContextTour('dashboard', force);
+  const activeView = state.currentView || 'dashboard';
+  triggerViewContextTour(activeView);
 }
 
 function bindTourEvents() {

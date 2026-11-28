@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'mm-v1.0.1-r3';
+const CACHE_VERSION = 'mm-v1.0.1-r4';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -45,7 +45,7 @@ self.addEventListener('fetch', (event) => {
     caches.open(CACHE_VERSION).then(async (cache) => {
       if (req.mode === 'navigate') {
         try {
-          const fresh = await fetch(new Request(req.url, { cache: 'no-cache' }));
+          const fresh = await fetch(new Request(req.url, { cache: 'reload' }));
           if (fresh && fresh.ok && fresh.type === 'basic') {
             cache.put(req, fresh.clone()).catch(() => {});
           }
