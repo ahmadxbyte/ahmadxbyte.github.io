@@ -7288,7 +7288,7 @@ async function applyAppUpdate(isTest = false) {
       }
       if ('caches' in window) {
         const keys = await caches.keys();
-        await Promise.all(keys.filter((k) => k !== `mm-v${APP_VERSION}`).map((k) => caches.delete(k)));
+        await Promise.all(keys.map((k) => caches.delete(k)));
       }
     } catch {}
   })();
@@ -7336,11 +7336,17 @@ async function initServiceWorkerNotifications() {
   }
   try {
     swReg = await navigator.serviceWorker.register('./sw.js');
+    if (swReg.waiting && !pendingAppUpdate) {
+      swReg.waiting.postMessage({ type: 'SKIP_WAITING' });
+    }
     swReg.addEventListener('updatefound', () => {
       const nw = swReg.installing;
       if (!nw) return;
       nw.addEventListener('statechange', () => {
         if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+          if (!pendingAppUpdate) {
+            nw.postMessage({ type: 'SKIP_WAITING' });
+          }
           renderAppVersionUi();
         }
       });
