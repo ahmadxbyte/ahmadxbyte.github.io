@@ -37,7 +37,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="styles.css?v=20261128bl"/>
+    <link rel="stylesheet" href="styles.css?v=20261128bm"/>
   </head>
   <body>
     <!-- Toast notification -->
@@ -398,6 +398,7 @@
               <button type="button" id="btn-export-pdf" class="btn btn-outline" data-i18n="tx.export_pdf">Unduh PDF</button>
               <button type="button" id="btn-add-tx" class="btn btn-primary" data-i18n="tx.add">+ Tambah Transaksi</button>
             </div>
+            <span id="tx-search-count" class="muted hidden" hidden style="font-size:0.78rem;width:100%"></span>
           </div>
 
           <article id="tx-talangan-toolbar-panel" class="panel hidden" hidden style="margin-bottom:14px">
@@ -406,7 +407,10 @@
                 <h3 style="margin:0">Talangan &amp; Piutang Teman</h3>
                 <p class="muted" style="margin:2px 0 0;font-size:0.8rem">Catat uang yang dipinjamkan ke teman tanpa mencemari pengeluaran pribadi.</p>
               </div>
-              <button type="button" id="btn-add-talangan" class="btn btn-primary">+ Catat Talangan</button>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <input type="search" id="talangan-search" class="hidden" hidden placeholder="Cari teman / ket. talangan..." style="max-width:220px"/>
+                <button type="button" id="btn-add-talangan" class="btn btn-primary">+ Catat Talangan</button>
+              </div>
             </div>
           </article>
 
@@ -476,6 +480,27 @@
               <button type="button" id="btn-add-wallet" class="btn btn-primary" data-i18n="wallets.add">+ Tambah Dompet</button>
             </div>
             <div id="wallets-grid" class="cards-grid"></div>
+
+            <!-- Dompet Bersama & Split Bill (Beta 1.0.2) -->
+            <div id="shared-collab-section" class="hidden" hidden style="margin-top:20px">
+              <div class="collab-section-head">
+                <div>
+                  <h3 style="margin:0">Dompet Bersama (Keluarga / Pasangan)</h3>
+                  <p class="muted" style="margin:2px 0 0;font-size:0.8rem">Kelola saldo bersama dengan izin per anggota (Lihat Saja, Catat, atau Admin).</p>
+                </div>
+                <button type="button" id="btn-add-shared-wallet" class="btn btn-outline">+ Buat Dompet Bersama</button>
+              </div>
+              <div id="shared-wallets-grid" class="cards-grid" style="margin-bottom:20px"></div>
+
+              <div class="collab-section-head">
+                <div>
+                  <h3 style="margin:0">Split Bill (Patungan)</h3>
+                  <p class="muted" style="margin:2px 0 0;font-size:0.8rem">Bagi tagihan makan/acara ke beberapa orang dan pantau status pelunasan.</p>
+                </div>
+                <button type="button" id="btn-add-split-bill" class="btn btn-outline">+ Buat Split Bill</button>
+              </div>
+              <div id="split-bills-grid" class="cards-grid"></div>
+            </div>
           </div>
 
           <div id="wallets-panel-portfolio" class="hidden">
@@ -2477,6 +2502,108 @@
       </div>
     </div>
 
+    <!-- MODAL: DOMPET BERSAMA -->
+    <div id="modal-shared-wallet" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="shared-wallet-modal-title">
+      <div class="modal-card sm">
+        <div class="modal-head">
+          <h3 id="shared-wallet-modal-title">Buat Dompet Bersama</h3>
+          <button type="button" class="icon-btn" data-close-modal="modal-shared-wallet" aria-label="Tutup">✕</button>
+        </div>
+        <form id="form-shared-wallet" class="stack-form">
+          <input type="hidden" id="sw-edit-id"/>
+          <div class="field">
+            <label for="sw-name">Nama Dompet Bersama</label>
+            <input type="text" id="sw-name" required placeholder="Contoh: Kas Keluarga / Tabungan Pasangan"/>
+          </div>
+          <div class="field">
+            <label for="sw-initial">Saldo Awal (Rp)</label>
+            <input type="text" id="sw-initial" data-rupiah="true" inputmode="numeric" value="0"/>
+          </div>
+          <div class="field">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+              <label>Anggota &amp; Izin Akses</label>
+              <button type="button" id="btn-sw-add-member-row" class="btn-link" style="font-size:0.78rem">+ Tambah Anggota</button>
+            </div>
+            <div id="sw-members-list" class="stack-form" style="gap:8px;margin-top:4px"></div>
+          </div>
+          <div class="field">
+            <label for="sw-notes">Catatan (Opsional)</label>
+            <input type="text" id="sw-notes" placeholder="Catatan singkat dompet bersama"/>
+          </div>
+          <div class="btn-row" style="justify-content:flex-end;margin-top:6px">
+            <button type="button" class="btn btn-outline" data-close-modal="modal-shared-wallet">Batal</button>
+            <button type="submit" class="btn btn-primary">Simpan Dompet Bersama</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL: MUTASI DOMPET BERSAMA -->
+    <div id="modal-shared-wallet-tx" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sw-tx-modal-title">
+      <div class="modal-card sm">
+        <div class="modal-head">
+          <h3 id="sw-tx-modal-title">Catat Mutasi Dompet Bersama</h3>
+          <button type="button" class="icon-btn" data-close-modal="modal-shared-wallet-tx" aria-label="Tutup">✕</button>
+        </div>
+        <form id="form-shared-wallet-tx" class="stack-form">
+          <input type="hidden" id="swtx-wallet-id"/>
+          <div class="field">
+            <label for="swtx-type">Tipe</label>
+            <select id="swtx-type">
+              <option value="expense">Pengeluaran Bersama</option>
+              <option value="income">Setoran / Pemasukan Bersama</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="swtx-title">Keterangan</label>
+            <input type="text" id="swtx-title" required placeholder="Contoh: Belanja bulanan / Setoran istri"/>
+          </div>
+          <div class="field">
+            <label for="swtx-amount">Nominal (Rp)</label>
+            <input type="text" id="swtx-amount" data-rupiah="true" inputmode="numeric" required placeholder="0"/>
+          </div>
+          <div class="btn-row" style="justify-content:flex-end;margin-top:6px">
+            <button type="button" class="btn btn-outline" data-close-modal="modal-shared-wallet-tx">Batal</button>
+            <button type="submit" class="btn btn-primary">Simpan Mutasi</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL: SPLIT BILL -->
+    <div id="modal-split-bill" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="split-bill-modal-title">
+      <div class="modal-card sm">
+        <div class="modal-head">
+          <h3 id="split-bill-modal-title">Buat Split Bill (Patungan)</h3>
+          <button type="button" class="icon-btn" data-close-modal="modal-split-bill" aria-label="Tutup">✕</button>
+        </div>
+        <form id="form-split-bill" class="stack-form">
+          <div class="field">
+            <label for="sb-title">Judul Patungan</label>
+            <input type="text" id="sb-title" required placeholder="Contoh: Makan Malam Bareng"/>
+          </div>
+          <div class="field">
+            <label for="sb-total">Total Tagihan (Rp)</label>
+            <input type="text" id="sb-total" data-rupiah="true" inputmode="numeric" required placeholder="0"/>
+          </div>
+          <div class="field">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+              <label>Peserta Patungan</label>
+              <div style="display:flex;gap:10px">
+                <button type="button" id="btn-sb-split-even" class="btn-link" style="font-size:0.78rem">Bagi Rata</button>
+                <button type="button" id="btn-sb-add-row" class="btn-link" style="font-size:0.78rem">+ Tambah Peserta</button>
+              </div>
+            </div>
+            <div id="sb-participants-list" class="stack-form" style="gap:8px;margin-top:4px"></div>
+          </div>
+          <div class="btn-row" style="justify-content:flex-end;margin-top:6px">
+            <button type="button" class="btn btn-outline" data-close-modal="modal-split-bill">Batal</button>
+            <button type="submit" class="btn btn-primary">Simpan Split Bill</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
     <!-- OVERLAY: BIOMETRIC APP LOCK -->
     <div id="biometric-lock-overlay" class="biometric-lock-overlay hidden" hidden role="dialog" aria-modal="true" aria-labelledby="bio-lock-title">
       <div class="biometric-lock-card">
@@ -2506,7 +2633,7 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-    <script src="i18n.js?v=20261128bl"></script>
-    <script src="app.js?v=20261128bl"></script>
+    <script src="i18n.js?v=20261128bm"></script>
+    <script src="app.js?v=20261128bm"></script>
   </body>
 </html>
