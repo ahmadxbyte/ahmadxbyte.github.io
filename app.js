@@ -7052,8 +7052,16 @@ function bindAdminEvents() {
   const loadAdminSupportChats = async () => {
     if (!adminKeySession) return;
     try {
+      const cached = JSON.parse(localStorage.getItem('mm_admin_support_cache_v1') || 'null');
+      if (Array.isArray(cached) && !adminChatMessages.length) {
+        adminChatMessages = cached;
+        renderAdminChatInbox();
+      }
+    } catch {}
+    try {
       const res = await apiCall('adminGetSupportChats', { admin_key: adminKeySession });
       adminChatMessages = res.messages || [];
+      try { localStorage.setItem('mm_admin_support_cache_v1', JSON.stringify(adminChatMessages)); } catch {}
       renderAdminChatInbox();
     } catch {}
   };
@@ -7102,22 +7110,42 @@ function bindAdminEvents() {
       showToast('Pilih member dan tulis balasan.', 'info');
       return;
     }
-    const btn = $('btn-admin-chat-send');
-    await withSubmitLock(btn, 'Mengirim...', async () => {
-      try {
-        const res = await apiCall('adminReplySupportChat', {
-          admin_key: adminKeySession,
-          user_id: activeAdminChatUid,
-          message,
-        });
-        if (inp) inp.value = '';
-        if (res && res.item) adminChatMessages.push(res.item);
-        renderAdminChatInbox();
-        showToast('Balasan terkirim ke member.', 'success');
-      } catch (err) {
-        showToast(err.message, 'error');
-      }
+    const targetUid = activeAdminChatUid;
+    const tempId = `temp_adm_${Date.now()}`;
+    const tempMsg = {
+      id: tempId,
+      user_id: targetUid,
+      sender: 'admin',
+      message,
+      read_by_admin: true,
+      created_at: new Date().toISOString(),
+    };
+    if (inp) inp.value = '';
+    adminChatMessages.push(tempMsg);
+    adminChatMessages.forEach((m) => {
+      if (m.user_id === targetUid && m.sender === 'user') m.read_by_admin = true;
     });
+    renderAdminChatInbox();
+
+    try {
+      const res = await apiCall('adminReplySupportChat', {
+        admin_key: adminKeySession,
+        user_id: targetUid,
+        message,
+      });
+      const idx = adminChatMessages.findIndex((m) => m.id === tempId);
+      if (res && res.item) {
+        if (idx >= 0) adminChatMessages[idx] = res.item;
+        else adminChatMessages.push(res.item);
+      }
+      try { localStorage.setItem('mm_admin_support_cache_v1', JSON.stringify(adminChatMessages)); } catch {}
+      renderAdminChatInbox();
+    } catch (err) {
+      adminChatMessages = adminChatMessages.filter((m) => m.id !== tempId);
+      if (inp && !inp.value) inp.value = message;
+      renderAdminChatInbox();
+      showToast(err.message || 'Gagal mengirim balasan.', 'error');
+    }
   });
 
   document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
@@ -10010,6 +10038,28 @@ function updateSupportUnreadBadges(count) {
   });
 }
 
+let memberSupportMessages = [];
+
+function getMemberSupportCacheKey() {
+  return `mm_support_chat_cache_${state.user?.id || 'guest'}`;
+}
+
+function renderMemberSupportMessages(msgs) {
+  const threadEl = $('support-chat-thread');
+  if (!threadEl) return;
+  if (!msgs || !msgs.length) {
+    threadEl.innerHTML = '<div class="muted" style="font-size:0.82rem">Belum ada pesan. Kirim pesan untuk menghubungi Admin.</div>';
+    return;
+  }
+  threadEl.innerHTML = msgs.map((m) => `
+    <div class="chat-bubble ${m.sender === 'user' ? 'from-user' : 'from-admin'}">
+      <div>${escapeHtml(m.message)}</div>
+      <span class="chat-bubble-meta">${m.sender === 'admin' ? 'Admin' : 'Anda'} • ${escapeHtml(String(m.created_at || '').slice(0, 16).replace('T', ' '))}</span>
+    </div>
+  `).join('');
+  threadEl.scrollTop = threadEl.scrollHeight;
+}
+
 async function loadMemberSupportChat() {
   const threadEl = $('support-chat-thread');
   if (!threadEl) return;
@@ -10017,24 +10067,28 @@ async function loadMemberSupportChat() {
     threadEl.innerHTML = '<div class="muted" style="font-size:0.82rem">Chat Support Admin membutuhkan koneksi internet &amp; akun login.</div>';
     return;
   }
-  threadEl.innerHTML = '<div class="muted" style="font-size:0.82rem">Memuat riwayat percakapan...</div>';
+  let hasCache = false;
+  try {
+    const cached = JSON.parse(localStorage.getItem(getMemberSupportCacheKey()) || 'null');
+    if (Array.isArray(cached) && cached.length) {
+      memberSupportMessages = cached;
+      renderMemberSupportMessages(memberSupportMessages);
+      hasCache = true;
+    }
+  } catch {}
+  if (!hasCache) {
+    threadEl.innerHTML = '<div class="muted" style="font-size:0.82rem">Memuat riwayat percakapan...</div>';
+  }
   try {
     const res = await apiCall('getSupportChat');
+    memberSupportMessages = res.messages || [];
+    try { localStorage.setItem(getMemberSupportCacheKey(), JSON.stringify(memberSupportMessages)); } catch {}
     updateSupportUnreadBadges(0);
-    const msgs = res.messages || [];
-    if (!msgs.length) {
-      threadEl.innerHTML = '<div class="muted" style="font-size:0.82rem">Belum ada pesan. Kirim pesan untuk menghubungi Admin.</div>';
-      return;
-    }
-    threadEl.innerHTML = msgs.map((m) => `
-      <div class="chat-bubble ${m.sender === 'user' ? 'from-user' : 'from-admin'}">
-        <div>${escapeHtml(m.message)}</div>
-        <span class="chat-bubble-meta">${m.sender === 'admin' ? 'Admin' : 'Anda'} • ${escapeHtml(String(m.created_at || '').slice(0, 16).replace('T', ' '))}</span>
-      </div>
-    `).join('');
-    threadEl.scrollTop = threadEl.scrollHeight;
+    renderMemberSupportMessages(memberSupportMessages);
   } catch (err) {
-    threadEl.innerHTML = `<div class="muted" style="font-size:0.82rem">${escapeHtml(err.message || 'Gagal memuat chat.')}</div>`;
+    if (!hasCache) {
+      threadEl.innerHTML = `<div class="muted" style="font-size:0.82rem">${escapeHtml(err.message || 'Gagal memuat chat.')}</div>`;
+    }
   }
 }
 
@@ -10091,7 +10145,8 @@ function bindReportsAndMoreEvents() {
   $('support-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const topic = $('support-topic')?.value || 'Bantuan Aplikasi';
-    const note = ($('support-note')?.value || '').trim();
+    const noteEl = $('support-note');
+    const note = (noteEl?.value || '').trim();
     if (!note) {
       showToast('Tulis pesan untuk Admin terlebih dahulu.', 'info');
       return;
@@ -10100,17 +10155,33 @@ function bindReportsAndMoreEvents() {
       window.open('https://t.me/managemoney_support_bot', '_blank', 'noopener,noreferrer');
       return;
     }
-    const btn = $('btn-support-send');
-    await withSubmitLock(btn, 'Mengirim...', async () => {
-      try {
-        await apiCall('sendSupportMessage', { topic, message: note });
-        if ($('support-note')) $('support-note').value = '';
-        await loadMemberSupportChat();
-        showToast('Pesan terkirim ke Support Admin.', 'success');
-      } catch (err) {
-        showToast(err.message || 'Gagal mengirim pesan.', 'error');
+    const tempId = `temp_usr_${Date.now()}`;
+    const tempMsg = {
+      id: tempId,
+      sender: 'user',
+      topic,
+      message: note,
+      created_at: new Date().toISOString(),
+    };
+    if (noteEl) noteEl.value = '';
+    memberSupportMessages.push(tempMsg);
+    renderMemberSupportMessages(memberSupportMessages);
+
+    try {
+      const res = await apiCall('sendSupportMessage', { topic, message: note });
+      const idx = memberSupportMessages.findIndex((m) => m.id === tempId);
+      if (res && res.item) {
+        if (idx >= 0) memberSupportMessages[idx] = res.item;
+        else memberSupportMessages.push(res.item);
       }
-    });
+      try { localStorage.setItem(getMemberSupportCacheKey(), JSON.stringify(memberSupportMessages)); } catch {}
+      renderMemberSupportMessages(memberSupportMessages);
+    } catch (err) {
+      memberSupportMessages = memberSupportMessages.filter((m) => m.id !== tempId);
+      if (noteEl && !noteEl.value) noteEl.value = note;
+      renderMemberSupportMessages(memberSupportMessages);
+      showToast(err.message || 'Gagal mengirim pesan.', 'error');
+    }
   });
 
   $('rep-period')?.addEventListener('change', () => {
