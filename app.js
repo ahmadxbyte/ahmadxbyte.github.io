@@ -2005,6 +2005,7 @@ async function loadAllData(rethrow = false) {
     state.sharedGoalDeposits = data.shared_goal_deposits || [];
     state.sharedGoalInvites = data.shared_goal_invites || [];
     state.notifications = data.notifications || [];
+    updateSupportUnreadBadges(Number(data.unread_support_count || 0));
     if (data.user) {
       const merged = { ...state.user, ...data.user };
       if (!data.user.avatar_url && !data.user.avatar_file_id && (state.user?.avatar_url || state.user?.avatar_file_id)) {
@@ -8170,9 +8171,13 @@ function openNotifTarget(notif) {
 }
 
 async function pollNotifications() {
-  if (!state.token || !isOnlineMode() || getTierRank() < 2) return;
+  if (!state.token || !isOnlineMode()) return;
   try {
     const res = await apiCall('getNotifications');
+    if (res && res.unread_support_count !== undefined) {
+      updateSupportUnreadBadges(Number(res.unread_support_count || 0));
+    }
+    if (getTierRank() < 2) return;
     const list = (res && Array.isArray(res.notifications)) ? res.notifications : [];
     const fresh = list.filter((n) => !shownNotifIds.has(n.id));
     if (!fresh.length) return;
@@ -9994,6 +9999,17 @@ async function sendReportByEmail(btn) {
   });
 }
 
+function updateSupportUnreadBadges(count) {
+  const n = Math.max(0, Number(count || 0));
+  ['nav-support-badge-more', 'nav-support-badge-item'].forEach((id) => {
+    const el = $(id);
+    if (!el) return;
+    el.textContent = n > 99 ? '99+' : String(n);
+    el.hidden = n === 0;
+    el.classList.toggle('hidden', n === 0);
+  });
+}
+
 async function loadMemberSupportChat() {
   const threadEl = $('support-chat-thread');
   if (!threadEl) return;
@@ -10004,6 +10020,7 @@ async function loadMemberSupportChat() {
   threadEl.innerHTML = '<div class="muted" style="font-size:0.82rem">Memuat riwayat percakapan...</div>';
   try {
     const res = await apiCall('getSupportChat');
+    updateSupportUnreadBadges(0);
     const msgs = res.messages || [];
     if (!msgs.length) {
       threadEl.innerHTML = '<div class="muted" style="font-size:0.82rem">Belum ada pesan. Kirim pesan untuk menghubungi Admin.</div>';
