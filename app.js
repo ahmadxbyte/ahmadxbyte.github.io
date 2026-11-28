@@ -1799,11 +1799,17 @@ function applyTierVisibility() {
   });
 
   const uiStyleSelect = $('set-ui-style');
+  const v101On = isV101Active();
+  document.querySelectorAll('select option[value="gtavi"]').forEach((opt) => {
+    opt.hidden = !v101On;
+    opt.disabled = !v101On;
+  });
   if (uiStyleSelect && uiStyleSelect.closest('.field')) {
     uiStyleSelect.closest('.field').classList.toggle('hidden', rank < 2);
-    if (rank < 2 && localStorage.getItem(UI_STYLE_KEY) !== 'neumorphism') {
+    if ((rank < 2 && localStorage.getItem(UI_STYLE_KEY) !== 'neumorphism') || (!v101On && localStorage.getItem(UI_STYLE_KEY) === 'gtavi')) {
       applyUiStyle('neumorphism');
     }
+    syncSearchSelect(uiStyleSelect);
   }
 
   // Update badge Paket di Pengaturan
@@ -6363,7 +6369,10 @@ function syncThemeColorMeta() {
 }
 
 function applyUiStyle(style) {
-  const active = ['liquidglass', 'glassesbubble', 'handdrawn', 'gtavi'].includes(style) ? style : 'neumorphism';
+  const allowed = isV101Active()
+    ? ['liquidglass', 'glassesbubble', 'handdrawn', 'gtavi']
+    : ['liquidglass', 'glassesbubble', 'handdrawn'];
+  const active = allowed.includes(style) ? style : 'neumorphism';
   document.documentElement.setAttribute('data-ui-style', active);
   localStorage.setItem(UI_STYLE_KEY, active);
   syncLiquidGlassGyro(active === 'liquidglass' || active === 'glassesbubble');
@@ -7379,6 +7388,10 @@ function getEffectiveAppVersion() {
     }
   } catch {}
   return APP_VERSION;
+}
+
+function isV101Active() {
+  return compareSemver(getEffectiveAppVersion(), '1.0.1') >= 0;
 }
 
 function isBeta102Active() {
@@ -10544,6 +10557,11 @@ function maybeShowBiometricLockOnStartup() {
   const savedUiStyle = localStorage.getItem(UI_STYLE_KEY) || 'neumorphism';
   const savedFontSize = localStorage.getItem('mm_font_size') || 'large';
   applyTheme(savedTheme);
+  document.querySelectorAll('select option[value="gtavi"]').forEach((opt) => {
+    const v101On = isV101Active();
+    opt.hidden = !v101On;
+    opt.disabled = !v101On;
+  });
   applyUiStyle(savedUiStyle);
   applyFontSize(savedFontSize);
   bindRupiahInputs();
