@@ -5864,26 +5864,24 @@ function bindEvents() {
     $('set-beta-optin').addEventListener('change', (e) => {
       const enabled = Boolean(e.target.checked);
       try { localStorage.setItem('mm_beta_optin', enabled ? '1' : '0'); } catch {}
+      pendingAppUpdate = null;
+      manualUpdateCheckedResult = null;
+      try {
+        localStorage.removeItem('mm_pending_update');
+        localStorage.removeItem('mm_dismissed_update_version');
+        if (!enabled) localStorage.removeItem('mm_installed_beta_version');
+      } catch {}
       if (!enabled) {
-        pendingAppUpdate = null;
-        try {
-          localStorage.removeItem('mm_pending_update');
-          localStorage.removeItem('mm_installed_beta_version');
-        } catch {}
         activeTxSubtab = 'riwayat';
       }
       renderAppVersionUi();
       renderTransactions();
       showToast(
         enabled
-          ? 'Program Beta diaktifkan. Anda akan mendapat update uji coba lebih awal.'
+          ? 'Program Beta diaktifkan. Klik Cek Update untuk memeriksa pembaruan beta.'
           : 'Program Beta dinonaktifkan. Kembali ke jalur rilis stabil.',
         'info'
       );
-      if (enabled) {
-        try { localStorage.removeItem('mm_dismissed_update_version'); } catch {}
-        checkAppUpdate(false);
-      }
     });
   }
   safeBindClick('btn-apply-app-update', () => applyAppUpdate(false));
@@ -7635,6 +7633,7 @@ async function checkAppUpdate(manual = false) {
   const scanAnim = $('version-scan-anim');
   const scanBarFill = $('vscan-bar-fill');
   const resultBox = $('version-check-result');
+  const applyBtn = $('btn-apply-app-update');
   const startedAt = Date.now();
   if (manual && checkBtn) {
     checkBtn.disabled = true;
@@ -7644,6 +7643,10 @@ async function checkAppUpdate(manual = false) {
       statusEl.textContent = 'Memeriksa pembaruan sistem...';
       statusEl.style.color = '';
       statusEl.classList.add('version-checking-pulse');
+    }
+    if (applyBtn) {
+      applyBtn.hidden = true;
+      applyBtn.classList.add('hidden');
     }
     if (betaWrap) {
       betaWrap.hidden = true;
@@ -7681,25 +7684,22 @@ async function checkAppUpdate(manual = false) {
     const activeVer = getEffectiveAppVersion();
     if (candidate && candidate.version && compareSemver(candidate.version, activeVer) > 0) {
       pendingAppUpdate = candidate;
-      manualUpdateCheckedResult = 'update';
+      if (manual) manualUpdateCheckedResult = 'update';
       try { localStorage.setItem('mm_pending_update', JSON.stringify(candidate)); } catch {}
-      renderAppVersionUi();
-      return;
+    } else {
+      pendingAppUpdate = null;
+      if (manual) manualUpdateCheckedResult = 'latest';
+      try {
+        localStorage.removeItem('mm_pending_update');
+        localStorage.removeItem('mm_dismissed_update_version');
+      } catch {}
     }
-    pendingAppUpdate = null;
-    if (manual) manualUpdateCheckedResult = 'latest';
-    try {
-      localStorage.removeItem('mm_pending_update');
-      localStorage.removeItem('mm_dismissed_update_version');
-    } catch {}
-    renderAppVersionUi();
   } catch {
     if (manual) {
       const elapsed = Date.now() - startedAt;
       if (elapsed < 5000) await new Promise((r) => setTimeout(r, 5000 - elapsed));
       manualUpdateCheckedResult = 'error';
     }
-    renderAppVersionUi();
   } finally {
     if (manual) {
       if (scanAnim) {
@@ -7717,6 +7717,7 @@ async function checkAppUpdate(manual = false) {
         if (checkLabel) checkLabel.textContent = 'Cek Update';
       }
     }
+    renderAppVersionUi();
   }
 }
 
