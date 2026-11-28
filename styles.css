@@ -2947,7 +2947,7 @@ html[data-ui-style="glassesbubble"][data-theme="dark"] {
 }
 
 [data-ui-style="gtavi"] #view-dashboard .kpi-card.highlight,
-[data-ui-style="gtavi"] .asset-kpi-main {
+[data-ui-style="gtavi"] .kpi-card.highlight.asset-kpi-main {
   background-image: linear-gradient(110deg, rgba(15, 10, 35, 0.58) 0%, rgba(45, 15, 65, 0.36) 55%, rgba(15, 10, 35, 0.25) 100%), url('assets/image.png');
   background-size: cover;
   background-position: center;
@@ -2957,9 +2957,9 @@ html[data-ui-style="glassesbubble"][data-theme="dark"] {
 [data-ui-style="gtavi"] #view-dashboard .kpi-card.highlight .kpi-label,
 [data-ui-style="gtavi"] #view-dashboard .kpi-card.highlight .kpi-value,
 [data-ui-style="gtavi"] #view-dashboard .kpi-card.highlight .kpi-sub,
-[data-ui-style="gtavi"] .asset-kpi-main .kpi-label,
-[data-ui-style="gtavi"] .asset-kpi-main .kpi-value,
-[data-ui-style="gtavi"] .asset-kpi-main .kpi-sub {
+[data-ui-style="gtavi"] .kpi-card.highlight.asset-kpi-main .kpi-label,
+[data-ui-style="gtavi"] .kpi-card.highlight.asset-kpi-main .kpi-value,
+[data-ui-style="gtavi"] .kpi-card.highlight.asset-kpi-main .kpi-sub {
   text-shadow: 0 2px 10px rgba(10, 5, 25, 0.72);
 }
 
