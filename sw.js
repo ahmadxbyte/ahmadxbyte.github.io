@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'mm-v1.0.1-r2';
+const CACHE_VERSION = 'mm-v1.0.1-r3';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -43,6 +43,19 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith(
     caches.open(CACHE_VERSION).then(async (cache) => {
+      if (req.mode === 'navigate') {
+        try {
+          const fresh = await fetch(new Request(req.url, { cache: 'no-cache' }));
+          if (fresh && fresh.ok && fresh.type === 'basic') {
+            cache.put(req, fresh.clone()).catch(() => {});
+          }
+          return fresh;
+        } catch (_) {
+          const cachedNav = await cache.match(req) || await cache.match('./index.html');
+          if (cachedNav) return cachedNav;
+          throw _;
+        }
+      }
       const cached = await cache.match(req, { ignoreSearch: false });
       if (cached) return cached;
       try {
@@ -52,10 +65,6 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       } catch (err) {
-        if (req.mode === 'navigate') {
-          const fallback = await cache.match('./index.html');
-          if (fallback) return fallback;
-        }
         throw err;
       }
     })

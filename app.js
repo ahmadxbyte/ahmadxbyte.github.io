@@ -1245,6 +1245,10 @@ function restoreSavedSubtabs() {
   if ((wTab === 'portfolio' || wTab === 'market') && rank >= 3) {
     document.querySelector(`[data-wallets-tab="${wTab}"]`)?.click();
   }
+  const txSub = localStorage.getItem('mm_tx_subtab');
+  if (txSub === 'talangan' && typeof setTxSubtab === 'function') {
+    setTxSubtab('talangan');
+  }
 }
 
 let _isEnteringApp = false;
@@ -1254,7 +1258,7 @@ async function enterApp() {
   $('auth-view').classList.add('hidden');
   $('app-view').classList.remove('hidden');
   const savedView = localStorage.getItem(ACTIVE_VIEW_KEY);
-  const validViews = ['dashboard', 'transactions', 'wallets', 'budgets', 'documents', 'settings'];
+  const validViews = ['dashboard', 'transactions', 'wallets', 'budgets', 'reports', 'documents', 'settings'];
   renderUserProfile();
   renderTrialBanner();
   if (typeof applyI18n === 'function') applyI18n();
@@ -2564,18 +2568,20 @@ function renderTalanganPendingCard() {
     const remaining = Math.max(0, totalAmt - repaid);
     totalRemaining += remaining;
     const friend = extractTalanganFriend(tx);
-    const label = friend ? `${friend} — ${tx.title}` : tx.title;
-    const paidMeta = repaid > 0 ? ` • Dari ${formatMoney(totalAmt)} (Terbayar ${formatMoney(repaid)})` : '';
+    const titleText = friend ? `${friend} — ${tx.title}` : tx.title;
+    const paidMeta = repaid > 0 ? ` • Terbayar ${formatMoney(repaid)} dari ${formatMoney(totalAmt)}` : '';
     return `
-      <div class="goal-item" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface-alt);flex-wrap:wrap">
-        <div style="min-width:0;flex:1">
-          <div style="font-weight:700;font-size:0.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(label)}</div>
-          <div class="muted" style="font-size:0.78rem">${formatTxDateCell(tx.date, tx.created_at)} • ${escapeHtml(getWalletName(tx.wallet_id))}${paidMeta}</div>
+      <div class="goal-item" style="display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:var(--surface-alt)">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
+          <div style="font-weight:700;font-size:0.92rem;line-height:1.35;word-break:break-word;flex:1;min-width:0">${escapeHtml(titleText)}</div>
+          <span class="mono text-rose" style="font-weight:800;font-size:0.88rem;white-space:nowrap;flex-shrink:0">Kurang ${formatMoney(remaining)}</span>
         </div>
-        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;flex-wrap:wrap">
-          <span class="mono text-rose" style="font-weight:700;font-size:0.86rem">Kurang ${formatMoney(remaining)}</span>
-          <button type="button" class="btn btn-outline" style="padding:6px 9px;font-size:0.76rem" data-forgive-talangan="${escapeHtml(tx.id)}">Ikhlaskan</button>
-          <button type="button" class="btn btn-primary" style="padding:6px 10px;font-size:0.76rem" data-repay-talangan="${escapeHtml(tx.id)}">Sudah Diganti</button>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <div class="muted" style="font-size:0.76rem;line-height:1.35">${formatTxDateCell(tx.date, tx.created_at)} • ${escapeHtml(getWalletName(tx.wallet_id))}${paidMeta}</div>
+          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;margin-left:auto">
+            <button type="button" class="btn btn-outline" style="padding:6px 10px;font-size:0.76rem" data-forgive-talangan="${escapeHtml(tx.id)}">Ikhlaskan</button>
+            <button type="button" class="btn btn-primary" style="padding:6px 10px;font-size:0.76rem" data-repay-talangan="${escapeHtml(tx.id)}">Sudah Diganti</button>
+          </div>
         </div>
       </div>
     `;
@@ -2591,6 +2597,7 @@ function setTxSubtab(tab = 'riwayat') {
   const betaOn = isBeta102Active();
   const nextTab = betaOn && tab === 'talangan' ? 'talangan' : 'riwayat';
   activeTxSubtab = nextTab;
+  try { localStorage.setItem('mm_tx_subtab', nextTab); } catch {}
 
   const subtabsEl = $('tx-subtabs');
   const talanganTabBtn = $('btn-tab-talangan');
@@ -7341,7 +7348,10 @@ function startUpdateFeatureTicker(lines, stageDurationMs) {
   }, intervalMs);
 }
 
+let _isApplyingAppUpdate = false;
+
 async function applyAppUpdate(isTest = false) {
+  _isApplyingAppUpdate = !isTest;
   closeModal('modal-app-update');
   const modal = $('modal-app-update-progress');
   if (!modal) {
@@ -7477,6 +7487,14 @@ async function initServiceWorkerNotifications() {
     return null;
   }
   try {
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let swAutoReloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController && !pendingAppUpdate && !_isApplyingAppUpdate && !swAutoReloaded) {
+        swAutoReloaded = true;
+        window.location.reload();
+      }
+    });
     swReg = await navigator.serviceWorker.register('./sw.js');
     if (swReg.waiting && !pendingAppUpdate) {
       swReg.waiting.postMessage({ type: 'SKIP_WAITING' });
