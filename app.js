@@ -6970,34 +6970,47 @@ function renderAppVersionUi() {
 let latestVersionInfo = null;
 
 function getChangelogHistory(info) {
-  const src = info || pendingAppUpdate || latestVersionInfo;
-  if (src && Array.isArray(src.history) && src.history.length) return src.history;
-  if (src && src.version) {
-    return [{
+  const src = info || latestVersionInfo || pendingAppUpdate;
+  const includeBeta = isBetaOptIn();
+  let list = [];
+  if (src && Array.isArray(src.history) && src.history.length) {
+    list = src.history.slice();
+  } else if (latestVersionInfo && Array.isArray(latestVersionInfo.history) && latestVersionInfo.history.length) {
+    list = latestVersionInfo.history.slice();
+  } else if (src && src.version) {
+    list = [{
       version: src.version,
       releasedAt: src.releasedAt || '',
       notes: Array.isArray(src.notes) && src.notes.length ? src.notes : ['Perbaikan dan peningkatan performa aplikasi.'],
     }];
+  } else {
+    list = [{
+      version: getEffectiveAppVersion(),
+      releasedAt: '',
+      notes: ['Versi aplikasi saat ini terpasang.'],
+    }];
   }
-  return [{
-    version: getEffectiveAppVersion(),
-    releasedAt: '',
-    notes: ['Versi aplikasi saat ini terpasang.'],
-  }];
+  if (includeBeta && latestVersionInfo?.beta?.version && !list.some((e) => e && e.version === latestVersionInfo.beta.version)) {
+    list.unshift(latestVersionInfo.beta);
+  }
+  return list.filter((e) => e && e.version && (includeBeta || !String(e.version).includes('-beta')));
 }
 
 function getPendingChangelogEntries(info) {
   const activeVer = getEffectiveAppVersion();
   const hist = getChangelogHistory(info);
-  const newer = hist.filter((e) => e && e.version && compareSemver(e.version, activeVer) > 0);
-  if (info && info.isBeta && info.version && compareSemver(info.version, activeVer) > 0) {
+  const newer = hist
+    .filter((e) => compareSemver(e.version, activeVer) > 0)
+    .sort((a, b) => compareSemver(b.version, a.version));
+  if (newer.length) return newer;
+  if (info && info.version && compareSemver(info.version, activeVer) > 0) {
     return [{
       version: info.version,
       releasedAt: info.releasedAt || '',
-      notes: Array.isArray(info.notes) && info.notes.length ? info.notes : ['Pembaruan fitur uji coba Beta.'],
-    }, ...newer];
+      notes: Array.isArray(info.notes) && info.notes.length ? info.notes : ['Perbaikan dan peningkatan performa aplikasi.'],
+    }];
   }
-  return newer.length ? newer : hist.slice(0, 1);
+  return hist.slice(0, 1);
 }
 
 function openAppUpdateModal(info) {
