@@ -37,7 +37,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="styles.css?v=20261128bm"/>
+    <link rel="stylesheet" href="styles.css?v=20261128bn"/>
   </head>
   <body>
     <!-- Toast notification -->
@@ -483,23 +483,27 @@
 
             <!-- Dompet Bersama & Split Bill (Beta 1.0.2) -->
             <div id="shared-collab-section" class="hidden" hidden style="margin-top:20px">
-              <div class="collab-section-head">
-                <div>
-                  <h3 style="margin:0">Dompet Bersama (Keluarga / Pasangan)</h3>
-                  <p class="muted" style="margin:2px 0 0;font-size:0.8rem">Kelola saldo bersama dengan izin per anggota (Lihat Saja, Catat, atau Admin).</p>
+              <div id="shared-wallets-wrap">
+                <div class="collab-section-head">
+                  <div>
+                    <h3 style="margin:0">Dompet Bersama (Keluarga / Pasangan)</h3>
+                    <p class="muted" style="margin:2px 0 0;font-size:0.8rem">Kelola saldo bersama dengan izin per anggota (Medium: maks. 1 user lain, Extra: maks. 4 user lain).</p>
+                  </div>
+                  <button type="button" id="btn-add-shared-wallet" class="btn btn-outline">+ Buat Dompet Bersama</button>
                 </div>
-                <button type="button" id="btn-add-shared-wallet" class="btn btn-outline">+ Buat Dompet Bersama</button>
+                <div id="shared-wallets-grid" class="cards-grid" style="margin-bottom:20px"></div>
               </div>
-              <div id="shared-wallets-grid" class="cards-grid" style="margin-bottom:20px"></div>
 
-              <div class="collab-section-head">
-                <div>
-                  <h3 style="margin:0">Split Bill (Patungan)</h3>
-                  <p class="muted" style="margin:2px 0 0;font-size:0.8rem">Bagi tagihan makan/acara ke beberapa orang dan pantau status pelunasan.</p>
+              <div id="split-bills-wrap" class="hidden" hidden>
+                <div class="collab-section-head">
+                  <div>
+                    <h3 style="margin:0">Split Bill (Patungan)</h3>
+                    <p class="muted" style="margin:2px 0 0;font-size:0.8rem">Bagi tagihan makan/acara ke beberapa orang dan pantau status pelunasan (Paket Extra).</p>
+                  </div>
+                  <button type="button" id="btn-add-split-bill" class="btn btn-outline">+ Buat Split Bill</button>
                 </div>
-                <button type="button" id="btn-add-split-bill" class="btn btn-outline">+ Buat Split Bill</button>
+                <div id="split-bills-grid" class="cards-grid"></div>
               </div>
-              <div id="split-bills-grid" class="cards-grid"></div>
             </div>
           </div>
 
@@ -2633,7 +2637,7 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-    <script src="i18n.js?v=20261128bm"></script>
-    <script src="app.js?v=20261128bm"></script>
+    <script src="i18n.js?v=20261128bn"></script>
+    <script src="app.js?v=20261128bn"></script>
   </body>
 </html>

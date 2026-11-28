@@ -1655,7 +1655,7 @@ function renderPricingShowcase() {
       duration: '9 + 3 Bulan (12 Bulan)',
       features: [
         'Ringkasan Kas, Grafik & Arus Kas Bersih',
-        'Catat Pemasukan, Pengeluaran & Transfer',
+        'Catat Pemasukan, Pengeluaran, Transfer & Pencarian Transaksi',
         'Template Catat Cepat (Quick Presets)',
         `Maksimal ${getPricingForTier('small').max_wallets} Dompet / Rekening`,
         'Fitur Hide / Show Saldo & Reset Data Aman',
@@ -1675,7 +1675,8 @@ function renderPricingShowcase() {
         'Insight Keuangan & Perbandingan Bulan Lalu',
         'Kwitansi Google Drive Pribadi & Export Excel/PDF',
         'Langganan Bersama (Invite 1 User & Notif HP)',
-        'Akses Semua 5 Tema (Neumorphism, Glass, Sketch, Terminal, Manga)',
+        'Dompet Bersama (1 User Lain + Pembuat, Atur Izin Anggota)',
+        'Akses Semua 5 Tema (Neumorphism, Liquid Glass, Glasses Bubble, Hand-drawn, GTA VI)',
       ],
     },
     {
@@ -1686,12 +1687,14 @@ function renderPricingShowcase() {
       features: [
         'Semua fitur Paket Medium',
         `Maksimal ${getPricingForTier('extra').max_wallets} Dompet / Rekening`,
-        'Financial Health & Dana Darurat Meter',
+        'Financial Health Score (0-100), Dana Darurat & Rasio Utang',
+        'Insight Mingguan Otomatis dari The Hawa',
         'Tracking Nilai Portofolio (RDPU, Saham, Crypto)',
         'Asisten Keuangan The Hawa + Scan Foto Struk',
         'Analisa 50 Saham IDX, 50 Saham Luar & 50 Crypto',
         'Konversi Harga Pasar ke Mata Uang Profil',
         'Multi-Bahasa (Indonesia, English, 日本語)',
+        'Dompet Bersama (Hingga 4 User Lain + Pembuat) & Split Bill (Patungan)',
         'Langganan & Tabungan Bersama (Hingga 10 User & Notif)',
       ],
     },
@@ -1783,28 +1786,35 @@ function applyTierVisibility() {
   updateNotifButtonVisibility();
 
   const beta102 = isBeta102Active();
-  // Export Excel/PDF, Custom Drive Folder, Tema lengkap, Insight & Pengingat Rutin hanya Medium+ (rank >= 2), atau Beta 1.0.2 untuk insight
-  ['btn-export-excel', 'btn-export-pdf', 'settings-drive-wrap', 'settings-backup-wrap', 'recurring-panel'].forEach((id) => {
+  // Export Excel/PDF, Custom Drive Folder, Tema lengkap, Insight & Pengingat Rutin hanya Medium+ (rank >= 2)
+  ['btn-export-excel', 'btn-export-pdf', 'settings-drive-wrap', 'settings-backup-wrap', 'dash-insights-row', 'insight-monthly-panel', 'recurring-panel'].forEach((id) => {
     const el = $(id);
     if (el) el.classList.toggle('hidden', rank < 2);
   });
-  ['dash-insights-row', 'insight-monthly-panel'].forEach((id) => {
-    const el = $(id);
-    if (el) el.classList.toggle('hidden', !beta102 && rank < 2);
-  });
 
-  // Pengaturan Mata Uang, Bahasa hanya Paket Extra; Financial Health terbuka di Extra atau Beta 1.0.2
-  ['settings-currency-wrap', 'settings-language-wrap'].forEach((id) => {
+  // Pengaturan Mata Uang, Bahasa, Financial Health Score & Insight Mingguan hanya Paket Extra (rank >= 3)
+  ['settings-currency-wrap', 'settings-language-wrap', 'insight-health-panel'].forEach((id) => {
     const el = $(id);
     if (el) el.classList.toggle('hidden', rank < 3);
   });
-  const healthPanel = $('insight-health-panel');
-  if (healthPanel) healthPanel.classList.toggle('hidden', !beta102 && rank < 3);
 
   const collabSec = $('shared-collab-section');
+  const swWrap = $('shared-wallets-wrap');
+  const sbWrap = $('split-bills-wrap');
   if (collabSec) {
-    collabSec.hidden = !beta102;
-    collabSec.classList.toggle('hidden', !beta102);
+    const showCollab = beta102 && rank >= 2;
+    collabSec.hidden = !showCollab;
+    collabSec.classList.toggle('hidden', !showCollab);
+  }
+  if (swWrap) {
+    const showSw = beta102 && rank >= 2;
+    swWrap.hidden = !showSw;
+    swWrap.classList.toggle('hidden', !showSw);
+  }
+  if (sbWrap) {
+    const showSb = beta102 && rank >= 3;
+    sbWrap.hidden = !showSb;
+    sbWrap.classList.toggle('hidden', !showSb);
   }
   const talSearch = $('talangan-search');
   if (talSearch) {
@@ -8239,7 +8249,7 @@ function computeWeeklyTheHawaInsights() {
 function renderDashboardInsights() {
   const rank = getTierRank();
   const beta102 = isBeta102Active();
-  if (!beta102 && rank < 2) return;
+  if (rank < 2) return;
 
   const monthlyEl = $('monthly-insight-body');
   const healthEl = $('financial-health-body');
@@ -8280,7 +8290,7 @@ function renderDashboardInsights() {
   const expDiffPct = prevExp > 0 ? Math.round(((curExp - prevExp) / prevExp) * 100) : null;
   const incDiffPct = prevInc > 0 ? Math.round(((curInc - prevInc) / prevInc) * 100) : null;
   const topCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]).slice(0, 3);
-  const weeklyInsights = beta102 ? computeWeeklyTheHawaInsights() : [];
+  const weeklyInsights = (beta102 && rank >= 3) ? computeWeeklyTheHawaInsights() : [];
 
   monthlyEl.innerHTML = `
     <div class="insight-stats">
@@ -8311,7 +8321,7 @@ function renderDashboardInsights() {
     ` : ''}
   `;
 
-  if ((beta102 || rank >= 3) && healthEl) {
+  if (rank >= 3 && healthEl) {
     const balances = computeWalletBalances();
     const totalLiquid = state.wallets.reduce((sum, w) => sum + Math.max(0, Number(balances[w.id] || 0)), 0);
     const monthVals = Object.values(expByMonth).filter((v) => v > 0);
@@ -10784,9 +10794,18 @@ function renderSharedWalletsAndSplitBills() {
   }
 }
 
+function getMaxSharedWalletOtherMembers() {
+  return getTierRank() >= 3 ? 4 : 1;
+}
+
 function addSharedWalletMemberRow(email = '', role = 'catat') {
   const list = $('sw-members-list');
   if (!list) return;
+  const maxOther = getMaxSharedWalletOtherMembers();
+  if (list.querySelectorAll('.sw-member-row').length >= maxOther) {
+    showToast(`Maksimal ${maxOther} user lain (+ pembuat) untuk paket Anda.`, 'info');
+    return;
+  }
   const row = document.createElement('div');
   row.className = 'sw-member-row';
   row.innerHTML = `
@@ -10818,6 +10837,10 @@ function bindSharedCollabEvents() {
   $('talangan-search')?.addEventListener('input', () => renderTalanganHistoryTable());
 
   $('btn-add-shared-wallet')?.addEventListener('click', () => {
+    if (getTierRank() < 2) {
+      showToast('Dompet Bersama tersedia mulai Paket Medium.', 'info');
+      return;
+    }
     $('form-shared-wallet')?.reset();
     if ($('sw-edit-id')) $('sw-edit-id').value = '';
     if ($('shared-wallet-modal-title')) $('shared-wallet-modal-title').textContent = 'Buat Dompet Bersama';
@@ -10830,16 +10853,26 @@ function bindSharedCollabEvents() {
 
   $('form-shared-wallet')?.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (getTierRank() < 2) {
+      showToast('Dompet Bersama tersedia mulai Paket Medium.', 'error');
+      return;
+    }
     const id = $('sw-edit-id')?.value.trim() || '';
     const name = $('sw-name')?.value.trim() || '';
     const initial_balance = parseRupiahValue($('sw-initial')?.value || '0');
     const notes = $('sw-notes')?.value.trim() || '';
+    const myEmail = String(state.user?.email || '').trim().toLowerCase();
     const members = Array.from(document.querySelectorAll('#sw-members-list .sw-member-row'))
       .map((r) => ({
         email: r.querySelector('.sw-mem-email')?.value.trim().toLowerCase() || '',
         role: r.querySelector('.sw-mem-role')?.value || 'view_only',
       }))
-      .filter((m) => m.email);
+      .filter((m) => m.email && m.email !== myEmail);
+    const maxOther = getMaxSharedWalletOtherMembers();
+    if (members.length > maxOther) {
+      showToast(`Maksimal ${maxOther} user lain (+ pembuat) untuk paket Anda.`, 'error');
+      return;
+    }
     showLoading('Menyimpan dompet bersama...');
     try {
       if (isOnlineMode() && navigator.onLine) {
@@ -10901,6 +10934,10 @@ function bindSharedCollabEvents() {
   });
 
   $('btn-add-split-bill')?.addEventListener('click', () => {
+    if (getTierRank() < 3) {
+      showToast('Fitur Split Bill (Patungan) khusus tersedia pada Paket Extra.', 'info');
+      return;
+    }
     $('form-split-bill')?.reset();
     if ($('sb-participants-list')) $('sb-participants-list').innerHTML = '';
     addSplitBillParticipantRow('', 0);
