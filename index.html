@@ -37,7 +37,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="styles.css?v=20261128br"/>
+    <link rel="stylesheet" href="styles.css?v=20261128bs"/>
   </head>
   <body>
     <!-- Toast notification -->
@@ -136,9 +136,9 @@
           <article class="panel">
             <h3>Cara Pembelian &amp; Aktivasi</h3>
             <ol class="howto-list">
-              <li>Pilih paket di bawah lalu klik <strong>Beli via WhatsApp</strong> ke Admin <strong>Ahmad Husain (0895-0990-1360)</strong>.</li>
-              <li>Lakukan pembayaran sesuai paket yang dipilih (Transfer / QRIS).</li>
-              <li>Admin akan mengirimkan <strong>1 Kode Lisensi</strong> unik ke WhatsApp Anda.</li>
+              <li>Pilih paket di bawah lalu klik <strong>Beli via Telegram</strong> ke Bot Resmi <strong>@managemoney_support_bot</strong> (Admin <strong>Ahmad Husain</strong>).</li>
+              <li>Lakukan pembayaran sesuai paket yang dipilih (Transfer / QRIS) dan kirim bukti di Telegram.</li>
+              <li>Admin akan mengirimkan <strong>1 Kode Lisensi</strong> unik ke Telegram Anda.</li>
               <li>Masukkan Kode Lisensi pada form <strong>Daftar Akun</strong> lalu klik <strong>Buat Akun Baru</strong>.</li>
             </ol>
           </article>
@@ -1090,17 +1090,18 @@
           </div>
 
           <nav class="sidebar-nav" aria-label="Menu Admin">
-            <button type="button" class="nav-item" data-admin-tab="masters">
+            <button type="button" class="nav-item active" data-admin-tab="masters">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
-              <span>Data Master</span>
-            </button>
-            <button type="button" class="nav-item active" data-admin-tab="users">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-              <span>Manajemen User</span>
+              <span>Master &amp; User</span>
             </button>
             <button type="button" class="nav-item" data-admin-tab="licenses">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
               <span>Kode Lisensi</span>
+            </button>
+            <button type="button" class="nav-item" data-admin-tab="chat">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+              <span>Chat Support</span>
+              <span id="admin-chat-badge-side" class="nav-count-badge hidden" hidden>0</span>
             </button>
             <button type="button" class="nav-item" data-admin-tab="payments">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
@@ -1151,59 +1152,65 @@
             </div>
           </header>
 
-          <section id="admin-tab-masters" class="admin-tab-panel hidden">
-            <div class="subtabs" role="tablist" style="grid-template-columns:repeat(3,1fr)">
-              <button type="button" class="subtab-btn active" data-admin-master-tab="banks">Bank / E-Wallet</button>
-              <button type="button" class="subtab-btn" data-admin-master-tab="categories">Kategori</button>
-              <button type="button" class="subtab-btn" data-admin-master-tab="payment_methods">Cara Bayar</button>
+          <section id="admin-tab-masters" class="admin-tab-panel">
+            <div class="subtabs" role="tablist" style="grid-template-columns:repeat(2,1fr);margin-bottom:14px">
+              <button type="button" class="subtab-btn active" data-admin-subview="users">Manajemen User</button>
+              <button type="button" class="subtab-btn" data-admin-subview="data">Data Master</button>
             </div>
 
-            <article class="panel" style="margin-bottom:16px">
-              <h3 id="admin-master-form-title">Tambah Master Bank / E-Wallet</h3>
-              <form id="admin-masters-form" class="stack-form" style="margin-top:12px">
-                <input type="hidden" id="adm-master-edit-idx" value="-1"/>
-                <input type="hidden" id="adm-master-edit-kind" value=""/>
-                <input type="hidden" id="adm-master-kind" value="banks"/>
-                <div class="field-row">
-                  <div class="field">
-                    <label for="adm-master-name">Nama Item Master</label>
-                    <input id="adm-master-name" type="text" required placeholder="Contoh: BCA / Mandiri / Makanan / QRIS"/>
-                  </div>
-                  <div class="field">
-                    <label for="adm-master-status">Status</label>
-                    <select id="adm-master-status" data-searchable="true">
-                      <option value="active">Active</option>
-                      <option value="inactive">In-Active</option>
-                    </select>
-                  </div>
-                </div>
-                <div class="btn-row">
-                  <button type="submit" class="btn btn-primary" style="flex:1">Simpan Data Master</button>
-                  <button type="button" id="btn-master-cancel" class="btn btn-outline hidden">Batal Edit</button>
-                </div>
-              </form>
-            </article>
-
-            <article class="panel">
-              <div class="panel-header">
-                <h3 id="admin-master-table-title">Daftar Master Bank / E-Wallet</h3>
+            <div id="admin-subview-data" class="hidden">
+              <div class="subtabs" role="tablist" style="grid-template-columns:repeat(3,1fr)">
+                <button type="button" class="subtab-btn active" data-admin-master-tab="banks">Bank / E-Wallet</button>
+                <button type="button" class="subtab-btn" data-admin-master-tab="categories">Kategori</button>
+                <button type="button" class="subtab-btn" data-admin-master-tab="payment_methods">Cara Bayar</button>
               </div>
-              <div class="table-wrap">
-                <table class="data-table">
-                  <thead>
-                    <tr>
-                      <th>Nama</th>
-                      <th>Status</th>
-                      <th class="text-right">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody id="tbody-admin-masters"></tbody>
-                </table>
-              </div>
-            </article>
-          </section>
 
-          <section id="admin-tab-users" class="admin-tab-panel">
+              <article class="panel" style="margin-bottom:16px">
+                <h3 id="admin-master-form-title">Tambah Master Bank / E-Wallet</h3>
+                <form id="admin-masters-form" class="stack-form" style="margin-top:12px">
+                  <input type="hidden" id="adm-master-edit-idx" value="-1"/>
+                  <input type="hidden" id="adm-master-edit-kind" value=""/>
+                  <input type="hidden" id="adm-master-kind" value="banks"/>
+                  <div class="field-row">
+                    <div class="field">
+                      <label for="adm-master-name">Nama Item Master</label>
+                      <input id="adm-master-name" type="text" required placeholder="Contoh: BCA / Mandiri / Makanan / QRIS"/>
+                    </div>
+                    <div class="field">
+                      <label for="adm-master-status">Status</label>
+                      <select id="adm-master-status" data-searchable="true">
+                        <option value="active">Active</option>
+                        <option value="inactive">In-Active</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="btn-row">
+                    <button type="submit" class="btn btn-primary" style="flex:1">Simpan Data Master</button>
+                    <button type="button" id="btn-master-cancel" class="btn btn-outline hidden">Batal Edit</button>
+                  </div>
+                </form>
+              </article>
+
+              <article class="panel">
+                <div class="panel-header">
+                  <h3 id="admin-master-table-title">Daftar Master Bank / E-Wallet</h3>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Nama</th>
+                        <th>Status</th>
+                        <th class="text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tbody-admin-masters"></tbody>
+                  </table>
+                </div>
+              </article>
+            </div>
+
+            <div id="admin-subview-users">
             <div class="kpi-grid">
               <article class="kpi-card highlight">
                 <span class="kpi-label">Total User Aktif</span>
@@ -1259,6 +1266,7 @@
                 </table>
               </div>
             </article>
+            </div>
           </section>
 
           <section id="admin-tab-licenses" class="admin-tab-panel hidden">
@@ -1313,6 +1321,34 @@
                 </table>
               </div>
             </article>
+          </section>
+
+          <section id="admin-tab-chat" class="admin-tab-panel hidden">
+            <div class="admin-chat-layout">
+              <article class="panel">
+                <div class="panel-header">
+                  <h3>Pesan Member</h3>
+                  <button type="button" id="btn-admin-chat-refresh" class="btn btn-sm btn-outline">Muat Ulang</button>
+                </div>
+                <div id="admin-chat-threads" class="admin-chat-threads"></div>
+              </article>
+
+              <article class="panel">
+                <div class="panel-header">
+                  <div>
+                    <h3 id="admin-chat-active-name" style="margin:0">Pilih Percakapan Member</h3>
+                    <span id="admin-chat-active-meta" class="muted" style="font-size:0.78rem">Klik salah satu member untuk melihat &amp; membalas pesan</span>
+                  </div>
+                </div>
+                <div id="admin-chat-thread-box" class="support-chat-thread" style="min-height:240px;max-height:360px"></div>
+                <form id="admin-chat-reply-form" class="stack-form" style="margin-top:10px">
+                  <div style="display:flex;gap:8px;align-items:flex-end">
+                    <textarea id="admin-chat-reply-input" rows="2" placeholder="Tulis balasan untuk member..." style="flex:1"></textarea>
+                    <button type="submit" id="btn-admin-chat-send" class="btn btn-primary">Balas</button>
+                  </div>
+                </form>
+              </article>
+            </div>
           </section>
 
           <section id="admin-tab-payments" class="admin-tab-panel hidden">
@@ -1467,18 +1503,19 @@
 
         <!-- Admin Mobile Bottom Navigation -->
         <nav class="mobile-bottom-nav admin-bottom-nav" aria-label="Navigasi Admin Mobile">
-          <button type="button" class="bottom-nav-btn" data-admin-tab="masters">
+          <button type="button" class="bottom-nav-btn active" data-admin-tab="masters">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
             <span>Master</span>
-          </button>
-          <button type="button" class="bottom-nav-btn active" data-admin-tab="users">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-            <span>User</span>
           </button>
           <button type="button" class="bottom-nav-btn" data-admin-tab="licenses">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
             <span>Lisensi</span>
           </button>
+          <button type="button" class="bottom-nav-add admin-dock-chat" data-admin-tab="chat" aria-label="Chat Support Member">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            <span id="admin-chat-badge-dock" class="nav-count-badge admin-dock-badge hidden" hidden>0</span>
+          </button>
+          <span class="bottom-nav-version" aria-hidden="true">Chat</span>
           <button type="button" class="bottom-nav-btn" data-admin-tab="payments">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
             <span>Bayar</span>
@@ -2332,17 +2369,18 @@
       </div>
     </div>
 
-    <!-- MODAL: SUPPORT WHATSAPP -->
+    <!-- MODAL: SUPPORT CHAT 2 ARAH -->
     <div id="modal-support" class="modal hidden" role="dialog" aria-modal="true">
       <div class="modal-card sm">
         <div class="modal-header">
-          <h3>Hubungi Support Admin</h3>
+          <h3>Chat Support Admin</h3>
           <button type="button" class="icon-btn" data-close-modal="modal-support" aria-label="Tutup">✕</button>
         </div>
-        <form id="support-form" class="stack-form">
-          <div id="support-user-summary" class="kpi-detail-stat" style="padding:10px 12px;border-radius:12px"></div>
+        <div id="support-user-summary" class="kpi-detail-stat" style="padding:8px 12px;border-radius:12px;margin-bottom:8px"></div>
+        <div id="support-chat-thread" class="support-chat-thread"></div>
+        <form id="support-form" class="stack-form" style="margin-top:10px">
           <div class="field">
-            <label for="support-topic">Keperluan</label>
+            <label for="support-topic">Topik</label>
             <select id="support-topic" data-searchable="true" required>
               <option value="Kendala Teknis / Bug Aplikasi">Kendala Teknis / Bug Aplikasi</option>
               <option value="Upgrade / Perpanjang Lisensi">Upgrade / Perpanjang Lisensi</option>
@@ -2351,12 +2389,12 @@
             </select>
           </div>
           <div class="field">
-            <label for="support-note">Detail Pesan (Opsional)</label>
-            <textarea id="support-note" rows="3" placeholder="Jelaskan singkat kendala atau kebutuhan Anda..."></textarea>
+            <label for="support-note">Pesan</label>
+            <textarea id="support-note" rows="2" required placeholder="Tulis pesan untuk Admin..."></textarea>
           </div>
           <div class="btn-row" style="justify-content:flex-end">
-            <button type="button" class="btn btn-outline" data-close-modal="modal-support">Batal</button>
-            <button type="submit" class="btn btn-primary">Kirim ke WhatsApp</button>
+            <button type="button" class="btn btn-outline" data-close-modal="modal-support">Tutup</button>
+            <button type="submit" id="btn-support-send" class="btn btn-primary">Kirim Pesan</button>
           </div>
         </form>
       </div>
@@ -2510,7 +2548,7 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-    <script src="i18n.js?v=20261128br"></script>
-    <script src="app.js?v=20261128br"></script>
+    <script src="i18n.js?v=20261128bs"></script>
+    <script src="app.js?v=20261128bs"></script>
   </body>
 </html>

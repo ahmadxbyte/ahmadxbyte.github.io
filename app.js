@@ -1714,7 +1714,7 @@ function renderPricingShowcase() {
         <ul class="pricing-features">
           ${t.features.map((f) => `<li>${escapeHtml(f)}</li>`).join('')}
         </ul>
-        <a href="https://wa.me/6289509901360?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="btn ${t.isExtra ? 'btn-primary' : 'btn-outline'} btn-block pricing-cta">Beli via WhatsApp</a>
+        <a href="https://t.me/managemoney_support_bot?start=beli_${escapeHtml(t.key)}" target="_blank" rel="noopener noreferrer" class="btn ${t.isExtra ? 'btn-primary' : 'btn-outline'} btn-block pricing-cta">Beli via Telegram</a>
       </article>
     `;
   }).join('');
@@ -6879,9 +6879,9 @@ function renderAdminDashboard() {
 
 function bindAdminEvents() {
   const adminTitles = {
-    masters: 'Data Master',
-    users: 'Manajemen User',
+    masters: 'Master & User',
     licenses: 'Kode Lisensi',
+    chat: 'Chat Support Member',
     payments: 'Konfirmasi Bayar',
     settings: 'Pengaturan Admin',
   };
@@ -6967,14 +6967,157 @@ function bindAdminEvents() {
   $('btn-admin-menu-close').addEventListener('click', () => toggleAdminSidebar(false));
   $('admin-sidebar-backdrop').addEventListener('click', () => toggleAdminSidebar(false));
 
-  const setAdminTab = (target) => {
-    if (!target || !$(`admin-tab-${target}`)) return;
-    document.querySelectorAll('[data-admin-tab]').forEach((b) => b.classList.toggle('active', b.dataset.adminTab === target));
-    document.querySelectorAll('.admin-tab-panel').forEach((p) => p.classList.add('hidden'));
-    $(`admin-tab-${target}`).classList.remove('hidden');
-    $('admin-page-title').textContent = adminTitles[target] || 'Admin Panel';
-    try { localStorage.setItem('mm_admin_active_tab', target); } catch (_) {}
+  let adminChatMessages = [];
+  let activeAdminChatUid = '';
+
+  const renderAdminChatInbox = () => {
+    const threadsEl = $('admin-chat-threads');
+    const boxEl = $('admin-chat-thread-box');
+    const nameEl = $('admin-chat-active-name');
+    const metaEl = $('admin-chat-active-meta');
+    const sideBadge = $('admin-chat-badge-side');
+    const dockBadge = $('admin-chat-badge-dock');
+
+    const groups = new Map();
+    adminChatMessages.forEach((m) => {
+      if (!m.user_id) return;
+      if (!groups.has(m.user_id)) {
+        groups.set(m.user_id, {
+          user_id: m.user_id,
+          user_name: m.user_name || m.user_email || m.user_id,
+          user_email: m.user_email || '',
+          user_tier: m.user_tier || 'small',
+          msgs: [],
+          unread: 0,
+        });
+      }
+      const g = groups.get(m.user_id);
+      g.msgs.push(m);
+      if (m.sender === 'user' && String(m.read_by_admin) !== 'true') g.unread += 1;
+    });
+
+    const list = Array.from(groups.values()).sort((a, b) => {
+      const la = a.msgs[a.msgs.length - 1]?.created_at || '';
+      const lb = b.msgs[b.msgs.length - 1]?.created_at || '';
+      return lb.localeCompare(la);
+    });
+
+    const totalUnread = list.reduce((s, g) => s + g.unread, 0);
+    [sideBadge, dockBadge].forEach((b) => {
+      if (!b) return;
+      b.textContent = String(totalUnread);
+      b.hidden = totalUnread === 0;
+      b.classList.toggle('hidden', totalUnread === 0);
+    });
+
+    if (threadsEl) {
+      threadsEl.innerHTML = list.length
+        ? list.map((g) => {
+          const last = g.msgs[g.msgs.length - 1];
+          return `
+            <button type="button" class="admin-chat-thread-item ${g.user_id === activeAdminChatUid ? 'active' : ''}" data-admin-chat-uid="${escapeHtml(g.user_id)}">
+              <div style="min-width:0">
+                <strong style="display:block;font-size:0.86rem">${escapeHtml(g.user_name)} <span class="badge neutral" style="font-size:0.68rem">${escapeHtml(String(g.user_tier).toUpperCase())}</span></strong>
+                <span class="muted" style="display:block;font-size:0.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px">${escapeHtml(last?.message || '')}</span>
+              </div>
+              ${g.unread > 0 ? `<span class="badge pending">${g.unread}</span>` : ''}
+            </button>
+          `;
+        }).join('')
+        : '<div class="muted" style="font-size:0.82rem;padding:8px">Belum ada pesan support dari member.</div>';
+    }
+
+    const activeGroup = groups.get(activeAdminChatUid) || list[0] || null;
+    if (activeGroup) activeAdminChatUid = activeGroup.user_id;
+    if (nameEl && metaEl && boxEl) {
+      if (!activeGroup) {
+        nameEl.textContent = 'Belum Ada Percakapan';
+        metaEl.textContent = 'Pesan dari member akan muncul di sini.';
+        boxEl.innerHTML = '<div class="muted" style="font-size:0.82rem">Tidak ada pesan.</div>';
+      } else {
+        nameEl.textContent = activeGroup.user_name;
+        metaEl.textContent = `${activeGroup.user_email} • Paket ${String(activeGroup.user_tier).toUpperCase()}`;
+        boxEl.innerHTML = activeGroup.msgs.map((m) => `
+          <div class="chat-bubble ${m.sender === 'admin' ? 'from-user' : 'from-admin'}">
+            <div>${escapeHtml(m.message)}</div>
+            <span class="chat-bubble-meta">${m.sender === 'admin' ? 'Admin' : escapeHtml(activeGroup.user_name)} • ${escapeHtml(String(m.created_at || '').slice(0, 16).replace('T', ' '))}</span>
+          </div>
+        `).join('');
+        boxEl.scrollTop = boxEl.scrollHeight;
+      }
+    }
   };
+
+  const loadAdminSupportChats = async () => {
+    if (!adminKeySession) return;
+    try {
+      const res = await apiCall('adminGetSupportChats', { admin_key: adminKeySession });
+      adminChatMessages = res.messages || [];
+      renderAdminChatInbox();
+    } catch {}
+  };
+
+  const setAdminTab = (target) => {
+    const resolved = target === 'users' ? 'masters' : target;
+    if (!resolved || !$(`admin-tab-${resolved}`)) return;
+    document.querySelectorAll('[data-admin-tab]').forEach((b) => b.classList.toggle('active', b.dataset.adminTab === resolved));
+    document.querySelectorAll('.admin-tab-panel').forEach((p) => p.classList.add('hidden'));
+    $(`admin-tab-${resolved}`).classList.remove('hidden');
+    $('admin-page-title').textContent = adminTitles[resolved] || 'Admin Panel';
+    try { localStorage.setItem('mm_admin_active_tab', resolved); } catch (_) {}
+    if (resolved === 'chat') loadAdminSupportChats();
+  };
+
+  document.querySelectorAll('[data-admin-subview]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const view = btn.dataset.adminSubview;
+      document.querySelectorAll('[data-admin-subview]').forEach((b) => b.classList.toggle('active', b.dataset.adminSubview === view));
+      $('admin-subview-users')?.classList.toggle('hidden', view !== 'users');
+      $('admin-subview-data')?.classList.toggle('hidden', view !== 'data');
+    });
+  });
+
+  $('btn-admin-chat-refresh')?.addEventListener('click', () => loadAdminSupportChats());
+
+  $('admin-chat-threads')?.addEventListener('click', async (e) => {
+    const item = e.target.closest('[data-admin-chat-uid]');
+    if (!item) return;
+    activeAdminChatUid = item.dataset.adminChatUid;
+    renderAdminChatInbox();
+    try {
+      await apiCall('adminMarkSupportRead', { admin_key: adminKeySession, user_id: activeAdminChatUid });
+      adminChatMessages.forEach((m) => {
+        if (m.user_id === activeAdminChatUid && m.sender === 'user') m.read_by_admin = true;
+      });
+      renderAdminChatInbox();
+    } catch {}
+  });
+
+  $('admin-chat-reply-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const inp = $('admin-chat-reply-input');
+    const message = (inp?.value || '').trim();
+    if (!activeAdminChatUid || !message) {
+      showToast('Pilih member dan tulis balasan.', 'info');
+      return;
+    }
+    const btn = $('btn-admin-chat-send');
+    await withSubmitLock(btn, 'Mengirim...', async () => {
+      try {
+        const res = await apiCall('adminReplySupportChat', {
+          admin_key: adminKeySession,
+          user_id: activeAdminChatUid,
+          message,
+        });
+        if (inp) inp.value = '';
+        if (res && res.item) adminChatMessages.push(res.item);
+        renderAdminChatInbox();
+        showToast('Balasan terkirim ke member.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  });
 
   document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -9851,6 +9994,33 @@ async function sendReportByEmail(btn) {
   });
 }
 
+async function loadMemberSupportChat() {
+  const threadEl = $('support-chat-thread');
+  if (!threadEl) return;
+  if (!state.token || !isOnlineMode()) {
+    threadEl.innerHTML = '<div class="muted" style="font-size:0.82rem">Chat Support Admin membutuhkan koneksi internet &amp; akun login.</div>';
+    return;
+  }
+  threadEl.innerHTML = '<div class="muted" style="font-size:0.82rem">Memuat riwayat percakapan...</div>';
+  try {
+    const res = await apiCall('getSupportChat');
+    const msgs = res.messages || [];
+    if (!msgs.length) {
+      threadEl.innerHTML = '<div class="muted" style="font-size:0.82rem">Belum ada pesan. Kirim pesan untuk menghubungi Admin.</div>';
+      return;
+    }
+    threadEl.innerHTML = msgs.map((m) => `
+      <div class="chat-bubble ${m.sender === 'user' ? 'from-user' : 'from-admin'}">
+        <div>${escapeHtml(m.message)}</div>
+        <span class="chat-bubble-meta">${m.sender === 'admin' ? 'Admin' : 'Anda'} • ${escapeHtml(String(m.created_at || '').slice(0, 16).replace('T', ' '))}</span>
+      </div>
+    `).join('');
+    threadEl.scrollTop = threadEl.scrollHeight;
+  } catch (err) {
+    threadEl.innerHTML = `<div class="muted" style="font-size:0.82rem">${escapeHtml(err.message || 'Gagal memuat chat.')}</div>`;
+  }
+}
+
 function openSupportModal() {
   const sumEl = $('support-user-summary');
   if (sumEl) {
@@ -9868,6 +10038,7 @@ function openSupportModal() {
   syncSearchSelect($('support-topic'));
   if ($('support-note')) $('support-note').value = '';
   openModal('modal-support');
+  loadMemberSupportChat();
 }
 
 function bindReportsAndMoreEvents() {
@@ -9900,23 +10071,29 @@ function bindReportsAndMoreEvents() {
     });
   }
 
-  $('support-form')?.addEventListener('submit', (e) => {
+  $('support-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const topic = $('support-topic')?.value || 'Bantuan Aplikasi';
     const note = ($('support-note')?.value || '').trim();
-    const name = state.user?.name || 'Pengguna';
-    const email = state.user?.email || '-';
-    const tier = getUserTier().toUpperCase();
-    const msg = [
-      'Halo Admin E-Management Money,',
-      `Nama: ${name}`,
-      `Email: ${email}`,
-      `Paket: ${tier}`,
-      `Keperluan: ${topic}`,
-      note ? `Detail: ${note}` : '',
-    ].filter(Boolean).join('\n');
-    closeModal('modal-support');
-    window.open(`https://wa.me/6289509901360?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+    if (!note) {
+      showToast('Tulis pesan untuk Admin terlebih dahulu.', 'info');
+      return;
+    }
+    if (!state.token || !isOnlineMode()) {
+      window.open('https://t.me/managemoney_support_bot', '_blank', 'noopener,noreferrer');
+      return;
+    }
+    const btn = $('btn-support-send');
+    await withSubmitLock(btn, 'Mengirim...', async () => {
+      try {
+        await apiCall('sendSupportMessage', { topic, message: note });
+        if ($('support-note')) $('support-note').value = '';
+        await loadMemberSupportChat();
+        showToast('Pesan terkirim ke Support Admin.', 'success');
+      } catch (err) {
+        showToast(err.message || 'Gagal mengirim pesan.', 'error');
+      }
+    });
   });
 
   $('rep-period')?.addEventListener('change', () => {
