@@ -5,7 +5,7 @@
  */
 
 const APP_VERSION = '1.0.1';
-const BETA_APP_VERSION = '1.0.2-beta.1';
+const BETA_APP_VERSION = '1.0.2-beta.2';
 
 // --- Origin Lock & Encrypted API Config ---
 const SEALED_API_HOST = 'CAt0+XVs3/PKcCgXHkW9E+g38tHdgSxrS2fkQiGRvmVPDC/ITTCJv9tqADInQ/1C9Azv+PLBIkBjPv9BLdGIfhQvU/FeBMGxyWk+Bxd2pT3LIfvu6P8HQmExwRMLh4FhBRhYzUwQg5PoPD8GC1I=';
@@ -5380,8 +5380,7 @@ function bindEvents() {
       liquidglass: 'Tema Apple Liquid Glass aktif.',
       glassesbubble: 'Tema Glasses Bubble aktif.',
       handdrawn: 'Tema Hand-drawn (Sketchbook) aktif.',
-      terminal: 'Tema Terminal (Hacker) aktif.',
-      anime: 'Tema Manga (Gaya Komik) aktif.',
+      gtavi: 'Tema GTA VI (Vice Neon) aktif.',
       neumorphism: 'Tema Neumorphism aktif.',
     };
     showToast(labels[e.target.value] || 'Tema diperbarui.', 'success');
@@ -5863,8 +5862,7 @@ function syncThemeColorMeta() {
     glassesbubble: { light: '#dce8ff', dark: '#0b0e14' },
     neumorphism: { light: '#e6ebf2', dark: '#1e232a' },
     handdrawn: { light: '#fdfbf7', dark: '#1c1917' },
-    terminal: { light: '#020617', dark: '#020617' },
-    anime: { light: '#fff9fb', dark: '#18181b' },
+    gtavi: { light: '#fff1f5', dark: '#0c0618' },
   };
   const color = (map[ui] && map[ui][theme]) || '#059669';
   meta.setAttribute('content', color);
@@ -5879,7 +5877,7 @@ function syncThemeColorMeta() {
 }
 
 function applyUiStyle(style) {
-  const active = ['liquidglass', 'glassesbubble', 'handdrawn', 'terminal', 'anime'].includes(style) ? style : 'neumorphism';
+  const active = ['liquidglass', 'glassesbubble', 'handdrawn', 'gtavi'].includes(style) ? style : 'neumorphism';
   document.documentElement.setAttribute('data-ui-style', active);
   localStorage.setItem(UI_STYLE_KEY, active);
   syncLiquidGlassGyro(active === 'liquidglass' || active === 'glassesbubble');

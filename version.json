@@ -6,11 +6,12 @@
     "Tombol Sudah Diganti per talangan dengan pilihan dompet tujuan & cicilan"
   ],
   "beta": {
-    "version": "1.0.2-beta.1",
-    "releasedAt": "2026-11-27",
+    "version": "1.0.2-beta.2",
+    "releasedAt": "2026-11-28",
     "notes": [
-      "Beta: Pemisahan tab Riwayat Transaksi dan Talangan pada halaman Mutasi",
-      "Tab khusus Talangan dengan tombol + Catat Talangan & riwayat pengembalian"
+      "Beta 2: Tema baru GTA VI (Vice Neon) lengkap untuk Mode Terang & Gelap",
+      "Menghapus tema Terminal & Manga",
+      "Pemisahan tab Transaksi | Talangin di Catat Transaksi & halaman Mutasi"
     ]
   },
   "history": [
