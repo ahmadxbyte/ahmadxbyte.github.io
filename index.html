@@ -37,7 +37,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="styles.css?v=20261128bh"/>
+    <link rel="stylesheet" href="styles.css?v=20261128bi"/>
   </head>
   <body>
     <!-- Toast notification -->
@@ -82,7 +82,14 @@
               </div>
               <input id="login-password" type="password" required placeholder="Minimal 6 karakter" autocomplete="current-password"/>
             </div>
+            <div id="auth-offline-banner" class="offline-banner hidden" hidden>
+              <span>Anda sedang <strong>Offline</strong>. Masuk dengan Biometrik tetap tersedia jika perangkat sudah terdaftar.</span>
+            </div>
             <button type="submit" class="btn btn-primary btn-block">Masuk ke Dashboard</button>
+            <button type="button" id="btn-biometric-login" class="btn btn-outline btn-block hidden" hidden style="margin-top:8px">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>
+              <span>Masuk dengan Face ID / Sidik Jari</span>
+            </button>
           </form>
 
           <!-- Register Form -->
@@ -249,6 +256,7 @@
           </div>
         </header>
 
+        <div id="offline-status-banner" class="offline-banner hidden" hidden></div>
         <div id="trial-status-banner" class="trial-banner hidden"></div>
 
         <!-- VIEW: DASHBOARD -->
@@ -895,6 +903,19 @@
                 </div>
                 <button type="submit" class="btn btn-outline">Aktifkan Kode Lisensi</button>
               </form>
+            </article>
+
+            <!-- 5b. Keamanan Biometrik (Beta 1.0.2) -->
+            <article id="set-biometric-card" class="panel hidden" hidden>
+              <h3>Kunci Aplikasi Biometrik</h3>
+              <p class="muted" style="font-size:0.82rem;margin:4px 0 10px">Kunci aplikasi &amp; masuk cepat menggunakan Face ID / Sidik Jari perangkat ini (tetap berjalan saat offline).</p>
+              <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:12px;background:var(--surface-alt);cursor:pointer">
+                <div>
+                  <strong style="font-size:0.86rem;display:block">Aktifkan Biometrik Perangkat</strong>
+                  <span id="set-biometric-status" class="muted" style="font-size:0.76rem">Belum terdaftar di perangkat ini</span>
+                </div>
+                <input type="checkbox" id="set-biometric-toggle" style="width:18px;height:18px;accent-color:var(--primary);flex-shrink:0"/>
+              </label>
             </article>
 
             <!-- 6. Versi Aplikasi -->
@@ -2456,6 +2477,19 @@
       </div>
     </div>
 
+    <!-- OVERLAY: BIOMETRIC APP LOCK -->
+    <div id="biometric-lock-overlay" class="biometric-lock-overlay hidden" hidden role="dialog" aria-modal="true" aria-labelledby="bio-lock-title">
+      <div class="biometric-lock-card">
+        <div class="biometric-icon-ring" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>
+        </div>
+        <h3 id="bio-lock-title" style="margin:0 0 6px">Aplikasi Terkunci</h3>
+        <p id="bio-lock-user" class="muted" style="margin:0 0 16px;font-size:0.84rem">Verifikasi Face ID / Sidik Jari untuk membuka data keuangan Anda.</p>
+        <button type="button" id="btn-bio-unlock" class="btn btn-primary btn-block">Buka dengan Face ID / Sidik Jari</button>
+        <button type="button" id="btn-bio-fallback-logout" class="btn btn-outline btn-block" style="margin-top:8px">Masuk dengan Password</button>
+      </div>
+    </div>
+
     <!-- MODAL: STATIC LOADING -->
     <div id="modal-loading" class="modal hidden" role="dialog" aria-modal="true" aria-busy="true">
       <div class="modal-card sm">
@@ -2472,7 +2506,7 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-    <script src="i18n.js?v=20261128bh"></script>
-    <script src="app.js?v=20261128bh"></script>
+    <script src="i18n.js?v=20261128bi"></script>
+    <script src="app.js?v=20261128bi"></script>
   </body>
 </html>

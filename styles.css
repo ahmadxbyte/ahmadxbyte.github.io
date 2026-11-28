@@ -4791,3 +4791,63 @@ html.theme-animating *::after {
 .version-result-list li + li {
   margin-top: 4px;
 }
+
+.offline-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.42);
+  color: var(--text);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+.sync-badge.offline {
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+  border-color: rgba(245, 158, 11, 0.4);
+}
+[data-theme="dark"] .sync-badge.offline {
+  color: #fbbf24;
+}
+
+.biometric-lock-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.biometric-lock-overlay.hidden {
+  display: none !important;
+}
+.biometric-lock-card {
+  width: 100%;
+  max-width: 360px;
+  padding: 26px 22px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.32);
+  text-align: center;
+}
+.biometric-icon-ring {
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(16, 185, 129, 0.14);
+  color: var(--primary);
+  border: 1.5px solid rgba(16, 185, 129, 0.35);
+}

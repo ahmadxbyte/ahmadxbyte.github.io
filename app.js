@@ -4,8 +4,8 @@
  * serta Mode Demo Lokal (localStorage) otomatis bila URL API belum diisi.
  */
 
-const APP_VERSION = '1.0.1';
-const BETA_APP_VERSION = '1.0.1';
+const APP_VERSION = '1.0.0';
+const BETA_APP_VERSION = '1.0.0';
 
 // --- Origin Lock & Encrypted API Config ---
 const SEALED_API_HOST = 'CAt0+XVs3/PKcCgXHkW9E+g38tHdgSxrS2fkQiGRvmVPDC/ITTCJv9tqADInQ/1C9Azv+PLBIkBjPv9BLdGIfhQvU/FeBMGxyWk+Bxd2pT3LIfvu6P8HQmExwRMLh4FhBRhYzUwQg5PoPD8GC1I=';
@@ -1151,6 +1151,217 @@ function getDemoPreviewData() {
   };
 }
 
+const OFFLINE_SNAPSHOT_KEY = 'mm_offline_snapshot_v1';
+const OFFLINE_QUEUE_KEY = 'mm_offline_sync_queue_v1';
+
+function isNetworkOfflineError(err) {
+  if (!navigator.onLine) return true;
+  const msg = String(err?.message || '');
+  return err?.name === 'TypeError' || /failed to fetch|network|load failed|offline/i.test(msg);
+}
+
+function getOfflineSyncQueue() {
+  try {
+    const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveOfflineSyncQueue(queue) {
+  try {
+    localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(Array.isArray(queue) ? queue : []));
+  } catch {}
+  updateOfflineUiIndicators();
+}
+
+function saveOfflineSnapshot(data) {
+  if (!state.user?.id || !data) return;
+  try {
+    localStorage.setItem(`${OFFLINE_SNAPSHOT_KEY}_${state.user.id}`, JSON.stringify({
+      savedAt: Date.now(),
+      data,
+    }));
+  } catch {}
+}
+
+function loadOfflineSnapshot() {
+  if (!state.user?.id) return null;
+  try {
+    const raw = localStorage.getItem(`${OFFLINE_SNAPSHOT_KEY}_${state.user.id}`);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed && parsed.data ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+function applyOptimisticOfflineMutation(action, payload) {
+  const mod = String(payload?.module || '');
+  const validMods = ['wallets', 'transactions', 'budgets', 'goals', 'documents', 'assets'];
+  if (!validMods.includes(mod)) return { ok: true };
+  if (!Array.isArray(state[mod])) state[mod] = [];
+  if (action === 'upsertItem') {
+    const item = { ...(payload.item || {}) };
+    if (!item.id) item.id = `${mod.slice(0, 3)}_off_${Date.now().toString(36)}`;
+    const idx = state[mod].findIndex((x) => x.id === item.id);
+    if (idx >= 0) {
+      state[mod][idx] = { ...state[mod][idx], ...item };
+    } else {
+      state[mod].unshift(item);
+    }
+    const snap = loadOfflineSnapshot() || {};
+    snap[mod] = state[mod];
+    saveOfflineSnapshot(snap);
+    return { item };
+  }
+  if (action === 'deleteItem') {
+    const id = String(payload.id || '');
+    state[mod] = state[mod].filter((x) => x.id !== id);
+    const snap = loadOfflineSnapshot() || {};
+    snap[mod] = state[mod];
+    saveOfflineSnapshot(snap);
+    return { deleted: true, id };
+  }
+  return { ok: true };
+}
+
+function enqueueOfflineMutation(action, payload) {
+  const q = getOfflineSyncQueue();
+  const nextPayload = action === 'upsertItem'
+    ? { ...payload, item: { ...(payload.item || {}) } }
+    : { ...(payload || {}) };
+  q.push({
+    id: `q_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+    userId: state.user?.id || '',
+    action,
+    payload: nextPayload,
+    createdAt: Date.now(),
+  });
+  saveOfflineSyncQueue(q);
+}
+
+let _isFlushingOfflineQueue = false;
+
+async function flushOfflineSyncQueue() {
+  if (!isBeta102Active() || _isFlushingOfflineQueue || !navigator.onLine || !state.token || !isOnlineMode()) return 0;
+  const all = getOfflineSyncQueue();
+  const mine = all.filter((q) => !q.userId || q.userId === state.user?.id);
+  if (!mine.length) return 0;
+  _isFlushingOfflineQueue = true;
+  let synced = 0;
+  const remaining = all.filter((q) => q.userId && q.userId !== state.user?.id);
+  try {
+    for (let i = 0; i < mine.length; i++) {
+      const entry = mine[i];
+      try {
+        const res = await fetch(state.apiUrl.trim(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: entry.action, token: state.token, payload: entry.payload }),
+        });
+        const json = await res.json();
+        if (!json.ok) {
+          if (json.code === 'ACCOUNT_FROZEN') {
+            remaining.push(...mine.slice(i));
+            const frozenEmail = json.email || state.user?.email || '';
+            logout();
+            openFrozenRedeemModal(frozenEmail, '', json.error || '');
+            break;
+          }
+          if (json.code === 'ACCOUNT_PURGED') {
+            logout();
+            break;
+          }
+          if (json.code === 'ACCOUNT_READONLY') {
+            showToast(json.error || 'Akun dalam mode Read-Only, antrean tidak dapat disimpan.', 'error');
+            continue;
+          }
+          throw new Error(json.error || 'Gagal sinkronisasi item.');
+        }
+        synced++;
+      } catch (err) {
+        if (isNetworkOfflineError(err)) {
+          remaining.push(...mine.slice(i));
+          break;
+        }
+        showToast(String(err.message || 'Sebagian data gagal disinkronkan.'), 'error');
+      }
+    }
+    saveOfflineSyncQueue(remaining);
+    if (synced > 0) {
+      showToast(`${synced} data offline berhasil disinkronkan.`, 'success');
+      await loadAllData(false);
+    }
+  } finally {
+    _isFlushingOfflineQueue = false;
+    updateOfflineUiIndicators();
+  }
+  return synced;
+}
+
+function updateOfflineUiIndicators() {
+  const betaEnabled = isBeta102Active();
+  const offline = !navigator.onLine;
+  const queueCount = betaEnabled ? getOfflineSyncQueue().filter((q) => !q.userId || q.userId === state.user?.id).length : 0;
+
+  const appBanner = $('offline-status-banner');
+  if (appBanner) {
+    if (betaEnabled && (offline || queueCount > 0)) {
+      appBanner.hidden = false;
+      appBanner.classList.remove('hidden');
+      if (offline) {
+        appBanner.innerHTML = `<span><strong>Mode Offline aktif:</strong> Perubahan dicatat ke antrean lokal${queueCount ? ` (<strong>${queueCount} antrean</strong> menunggu sinkron)` : ''}.</span>`;
+      } else {
+        appBanner.innerHTML = `<span><strong>${queueCount} perubahan offline</strong> menunggu disinkronkan ke server.</span><button type="button" id="btn-flush-offline-now" class="btn btn-sm btn-primary">Sinkron Sekarang</button>`;
+        $('btn-flush-offline-now')?.addEventListener('click', () => flushOfflineSyncQueue());
+      }
+    } else {
+      appBanner.hidden = true;
+      appBanner.classList.add('hidden');
+      appBanner.innerHTML = '';
+    }
+  }
+
+  const authBanner = $('auth-offline-banner');
+  if (authBanner) {
+    const showAuthOff = betaEnabled && offline;
+    authBanner.hidden = !showAuthOff;
+    authBanner.classList.toggle('hidden', !showAuthOff);
+  }
+
+  const badge = $('sync-badge');
+  if (badge && betaEnabled && !isDemoPreview() && isOnlineMode()) {
+    if (offline) {
+      badge.className = 'sync-badge offline';
+      badge.textContent = queueCount > 0 ? `Offline • ${queueCount} Antrean` : 'Mode Offline';
+    } else if (queueCount > 0) {
+      badge.className = 'sync-badge offline';
+      badge.textContent = `${queueCount} Menunggu Sinkron`;
+    } else {
+      badge.className = 'sync-badge online';
+      badge.textContent = typeof t === 'function' ? t('sync.online') : 'Cloud Sync Aktif';
+    }
+  }
+}
+
+function handleOfflineApiFallback(action, payload) {
+  if (action === 'getAll') {
+    const snap = loadOfflineSnapshot();
+    if (snap) return snap;
+    throw new Error('Anda sedang offline dan belum ada data tersimpan di perangkat ini.');
+  }
+  if (action === 'upsertItem' || action === 'deleteItem') {
+    const res = applyOptimisticOfflineMutation(action, payload);
+    enqueueOfflineMutation(action, payload);
+    showToast('Offline: perubahan disimpan ke antrean sinkron.', 'info');
+    return res;
+  }
+  throw new Error('Anda sedang offline. Fitur ini membutuhkan koneksi internet.');
+}
+
 async function apiCall(action, payload = {}) {
   if (isDemoPreview()) {
     if (action === 'getAll') return getDemoPreviewData();
@@ -1163,11 +1374,24 @@ async function apiCall(action, payload = {}) {
   if (!isOnlineMode()) {
     return localDemoApi(action, payload);
   }
-  const res = await fetch(state.apiUrl.trim(), {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action, token: state.token, payload }),
-  });
+  if (isBeta102Active() && !navigator.onLine && state.token) {
+    updateOfflineUiIndicators();
+    return handleOfflineApiFallback(action, payload);
+  }
+  let res;
+  try {
+    res = await fetch(state.apiUrl.trim(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action, token: state.token, payload }),
+    });
+  } catch (err) {
+    if (isBeta102Active() && state.token && isNetworkOfflineError(err)) {
+      updateOfflineUiIndicators();
+      return handleOfflineApiFallback(action, payload);
+    }
+    throw err;
+  }
   const json = await res.json();
   if (!json.ok) {
     if (json.code === 'ACCOUNT_FROZEN') {
@@ -1178,6 +1402,9 @@ async function apiCall(action, payload = {}) {
       if (state.token) logout();
     }
     throw new Error(json.error || 'Terjadi kesalahan server.');
+  }
+  if (action === 'getAll' && isBeta102Active()) {
+    saveOfflineSnapshot(json.data);
   }
   return json.data;
 }
@@ -1203,6 +1430,7 @@ function updateModeIndicators() {
       ? (online ? t('sync.online') : t('sync.local'))
       : (online ? 'Cloud Sync Aktif' : 'Mode Demo Lokal');
   }
+  updateOfflineUiIndicators();
 }
 
 function setSession(token, user) {
@@ -1210,6 +1438,7 @@ function setSession(token, user) {
   state.user = user;
   localStorage.setItem(STORAGE_KEYS.token, token);
   localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(user));
+  syncBiometricVaultSession(token, user);
 }
 
 function logout() {
@@ -1280,6 +1509,11 @@ async function enterApp() {
   try {
     await loadAllData();
     renderTrialBanner();
+    renderBiometricUi();
+    updateOfflineUiIndicators();
+    if (isBeta102Active() && navigator.onLine && getOfflineSyncQueue().length > 0) {
+      flushOfflineSyncQueue();
+    }
   } finally {
     _isEnteringApp = false;
     hideLoading();
@@ -4466,7 +4700,15 @@ function bindEvents() {
   });
 
   // Transaction & Sync Actions
-  $('btn-sync-data').addEventListener('click', () => {
+  $('btn-sync-data').addEventListener('click', async () => {
+    if (isBeta102Active() && !navigator.onLine) {
+      updateOfflineUiIndicators();
+      showToast('Anda sedang offline. Perubahan akan disinkronkan saat koneksi kembali.', 'info');
+      return;
+    }
+    if (isBeta102Active() && getOfflineSyncQueue().length > 0) {
+      await flushOfflineSyncQueue();
+    }
     const btn = $('btn-sync-data');
     if (btn.dataset.busy === '1') return;
     btn.dataset.busy = '1';
@@ -7124,19 +7366,23 @@ function isBetaOptIn() {
 }
 
 function getEffectiveAppVersion() {
-  if (isBetaOptIn()) {
-    try {
+  try {
+    if (isBetaOptIn()) {
       const installedBeta = localStorage.getItem('mm_installed_beta_version') || '';
       if (installedBeta && compareSemver(installedBeta, APP_VERSION) > 0) {
         return installedBeta;
       }
-    } catch {}
-  }
+    }
+    const installedStable = localStorage.getItem('mm_installed_version') || '';
+    if (installedStable && compareSemver(installedStable, APP_VERSION) > 0) {
+      return installedStable;
+    }
+  } catch {}
   return APP_VERSION;
 }
 
 function isBeta102Active() {
-  return true;
+  return compareSemver(getEffectiveAppVersion(), '1.0.2-beta.1') >= 0;
 }
 
 function compareSemver(a, b) {
@@ -7580,6 +7826,9 @@ async function applyAppUpdate(isTest = false) {
 
   if (!isTest) {
     try {
+      if (pendingAppUpdate && pendingAppUpdate.version) {
+        localStorage.setItem('mm_installed_version', pendingAppUpdate.version);
+      }
       if (pendingAppUpdate && pendingAppUpdate.isBeta && pendingAppUpdate.version) {
         localStorage.setItem('mm_installed_beta_version', pendingAppUpdate.version);
       } else {
@@ -10051,6 +10300,242 @@ function bindTourEvents() {
   });
 }
 
+const BIOMETRIC_VAULT_KEY = 'mm_biometric_vault_v1';
+
+function isWebAuthnSupported() {
+  return Boolean(window.PublicKeyCredential && navigator.credentials && typeof navigator.credentials.create === 'function');
+}
+
+function bufToB64Url(buf) {
+  const bytes = new Uint8Array(buf);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function b64UrlToBuf(b64) {
+  const pad = '='.repeat((4 - (b64.length % 4)) % 4);
+  const str = (b64 + pad).replace(/-/g, '+').replace(/_/g, '/');
+  const bin = atob(str);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
+
+function getBiometricVault() {
+  try {
+    const raw = localStorage.getItem(BIOMETRIC_VAULT_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveBiometricVault(vault) {
+  try {
+    localStorage.setItem(BIOMETRIC_VAULT_KEY, JSON.stringify(vault));
+  } catch {}
+}
+
+function clearBiometricVault() {
+  try {
+    localStorage.removeItem(BIOMETRIC_VAULT_KEY);
+  } catch {}
+}
+
+function syncBiometricVaultSession(token, user) {
+  const vault = getBiometricVault();
+  if (vault && user?.id && vault.userId === user.id) {
+    saveBiometricVault({ ...vault, token, user, email: user.email || vault.email });
+  }
+}
+
+function isBiometricEnabledFor(userId) {
+  const vault = getBiometricVault();
+  return Boolean(isBeta102Active() && vault && vault.credIdB64 && vault.userId && (!userId || vault.userId === userId));
+}
+
+async function registerBiometricDevice() {
+  if (!isWebAuthnSupported()) throw new Error('Perangkat/browser ini belum mendukung WebAuthn Biometrik.');
+  if (!state.user?.id || !state.token) throw new Error('Login terlebih dahulu untuk mendaftarkan biometrik.');
+  const challenge = crypto.getRandomValues(new Uint8Array(32));
+  const userBytes = new TextEncoder().encode(String(state.user.id));
+  const cred = await navigator.credentials.create({
+    publicKey: {
+      challenge,
+      rp: { name: 'E-Management Money', id: location.hostname },
+      user: {
+        id: userBytes,
+        name: state.user.email || state.user.id,
+        displayName: state.user.name || state.user.email || 'Member',
+      },
+      pubKeyCredParams: [
+        { type: 'public-key', alg: -7 },
+        { type: 'public-key', alg: -257 },
+      ],
+      authenticatorSelection: {
+        authenticatorAttachment: 'platform',
+        userVerification: 'required',
+        residentKey: 'preferred',
+      },
+      timeout: 60000,
+      attestation: 'none',
+    },
+  });
+  if (!cred || !cred.rawId) throw new Error('Pendaftaran biometrik dibatalkan.');
+  saveBiometricVault({
+    credIdB64: bufToB64Url(cred.rawId),
+    userId: state.user.id,
+    email: state.user.email || '',
+    token: state.token,
+    user: state.user,
+    createdAt: Date.now(),
+  });
+}
+
+async function verifyBiometricPrompt() {
+  const vault = getBiometricVault();
+  if (!vault || !vault.credIdB64) throw new Error('Biometrik belum terdaftar di perangkat ini.');
+  if (!isWebAuthnSupported()) throw new Error('Perangkat tidak mendukung biometrik.');
+  const challenge = crypto.getRandomValues(new Uint8Array(32));
+  const assertion = await navigator.credentials.get({
+    publicKey: {
+      challenge,
+      rpId: location.hostname,
+      allowCredentials: [{
+        type: 'public-key',
+        id: b64UrlToBuf(vault.credIdB64),
+      }],
+      userVerification: 'required',
+      timeout: 60000,
+    },
+  });
+  if (!assertion) throw new Error('Verifikasi biometrik gagal.');
+  return vault;
+}
+
+function renderBiometricUi() {
+  const betaOn = isBeta102Active();
+  const card = $('set-biometric-card');
+  const toggle = $('set-biometric-toggle');
+  const statusEl = $('set-biometric-status');
+  const loginBtn = $('btn-biometric-login');
+  const vault = getBiometricVault();
+  const enabled = isBiometricEnabledFor(state.user?.id);
+
+  if (card) {
+    card.hidden = !betaOn;
+    card.classList.toggle('hidden', !betaOn);
+  }
+  if (toggle) {
+    toggle.checked = enabled;
+    toggle.disabled = !isWebAuthnSupported();
+  }
+  if (statusEl) {
+    if (!isWebAuthnSupported()) {
+      statusEl.textContent = 'Browser/perangkat ini tidak mendukung biometrik WebAuthn';
+    } else if (enabled) {
+      statusEl.textContent = `Aktif untuk ${vault?.email || 'akun ini'}`;
+    } else {
+      statusEl.textContent = 'Belum terdaftar di perangkat ini';
+    }
+  }
+  if (loginBtn) {
+    const canBioLogin = Boolean(betaOn && vault && vault.credIdB64 && vault.token && vault.user && isWebAuthnSupported());
+    loginBtn.hidden = !canBioLogin;
+    loginBtn.classList.toggle('hidden', !canBioLogin);
+  }
+}
+
+function bindBiometricAndOfflineEvents() {
+  $('set-biometric-toggle')?.addEventListener('change', async (e) => {
+    const checked = Boolean(e.target.checked);
+    if (!checked) {
+      clearBiometricVault();
+      renderBiometricUi();
+      showToast('Kunci biometrik perangkat dinonaktifkan.', 'info');
+      return;
+    }
+    try {
+      await registerBiometricDevice();
+      renderBiometricUi();
+      showToast('Biometrik berhasil didaftarkan untuk perangkat ini!', 'success');
+    } catch (err) {
+      e.target.checked = false;
+      renderBiometricUi();
+      showToast(String(err.message || 'Gagal mendaftarkan biometrik.'), 'error');
+    }
+  });
+
+  $('btn-biometric-login')?.addEventListener('click', async () => {
+    try {
+      const vault = await verifyBiometricPrompt();
+      setSession(vault.token, vault.user);
+      showToast('Verifikasi biometrik berhasil!', 'success');
+      await enterApp();
+    } catch (err) {
+      showToast(String(err.message || 'Verifikasi biometrik gagal atau dibatalkan.'), 'error');
+    }
+  });
+
+  $('btn-bio-unlock')?.addEventListener('click', async () => {
+    try {
+      await verifyBiometricPrompt();
+      const overlay = $('biometric-lock-overlay');
+      if (overlay) {
+        overlay.hidden = true;
+        overlay.classList.add('hidden');
+      }
+      showToast('Aplikasi dibuka.', 'success');
+    } catch (err) {
+      showToast(String(err.message || 'Verifikasi biometrik dibatalkan.'), 'error');
+    }
+  });
+
+  $('btn-bio-fallback-logout')?.addEventListener('click', () => {
+    const overlay = $('biometric-lock-overlay');
+    if (overlay) {
+      overlay.hidden = true;
+      overlay.classList.add('hidden');
+    }
+    logout();
+  });
+
+  window.addEventListener('online', () => {
+    updateOfflineUiIndicators();
+    if (isBeta102Active()) {
+      showToast('Koneksi kembali online.', 'success');
+      flushOfflineSyncQueue();
+    }
+  });
+
+  window.addEventListener('offline', () => {
+    updateOfflineUiIndicators();
+    if (isBeta102Active()) {
+      showToast('Koneksi terputus. Mode Offline aktif (antrean sinkron siap).', 'info');
+    }
+  });
+}
+
+function maybeShowBiometricLockOnStartup() {
+  if (!state.token || !state.user || !isBiometricEnabledFor(state.user.id)) return;
+  const overlay = $('biometric-lock-overlay');
+  const userEl = $('bio-lock-user');
+  if (userEl) {
+    userEl.textContent = `Verifikasi Face ID / Sidik Jari untuk membuka akun ${state.user.email || ''}.`;
+  }
+  if (overlay) {
+    overlay.hidden = false;
+    overlay.classList.remove('hidden');
+    setTimeout(() => {
+      verifyBiometricPrompt().then(() => {
+        overlay.hidden = true;
+        overlay.classList.add('hidden');
+      }).catch(() => {});
+    }, 250);
+  }
+}
+
 (function init() {
   lockInspectAndContextMenu();
   lockMobileZoom();
@@ -10067,14 +10552,17 @@ function bindTourEvents() {
   bindEvents();
   bindReportsAndMoreEvents();
   bindTourEvents();
+  bindBiometricAndOfflineEvents();
   initPwaInstallPrompt();
   bindAdminEvents();
   updateModeIndicators();
+  renderBiometricUi();
   loadPublicPricing();
   initServiceWorkerNotifications();
   if (isAdminRouteActive()) {
     showAdminView();
   } else if (state.token && state.user) {
+    maybeShowBiometricLockOnStartup();
     enterApp().then(() => {
       pollNotifications();
       clearStaleAiDailyAnalysis();

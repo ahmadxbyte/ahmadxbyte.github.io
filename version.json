@@ -9,7 +9,15 @@
     "Pembaruan teks panduan Asisten Keuangan The Hawa & tema GTA VI",
     "Optimasi sinkronisasi pembaruan & lifecycle masa aktif paket"
   ],
-  "beta": null,
+  "beta": {
+    "version": "1.0.2-beta.1",
+    "releasedAt": "2026-11-28",
+    "notes": [
+      "Kunci Aplikasi & Login Cepat dengan Biometrik (Face ID / Sidik Jari)",
+      "Mode Offline dengan Snapshot Data & Antrean Sinkron Otomatis",
+      "Indikator Status Offline & Antrean Sinkronisasi"
+    ]
+  },
   "history": [
     {
       "version": "1.0.1",
