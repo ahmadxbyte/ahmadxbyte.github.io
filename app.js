@@ -1170,6 +1170,13 @@ async function apiCall(action, payload = {}) {
   });
   const json = await res.json();
   if (!json.ok) {
+    if (json.code === 'ACCOUNT_FROZEN') {
+      const frozenEmail = json.email || state.user?.email || '';
+      if (state.token) logout();
+      openFrozenRedeemModal(frozenEmail, '', json.error || '');
+    } else if (json.code === 'ACCOUNT_PURGED') {
+      if (state.token) logout();
+    }
     throw new Error(json.error || 'Terjadi kesalahan server.');
   }
   return json.data;
@@ -1279,35 +1286,89 @@ async function enterApp() {
   }
 }
 
+function maybeShowLifecycleWarningModal(stage, daysCount, tierLabel) {
+  if (!state.user || isDemoPreview()) return;
+  const key = `mm_lc_warn_${state.user.id || 'u'}_${stage}_${new Date().toISOString().slice(0, 10)}`;
+  if (sessionStorage.getItem(key)) return;
+  sessionStorage.setItem(key, '1');
+  const titleEl = $('lifecycle-warn-title');
+  const descEl = $('lifecycle-warn-desc');
+  if (!titleEl || !descEl) return;
+  if (stage === 'readonly') {
+    titleEl.textContent = 'Masa Aktif Berakhir (Minggu 1 — Read-Only)';
+    const leftFreeze = Math.max(1, 8 - Number(daysCount || 1));
+    descEl.innerHTML = `Masa aktif <strong>${escapeHtml(tierLabel)}</strong> telah berakhir. Akun Anda dalam mode <strong>Lihat Saja</strong> selama Minggu ke-1 (tersisa <strong>${leftFreeze} hari</strong> sebelum akun dibekukan di Minggu ke-2).`;
+  } else {
+    titleEl.textContent = `Peringatan: Paket Tersisa ${daysCount} Hari`;
+    descEl.innerHTML = `Masa aktif <strong>${escapeHtml(tierLabel)}</strong> tinggal <strong>${daysCount} hari</strong> lagi. Segera perpanjang agar akun tidak masuk mode Read-Only, dibekukan, atau dihapus permanen.`;
+  }
+  openModal('modal-lifecycle-warning');
+}
+
+function openFrozenRedeemModal(email = '', password = '', message = '') {
+  const emailEl = $('frozen-email');
+  const passEl = $('frozen-password');
+  const codeEl = $('frozen-license-code');
+  const descEl = $('frozen-redeem-desc');
+  if (emailEl) emailEl.value = email || '';
+  if (passEl) passEl.value = password || '';
+  if (codeEl) codeEl.value = '';
+  if (descEl && message) {
+    descEl.textContent = String(message).replace(/^ACCOUNT_FROZEN:\s*/i, '');
+  }
+  openModal('modal-frozen-redeem');
+}
+
 function renderTrialBanner() {
   const el = $('trial-status-banner');
   if (!el || !state.user) return;
   const u = state.user;
-  const isExpired = Boolean(u.is_expired) || (u.expires_at ? new Date(u.expires_at).getTime() < Date.now() : false);
+  const expMs = u.expires_at ? new Date(u.expires_at).getTime() : NaN;
+  const hasExp = Number.isFinite(expMs);
+  const nowMs = Date.now();
+  const isExpired = Boolean(u.is_expired) || (hasExp && expMs < nowMs);
   const isTrial = String(u.license_code || '').toUpperCase() === 'TRIAL-7D';
-  if (!isExpired && !isTrial) {
+  const tierLabel = TIER_LIMITS[getUserTier()]?.label || 'PAKET';
+
+  let daysRemaining = null;
+  let daysPast = 0;
+  if (hasExp) {
+    if (!isExpired) {
+      daysRemaining = Math.max(1, Math.ceil((expMs - nowMs) / 86400000));
+    } else {
+      daysPast = Math.floor((nowMs - expMs) / 86400000) + 1;
+    }
+  }
+  const isWarning7d = !isExpired && daysRemaining !== null && daysRemaining <= 7;
+
+  if (!isExpired && !isTrial && !isWarning7d) {
     el.classList.add('hidden');
     el.innerHTML = '';
     return;
   }
+
   el.classList.remove('hidden');
   el.classList.toggle('expired', isExpired);
   if (isExpired) {
+    const daysToFreeze = Math.max(1, 8 - daysPast);
     el.innerHTML = `
-      <span>Masa aktif paket telah berakhir (Mode Lihat Saja). Aktivasi kode lisensi untuk mencatat &amp; mengedit data kembali.</span>
+      <span><strong>Minggu 1 (Mode Lihat Saja):</strong> Masa aktif ${escapeHtml(tierLabel)} berakhir. Tersisa <strong>${daysToFreeze} hari</strong> sebelum akun dibekukan (Minggu 2) &amp; data dihapus di Minggu 3.</span>
       <span class="trial-banner-actions">
         <button type="button" class="btn btn-sm btn-primary" data-jump-view="settings">Aktivasi Lisensi</button>
       </span>
     `;
+    maybeShowLifecycleWarningModal('readonly', daysPast, tierLabel);
   } else {
-    const msLeft = Math.max(0, new Date(u.expires_at).getTime() - Date.now());
-    const daysLeft = Math.max(1, Math.ceil(msLeft / 86400000));
+    const label = isTrial ? 'Free Trial <strong>Paket Medium</strong>' : `Masa aktif <strong>${escapeHtml(tierLabel)}</strong>`;
     el.innerHTML = `
-      <span>Free Trial <strong>Paket Medium</strong>: tersisa <strong>${daysLeft} hari</strong>.</span>
+      <span>${label}: tersisa <strong>${daysRemaining} hari</strong>. Perpanjang sebelum habis agar tidak masuk Mode Lihat Saja (Minggu 1), Beku (Minggu 2), hingga Hapus Data (Minggu 3).</span>
       <span class="trial-banner-actions">
-        <button type="button" class="btn btn-sm btn-outline" data-jump-view="settings">Redeem Kode Lisensi</button>
+        <button type="button" class="btn btn-sm btn-outline" data-jump-view="settings">Aktivasi Lisensi</button>
       </span>
     `;
+    if (isWarning7d) {
+      maybeShowLifecycleWarningModal('expiring_soon', daysRemaining, isTrial ? 'Free Trial Paket Medium' : tierLabel);
+    }
   }
 }
 
@@ -4169,6 +4230,14 @@ function bindEvents() {
         await enterApp();
       } catch (err) {
         const msg = String(err.message || '');
+        if (msg.startsWith('ACCOUNT_FROZEN:')) {
+          openFrozenRedeemModal(email, $('login-password').value, msg);
+          return;
+        }
+        if (msg.startsWith('ACCOUNT_PURGED:')) {
+          showToast(msg.replace(/^ACCOUNT_PURGED:\s*/i, ''), 'error');
+          return;
+        }
         if (msg.startsWith('FORCE_RESET:')) {
           localFails[emailKey] = 3;
           localStorage.setItem('mm_login_fails_v1', JSON.stringify(localFails));
@@ -5492,6 +5561,39 @@ function bindEvents() {
     const el = $(id);
     if (el) el.addEventListener('click', handler);
   };
+  safeBindClick('btn-lifecycle-redeem', () => {
+    closeModal('modal-lifecycle-warning');
+    switchView('settings');
+    setTimeout(() => $('set-license-code')?.focus(), 120);
+  });
+
+  $('form-frozen-redeem')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('btn-frozen-redeem-submit');
+    const email = $('frozen-email')?.value.trim() || '';
+    const password = $('frozen-password')?.value || '';
+    const licenseCode = $('frozen-license-code')?.value.trim().toUpperCase() || '';
+    if (!email || !password || !licenseCode) {
+      showToast('Lengkapi email, password, dan kode lisensi baru.', 'error');
+      return;
+    }
+    await withSubmitLock(btn, 'Mengaktifkan...', async () => {
+      try {
+        const data = await apiCall('redeemFrozenLicense', {
+          email,
+          password,
+          license_code: licenseCode,
+        });
+        closeModal('modal-frozen-redeem');
+        setSession(data.token, data.user);
+        showToast('Akun berhasil dibuka kembali!', 'success');
+        await enterApp();
+      } catch (err) {
+        showToast(String(err.message || 'Gagal aktivasi lisensi.'), 'error');
+      }
+    });
+  });
+
   safeBindClick('btn-check-app-update', () => checkAppUpdate(true));
   safeBindClick('btn-version-changelog', () => openVersionChangelogModal());
   safeBindClick('btn-add-talangan', () => {
