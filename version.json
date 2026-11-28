@@ -6,7 +6,14 @@
     "Fitur Ikhlaskan talangan ke kategori Sosial / Hibah",
     "Kategori Talangan disembunyikan dari form transaksi biasa & cara bayar pengembalian otomatis"
   ],
-  "beta": null,
+  "beta": {
+    "version": "1.0.2-beta.1",
+    "releasedAt": "2026-11-28",
+    "notes": [
+      "Akses awal Program Beta v1.0.2-beta.1 aktif",
+      "Optimasi sinkronisasi pembaruan & persiapan fitur uji coba berikutnya"
+    ]
+  },
   "history": [
     {
       "version": "1.0.1",

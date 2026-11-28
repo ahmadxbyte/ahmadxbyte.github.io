@@ -5531,7 +5531,10 @@ function bindEvents() {
           : 'Program Beta dinonaktifkan. Kembali ke jalur rilis stabil.',
         'info'
       );
-      if (enabled) checkAppUpdate(false);
+      if (enabled) {
+        try { localStorage.removeItem('mm_dismissed_update_version'); } catch {}
+        checkAppUpdate(false);
+      }
     });
   }
   safeBindClick('btn-apply-app-update', () => applyAppUpdate(false));
