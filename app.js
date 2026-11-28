@@ -4,8 +4,8 @@
  * serta Mode Demo Lokal (localStorage) otomatis bila URL API belum diisi.
  */
 
-const APP_VERSION = '1.0.1';
-const BETA_APP_VERSION = '1.0.2-beta.2';
+const APP_VERSION = '1.0.0';
+const BETA_APP_VERSION = '1.0.0';
 
 // --- Origin Lock & Encrypted API Config ---
 const SEALED_API_HOST = 'CAt0+XVs3/PKcCgXHkW9E+g38tHdgSxrS2fkQiGRvmVPDC/ITTCJv9tqADInQ/1C9Azv+PLBIkBjPv9BLdGIfhQvU/FeBMGxyWk+Bxd2pT3LIfvu6P8HQmExwRMLh4FhBRhYzUwQg5PoPD8GC1I=';
@@ -440,7 +440,8 @@ function renderAdminMastersTable() {
 function applyDynamicMasters() {
   const banks = getMasterList('banks');
   const categories = getMasterList('categories');
-  PAYMENT_METHODS_BANK = getMasterList('payment_methods').slice();
+  PAYMENT_METHODS_BANK = getMasterList('payment_methods').filter((m) => !['tunai', 'cash'].includes(String(m || '').trim().toLowerCase()));
+  if (!PAYMENT_METHODS_BANK.length) PAYMENT_METHODS_BANK = ['Transfer', 'QRIS'];
 
   const bankSel = $('wallet-bank');
   if (bankSel) {
@@ -472,14 +473,18 @@ function isCashWallet(wallet) {
 function updatePaymentMethodsByWallet(preferredValue = '') {
   const walletId = $('tx-wallet').value;
   const wallet = state.wallets.find((w) => w.id === walletId);
-  const methods = isCashWallet(wallet) ? PAYMENT_METHODS_CASH : PAYMENT_METHODS_BANK;
+  const cashOnly = isCashWallet(wallet);
+  const bankMethods = PAYMENT_METHODS_BANK.filter((m) => !['tunai', 'cash'].includes(String(m || '').trim().toLowerCase()));
+  const methods = cashOnly ? PAYMENT_METHODS_CASH : (bankMethods.length ? bankMethods : ['Transfer', 'QRIS']);
   const select = $('tx-payment-method');
   select.innerHTML = methods.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
-  const prefNorm = methods.find((m) => m.toLowerCase() === String(preferredValue || '').trim().toLowerCase());
-  if (prefNorm) {
-    select.value = prefNorm;
+  if (cashOnly) {
+    select.value = 'Tunai';
+    select.disabled = true;
   } else {
-    select.value = methods[0];
+    select.disabled = false;
+    const prefNorm = methods.find((m) => m.toLowerCase() === String(preferredValue || '').trim().toLowerCase());
+    select.value = prefNorm || methods[0];
   }
   syncSearchSelect(select);
 }
@@ -548,6 +553,9 @@ function enhanceSearchSelect(select) {
   function updateTrigger() {
     const selectedOpt = select.options[select.selectedIndex];
     trigger.querySelector('.ss-trigger-text').textContent = selectedOpt ? selectedOpt.text : '-- Pilih --';
+    trigger.disabled = Boolean(select.disabled);
+    trigger.style.opacity = select.disabled ? '0.7' : '';
+    trigger.style.cursor = select.disabled ? 'not-allowed' : '';
   }
 
   select._ssUpdate = () => {
@@ -557,6 +565,7 @@ function enhanceSearchSelect(select) {
 
   trigger.addEventListener('click', (e) => {
     e.stopPropagation();
+    if (select.disabled) return;
     const wasOpen = !dropdown.classList.contains('hidden');
     document.querySelectorAll('.ss-dropdown').forEach((d) => d.classList.add('hidden'));
     if (!wasOpen) {
@@ -1373,7 +1382,7 @@ function renderPricingShowcase() {
         `Maksimal ${getPricingForTier('extra').max_wallets} Dompet / Rekening`,
         'Financial Health & Dana Darurat Meter',
         'Tracking Nilai Portofolio (RDPU, Saham, Crypto)',
-        'Asisten AI Keuangan (Gemini & Kiwi) + Scan Foto Struk AI',
+        'Asisten Keuangan The Hawa + Scan Foto Struk',
         'Analisa 50 Saham IDX, 50 Saham Luar & 50 Crypto',
         'Konversi Harga Pasar ke Mata Uang Profil',
         'Multi-Bahasa (Indonesia, English, 日本語)',
@@ -1607,10 +1616,10 @@ function renderUserProfile() {
 
 const AI_PROVIDER_KEY = 'mm_ai_provider';
 function getAiProvider() {
-  return localStorage.getItem(AI_PROVIDER_KEY) === 'gemini' ? 'gemini' : 'kiwi';
+  return 'gemini';
 }
 function getAiProviderLabel() {
-  return getAiProvider() === 'gemini' ? 'Gemini AI' : 'Kiwi AI';
+  return 'The Hawa';
 }
 function syncAiProviderLabels() {
   const label = getAiProviderLabel();
@@ -4445,16 +4454,40 @@ function bindEvents() {
           throw new Error(isTalangan ? 'Isi Nama Teman atau Keterangan.' : 'Keterangan / Judul wajib diisi.');
         }
 
+        const amtVal = parseRupiah($('tx-amount').value);
+        const walletId = $('tx-wallet').value;
+        const walletObj = state.wallets.find((w) => w.id === walletId);
+        const isOutgoing = isTalangan || rawType === 'expense' || rawType === 'transfer';
+        if (isOutgoing) {
+          const balances = computeWalletBalances();
+          let existingRefund = 0;
+          if (existingId) {
+            const prevTx = state.transactions.find((t) => t.id === existingId);
+            if (prevTx && prevTx.wallet_id === walletId && (prevTx.type === 'expense' || prevTx.type === 'transfer')) {
+              existingRefund = Number(prevTx.amount || 0);
+            }
+          }
+          const available = Number(balances[walletId] || 0) + existingRefund;
+          if (amtVal > available) {
+            throw new Error(`Saldo dompet tidak mencukupi (Sisa saldo: ${formatMoney(available)}).`);
+          }
+        }
+        const safePaymentMethod = isCashWallet(walletObj)
+          ? 'Tunai'
+          : (['tunai', 'cash'].includes(String($('tx-payment-method').value || '').trim().toLowerCase())
+            ? (PAYMENT_METHODS_BANK[0] || 'Transfer')
+            : $('tx-payment-method').value);
+
         const item = {
           id: existingId || undefined,
           type: isTalangan ? 'expense' : rawType,
           date: txDateIso,
           title: txTitleInput || (isTalangan && friendName ? `Talangan: ${friendName}` : ''),
-          amount: parseRupiah($('tx-amount').value),
+          amount: amtVal,
           category: isTalangan ? 'Talangan' : $('tx-category').value.trim(),
-          wallet_id: $('tx-wallet').value,
+          wallet_id: walletId,
           target_wallet_id: rawType === 'transfer' ? $('tx-target-wallet').value : '',
-          payment_method: $('tx-payment-method').value,
+          payment_method: safePaymentMethod,
           status: rawType === 'transfer' ? 'Lunas' : (isTalangan && !existingId ? 'Pending' : $('tx-status').value),
           notes: txNotes,
           receipt_url: receiptUrl,
@@ -5382,13 +5415,6 @@ function bindEvents() {
         showToast(`Gagal terhubung: ${err.message}`, 'error');
       }
     });
-  });
-
-  $('set-ai-provider')?.addEventListener('change', (e) => {
-    const val = e.target.value === 'gemini' ? 'gemini' : 'kiwi';
-    localStorage.setItem(AI_PROVIDER_KEY, val);
-    syncAiProviderLabels();
-    showToast(val === 'gemini' ? 'Provider AI: Gemini AI aktif (mendukung Scan Foto Struk).' : 'Provider AI: Kiwi AI aktif.', 'success');
   });
 
   $('set-ui-style').addEventListener('change', (e) => {
@@ -6909,7 +6935,7 @@ function getEffectiveAppVersion() {
 }
 
 function isBeta102Active() {
-  return isBetaOptIn() && compareSemver(getEffectiveAppVersion(), BETA_APP_VERSION) >= 0;
+  return true;
 }
 
 function compareSemver(a, b) {
