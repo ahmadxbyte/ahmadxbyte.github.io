@@ -123,9 +123,6 @@ const state = {
   sharedGoals: [],
   sharedGoalDeposits: [],
   sharedGoalInvites: [],
-  sharedWallets: [],
-  sharedWalletTxs: [],
-  splitBills: [],
   notifications: [],
   assets: [],
   assetQuotes: JSON.parse(localStorage.getItem('mm_asset_quotes_v1') || '{}'),
@@ -1675,7 +1672,6 @@ function renderPricingShowcase() {
         'Insight Keuangan & Perbandingan Bulan Lalu',
         'Kwitansi Google Drive Pribadi & Export Excel/PDF',
         'Langganan Bersama (Invite 1 User & Notif HP)',
-        'Dompet Bersama (1 User Lain + Pembuat, Atur Izin Anggota)',
         'Akses Semua 5 Tema (Neumorphism, Liquid Glass, Glasses Bubble, Hand-drawn, GTA VI)',
       ],
     },
@@ -1694,7 +1690,6 @@ function renderPricingShowcase() {
         'Analisa 50 Saham IDX, 50 Saham Luar & 50 Crypto',
         'Konversi Harga Pasar ke Mata Uang Profil',
         'Multi-Bahasa (Indonesia, English, 日本語)',
-        'Dompet Bersama (Hingga 4 User Lain + Pembuat) & Split Bill (Patungan)',
         'Langganan & Tabungan Bersama (Hingga 10 User & Notif)',
       ],
     },
@@ -1798,24 +1793,6 @@ function applyTierVisibility() {
     if (el) el.classList.toggle('hidden', rank < 3);
   });
 
-  const collabSec = $('shared-collab-section');
-  const swWrap = $('shared-wallets-wrap');
-  const sbWrap = $('split-bills-wrap');
-  if (collabSec) {
-    const showCollab = beta102 && rank >= 2;
-    collabSec.hidden = !showCollab;
-    collabSec.classList.toggle('hidden', !showCollab);
-  }
-  if (swWrap) {
-    const showSw = beta102 && rank >= 2;
-    swWrap.hidden = !showSw;
-    swWrap.classList.toggle('hidden', !showSw);
-  }
-  if (sbWrap) {
-    const showSb = beta102 && rank >= 3;
-    sbWrap.hidden = !showSb;
-    sbWrap.classList.toggle('hidden', !showSb);
-  }
   const talSearch = $('talangan-search');
   if (talSearch) {
     talSearch.hidden = !beta102;
@@ -2027,9 +2004,6 @@ async function loadAllData(rethrow = false) {
     state.sharedGoals = data.shared_goals || [];
     state.sharedGoalDeposits = data.shared_goal_deposits || [];
     state.sharedGoalInvites = data.shared_goal_invites || [];
-    state.sharedWallets = data.shared_wallets || [];
-    state.sharedWalletTxs = data.shared_wallet_txs || [];
-    state.splitBills = data.split_bills || [];
     state.notifications = data.notifications || [];
     if (data.user) {
       const merged = { ...state.user, ...data.user };
@@ -2133,7 +2107,6 @@ function renderAll() {
   renderDocuments();
   renderSubscriptions();
   renderCollabList('goal');
-  renderSharedWalletsAndSplitBills();
 }
 
 function populateWalletSelects() {
@@ -10705,384 +10678,6 @@ function maybeShowBiometricLockOnStartup() {
   }
 }
 
-function getSharedWalletRoleClient(sw) {
-  if (!sw || !state.user) return '';
-  if (sw.owner_user_id === state.user.id) return 'admin';
-  const myEmail = String(state.user.email || '').trim().toLowerCase();
-  try {
-    const mems = JSON.parse(sw.members_json || '[]');
-    const found = Array.isArray(mems) ? mems.find((m) => String(m.email || '').trim().toLowerCase() === myEmail) : null;
-    return found ? String(found.role || 'view_only') : '';
-  } catch {
-    return '';
-  }
-}
-
-function renderSharedWalletsAndSplitBills() {
-  if (!isBeta102Active()) return;
-  const swGrid = $('shared-wallets-grid');
-  const sbGrid = $('split-bills-grid');
-  if (swGrid) {
-    const list = state.sharedWallets || [];
-    if (!list.length) {
-      swGrid.innerHTML = '<div class="panel muted" style="grid-column:1/-1;font-size:0.84rem">Belum ada Dompet Bersama. Buat dompet keluarga/pasangan dan atur izin tiap anggota.</div>';
-    } else {
-      const roleLabels = { view_only: 'Lihat Saja', catat: 'Catat Transaksi', admin: 'Admin' };
-      swGrid.innerHTML = list.map((sw) => {
-        const txs = (state.sharedWalletTxs || []).filter((t) => t.shared_wallet_id === sw.id);
-        const bal = txs.reduce((sum, t) => sum + (t.type === 'income' ? Number(t.amount || 0) : -Number(t.amount || 0)), Number(sw.initial_balance || 0));
-        let mems = [];
-        try { mems = JSON.parse(sw.members_json || '[]'); } catch {}
-        const myRole = getSharedWalletRoleClient(sw);
-        const canWrite = myRole === 'catat' || myRole === 'admin';
-        const canAdmin = myRole === 'admin';
-        const isOwner = sw.owner_user_id === state.user?.id;
-        return `
-          <article class="entity-card">
-            <div class="panel-header" style="margin-bottom:6px">
-              <strong>${escapeHtml(sw.name)}</strong>
-              <span class="badge ${myRole === 'admin' ? 'income' : myRole === 'catat' ? 'transfer' : 'neutral'}">${escapeHtml(roleLabels[myRole] || 'Anggota')}</span>
-            </div>
-            <div class="mono" style="font-size:1.25rem;font-weight:800;margin-bottom:6px">${formatBalanceDisplay(bal)}</div>
-            <div class="muted" style="font-size:0.76rem;margin-bottom:8px">Pemilik: ${escapeHtml(sw.owner_email || '-')} • ${txs.length} mutasi</div>
-            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
-              ${mems.length ? mems.map((m) => `<span class="badge neutral" style="font-size:0.72rem">${escapeHtml(m.email)} (${escapeHtml(roleLabels[m.role] || m.role)})</span>`).join('') : '<span class="muted" style="font-size:0.76rem">Belum ada anggota tambahan</span>'}
-            </div>
-            <div class="btn-row" style="gap:6px">
-              ${canWrite ? `<button type="button" class="btn btn-sm btn-primary" data-sw-add-tx="${escapeHtml(sw.id)}">+ Mutasi</button>` : ''}
-              ${canAdmin ? `<button type="button" class="btn btn-sm btn-outline" data-sw-edit="${escapeHtml(sw.id)}">Atur Izin</button>` : ''}
-              ${isOwner ? `<button type="button" class="btn btn-sm btn-danger-outline" data-sw-del="${escapeHtml(sw.id)}">Hapus</button>` : ''}
-            </div>
-          </article>
-        `;
-      }).join('');
-    }
-  }
-
-  if (sbGrid) {
-    const bills = state.splitBills || [];
-    if (!bills.length) {
-      sbGrid.innerHTML = '<div class="panel muted" style="grid-column:1/-1;font-size:0.84rem">Belum ada Split Bill. Buat patungan makan atau acara bersama teman.</div>';
-    } else {
-      sbGrid.innerHTML = bills.map((sb) => {
-        let parts = [];
-        try { parts = JSON.parse(sb.participants_json || '[]'); } catch {}
-        const paidSum = parts.filter((p) => p.paid).reduce((s, p) => s + Number(p.amount || 0), 0);
-        const totalAmt = Number(sb.total_amount || 0);
-        const allPaid = parts.length > 0 && parts.every((p) => p.paid);
-        const isOwner = sb.owner_user_id === state.user?.id;
-        return `
-          <article class="entity-card">
-            <div class="panel-header" style="margin-bottom:6px">
-              <strong>${escapeHtml(sb.title)}</strong>
-              <span class="badge ${allPaid ? 'income' : 'pending'}">${allPaid ? 'Lunas Semua' : `Terkumpul ${formatMoney(paidSum)}`}</span>
-            </div>
-            <div class="mono" style="font-size:1.1rem;font-weight:700">Total: ${formatMoney(totalAmt)}</div>
-            <div class="split-bill-participants">
-              ${parts.map((p, idx) => `
-                <div class="split-bill-item">
-                  <span>${escapeHtml(p.name || p.email || 'Teman')} • <strong class="mono">${formatMoney(p.amount)}</strong></span>
-                  <button type="button" class="btn btn-sm ${p.paid ? 'btn-outline' : 'btn-primary'}" data-sb-toggle="${escapeHtml(sb.id)}" data-sb-idx="${idx}">${p.paid ? 'Lunas' : 'Tandai Lunas'}</button>
-                </div>
-              `).join('')}
-            </div>
-            ${isOwner ? `<div class="btn-row" style="margin-top:10px"><button type="button" class="btn btn-sm btn-danger-outline" data-sb-del="${escapeHtml(sb.id)}">Hapus Split Bill</button></div>` : ''}
-          </article>
-        `;
-      }).join('');
-    }
-  }
-}
-
-function getMaxSharedWalletOtherMembers() {
-  return getTierRank() >= 3 ? 4 : 1;
-}
-
-function addSharedWalletMemberRow(email = '', role = 'catat') {
-  const list = $('sw-members-list');
-  if (!list) return;
-  const maxOther = getMaxSharedWalletOtherMembers();
-  if (list.querySelectorAll('.sw-member-row').length >= maxOther) {
-    showToast(`Maksimal ${maxOther} user lain (+ pembuat) untuk paket Anda.`, 'info');
-    return;
-  }
-  const row = document.createElement('div');
-  row.className = 'sw-member-row';
-  row.innerHTML = `
-    <input type="email" class="sw-mem-email" placeholder="email@anggota.com" value="${escapeHtml(email)}"/>
-    <select class="sw-mem-role">
-      <option value="view_only" ${role === 'view_only' ? 'selected' : ''}>Lihat Saja</option>
-      <option value="catat" ${role === 'catat' ? 'selected' : ''}>Catat Transaksi</option>
-      <option value="admin" ${role === 'admin' ? 'selected' : ''}>Admin</option>
-    </select>
-    <button type="button" class="icon-btn sm" title="Hapus baris" onclick="this.parentElement.remove()">✕</button>
-  `;
-  list.appendChild(row);
-}
-
-function addSplitBillParticipantRow(name = '', amount = 0) {
-  const list = $('sb-participants-list');
-  if (!list) return;
-  const row = document.createElement('div');
-  row.className = 'sb-part-row';
-  row.innerHTML = `
-    <input type="text" class="sb-part-name" placeholder="Nama / Email teman" value="${escapeHtml(name)}"/>
-    <input type="number" class="sb-part-amt" min="0" placeholder="Nominal" value="${amount || ''}"/>
-    <button type="button" class="icon-btn sm" title="Hapus peserta" onclick="this.parentElement.remove()">✕</button>
-  `;
-  list.appendChild(row);
-}
-
-function bindSharedCollabEvents() {
-  $('talangan-search')?.addEventListener('input', () => renderTalanganHistoryTable());
-
-  $('btn-add-shared-wallet')?.addEventListener('click', () => {
-    if (getTierRank() < 2) {
-      showToast('Dompet Bersama tersedia mulai Paket Medium.', 'info');
-      return;
-    }
-    $('form-shared-wallet')?.reset();
-    if ($('sw-edit-id')) $('sw-edit-id').value = '';
-    if ($('shared-wallet-modal-title')) $('shared-wallet-modal-title').textContent = 'Buat Dompet Bersama';
-    if ($('sw-members-list')) $('sw-members-list').innerHTML = '';
-    addSharedWalletMemberRow('', 'catat');
-    openModal('modal-shared-wallet');
-  });
-
-  $('btn-sw-add-member-row')?.addEventListener('click', () => addSharedWalletMemberRow('', 'catat'));
-
-  $('form-shared-wallet')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (getTierRank() < 2) {
-      showToast('Dompet Bersama tersedia mulai Paket Medium.', 'error');
-      return;
-    }
-    const id = $('sw-edit-id')?.value.trim() || '';
-    const name = $('sw-name')?.value.trim() || '';
-    const initial_balance = parseRupiahValue($('sw-initial')?.value || '0');
-    const notes = $('sw-notes')?.value.trim() || '';
-    const myEmail = String(state.user?.email || '').trim().toLowerCase();
-    const members = Array.from(document.querySelectorAll('#sw-members-list .sw-member-row'))
-      .map((r) => ({
-        email: r.querySelector('.sw-mem-email')?.value.trim().toLowerCase() || '',
-        role: r.querySelector('.sw-mem-role')?.value || 'view_only',
-      }))
-      .filter((m) => m.email && m.email !== myEmail);
-    const maxOther = getMaxSharedWalletOtherMembers();
-    if (members.length > maxOther) {
-      showToast(`Maksimal ${maxOther} user lain (+ pembuat) untuk paket Anda.`, 'error');
-      return;
-    }
-    showLoading('Menyimpan dompet bersama...');
-    try {
-      if (isOnlineMode() && navigator.onLine) {
-        await apiCall('saveSharedWallet', { id, name, initial_balance, members, notes });
-        await loadAllData();
-      } else {
-        const item = {
-          id: id || `sw_${Date.now().toString(36)}`,
-          owner_user_id: state.user?.id || 'local',
-          owner_email: state.user?.email || '',
-          name,
-          initial_balance,
-          members_json: JSON.stringify(members),
-          notes,
-        };
-        const idx = state.sharedWallets.findIndex((x) => x.id === item.id);
-        if (idx >= 0) state.sharedWallets[idx] = item;
-        else state.sharedWallets.unshift(item);
-        renderSharedWalletsAndSplitBills();
-      }
-      closeModal('modal-shared-wallet');
-      showToast('Dompet Bersama disimpan.', 'success');
-    } catch (err) {
-      showToast(String(err.message || 'Gagal menyimpan dompet bersama.'), 'error');
-    } finally {
-      hideLoading();
-    }
-  });
-
-  $('form-shared-wallet-tx')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const shared_wallet_id = $('swtx-wallet-id')?.value || '';
-    const type = $('swtx-type')?.value || 'expense';
-    const title = $('swtx-title')?.value.trim() || '';
-    const amount = parseRupiahValue($('swtx-amount')?.value || '0');
-    showLoading('Menyimpan mutasi bersama...');
-    try {
-      if (isOnlineMode() && navigator.onLine) {
-        await apiCall('addSharedWalletTx', { shared_wallet_id, type, title, amount });
-        await loadAllData();
-      } else {
-        state.sharedWalletTxs.unshift({
-          id: `swt_${Date.now().toString(36)}`,
-          shared_wallet_id,
-          type,
-          title,
-          amount,
-          author_email: state.user?.email || '',
-        });
-        renderSharedWalletsAndSplitBills();
-      }
-      closeModal('modal-shared-wallet-tx');
-      showToast('Mutasi Dompet Bersama dicatat.', 'success');
-    } catch (err) {
-      showToast(String(err.message || 'Gagal mencatat mutasi bersama.'), 'error');
-    } finally {
-      hideLoading();
-    }
-  });
-
-  $('btn-add-split-bill')?.addEventListener('click', () => {
-    if (getTierRank() < 3) {
-      showToast('Fitur Split Bill (Patungan) khusus tersedia pada Paket Extra.', 'info');
-      return;
-    }
-    $('form-split-bill')?.reset();
-    if ($('sb-participants-list')) $('sb-participants-list').innerHTML = '';
-    addSplitBillParticipantRow('', 0);
-    addSplitBillParticipantRow('', 0);
-    openModal('modal-split-bill');
-  });
-
-  $('btn-sb-add-row')?.addEventListener('click', () => addSplitBillParticipantRow('', 0));
-
-  $('btn-sb-split-even')?.addEventListener('click', () => {
-    const total = parseRupiahValue($('sb-total')?.value || '0');
-    const rows = Array.from(document.querySelectorAll('#sb-participants-list .sb-part-row'));
-    if (!rows.length || !(total > 0)) return;
-    const share = Math.round(total / rows.length);
-    rows.forEach((r) => {
-      const inp = r.querySelector('.sb-part-amt');
-      if (inp) inp.value = String(share);
-    });
-  });
-
-  $('form-split-bill')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const title = $('sb-title')?.value.trim() || '';
-    const total_amount = parseRupiahValue($('sb-total')?.value || '0');
-    const participants = Array.from(document.querySelectorAll('#sb-participants-list .sb-part-row'))
-      .map((r) => ({
-        name: r.querySelector('.sb-part-name')?.value.trim() || '',
-        amount: Number(r.querySelector('.sb-part-amt')?.value || 0),
-        paid: false,
-      }))
-      .filter((p) => p.name);
-    if (!participants.length) {
-      showToast('Tambahkan minimal 1 peserta patungan.', 'error');
-      return;
-    }
-    showLoading('Menyimpan Split Bill...');
-    try {
-      if (isOnlineMode() && navigator.onLine) {
-        await apiCall('saveSplitBill', { title, total_amount, participants });
-        await loadAllData();
-      } else {
-        state.splitBills.unshift({
-          id: `sb_${Date.now().toString(36)}`,
-          owner_user_id: state.user?.id || 'local',
-          title,
-          total_amount,
-          participants_json: JSON.stringify(participants),
-        });
-        renderSharedWalletsAndSplitBills();
-      }
-      closeModal('modal-split-bill');
-      showToast('Split Bill berhasil dibuat.', 'success');
-    } catch (err) {
-      showToast(String(err.message || 'Gagal membuat Split Bill.'), 'error');
-    } finally {
-      hideLoading();
-    }
-  });
-
-  document.addEventListener('click', async (e) => {
-    const addTxBtn = e.target.closest('[data-sw-add-tx]');
-    if (addTxBtn) {
-      $('form-shared-wallet-tx')?.reset();
-      if ($('swtx-wallet-id')) $('swtx-wallet-id').value = addTxBtn.dataset.swAddTx;
-      openModal('modal-shared-wallet-tx');
-      return;
-    }
-    const editSwBtn = e.target.closest('[data-sw-edit]');
-    if (editSwBtn) {
-      const sw = (state.sharedWallets || []).find((x) => x.id === editSwBtn.dataset.swEdit);
-      if (!sw) return;
-      if ($('sw-edit-id')) $('sw-edit-id').value = sw.id;
-      if ($('shared-wallet-modal-title')) $('shared-wallet-modal-title').textContent = 'Atur Dompet Bersama & Izin';
-      if ($('sw-name')) $('sw-name').value = sw.name || '';
-      if ($('sw-initial')) $('sw-initial').value = formatRupiahInput(sw.initial_balance || 0);
-      if ($('sw-notes')) $('sw-notes').value = sw.notes || '';
-      if ($('sw-members-list')) $('sw-members-list').innerHTML = '';
-      let mems = [];
-      try { mems = JSON.parse(sw.members_json || '[]'); } catch {}
-      if (mems.length) mems.forEach((m) => addSharedWalletMemberRow(m.email, m.role));
-      else addSharedWalletMemberRow('', 'catat');
-      openModal('modal-shared-wallet');
-      return;
-    }
-    const delSwBtn = e.target.closest('[data-sw-del]');
-    if (delSwBtn) {
-      if (!(await confirmAction('Hapus Dompet Bersama?', 'Seluruh riwayat mutasi dompet bersama ini akan ikut terhapus.'))) return;
-      showLoading('Menghapus...');
-      try {
-        if (isOnlineMode() && navigator.onLine) {
-          await apiCall('deleteSharedWallet', { id: delSwBtn.dataset.swDel });
-          await loadAllData();
-        } else {
-          state.sharedWallets = state.sharedWallets.filter((x) => x.id !== delSwBtn.dataset.swDel);
-          renderSharedWalletsAndSplitBills();
-        }
-        showToast('Dompet Bersama dihapus.', 'success');
-      } catch (err) {
-        showToast(String(err.message || 'Gagal menghapus.'), 'error');
-      } finally {
-        hideLoading();
-      }
-      return;
-    }
-    const toggleSbBtn = e.target.closest('[data-sb-toggle]');
-    if (toggleSbBtn) {
-      const id = toggleSbBtn.dataset.sbToggle;
-      const idx = Number(toggleSbBtn.dataset.sbIdx);
-      try {
-        if (isOnlineMode() && navigator.onLine) {
-          await apiCall('toggleSplitBillPaid', { id, participant_index: idx });
-          await loadAllData();
-        } else {
-          const sb = state.splitBills.find((x) => x.id === id);
-          if (sb) {
-            const parts = JSON.parse(sb.participants_json || '[]');
-            if (parts[idx]) parts[idx].paid = !parts[idx].paid;
-            sb.participants_json = JSON.stringify(parts);
-            renderSharedWalletsAndSplitBills();
-          }
-        }
-      } catch (err) {
-        showToast(String(err.message || 'Gagal memperbarui status.'), 'error');
-      }
-      return;
-    }
-    const delSbBtn = e.target.closest('[data-sb-del]');
-    if (delSbBtn) {
-      if (!(await confirmAction('Hapus Split Bill?', 'Catatan patungan ini akan dihapus permanen.'))) return;
-      try {
-        if (isOnlineMode() && navigator.onLine) {
-          await apiCall('deleteSplitBill', { id: delSbBtn.dataset.sbDel });
-          await loadAllData();
-        } else {
-          state.splitBills = state.splitBills.filter((x) => x.id !== delSbBtn.dataset.sbDel);
-          renderSharedWalletsAndSplitBills();
-        }
-        showToast('Split Bill dihapus.', 'success');
-      } catch (err) {
-        showToast(String(err.message || 'Gagal menghapus.'), 'error');
-      }
-    }
-  });
-}
-
 (function init() {
   lockInspectAndContextMenu();
   lockMobileZoom();
@@ -11105,7 +10700,7 @@ function bindSharedCollabEvents() {
   bindReportsAndMoreEvents();
   bindTourEvents();
   bindBiometricAndOfflineEvents();
-  bindSharedCollabEvents();
+  $('talangan-search')?.addEventListener('input', () => renderTalanganHistoryTable());
   initPwaInstallPrompt();
   bindAdminEvents();
   updateModeIndicators();

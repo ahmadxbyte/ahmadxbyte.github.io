@@ -4852,40 +4852,6 @@ html.theme-animating *::after {
   border: 1.5px solid rgba(16, 185, 129, 0.35);
 }
 
-.collab-section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
-}
-.sw-member-row,
-.sb-part-row {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  gap: 6px;
-  align-items: center;
-}
-.sb-part-row {
-  grid-template-columns: 1fr 120px auto;
-}
-.split-bill-participants {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 10px;
-}
-.split-bill-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 10px;
-  border-radius: 10px;
-  background: var(--surface-alt);
-  font-size: 0.8rem;
-}
 .health-score-hero {
   display: flex;
   align-items: center;
