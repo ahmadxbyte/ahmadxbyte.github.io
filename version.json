@@ -4,31 +4,23 @@
   "notes": [
     "Badge pengingat talangan belum lunas di menu Mutasi & tab Talangan",
     "Fitur Ikhlaskan talangan ke kategori Sosial / Hibah",
-    "Kategori Talangan disembunyikan dari form transaksi biasa & cara bayar pengembalian otomatis"
+    "Kategori Talangan disembunyikan dari form transaksi biasa & cara bayar pengembalian otomatis",
+    "Tutorial interaktif khusus fitur Talangan (otomatis hanya fitur baru bagi user yang sudah selesai tutorial)",
+    "Pembaruan teks panduan Asisten Keuangan The Hawa & tema GTA VI",
+    "Optimasi sinkronisasi pembaruan & lifecycle masa aktif paket"
   ],
-  "beta": {
-    "version": "1.0.2-beta.2",
-    "releasedAt": "2026-11-28",
-    "notes": [
-      "Tutorial interaktif khusus fitur Talangan (otomatis hanya fitur baru bagi user yang sudah selesai tutorial)",
-      "Pembaruan teks panduan Asisten Keuangan The Hawa & tema GTA VI"
-    ]
-  },
+  "beta": null,
   "history": [
-    {
-      "version": "1.0.2-beta.1",
-      "releasedAt": "2026-11-28",
-      "notes": [
-        "Akses awal Program Beta v1.0.2-beta.1 & optimasi sinkronisasi pembaruan"
-      ]
-    },
     {
       "version": "1.0.1",
       "releasedAt": "2026-11-28",
       "notes": [
         "Badge pengingat talangan belum lunas di menu Mutasi & tab Talangan",
         "Fitur Ikhlaskan talangan ke kategori Sosial / Hibah",
-        "Kategori Talangan disembunyikan dari form transaksi biasa & cara bayar pengembalian otomatis"
+        "Kategori Talangan disembunyikan dari form transaksi biasa & cara bayar pengembalian otomatis",
+        "Tutorial interaktif khusus fitur Talangan (otomatis hanya fitur baru bagi user yang sudah selesai tutorial)",
+        "Pembaruan teks panduan Asisten Keuangan The Hawa & tema GTA VI",
+        "Optimasi sinkronisasi pembaruan & lifecycle masa aktif paket"
       ]
     },
     {
