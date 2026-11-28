@@ -5494,7 +5494,6 @@ function bindEvents() {
   };
   safeBindClick('btn-check-app-update', () => checkAppUpdate(true));
   safeBindClick('btn-version-changelog', () => openVersionChangelogModal());
-  safeBindClick('btn-test-update-anim', () => applyAppUpdate(true));
   safeBindClick('btn-add-talangan', () => {
     openTxModal(null);
     setTxModalTab('talangan');
