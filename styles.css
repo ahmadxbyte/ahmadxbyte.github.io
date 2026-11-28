@@ -3098,6 +3098,18 @@ html[data-ui-style="glassesbubble"][data-theme="dark"] {
   cursor: pointer;
   transition: 0.15s ease;
 }
+#tx-modal-subtabs {
+  padding: 3px;
+  border-radius: 11px;
+  margin-bottom: 4px;
+  max-width: 100%;
+}
+#tx-modal-subtabs .subtab-btn {
+  min-height: 30px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+}
 .subtab-btn.active {
   background: var(--surface);
   color: var(--primary);
