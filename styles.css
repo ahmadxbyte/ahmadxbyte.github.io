@@ -3653,14 +3653,41 @@ html[data-ui-style="glassesbubble"][data-theme="dark"] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
+.insight-stats.cols-3 .insight-stat:nth-child(3) {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+@media (min-width: 560px) {
+  .insight-stats.cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .insight-stats.cols-3 .insight-stat:nth-child(3) {
+    grid-column: auto;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
 .insight-stat {
   background: var(--surface-alt);
   border-radius: 12px;
-  padding: 10px 12px;
+  padding: 11px 13px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  justify-content: space-between;
+  gap: 5px;
   font-size: 0.84rem;
+}
+.insight-stat > .muted {
+  font-size: 0.76rem;
+}
+.insight-stat-emergency-val {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 .insight-cat-row {
   display: flex;

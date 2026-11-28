@@ -8325,14 +8325,14 @@ function renderDashboardInsights() {
           <span class="badge ${scoreBadge}">${scoreLabel}</span>
         </div>
       ` : ''}
-      <div class="insight-stats">
+      <div class="insight-stats ${beta102 ? 'cols-3' : ''}">
         <div class="insight-stat">
           <span class="muted">${escapeHtml(t('insight.saving_rate'))}</span>
           <strong class="${savingRate >= 20 ? 'text-emerald' : savingRate >= 0 ? '' : 'text-rose'}">${curInc > 0 ? `${savingRate}%` : '-'}</strong>
         </div>
         <div class="insight-stat">
           <span class="muted">${escapeHtml(t('insight.emergency'))}</span>
-          <strong>${avgMonthlyExp > 0 ? escapeHtml(t('insight.months_unit', { months: runwayMonths.toFixed(1) })) : '-'} <span class="badge ${statusCls}">${escapeHtml(statusText)}</span></strong>
+          <strong class="insight-stat-emergency-val"><span>${avgMonthlyExp > 0 ? escapeHtml(t('insight.months_unit', { months: runwayMonths.toFixed(1) })) : '-'}</span><span class="badge ${statusCls}">${escapeHtml(statusText)}</span></strong>
         </div>
         ${beta102 ? `
           <div class="insight-stat">
