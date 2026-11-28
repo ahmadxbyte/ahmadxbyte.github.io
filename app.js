@@ -2565,14 +2565,15 @@ function renderTalanganPendingCard() {
     totalRemaining += remaining;
     const friend = extractTalanganFriend(tx);
     const label = friend ? `${friend} — ${tx.title}` : tx.title;
+    const paidMeta = repaid > 0 ? ` • Dari ${formatMoney(totalAmt)} (Terbayar ${formatMoney(repaid)})` : '';
     return `
       <div class="goal-item" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface-alt);flex-wrap:wrap">
         <div style="min-width:0;flex:1">
           <div style="font-weight:700;font-size:0.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(label)}</div>
-          <div class="muted" style="font-size:0.78rem">${formatTxDateCell(tx.date, tx.created_at)} • ${escapeHtml(getWalletName(tx.wallet_id))}${repaid > 0 ? ` • Terbayar ${formatMoney(repaid)}` : ''}</div>
+          <div class="muted" style="font-size:0.78rem">${formatTxDateCell(tx.date, tx.created_at)} • ${escapeHtml(getWalletName(tx.wallet_id))}${paidMeta}</div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;flex-wrap:wrap">
-          <span class="mono text-rose" style="font-weight:700;font-size:0.88rem">${formatMoney(remaining)}</span>
+          <span class="mono text-rose" style="font-weight:700;font-size:0.86rem">Kurang ${formatMoney(remaining)}</span>
           <button type="button" class="btn btn-outline" style="padding:6px 9px;font-size:0.76rem" data-forgive-talangan="${escapeHtml(tx.id)}">Ikhlaskan</button>
           <button type="button" class="btn btn-primary" style="padding:6px 10px;font-size:0.76rem" data-repay-talangan="${escapeHtml(tx.id)}">Sudah Diganti</button>
         </div>
@@ -2627,7 +2628,9 @@ function setTxSubtab(tab = 'riwayat') {
   }
 
   const pendingCard = $('talangan-pending-card');
-  if (pendingCard && betaOn && nextTab !== 'talangan') {
+  if (showTalanganOnly) {
+    renderTalanganPendingCard();
+  } else if (pendingCard && betaOn) {
     pendingCard.classList.add('hidden');
   }
 }
