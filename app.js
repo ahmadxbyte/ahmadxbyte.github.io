@@ -7175,6 +7175,8 @@ function resolveRemoteUpdateCandidate(info) {
   return info;
 }
 
+let manualUpdateCheckedResult = null;
+
 function renderAppVersionUi() {
   const verEl = $('set-app-version');
   const betaBadge = $('set-beta-badge');
@@ -7182,6 +7184,7 @@ function renderAppVersionUi() {
   const dockVerEl = $('dock-app-version');
   const statusEl = $('set-version-status');
   const applyBtn = $('btn-apply-app-update');
+  const resultBox = $('version-check-result');
   const betaOn = isBetaOptIn();
   const activeVer = getEffectiveAppVersion();
   if (verEl) verEl.textContent = `v${activeVer}`;
@@ -7202,12 +7205,54 @@ function renderAppVersionUi() {
     applyBtn.textContent = `Update ke ${targetVer}`;
     applyBtn.hidden = false;
     applyBtn.classList.remove('hidden');
+    if (resultBox) {
+      const changelogs = collectChangelogsBetween(
+        activeVer,
+        pendingAppUpdate.version,
+        latestVersionInfo || pendingAppUpdate,
+        Boolean(pendingAppUpdate.isBeta)
+      );
+      const items = [];
+      changelogs.forEach((entry) => {
+        (entry.notes || []).forEach((n) => {
+          items.push(`<li><strong>v${escapeHtml(entry.version)}:</strong> ${escapeHtml(n)}</li>`);
+        });
+      });
+      resultBox.className = 'version-result-box has-update';
+      resultBox.hidden = false;
+      resultBox.innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="badge neutral">v${escapeHtml(activeVer)}</span>
+          <span>&rarr;</span>
+          <span class="badge income">${escapeHtml(targetVer)}</span>
+        </div>
+        ${items.length ? `<ul class="version-result-list">${items.join('')}</ul>` : '<p class="muted" style="margin:6px 0 0">Pembaruan sistem dan perbaikan stabilitas tersedia.</p>'}
+      `;
+    }
   } else {
     statusEl.textContent = betaOn ? 'Versi terbaru terpasang (Jalur Beta)' : 'Versi terbaru terpasang';
     statusEl.style.color = '';
     statusEl.classList.remove('version-checking-pulse');
     applyBtn.hidden = true;
     applyBtn.classList.add('hidden');
+    if (resultBox) {
+      if (manualUpdateCheckedResult === 'latest') {
+        resultBox.className = 'version-result-box is-latest';
+        resultBox.hidden = false;
+        resultBox.innerHTML = `
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>Aplikasi sudah paling terupdate (v${escapeHtml(activeVer)}).</span>
+        `;
+      } else if (manualUpdateCheckedResult === 'error') {
+        resultBox.className = 'version-result-box is-error';
+        resultBox.hidden = false;
+        resultBox.textContent = 'Tidak dapat memeriksa pembaruan saat ini.';
+      } else {
+        resultBox.className = 'version-result-box hidden';
+        resultBox.hidden = true;
+        resultBox.innerHTML = '';
+      }
+    }
   }
 }
 
@@ -7327,15 +7372,36 @@ async function checkAppUpdate(manual = false) {
   const checkBtn = $('btn-check-app-update');
   const checkLabel = checkBtn ? checkBtn.querySelector('.update-check-label') : null;
   const statusEl = $('set-version-status');
+  const betaWrap = $('set-beta-optin-wrap');
+  const scanAnim = $('version-scan-anim');
+  const scanBarFill = $('vscan-bar-fill');
+  const resultBox = $('version-check-result');
   const startedAt = Date.now();
   if (manual && checkBtn) {
     checkBtn.disabled = true;
     checkBtn.classList.add('is-checking');
-    if (checkLabel) checkLabel.textContent = 'Mencari update...';
+    if (checkLabel) checkLabel.textContent = 'Mencari dokumen...';
     if (statusEl) {
       statusEl.textContent = 'Memeriksa pembaruan sistem...';
       statusEl.style.color = '';
       statusEl.classList.add('version-checking-pulse');
+    }
+    if (betaWrap) {
+      betaWrap.hidden = true;
+      betaWrap.classList.add('hidden');
+    }
+    if (resultBox) {
+      resultBox.hidden = true;
+      resultBox.classList.add('hidden');
+    }
+    if (scanAnim) {
+      scanAnim.hidden = false;
+      scanAnim.classList.remove('hidden');
+    }
+    if (scanBarFill) {
+      scanBarFill.classList.remove('running');
+      void scanBarFill.offsetWidth;
+      scanBarFill.classList.add('running');
     }
   } else {
     renderAppVersionUi();
@@ -7351,44 +7417,46 @@ async function checkAppUpdate(manual = false) {
     const candidate = resolveRemoteUpdateCandidate(info);
     if (manual) {
       const elapsed = Date.now() - startedAt;
-      if (elapsed < 750) await new Promise((r) => setTimeout(r, 750 - elapsed));
+      if (elapsed < 5000) await new Promise((r) => setTimeout(r, 5000 - elapsed));
     }
     const activeVer = getEffectiveAppVersion();
     if (candidate && candidate.version && compareSemver(candidate.version, activeVer) > 0) {
       pendingAppUpdate = candidate;
+      manualUpdateCheckedResult = 'update';
       try { localStorage.setItem('mm_pending_update', JSON.stringify(candidate)); } catch {}
       renderAppVersionUi();
-      const dismissed = (() => {
-        try { return localStorage.getItem('mm_dismissed_update_version') || ''; } catch { return ''; }
-      })();
-      if (manual || dismissed !== candidate.version) {
-        openAppUpdateModal(candidate);
-      }
       return;
     }
     pendingAppUpdate = null;
+    if (manual) manualUpdateCheckedResult = 'latest';
     try {
       localStorage.removeItem('mm_pending_update');
       localStorage.removeItem('mm_dismissed_update_version');
     } catch {}
     renderAppVersionUi();
-    if (manual) {
-      showToast(`Aplikasi sudah menggunakan versi terbaru (v${activeVer}).`, 'success');
-    }
   } catch {
     if (manual) {
       const elapsed = Date.now() - startedAt;
-      if (elapsed < 750) await new Promise((r) => setTimeout(r, 750 - elapsed));
+      if (elapsed < 5000) await new Promise((r) => setTimeout(r, 5000 - elapsed));
+      manualUpdateCheckedResult = 'error';
     }
     renderAppVersionUi();
-    if (manual) {
-      showToast('Tidak dapat memeriksa update saat ini.', 'error');
-    }
   } finally {
-    if (manual && checkBtn) {
-      checkBtn.disabled = false;
-      checkBtn.classList.remove('is-checking');
-      if (checkLabel) checkLabel.textContent = 'Cek Update';
+    if (manual) {
+      if (scanAnim) {
+        scanAnim.hidden = true;
+        scanAnim.classList.add('hidden');
+      }
+      if (scanBarFill) scanBarFill.classList.remove('running');
+      if (betaWrap) {
+        betaWrap.hidden = false;
+        betaWrap.classList.remove('hidden');
+      }
+      if (checkBtn) {
+        checkBtn.disabled = false;
+        checkBtn.classList.remove('is-checking');
+        if (checkLabel) checkLabel.textContent = 'Cek Update';
+      }
     }
   }
 }

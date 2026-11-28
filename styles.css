@@ -4668,3 +4668,126 @@ html.theme-animating *::after {
 .field-info-btn:hover {
   background: var(--surface-alt);
 }
+
+.version-scan-box {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.vscan-docs {
+  position: relative;
+  width: 68px;
+  height: 44px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+.vscan-folder {
+  color: var(--primary);
+  opacity: 0.92;
+  animation: vscanFolderOpen 1.3s ease-in-out infinite;
+}
+.vscan-doc {
+  position: absolute;
+  left: 16px;
+  top: 10px;
+  color: var(--indigo, var(--primary));
+  background: var(--surface);
+  border-radius: 5px;
+  padding: 2px;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
+  opacity: 0;
+  animation: vscanSwipeDoc 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.vscan-doc.d2 {
+  animation-delay: 0.55s;
+}
+.vscan-doc.d3 {
+  animation-delay: 1.1s;
+  color: var(--income, #10b981);
+}
+.vscan-meta {
+  flex: 1;
+  min-width: 0;
+}
+.vscan-bar {
+  margin-top: 8px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.25);
+  overflow: hidden;
+}
+.vscan-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--primary), var(--income, #10b981));
+}
+.vscan-bar-fill.running {
+  animation: vscanProgress 5s linear forwards;
+}
+@keyframes vscanFolderOpen {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.07) rotate(-4deg); }
+}
+@keyframes vscanSwipeDoc {
+  0% {
+    opacity: 0;
+    transform: translateX(-6px) scale(0.76) rotate(-10deg);
+  }
+  20% {
+    opacity: 1;
+    transform: translateX(6px) translateY(-4px) scale(1) rotate(-3deg);
+  }
+  65% {
+    opacity: 1;
+    transform: translateX(28px) translateY(-2px) scale(1.02) rotate(6deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(46px) translateY(3px) scale(0.84) rotate(12deg);
+  }
+}
+@keyframes vscanProgress {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+
+.version-result-box {
+  margin-top: 10px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+.version-result-box.has-update {
+  border-color: rgba(16, 185, 129, 0.4);
+  background: rgba(16, 185, 129, 0.08);
+}
+.version-result-box.is-latest {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-color: rgba(16, 185, 129, 0.32);
+  color: var(--income, #059669);
+  font-weight: 600;
+}
+.version-result-box.is-error {
+  border-color: rgba(239, 68, 68, 0.35);
+  color: var(--expense, #dc2626);
+}
+.version-result-list {
+  margin: 8px 0 0 18px;
+  padding: 0;
+}
+.version-result-list li + li {
+  margin-top: 4px;
+}
