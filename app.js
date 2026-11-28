@@ -539,7 +539,7 @@ function enhanceSearchSelect(select) {
 
   function renderOptions(filter = '') {
     const q = filter.trim().toLowerCase();
-    const opts = Array.from(select.options);
+    const opts = Array.from(select.options).filter((o) => !o.hidden && !o.disabled);
     const filtered = opts.filter((o) => o.text.toLowerCase().includes(q) || o.value.toLowerCase().includes(q));
     let html = filtered.length
       ? filtered.map((o) => `<button type="button" class="ss-option ${o.value === select.value ? 'selected' : ''}" data-ss-val="${escapeHtml(o.value)}">${escapeHtml(o.text)}</button>`).join('')
