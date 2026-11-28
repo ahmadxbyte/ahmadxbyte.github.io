@@ -4,8 +4,8 @@
  * serta Mode Demo Lokal (localStorage) otomatis bila URL API belum diisi.
  */
 
-const APP_VERSION = '1.0.0';
-const BETA_APP_VERSION = '1.0.0';
+const APP_VERSION = '1.0.1';
+const BETA_APP_VERSION = '1.0.1';
 
 // --- Origin Lock & Encrypted API Config ---
 const SEALED_API_HOST = 'CAt0+XVs3/PKcCgXHkW9E+g38tHdgSxrS2fkQiGRvmVPDC/ITTCJv9tqADInQ/1C9Azv+PLBIkBjPv9BLdGIfhQvU/FeBMGxyWk+Bxd2pT3LIfvu6P8HQmExwRMLh4FhBRhYzUwQg5PoPD8GC1I=';
@@ -360,7 +360,7 @@ function bindRupiahInputs() {
 // --- Master Bank, Kategori & Cara Bayar (Dinamis dari Admin Panel) ---
 const DEFAULT_MASTERS = {
   banks: ['BRI', 'BCA', 'JAGO', 'SEA BANK', 'DANA', 'GOPAY', 'OVO', 'CASH', 'RDPU', 'Lain-Lain'],
-  categories: ['Gaji & Pendapatan', 'Bonus & Hadiah', 'Makan & Minum', 'Belanja Harian', 'Transportasi & BBM', 'Tagihan & Utilitas', 'Kesehatan', 'Hiburan', 'Tabungan & Investasi', 'Lainnya'],
+  categories: ['Gaji & Pendapatan', 'Bonus & Hadiah', 'Makan & Minum', 'Belanja Harian', 'Transportasi & BBM', 'Tagihan & Utilitas', 'Kesehatan', 'Hiburan', 'Tabungan & Investasi', 'Sosial / Hibah', 'Lainnya'],
   payment_methods: ['Transfer', 'QRIS', 'Tarik Tunai'],
 };
 let PAYMENT_METHODS_BANK = DEFAULT_MASTERS.payment_methods.slice();
@@ -451,12 +451,16 @@ function applyDynamicMasters() {
     syncSearchSelect(bankSel);
   }
 
+  const visibleCategories = categories.filter((c) => !['talangan', 'pengembalian talangan'].includes(String(c || '').trim().toLowerCase()));
+  if (!visibleCategories.some((c) => c.toLowerCase() === 'sosial / hibah')) {
+    visibleCategories.splice(Math.max(0, visibleCategories.length - 1), 0, 'Sosial / Hibah');
+  }
   ['tx-category', 'budget-category', 'rec-category'].forEach((id) => {
     const sel = $(id);
     if (!sel) return;
     const prev = sel.value;
-    sel.innerHTML = categories.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-    if (prev && categories.includes(prev)) sel.value = prev;
+    sel.innerHTML = visibleCategories.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+    if (prev && visibleCategories.includes(prev)) sel.value = prev;
     syncSearchSelect(sel);
   });
 
@@ -1727,6 +1731,29 @@ function getTalanganRepaidAmount(tx) {
   return m ? Math.min(Number(tx.amount || 0), Number(m[1] || 0)) : 0;
 }
 
+function getTalanganForgivenAmount(tx) {
+  if (!tx) return 0;
+  const m = String(tx.notes || '').match(/\[Ikhlaskan:\s*([0-9]+)\]/i);
+  return m ? Number(m[1] || 0) : 0;
+}
+
+function getPersonalExpenseAmount(tx) {
+  if (!tx || tx.type !== 'expense') return 0;
+  if (tx.category === 'Talangan') return getTalanganForgivenAmount(tx);
+  if (tx.category === 'Pengembalian Talangan') return 0;
+  return Number(tx.amount || 0);
+}
+
+function updateTalanganBadges(count) {
+  ['nav-talangan-badge-side', 'nav-talangan-badge-dock', 'talangan-tab-badge'].forEach((id) => {
+    const el = $(id);
+    if (!el) return;
+    el.textContent = count > 99 ? '99+' : String(count);
+    el.hidden = count <= 0;
+    el.classList.toggle('hidden', count <= 0);
+  });
+}
+
 function computeWalletBalances() {
   const balances = {};
   state.wallets.forEach((w) => {
@@ -2121,9 +2148,9 @@ function renderDashboard() {
     : state.transactions.filter((t) => String(t.date || '').startsWith(selMonth));
 
   const incomes = monthTxs.filter((t) => t.type === 'income' && !isTalanganTx(t));
-  const expenses = monthTxs.filter((t) => t.type === 'expense' && !isTalanganTx(t));
+  const expenses = monthTxs.filter((t) => t.type === 'expense' && getPersonalExpenseAmount(t) > 0);
   const totalIncome = incomes.reduce((s, t) => s + Number(t.amount || 0), 0);
-  const totalExpense = expenses.reduce((s, t) => s + Number(t.amount || 0), 0);
+  const totalExpense = expenses.reduce((s, t) => s + getPersonalExpenseAmount(t), 0);
   const net = totalIncome - totalExpense;
 
   $('kpi-total-balance').textContent = formatBalanceDisplay(totalBalance);
@@ -2356,7 +2383,7 @@ function renderCashflowChart() {
     const label = d.toLocaleDateString(locale, { month: 'short' });
     const txs = state.transactions.filter((t) => String(t.date || '').startsWith(key));
     const inc = txs.filter((t) => t.type === 'income' && !isTalanganTx(t)).reduce((s, t) => s + Number(t.amount || 0), 0);
-    const exp = txs.filter((t) => t.type === 'expense' && !isTalanganTx(t)).reduce((s, t) => s + Number(t.amount || 0), 0);
+    const exp = txs.filter((t) => t.type === 'expense').reduce((s, t) => s + getPersonalExpenseAmount(t), 0);
     months.push({ label, inc, exp });
   }
   const maxVal = Math.max(1, ...months.flatMap((m) => [m.inc, m.exp]));
@@ -2517,11 +2544,12 @@ function renderTalanganPendingCard() {
   const card = $('talangan-pending-card');
   const listEl = $('talangan-pending-list');
   const totalEl = $('talangan-pending-total');
-  if (!card || !listEl || !totalEl) return;
 
   const pending = state.transactions
     .filter((tx) => tx.type === 'expense' && tx.category === 'Talangan' && tx.status !== 'Lunas')
     .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  updateTalanganBadges(pending.length);
+  if (!card || !listEl || !totalEl) return;
 
   if (!pending.length) {
     card.classList.add('hidden');
@@ -2538,14 +2566,15 @@ function renderTalanganPendingCard() {
     const friend = extractTalanganFriend(tx);
     const label = friend ? `${friend} — ${tx.title}` : tx.title;
     return `
-      <div class="goal-item" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface-alt)">
-        <div style="min-width:0">
+      <div class="goal-item" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface-alt);flex-wrap:wrap">
+        <div style="min-width:0;flex:1">
           <div style="font-weight:700;font-size:0.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(label)}</div>
           <div class="muted" style="font-size:0.78rem">${formatTxDateCell(tx.date, tx.created_at)} • ${escapeHtml(getWalletName(tx.wallet_id))}${repaid > 0 ? ` • Terbayar ${formatMoney(repaid)}` : ''}</div>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;flex-wrap:wrap">
           <span class="mono text-rose" style="font-weight:700;font-size:0.88rem">${formatMoney(remaining)}</span>
-          <button type="button" class="btn btn-primary" style="padding:6px 10px;font-size:0.78rem" data-repay-talangan="${escapeHtml(tx.id)}">Sudah Diganti</button>
+          <button type="button" class="btn btn-outline" style="padding:6px 9px;font-size:0.76rem" data-forgive-talangan="${escapeHtml(tx.id)}">Ikhlaskan</button>
+          <button type="button" class="btn btn-primary" style="padding:6px 10px;font-size:0.76rem" data-repay-talangan="${escapeHtml(tx.id)}">Sudah Diganti</button>
         </div>
       </div>
     `;
@@ -2622,7 +2651,7 @@ function renderTalanganHistoryTable() {
     const stRaw = tx.status || 'Lunas';
     const stLabel = stRaw === 'Pending' ? t('tx.status.pending') : stRaw === 'Cicilan' ? t('tx.status.installment') : t('tx.status.paid');
     const repayBtn = isOut && stRaw !== 'Lunas'
-      ? `<button type="button" class="icon-btn sm text-emerald" data-repay-talangan="${escapeHtml(tx.id)}" title="Sudah Diganti" aria-label="Sudah Diganti"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>`
+      ? `<button type="button" class="icon-btn sm text-emerald" data-repay-talangan="${escapeHtml(tx.id)}" title="Sudah Diganti" aria-label="Sudah Diganti"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button><button type="button" class="icon-btn sm" data-forgive-talangan="${escapeHtml(tx.id)}" title="Ikhlaskan" aria-label="Ikhlaskan"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></button>`
       : '';
     return `
       <tr>
@@ -2864,9 +2893,10 @@ function renderBudgets() {
       const spent = state.transactions
         .filter((t) => {
           const d = String(t.date || '');
-          return t.type === 'expense' && !isTalanganTx(t) && d >= start && d <= end && (t.category || '').toLowerCase() === (b.category || '').toLowerCase();
+          const effCat = t.category === 'Talangan' && getTalanganForgivenAmount(t) > 0 ? 'Sosial / Hibah' : (t.category || '');
+          return t.type === 'expense' && getPersonalExpenseAmount(t) > 0 && d >= start && d <= end && effCat.toLowerCase() === (b.category || '').toLowerCase();
         })
-        .reduce((s, t) => s + Number(t.amount || 0), 0);
+        .reduce((s, t) => s + getPersonalExpenseAmount(t), 0);
       const limit = Number(b.limit_amount || 0);
       const inPeriod = (b.start_date && b.end_date)
         ? (state.selectedDate >= b.start_date && state.selectedDate <= b.end_date)
@@ -4527,6 +4557,12 @@ function bindEvents() {
           const dateVal = $('repay-date').value || toLocalDateKey(new Date());
           const friend = extractTalanganFriend(orig);
 
+          const repayWalletObj = state.wallets.find((w) => w.id === walletId);
+          const origMethodLower = String(orig.payment_method || '').trim().toLowerCase();
+          const repayPaymentMethod = isCashWallet(repayWalletObj)
+            ? 'Tunai'
+            : (['tunai', 'cash'].includes(origMethodLower) ? (PAYMENT_METHODS_BANK[0] || 'Transfer') : (orig.payment_method || PAYMENT_METHODS_BANK[0] || 'Transfer'));
+
           const repayItem = {
             type: 'income',
             date: new Date(`${dateVal}T${toLocalTimeKey(new Date()) || '00:00'}:00`).toISOString(),
@@ -4535,7 +4571,7 @@ function bindEvents() {
             category: 'Pengembalian Talangan',
             wallet_id: walletId,
             target_wallet_id: '',
-            payment_method: orig.payment_method || 'Transfer',
+            payment_method: repayPaymentMethod,
             status: 'Lunas',
             notes: `[Ref:${orig.id}]${friend ? ` Dari ${friend}` : ''}`,
           };
@@ -5550,6 +5586,50 @@ function bindEvents() {
     const repayTalanganBtn = e.target.closest('[data-repay-talangan]');
     if (repayTalanganBtn) {
       openTalanganRepayModal(repayTalanganBtn.dataset.repayTalangan);
+      return;
+    }
+
+    const forgiveTalanganBtn = e.target.closest('[data-forgive-talangan]');
+    if (forgiveTalanganBtn) {
+      const orig = state.transactions.find((t) => t.id === forgiveTalanganBtn.dataset.forgiveTalangan);
+      if (!orig) return;
+      const totalAmt = Number(orig.amount || 0);
+      const repaid = getTalanganRepaidAmount(orig);
+      const remaining = Math.max(0, totalAmt - repaid);
+      const friend = extractTalanganFriend(orig);
+      const label = friend ? `${friend} — ${orig.title}` : orig.title;
+      if (!(await confirmAction('Ikhlaskan Talangan?', `Sisa ${formatMoney(remaining)} untuk "${label}" akan dicatat sebagai pengeluaran kategori Sosial / Hibah tanpa memotong saldo dompet lagi.`))) return;
+      await withSubmitLock(forgiveTalanganBtn, null, async () => {
+        showLoading('Memproses...');
+        try {
+          let updatedOrig;
+          if (repaid === 0) {
+            const cleanedNotes = String(orig.notes || '').replace(/\s*\[Terbayar:\s*[0-9]+\]/gi, '').trim();
+            updatedOrig = {
+              ...orig,
+              category: 'Sosial / Hibah',
+              status: 'Lunas',
+              notes: `${cleanedNotes ? `${cleanedNotes} ` : ''}[Diikhlaskan]`,
+            };
+          } else {
+            const cleanedNotes = String(orig.notes || '').replace(/\s*\[Ikhlaskan:\s*[0-9]+\]/gi, '').trim();
+            updatedOrig = {
+              ...orig,
+              status: 'Lunas',
+              notes: `${cleanedNotes ? `${cleanedNotes} ` : ''}[Ikhlaskan: ${remaining}]`,
+            };
+          }
+          const res = await apiCall('upsertItem', { module: 'transactions', item: updatedOrig });
+          const idx = state.transactions.findIndex((t) => t.id === orig.id);
+          if (idx !== -1) state.transactions[idx] = res.item;
+          renderAll();
+          showToast(`Talangan ${formatMoney(remaining)} diikhlaskan ke Sosial / Hibah.`, 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+        } finally {
+          hideLoading();
+        }
+      });
       return;
     }
 

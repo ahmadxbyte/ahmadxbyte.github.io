@@ -3110,6 +3110,37 @@ html[data-ui-style="glassesbubble"][data-theme="dark"] {
   border-radius: 8px;
   font-size: 0.8rem;
 }
+.nav-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--rose, #ef4444);
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1;
+  margin-left: auto;
+}
+.nav-count-badge.inline {
+  margin-left: 5px;
+  min-width: 17px;
+  height: 17px;
+  font-size: 0.65rem;
+}
+.nav-count-badge.dock {
+  position: absolute;
+  top: 4px;
+  right: 12px;
+  margin-left: 0;
+  min-width: 16px;
+  height: 16px;
+  font-size: 0.62rem;
+  padding: 0 4px;
+}
 .subtab-btn.active {
   background: var(--surface);
   color: var(--primary);

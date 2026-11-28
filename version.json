@@ -1,11 +1,22 @@
 {
-  "version": "1.0.0",
+  "version": "1.0.1",
   "releasedAt": "2026-11-28",
   "notes": [
-    "Rilis v1.0.0: Validasi cara bayar Cash/Bank, proteksi saldo dompet anti-minus, dan asisten keuangan The Hawa"
+    "Badge pengingat talangan belum lunas di menu Mutasi & tab Talangan",
+    "Fitur Ikhlaskan talangan ke kategori Sosial / Hibah",
+    "Kategori Talangan disembunyikan dari form transaksi biasa & cara bayar pengembalian otomatis"
   ],
   "beta": null,
   "history": [
+    {
+      "version": "1.0.1",
+      "releasedAt": "2026-11-28",
+      "notes": [
+        "Badge pengingat talangan belum lunas di menu Mutasi & tab Talangan",
+        "Fitur Ikhlaskan talangan ke kategori Sosial / Hibah",
+        "Kategori Talangan disembunyikan dari form transaksi biasa & cara bayar pengembalian otomatis"
+      ]
+    },
     {
       "version": "1.0.0",
       "releasedAt": "2026-11-28",

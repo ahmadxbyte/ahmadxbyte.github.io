@@ -37,7 +37,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="styles.css?v=20261128av"/>
+    <link rel="stylesheet" href="styles.css?v=20261128aw"/>
   </head>
   <body>
     <!-- Toast notification -->
@@ -168,6 +168,7 @@
           <button type="button" class="nav-item" data-view="transactions">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
             <span data-i18n="nav.transactions">Mutasi</span>
+            <span id="nav-talangan-badge-side" class="nav-count-badge hidden" hidden>0</span>
           </button>
           <button type="button" class="nav-item" data-view="wallets">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
@@ -359,7 +360,10 @@
         <section id="view-transactions" class="view-section hidden">
           <div id="tx-subtabs" class="subtabs" role="tablist">
             <button type="button" class="subtab-btn active" data-tx-subtab="riwayat" data-jump-view="transactions">Riwayat</button>
-            <button type="button" id="btn-tab-talangan" class="subtab-btn hidden" hidden data-tx-subtab="talangan">Talangan</button>
+            <button type="button" id="btn-tab-talangan" class="subtab-btn hidden" hidden data-tx-subtab="talangan">
+              <span>Talangan</span>
+              <span id="talangan-tab-badge" class="nav-count-badge inline hidden" hidden>0</span>
+            </button>
             <button type="button" class="subtab-btn" data-view="documents" data-jump-view="documents">Kwitansi &amp; Langganan</button>
           </div>
           <div id="tx-riwayat-toolbar" class="toolbar">
@@ -941,9 +945,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
           <span data-i18n="nav.dashboard">Beranda</span>
         </button>
-        <button type="button" class="bottom-nav-btn" data-view="transactions">
+        <button type="button" class="bottom-nav-btn" data-view="transactions" style="position:relative">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
           <span data-i18n="nav.transactions">Mutasi</span>
+          <span id="nav-talangan-badge-dock" class="nav-count-badge dock hidden" hidden>0</span>
         </button>
         <button type="button" id="btn-mobile-fab-tx" class="bottom-nav-add" aria-label="Scan / Catat Transaksi">
           <svg class="scan-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -1614,8 +1619,7 @@
                 <option value="Kesehatan">Kesehatan</option>
                 <option value="Hiburan">Hiburan</option>
                 <option value="Tabungan &amp; Investasi">Tabungan &amp; Investasi</option>
-                <option value="Talangan">Talangan</option>
-                <option value="Pengembalian Talangan">Pengembalian Talangan</option>
+                <option value="Sosial / Hibah">Sosial / Hibah</option>
                 <option value="Lainnya">Lainnya</option>
               </select>
             </div>
@@ -1883,8 +1887,7 @@
                 <option value="Transportasi &amp; BBM">Transportasi &amp; BBM</option>
                 <option value="Hiburan">Hiburan</option>
                 <option value="Tabungan &amp; Investasi">Tabungan &amp; Investasi</option>
-                <option value="Talangan">Talangan</option>
-                <option value="Pengembalian Talangan">Pengembalian Talangan</option>
+                <option value="Sosial / Hibah">Sosial / Hibah</option>
                 <option value="Lainnya">Lainnya</option>
               </select>
             </div>
@@ -2384,7 +2387,7 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-    <script src="i18n.js?v=20261128av"></script>
-    <script src="app.js?v=20261128av"></script>
+    <script src="i18n.js?v=20261128aw"></script>
+    <script src="app.js?v=20261128aw"></script>
   </body>
 </html>
