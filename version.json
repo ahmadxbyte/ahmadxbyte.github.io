@@ -14,14 +14,21 @@
     "releasedAt": "2026-11-29",
     "notes": [
       "Program Referral v1.0.2-beta.2: ajak hingga 10 teman beli paket, raih diskon 3% per teman (maks. 30%) untuk pembayaran berikutnya & kuota reset otomatis",
-      "Kunci Aplikasi & Login Cepat dengan Biometrik (Face ID / Sidik Jari)",
-      "Mode Offline dengan Snapshot Data & Antrean Sinkron Otomatis",
-      "Indikator Status Offline & Antrean Sinkronisasi",
-      "Pencarian Lanjutan pada Data Transaksi & Talangan (nama, dompet, nominal, tanggal, catatan)",
-      "Financial Health Score (0-100) & Insight Mingguan Otomatis dari The Hawa"
+      "Info jumlah ajakan referral berhasil & potongan harga pembayaran berikutnya pada kartu Paket & Lisensi Aktif"
     ]
   },
   "history": [
+    {
+      "version": "1.0.2-beta.1",
+      "releasedAt": "2026-11-28",
+      "notes": [
+        "Kunci Aplikasi & Login Cepat dengan Biometrik (Face ID / Sidik Jari)",
+        "Mode Offline dengan Snapshot Data & Antrean Sinkron Otomatis",
+        "Indikator Status Offline & Antrean Sinkronisasi",
+        "Pencarian Lanjutan pada Data Transaksi & Talangan (nama, dompet, nominal, tanggal, catatan)",
+        "Financial Health Score (0-100) & Insight Mingguan Otomatis dari The Hawa"
+      ]
+    },
     {
       "version": "1.0.1",
       "releasedAt": "2026-11-28",
