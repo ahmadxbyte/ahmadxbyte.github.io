@@ -7169,12 +7169,16 @@ function bindAdminEvents() {
       } else {
         nameEl.textContent = activeGroup.user_name;
         metaEl.textContent = `${activeGroup.user_email} • Paket ${String(activeGroup.user_tier).toUpperCase()}`;
-        boxEl.innerHTML = activeGroup.msgs.map((m) => `
+        boxEl.innerHTML = activeGroup.msgs.map((m) => {
+          const topicText = m.sender !== 'admin' ? String(m.topic || '').trim() : '';
+          return `
           <div class="chat-bubble ${m.sender === 'admin' ? 'from-user' : 'from-admin'}">
+            ${topicText ? `<div class="chat-bubble-topic"><strong>${escapeHtml(topicText)}</strong></div>` : ''}
             <div>${escapeHtml(m.message)}</div>
             <span class="chat-bubble-meta">${m.sender === 'admin' ? 'Admin' : escapeHtml(activeGroup.user_name)} • ${escapeHtml(String(m.created_at || '').slice(0, 16).replace('T', ' '))}</span>
           </div>
-        `).join('');
+        `;
+        }).join('');
         boxEl.scrollTop = boxEl.scrollHeight;
       }
     }
