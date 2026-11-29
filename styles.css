@@ -4967,10 +4967,37 @@ html.theme-animating *::after {
   max-height: 240px;
   min-height: 120px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: 10px;
   border-radius: 12px;
   background: var(--surface-alt);
   border: 1px solid var(--border);
+}
+
+#modal-support .modal-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#modal-support #support-chat-thread {
+  flex: 1 1 auto;
+  min-height: 140px;
+  max-height: 36dvh;
+}
+
+.admin-chat-detail-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 140px);
+  overflow: hidden;
+}
+
+.admin-chat-detail-panel #admin-chat-thread-box {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none !important;
 }
 .chat-bubble {
   max-width: 85%;
@@ -5068,7 +5095,9 @@ html.theme-animating *::after {
     display: none;
   }
   .admin-chat-layout.mobile-thread-open .admin-chat-detail-panel {
-    display: block;
+    display: flex;
+    height: calc(100dvh - 150px);
+    max-height: calc(100dvh - 150px);
   }
   .admin-chat-layout.mobile-thread-open .admin-chat-mobile-back {
     display: inline-flex;
@@ -5077,6 +5106,8 @@ html.theme-animating *::after {
     max-height: none;
   }
   .admin-chat-layout.mobile-thread-open #admin-chat-thread-box {
-    max-height: 55vh !important;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none !important;
   }
 }
