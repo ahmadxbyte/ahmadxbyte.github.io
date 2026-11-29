@@ -1,32 +1,28 @@
 {
-  "version": "1.0.1",
-  "releasedAt": "2026-11-28",
+  "version": "1.0.2",
+  "releasedAt": "2026-11-29",
   "notes": [
-    "Badge pengingat talangan belum lunas di menu Mutasi & tab Talangan",
-    "Fitur Ikhlaskan talangan ke kategori Sosial / Hibah",
-    "Kategori Talangan disembunyikan dari form transaksi biasa & cara bayar pengembalian otomatis",
-    "Tutorial interaktif khusus fitur Talangan (otomatis hanya fitur baru bagi user yang sudah selesai tutorial)",
-    "Pembaruan teks panduan Asisten Keuangan The Hawa & tema GTA VI",
-    "Optimasi sinkronisasi pembaruan & lifecycle masa aktif paket"
+    "Kunci Aplikasi & Login Cepat dengan Biometrik (Face ID / Sidik Jari)",
+    "Mode Offline dengan Snapshot Data & Antrean Sinkron Otomatis",
+    "Indikator Status Offline & Antrean Sinkronisasi",
+    "Pencarian Lanjutan pada Data Transaksi & Talangan (nama, dompet, nominal, tanggal, catatan)",
+    "Financial Health Score (0-100) & Insight Mingguan Otomatis dari The Hawa",
+    "Program Referral: ajak hingga 10 teman beli paket lisensi, raih diskon 3% per teman (maks. 30%) untuk pembayaran berikutnya & kuota reset otomatis",
+    "Info harga pembayaran berikutnya, kode lisensi terpakai & jumlah ajakan referral berhasil pada kartu Paket & Lisensi Aktif"
   ],
-  "beta": {
-    "version": "1.0.2-beta.2",
-    "releasedAt": "2026-11-29",
-    "notes": [
-      "Program Referral v1.0.2-beta.2: ajak hingga 10 teman beli paket, raih diskon 3% per teman (maks. 30%) untuk pembayaran berikutnya & kuota reset otomatis",
-      "Info jumlah ajakan referral berhasil & potongan harga pembayaran berikutnya pada kartu Paket & Lisensi Aktif"
-    ]
-  },
+  "beta": null,
   "history": [
     {
-      "version": "1.0.2-beta.1",
-      "releasedAt": "2026-11-28",
+      "version": "1.0.2",
+      "releasedAt": "2026-11-29",
       "notes": [
         "Kunci Aplikasi & Login Cepat dengan Biometrik (Face ID / Sidik Jari)",
         "Mode Offline dengan Snapshot Data & Antrean Sinkron Otomatis",
         "Indikator Status Offline & Antrean Sinkronisasi",
         "Pencarian Lanjutan pada Data Transaksi & Talangan (nama, dompet, nominal, tanggal, catatan)",
-        "Financial Health Score (0-100) & Insight Mingguan Otomatis dari The Hawa"
+        "Financial Health Score (0-100) & Insight Mingguan Otomatis dari The Hawa",
+        "Program Referral: ajak hingga 10 teman beli paket lisensi, raih diskon 3% per teman (maks. 30%) untuk pembayaran berikutnya & kuota reset otomatis",
+        "Info harga pembayaran berikutnya, kode lisensi terpakai & jumlah ajakan referral berhasil pada kartu Paket & Lisensi Aktif"
       ]
     },
     {
