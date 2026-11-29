@@ -1831,6 +1831,30 @@ function applyTierVisibility() {
     const expText = state.user?.expires_at ? ` • Aktif s/d ${formatDate(String(state.user.expires_at).slice(0, 10))}` : '';
     meta.textContent = `Maks. ${info.maxWallets} Dompet${expText}`;
   }
+  const cfg = getPricingForTier(tier);
+  const basePrice = (Number(cfg.promo_price) > 0 && Number(cfg.promo_price) < Number(cfg.price))
+    ? Number(cfg.promo_price)
+    : Number(cfg.price);
+  const showRefRow = isBeta102b2Active() && !isDemoPreview() && !!state.user;
+  const qCount = Math.min(10, Number(state.referral?.qualified_count || 0));
+  const discPct = showRefRow ? Math.min(30, Number(state.referral?.discount_pct ?? (qCount * 3))) : 0;
+  const nextPrice = discPct > 0 ? Math.max(0, Math.round(basePrice * (100 - discPct) / 100)) : basePrice;
+  if ($('set-plan-next-price')) {
+    $('set-plan-next-price').textContent = discPct > 0
+      ? `${formatMoney(nextPrice)} (hemat ${discPct}%)`
+      : formatMoney(nextPrice);
+  }
+  if ($('set-plan-used-code')) {
+    $('set-plan-used-code').textContent = String(state.user?.license_code || '').trim() || (isDemoPreview() ? 'DEMO' : '-');
+  }
+  const refRow = $('set-plan-ref-row');
+  if (refRow) {
+    refRow.hidden = !showRefRow;
+    refRow.classList.toggle('hidden', !showRefRow);
+  }
+  if ($('set-plan-ref-count')) {
+    $('set-plan-ref-count').textContent = `${qCount} / 10 teman (Diskon ${discPct}%)`;
+  }
 }
 
 const DEFAULT_AVATAR_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';

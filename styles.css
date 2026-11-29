@@ -5082,6 +5082,27 @@ html.theme-animating *::after {
   opacity: 0.75;
   margin-top: 3px;
 }
+.plan-detail-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  margin: 8px 0 4px;
+  font-size: 0.8rem;
+}
+.plan-detail-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.plan-detail-row strong {
+  text-align: right;
+  word-break: break-all;
+}
 .referral-code-box {
   display: flex;
   align-items: center;
@@ -5112,7 +5133,28 @@ html.theme-animating *::after {
   gap: 14px;
 }
 @media (min-width: 820px) {
-  .referral-code-box {
+  .plan-detail-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  margin: 8px 0 4px;
+  font-size: 0.8rem;
+}
+.plan-detail-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.plan-detail-row strong {
+  text-align: right;
+  word-break: break-all;
+}
+.referral-code-box {
   display: flex;
   align-items: center;
   justify-content: space-between;
