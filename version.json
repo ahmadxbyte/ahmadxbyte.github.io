@@ -2,13 +2,14 @@
   "version": "1.0.2",
   "releasedAt": "2026-11-29",
   "notes": [
-    "Kunci Aplikasi & Login Cepat dengan Biometrik (Face ID / Sidik Jari)",
-    "Mode Offline dengan Snapshot Data & Antrean Sinkron Otomatis",
-    "Indikator Status Offline & Antrean Sinkronisasi",
-    "Pencarian Lanjutan pada Data Transaksi & Talangan (nama, dompet, nominal, tanggal, catatan)",
-    "Financial Health Score (0-100) & Insight Mingguan Otomatis dari The Hawa",
-    "Program Referral: ajak hingga 10 teman beli paket lisensi, raih diskon 3% per teman (maks. 30%) untuk pembayaran berikutnya & kuota reset otomatis",
-    "Info harga pembayaran berikutnya, kode lisensi terpakai & jumlah ajakan referral berhasil pada kartu Paket & Lisensi Aktif"
+    "[Semua Paket] Kunci Aplikasi & Login Cepat dengan Biometrik (Face ID / Sidik Jari)",
+    "[Semua Paket] Mode Offline dengan Snapshot Data & Antrean Sinkron Otomatis",
+    "[Semua Paket] Indikator Status Offline & Antrean Sinkronisasi",
+    "[Semua Paket] Pencarian Lanjutan pada Data Transaksi & Talangan (nama, dompet, nominal, tanggal, catatan)",
+    "[Medium & Extra] Financial Health Score (0-100) di Dashboard",
+    "[Khusus Extra] Insight Mingguan Otomatis dari Asisten Keuangan The Hawa",
+    "[Semua Paket] Program Referral: ajak hingga 10 teman beli paket lisensi, raih diskon 3% per teman (maks. 30%) untuk pembayaran berikutnya & kuota reset otomatis",
+    "[Semua Paket] Info harga pembayaran berikutnya, kode lisensi terpakai & jumlah ajakan referral berhasil pada kartu Paket & Lisensi Aktif"
   ],
   "beta": null,
   "history": [
@@ -16,32 +17,35 @@
       "version": "1.0.2",
       "releasedAt": "2026-11-29",
       "notes": [
-        "Kunci Aplikasi & Login Cepat dengan Biometrik (Face ID / Sidik Jari)",
-        "Mode Offline dengan Snapshot Data & Antrean Sinkron Otomatis",
-        "Indikator Status Offline & Antrean Sinkronisasi",
-        "Pencarian Lanjutan pada Data Transaksi & Talangan (nama, dompet, nominal, tanggal, catatan)",
-        "Financial Health Score (0-100) & Insight Mingguan Otomatis dari The Hawa",
-        "Program Referral: ajak hingga 10 teman beli paket lisensi, raih diskon 3% per teman (maks. 30%) untuk pembayaran berikutnya & kuota reset otomatis",
-        "Info harga pembayaran berikutnya, kode lisensi terpakai & jumlah ajakan referral berhasil pada kartu Paket & Lisensi Aktif"
+        "[Semua Paket] Kunci Aplikasi & Login Cepat dengan Biometrik (Face ID / Sidik Jari)",
+        "[Semua Paket] Mode Offline dengan Snapshot Data & Antrean Sinkron Otomatis",
+        "[Semua Paket] Indikator Status Offline & Antrean Sinkronisasi",
+        "[Semua Paket] Pencarian Lanjutan pada Data Transaksi & Talangan (nama, dompet, nominal, tanggal, catatan)",
+        "[Medium & Extra] Financial Health Score (0-100) di Dashboard",
+        "[Khusus Extra] Insight Mingguan Otomatis dari Asisten Keuangan The Hawa",
+        "[Semua Paket] Program Referral: ajak hingga 10 teman beli paket lisensi, raih diskon 3% per teman (maks. 30%) untuk pembayaran berikutnya & kuota reset otomatis",
+        "[Semua Paket] Info harga pembayaran berikutnya, kode lisensi terpakai & jumlah ajakan referral berhasil pada kartu Paket & Lisensi Aktif"
       ]
     },
     {
       "version": "1.0.1",
       "releasedAt": "2026-11-28",
       "notes": [
-        "Badge pengingat talangan belum lunas di menu Mutasi & tab Talangan",
-        "Fitur Ikhlaskan talangan ke kategori Sosial / Hibah",
-        "Kategori Talangan disembunyikan dari form transaksi biasa & cara bayar pengembalian otomatis",
-        "Tutorial interaktif khusus fitur Talangan (otomatis hanya fitur baru bagi user yang sudah selesai tutorial)",
-        "Pembaruan teks panduan Asisten Keuangan The Hawa & tema GTA VI",
-        "Optimasi sinkronisasi pembaruan & lifecycle masa aktif paket"
+        "[Semua Paket] Badge pengingat talangan belum lunas di menu Mutasi & tab Talangan",
+        "[Semua Paket] Fitur Ikhlaskan talangan ke kategori Sosial / Hibah",
+        "[Semua Paket] Kategori Talangan disembunyikan dari form transaksi biasa & cara bayar pengembalian otomatis",
+        "[Semua Paket] Tutorial interaktif khusus fitur Talangan (otomatis hanya fitur baru bagi user yang sudah selesai tutorial)",
+        "[Khusus Extra] Pembaruan teks panduan Asisten Keuangan The Hawa",
+        "[Semua Paket] Tema tampilan GTA VI (Vice Neon)",
+        "[Semua Paket] Optimasi sinkronisasi pembaruan & lifecycle masa aktif paket"
       ]
     },
     {
       "version": "1.0.0",
       "releasedAt": "2026-11-28",
       "notes": [
-        "Rilis v1.0.0: Validasi cara bayar Cash/Bank, proteksi saldo dompet anti-minus, dan asisten keuangan The Hawa"
+        "[Semua Paket] Rilis v1.0.0: Validasi cara bayar Cash/Bank & proteksi saldo dompet anti-minus",
+        "[Khusus Extra] Asisten Keuangan AI The Hawa"
       ]
     }
   ]
