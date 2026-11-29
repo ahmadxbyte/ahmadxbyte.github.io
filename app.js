@@ -7174,7 +7174,7 @@ function bindAdminEvents() {
           return `
           <div class="chat-bubble ${m.sender === 'admin' ? 'from-user' : 'from-admin'}">
             ${topicText ? `<div class="chat-bubble-topic"><strong>${escapeHtml(topicText)}</strong></div>` : ''}
-            <div>${escapeHtml(m.message)}</div>
+            <div class="chat-bubble-text">${escapeHtml(m.message)}</div>
             <span class="chat-bubble-meta">${m.sender === 'admin' ? 'Admin' : escapeHtml(activeGroup.user_name)} • ${escapeHtml(String(m.created_at || '').slice(0, 16).replace('T', ' '))}</span>
           </div>
         `;
@@ -7202,8 +7202,10 @@ function bindAdminEvents() {
   };
 
   const shownAdminSupportNotifIds = new Set();
+  let isPollingAdminSupport = false;
   const pollAdminSupportNotifications = async () => {
-    if (!adminKeySession || !isOnlineMode()) return;
+    if (!adminKeySession || !isOnlineMode() || isPollingAdminSupport) return;
+    isPollingAdminSupport = true;
     try {
       const res = await apiCall('adminGetSupportChats', { admin_key: adminKeySession });
       adminChatMessages = res.messages || [];
@@ -7220,12 +7222,16 @@ function bindAdminEvents() {
           { type: 'admin_support', user_id: m.user_id }
         );
       }
-    } catch {}
+    } catch {} finally {
+      isPollingAdminSupport = false;
+    }
   };
   if (adminKeySession) pollAdminSupportNotifications();
   setInterval(() => {
-    if (adminKeySession && isAdminRouteActive()) pollAdminSupportNotifications();
-  }, 30000);
+    if (adminKeySession && isAdminRouteActive() && document.visibilityState === 'visible') {
+      pollAdminSupportNotifications();
+    }
+  }, 5000);
 
   const setAdminTab = (target) => {
     const resolved = target === 'users' ? 'masters' : target;
@@ -8344,13 +8350,23 @@ async function initServiceWorkerNotifications() {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       if (swReg && typeof swReg.update === 'function') swReg.update().catch(() => {});
-      if (state.token) pollNotifications();
+      if (state.token) {
+        ensureUserNotifPolling();
+        pollNotifications();
+      }
     }
   });
-  if (state.token && !notifTimer) {
-    notifTimer = setInterval(pollNotifications, 45000);
-  }
+  ensureUserNotifPolling();
   return swReg;
+}
+
+function ensureUserNotifPolling() {
+  if (!state.token || notifTimer) return;
+  notifTimer = setInterval(() => {
+    if (state.token && document.visibilityState === 'visible') {
+      pollNotifications();
+    }
+  }, 5000);
 }
 
 function openNotifTarget(notif) {
@@ -8372,6 +8388,9 @@ function openNotifTarget(notif) {
 }
 
 async function showPhonePushNotification(title, body, tag, data = {}) {
+  if (document.visibilityState === 'visible') {
+    showToast(`${title}: ${body}`, 'info');
+  }
   if ('Notification' in window && Notification.permission === 'granted') {
     const opts = {
       body: body || '',
@@ -8386,15 +8405,18 @@ async function showPhonePushNotification(title, body, tag, data = {}) {
       const notif = new Notification(title, opts);
       notif.onclick = () => { window.focus(); openNotifTarget(data); };
     }
-  } else {
+  } else if (document.visibilityState !== 'visible') {
     showToast(`${title}: ${body}`, 'info');
   }
 }
 
 const shownSupportNotifIds = new Set();
+let isPollingUserNotifs = false;
 
 async function pollNotifications() {
-  if (!state.token || !isOnlineMode()) return;
+  if (!state.token || !isOnlineMode() || isPollingUserNotifs) return;
+  ensureUserNotifPolling();
+  isPollingUserNotifs = true;
   try {
     const res = await apiCall('getNotifications');
     if (res && res.unread_support_count !== undefined) {
@@ -8424,7 +8446,9 @@ async function pollNotifications() {
       await apiCall('markNotificationsRead', { ids: markIds });
       await loadAllData();
     }
-  } catch {}
+  } catch {} finally {
+    isPollingUserNotifs = false;
+  }
 }
 
 function lockInspectAndContextMenu() {
@@ -10244,7 +10268,7 @@ function renderMemberSupportMessages(msgs) {
     return `
     <div class="chat-bubble ${m.sender === 'user' ? 'from-user' : 'from-admin'}">
       ${topicText ? `<div class="chat-bubble-topic"><strong>${escapeHtml(topicText)}</strong></div>` : ''}
-      <div>${escapeHtml(m.message)}</div>
+      <div class="chat-bubble-text">${escapeHtml(m.message)}</div>
       <span class="chat-bubble-meta">${m.sender === 'admin' ? 'Admin' : 'Anda'} • ${escapeHtml(String(m.created_at || '').slice(0, 16).replace('T', ' '))}</span>
     </div>
   `;

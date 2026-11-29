@@ -5047,6 +5047,9 @@ html.theme-animating *::after {
   font-weight: 700;
   margin-bottom: 3px;
 }
+.chat-bubble-text {
+  white-space: pre-wrap;
+}
 .chat-bubble-meta {
   display: block;
   font-size: 0.7rem;
