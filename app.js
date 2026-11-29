@@ -9261,7 +9261,9 @@ function renderRecurringReminders() {
           </div>
         </div>
         <div class="btn-row">
-          ${!paidThisMonth ? `<button type="button" class="btn btn-primary" style="min-height:34px;padding:6px 12px;font-size:0.8rem" data-pay-recurring="${escapeHtml(r.id)}">${escapeHtml(t('recurring.pay_btn'))}</button>` : ''}
+          ${!paidThisMonth
+            ? `<button type="button" class="btn btn-primary" style="min-height:34px;padding:6px 12px;font-size:0.8rem" data-pay-recurring="${escapeHtml(r.id)}">${escapeHtml(t('recurring.pay_btn'))}</button>`
+            : `<button type="button" class="btn btn-outline" style="min-height:34px;padding:6px 12px;font-size:0.8rem" data-undo-recurring="${escapeHtml(r.id)}">Batalkan</button>`}
           <button type="button" class="btn-link text-rose" data-del-recurring="${escapeHtml(r.id)}">${escapeHtml(t('common.delete'))}</button>
         </div>
       </div>
@@ -9972,6 +9974,44 @@ function bindSmartFeatureHandlers() {
         renderRecurringReminders();
         return;
       }
+      const undoBtn = ev.target.closest('[data-undo-recurring]');
+      if (undoBtn) {
+        const items = getRecurringList();
+        const rec = items.find((r) => r.id === undoBtn.dataset.undoRecurring);
+        if (!rec) return;
+        const curMonth = new Date().toISOString().slice(0, 7);
+        const linkedTx = (rec.last_paid_tx_id && state.transactions.find((tx) => tx.id === rec.last_paid_tx_id))
+          || [...state.transactions].reverse().find((tx) => (
+            tx.title === rec.title
+            && Number(tx.amount) === Number(rec.amount)
+            && String(tx.date || '').slice(0, 7) === curMonth
+            && String(tx.notes || '').includes('Pengingat Rutin')
+          ));
+        const ok = await askConfirm({
+          title: 'Batalkan Pencatatan',
+          message: linkedTx
+            ? `Batalkan "${rec.title}" dan hapus transaksi terkait di Mutasi?`
+            : `Kembalikan status "${rec.title}" menjadi belum dicatat bulan ini?`,
+          confirmText: 'Ya, Batalkan',
+        });
+        if (!ok) return;
+        await withSubmitLock(undoBtn, 'Membatalkan...', async () => {
+          try {
+            if (linkedTx) {
+              await apiCall('deleteItem', { module: 'transactions', id: linkedTx.id });
+              state.transactions = state.transactions.filter((tx) => tx.id !== linkedTx.id);
+            }
+            rec.last_paid_month = '';
+            rec.last_paid_tx_id = '';
+            localStorage.setItem(RECURRING_KEY, JSON.stringify(items));
+            renderAll();
+            showToast(`Pencatatan "${rec.title}" dibatalkan.`, 'success');
+          } catch (err) {
+            showToast(err.message, 'error');
+          }
+        });
+        return;
+      }
       const payBtn = ev.target.closest('[data-pay-recurring]');
       if (!payBtn) return;
       const items = getRecurringList();
@@ -9996,6 +10036,7 @@ function bindSmartFeatureHandlers() {
           });
           if (res.item) state.transactions.push(res.item);
           rec.last_paid_month = todayIso.slice(0, 7);
+          rec.last_paid_tx_id = res.item?.id || '';
           localStorage.setItem(RECURRING_KEY, JSON.stringify(items));
           renderAll();
           showToast(`"${rec.title}" berhasil dicatat!`, 'success');
