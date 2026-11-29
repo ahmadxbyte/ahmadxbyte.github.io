@@ -4623,6 +4623,7 @@ function bindEvents() {
     const isTrial = regMode === 'trial';
     $('reg-license-wrap')?.classList.toggle('hidden', isTrial);
     if ($('reg-license')) $('reg-license').required = !isTrial;
+    $('reg-referral-wrap')?.classList.toggle('hidden', isTrial);
     $('reg-otp-wrap')?.classList.toggle('hidden', !isTrial || !regOtpSent);
     if ($('reg-otp')) $('reg-otp').required = isTrial && regOtpSent;
     const btn = $('btn-reg-submit');
@@ -4690,7 +4691,7 @@ function bindEvents() {
           password,
           license_code: regMode === 'license' ? $('reg-license').value.trim().toUpperCase() : '',
           otp: regMode === 'trial' ? ($('reg-otp')?.value.trim() || '') : '',
-          referral_code: ($('reg-referral')?.value || localStorage.getItem('mm_pending_referral_code') || '').trim().toUpperCase(),
+          referral_code: regMode === 'license' ? ($('reg-referral')?.value || localStorage.getItem('mm_pending_referral_code') || '').trim().toUpperCase() : '',
         });
         try { localStorage.removeItem('mm_pending_referral_code'); } catch {}
         setSession(data.token, data.user);
@@ -7867,6 +7868,8 @@ function initReferralCapture() {
       if (!state.token) {
         const regTab = document.querySelector('.auth-tab[data-auth-tab="register"]');
         if (regTab) regTab.click();
+        const licTab = document.querySelector('[data-reg-mode="license"]');
+        if (licTab) licTab.click();
       }
     }
     const savedRef = localStorage.getItem('mm_pending_referral_code') || '';
