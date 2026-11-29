@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'mm-v1.0.2-b44';
+const CACHE_VERSION = 'mm-v1.0.2-b45';
 const CORE_ASSETS = [
   './',
   './index.html',
