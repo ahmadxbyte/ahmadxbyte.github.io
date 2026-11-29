@@ -4155,19 +4155,20 @@ function openTxModal(existing = null) {
   $('modal-tx-title').textContent = existing ? 'Edit Transaksi' : 'Catat Transaksi';
   const isExistingTalangan = Boolean(existing && existing.type === 'expense' && existing.category === 'Talangan');
   const betaModal = isBeta102Active();
+  const canTalangan = getTierRank() >= 2;
   const typeSel = $('tx-type');
   if (typeSel) {
     let talOpt = typeSel.querySelector('option[value="talangan"]');
-    if (betaModal && talOpt) {
+    if ((betaModal || !canTalangan) && talOpt) {
       talOpt.remove();
-    } else if (!betaModal && !talOpt) {
+    } else if (!betaModal && canTalangan && !talOpt) {
       talOpt = document.createElement('option');
       talOpt.value = 'talangan';
       talOpt.textContent = 'Talangan / Piutang Teman';
       typeSel.appendChild(talOpt);
     }
   }
-  $('tx-type').value = existing ? (isExistingTalangan && !betaModal ? 'talangan' : (isExistingTalangan ? 'expense' : existing.type)) : 'expense';
+  $('tx-type').value = existing ? (isExistingTalangan && !betaModal && canTalangan ? 'talangan' : (isExistingTalangan ? 'expense' : existing.type)) : 'expense';
   if ($('tx-talangan-friend')) {
     $('tx-talangan-friend').value = existing ? extractTalanganFriend(existing) : '';
   }
@@ -4180,7 +4181,7 @@ function openTxModal(existing = null) {
   $('tx-target-wallet').value = existing ? (existing.target_wallet_id || '') : (state.wallets[1]?.id || state.wallets[0]?.id || '');
   $('tx-status').value = existing ? (existing.status || 'Lunas') : 'Lunas';
   $('tx-notes').value = existing ? (existing.notes || '') : '';
-  setTxModalTab(betaModal && isExistingTalangan ? 'talangan' : 'transaksi');
+  setTxModalTab(betaModal && canTalangan && isExistingTalangan ? 'talangan' : 'transaksi');
   updatePaymentMethodsByWallet(existing ? (existing.payment_method || '') : '');
   [$('tx-type'), $('tx-category'), $('tx-wallet'), $('tx-target-wallet'), $('tx-status')].forEach(syncSearchSelect);
   const showAiCamera = getTierRank() >= 3 && !isDemoPreview() && !existing;
@@ -4204,7 +4205,7 @@ function openTxModal(existing = null) {
 let activeTxModalTab = 'transaksi';
 
 function setTxModalTab(tab = 'transaksi') {
-  const betaOn = isBeta102Active();
+  const betaOn = isBeta102Active() && getTierRank() >= 2;
   const nextTab = betaOn && tab === 'talangan' ? 'talangan' : 'transaksi';
   activeTxModalTab = nextTab;
 
