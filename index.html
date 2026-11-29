@@ -37,7 +37,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="styles.css?v=20261128ce"/>
+    <link rel="stylesheet" href="styles.css?v=20261128cf"/>
   </head>
   <body>
     <!-- Toast notification -->
@@ -119,6 +119,10 @@
             <div id="reg-license-wrap" class="field hidden">
               <label for="reg-license">Kode Lisensi</label>
               <input id="reg-license" type="text" placeholder="Contoh: SML-XXXX-XXXX / MED-XXXX / EXT-XXXX" style="text-transform:uppercase"/>
+            </div>
+            <div class="field">
+              <label for="reg-referral">Kode Referral (Opsional)</label>
+              <input id="reg-referral" type="text" placeholder="Contoh: MM-XXXXX (jika diajak teman)" style="text-transform:uppercase"/>
             </div>
             <div id="reg-otp-wrap" class="field hidden">
               <div class="field-label-row">
@@ -922,6 +926,36 @@
               </label>
             </article>
 
+            <!-- 5c. Program Referral (Beta 1.0.2-beta.2) -->
+            <article id="set-referral-card" class="panel hidden" hidden>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+                <h3 style="margin:0">Program Referral</h3>
+                <span id="set-ref-discount-badge" class="badge income">Diskon 0%</span>
+              </div>
+              <p class="muted" style="font-size:0.82rem;margin:6px 0 10px">Bagikan link referral Anda ke maksimal 10 teman. Setiap teman yang membeli paket memberi Anda diskon <strong>3%</strong> (maks. <strong>30%</strong>) untuk pembayaran berikutnya, dan kuota reset ke 0/10 setelah dipakai.</p>
+              <div class="referral-code-box">
+                <div>
+                  <span class="muted" style="font-size:0.74rem;display:block">Kode Referral Anda</span>
+                  <strong id="set-ref-code" class="mono" style="font-size:1.05rem">-</strong>
+                </div>
+                <div class="btn-row" style="gap:6px">
+                  <button type="button" id="btn-copy-ref-code" class="btn btn-sm btn-outline">Salin Kode</button>
+                  <button type="button" id="btn-copy-ref-link" class="btn btn-sm btn-primary">Salin Link</button>
+                </div>
+              </div>
+              <div style="margin-top:10px">
+                <div style="display:flex;justify-content:space-between;font-size:0.78rem;margin-bottom:4px">
+                  <span class="muted">Kuota Referral Aktif</span>
+                  <strong id="set-ref-quota-text">0 / 10 teman</strong>
+                </div>
+                <div class="referral-progress-track"><div id="set-ref-progress-bar" class="referral-progress-fill" style="width:0%"></div></div>
+                <span id="set-ref-pending-meta" class="muted" style="display:block;font-size:0.74rem;margin-top:6px">0 teman menunggu pembelian paket</span>
+              </div>
+              <div class="btn-row" style="margin-top:10px">
+                <a id="btn-ref-buy-tg" href="https://t.me/managemoney_support_bot" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-block">Perpanjang / Beli via Telegram</a>
+              </div>
+            </article>
+
             <!-- 6. Versi Aplikasi -->
             <article class="panel">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
@@ -1372,6 +1406,7 @@
                     <label for="admin-pay-email">Email Pembeli</label>
                     <input id="admin-pay-email" type="email" required placeholder="pembeli@email.com"/>
                   </div>
+                  <div id="admin-pay-ref-info" class="muted hidden" style="font-size:0.78rem;padding:8px 10px;border-radius:10px;background:var(--surface-alt);border:1px solid var(--border)"></div>
                   <div class="field-row">
                     <div class="field">
                       <label for="admin-pay-tier">Paket</label>
@@ -2574,7 +2609,7 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-    <script src="i18n.js?v=20261128ce"></script>
-    <script src="app.js?v=20261128ce"></script>
+    <script src="i18n.js?v=20261128cf"></script>
+    <script src="app.js?v=20261128cf"></script>
   </body>
 </html>

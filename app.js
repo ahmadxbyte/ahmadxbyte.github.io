@@ -2006,6 +2006,7 @@ async function loadAllData(rethrow = false) {
     state.sharedGoalInvites = data.shared_goal_invites || [];
     state.notifications = data.notifications || [];
     updateSupportUnreadBadges(Number(data.unread_support_count || 0));
+    state.referral = data.referral || state.referral || null;
     if (data.user) {
       const merged = { ...state.user, ...data.user };
       if (!data.user.avatar_url && !data.user.avatar_file_id && (state.user?.avatar_url || state.user?.avatar_file_id)) {
@@ -2016,6 +2017,7 @@ async function loadAllData(rethrow = false) {
       localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(state.user));
       renderUserProfile();
     }
+    renderReferralCard();
     renderAll();
   } catch (err) {
     if (rethrow) throw err;
@@ -4664,7 +4666,9 @@ function bindEvents() {
           password,
           license_code: regMode === 'license' ? $('reg-license').value.trim().toUpperCase() : '',
           otp: regMode === 'trial' ? ($('reg-otp')?.value.trim() || '') : '',
+          referral_code: ($('reg-referral')?.value || localStorage.getItem('mm_pending_referral_code') || '').trim().toUpperCase(),
         });
+        try { localStorage.removeItem('mm_pending_referral_code'); } catch {}
         setSession(data.token, data.user);
         showToast(regMode === 'trial' ? 'Free Trial 7 Hari Paket Medium aktif!' : 'Akun berhasil dibuat!', 'success');
         await enterApp();
@@ -7392,6 +7396,22 @@ function bindAdminEvents() {
     }
   });
 
+  $('admin-pay-email')?.addEventListener('input', () => {
+    const infoEl = $('admin-pay-ref-info');
+    if (!infoEl) return;
+    const email = $('admin-pay-email').value.trim().toLowerCase();
+    const u = (adminData?.users || []).find((x) => String(x.email || '').trim().toLowerCase() === email);
+    const pct = Number(u?.referral_discount_pct || 0);
+    const qCount = Number(u?.referral_qualified_count || 0);
+    if (u && pct > 0) {
+      infoEl.textContent = `Diskon Referral Aktif: ${pct}% (${qCount}/10 teman) — otomatis terpakai & reset 0/10 setelah konfirmasi.`;
+      infoEl.classList.remove('hidden');
+    } else {
+      infoEl.textContent = '';
+      infoEl.classList.add('hidden');
+    }
+  });
+
   $('admin-payment-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = e.target.querySelector('button[type="submit"]');
@@ -7407,7 +7427,10 @@ function bindAdminEvents() {
         });
         $('admin-payment-form').reset();
         await loadAdminDashboard(false);
-        showToast(`Pembayaran dikonfirmasi! Kode: ${res.license_code}`, 'success');
+        const refNote = res.referral_used?.discount_pct > 0
+          ? ` (Diskon referral ${res.referral_used.discount_pct}% terpakai & reset 0/10)`
+          : '';
+        showToast(`Pembayaran dikonfirmasi! Kode: ${res.license_code}${refNote}`, 'success');
       } catch (err) {
         showToast(err.message, 'error');
       }
@@ -7805,6 +7828,60 @@ function isV101Active() {
 
 function isBeta102Active() {
   return compareSemver(getEffectiveAppVersion(), '1.0.2-beta.1') >= 0;
+}
+
+function isBeta102b2Active() {
+  return compareSemver(getEffectiveAppVersion(), '1.0.2-beta.2') >= 0;
+}
+
+function initReferralCapture() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const ref = String(params.get('ref') || '').trim().toUpperCase();
+    if (ref) {
+      localStorage.setItem('mm_pending_referral_code', ref);
+      if (!state.token) {
+        const regTab = document.querySelector('.auth-tab[data-auth-tab="register"]');
+        if (regTab) regTab.click();
+      }
+    }
+    const savedRef = localStorage.getItem('mm_pending_referral_code') || '';
+    if (savedRef && $('reg-referral') && !$('reg-referral').value) {
+      $('reg-referral').value = savedRef;
+    }
+  } catch {}
+}
+
+function renderReferralCard() {
+  const card = $('set-referral-card');
+  if (!card) return;
+  const show = isBeta102b2Active() && !isDemoPreview() && !!state.user;
+  card.hidden = !show;
+  card.classList.toggle('hidden', !show);
+  if (!show) return;
+
+  const ref = state.referral || {};
+  const code = String(ref.referral_code || state.user?.referral_code || '-').trim().toUpperCase();
+  const qCount = Math.min(10, Number(ref.qualified_count || 0));
+  const discPct = Math.min(30, Number(ref.discount_pct ?? (qCount * 3)));
+  const regCount = Number(ref.registered_count || 0);
+  const usedCount = Number(ref.used_count || 0);
+
+  if ($('set-ref-code')) $('set-ref-code').textContent = code;
+  if ($('set-ref-discount-badge')) $('set-ref-discount-badge').textContent = `Diskon ${discPct}%`;
+  if ($('set-ref-quota-text')) $('set-ref-quota-text').textContent = `${qCount} / 10 teman`;
+  if ($('set-ref-progress-bar')) $('set-ref-progress-bar').style.width = `${Math.min(100, qCount * 10)}%`;
+  if ($('set-ref-pending-meta')) {
+    const parts = [`${regCount} teman menunggu pembelian paket`];
+    if (usedCount > 0) parts.push(`${usedCount} referral sudah terpakai di siklus sebelumnya`);
+    $('set-ref-pending-meta').textContent = parts.join(' • ');
+  }
+  const buyBtn = $('btn-ref-buy-tg');
+  if (buyBtn) {
+    const tier = getUserTier();
+    const text = encodeURIComponent(`Halo Admin, saya ingin perpanjang/upgrade paket ${tier.toUpperCase()} (${state.user?.email || ''}). Diskon referral aktif saya: ${discPct}% (${qCount}/10 teman).`);
+    buyBtn.href = `https://t.me/managemoney_support_bot?text=${text}`;
+  }
 }
 
 function compareSemver(a, b) {
@@ -11208,6 +11285,28 @@ function maybeShowBiometricLockOnStartup() {
   $('talangan-search')?.addEventListener('input', () => renderTalanganHistoryTable());
   initPwaInstallPrompt();
   bindAdminEvents();
+  initReferralCapture();
+  $('btn-copy-ref-code')?.addEventListener('click', async () => {
+    const code = $('set-ref-code')?.textContent?.trim() || '';
+    if (!code || code === '-') return;
+    try {
+      await navigator.clipboard.writeText(code);
+      showToast(`Kode referral ${code} disalin.`, 'success');
+    } catch {
+      showToast(`Kode referral: ${code}`, 'info');
+    }
+  });
+  $('btn-copy-ref-link')?.addEventListener('click', async () => {
+    const code = $('set-ref-code')?.textContent?.trim() || '';
+    if (!code || code === '-') return;
+    const url = `https://e-management.my.id/?ref=${encodeURIComponent(code)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast('Link referral disalin! Bagikan ke teman Anda.', 'success');
+    } catch {
+      showToast(url, 'info');
+    }
+  });
   updateModeIndicators();
   renderBiometricUi();
   loadPublicPricing();

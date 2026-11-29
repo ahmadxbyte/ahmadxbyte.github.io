@@ -10,9 +10,10 @@
     "Optimasi sinkronisasi pembaruan & lifecycle masa aktif paket"
   ],
   "beta": {
-    "version": "1.0.2-beta.1",
-    "releasedAt": "2026-11-28",
+    "version": "1.0.2-beta.2",
+    "releasedAt": "2026-11-29",
     "notes": [
+      "Program Referral v1.0.2-beta.2: ajak hingga 10 teman beli paket, raih diskon 3% per teman (maks. 30%) untuk pembayaran berikutnya & kuota reset otomatis",
       "Kunci Aplikasi & Login Cepat dengan Biometrik (Face ID / Sidik Jari)",
       "Mode Offline dengan Snapshot Data & Antrean Sinkron Otomatis",
       "Indikator Status Offline & Antrean Sinkronisasi",
