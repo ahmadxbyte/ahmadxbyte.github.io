@@ -3697,13 +3697,20 @@ function computeAssetMetrics(asset) {
   const isIdx = market === 'idx';
   const isUsd = !isIdx;
   const qty = Number(asset.qty || 0);
-  const buyPrice = Number(asset.buy_price || 0);
+  let buyPrice = Number(asset.buy_price || 0);
   const units = isIdx ? qty * 100 : qty;
   const rate = isUsd ? (Number(state.usdIdrRate) || 16000) : 1;
-  const modalIdr = units * buyPrice * rate;
   const quote = state.assetQuotes[asset.symbol] || null;
   const hasLive = Boolean(quote && Number(quote.price) > 0);
   const livePrice = hasLive ? Number(quote.price) : buyPrice;
+  if (isUsd && hasLive && qty > 0 && qty < 1 && buyPrice > 0) {
+    const unitVsLive = livePrice / buyPrice;
+    const totalVsModal = (qty * livePrice) / buyPrice;
+    if (unitVsLive >= 5 && totalVsModal >= 0.1 && totalVsModal <= 5) {
+      buyPrice = buyPrice / qty;
+    }
+  }
+  const modalIdr = units * buyPrice * rate;
   const currentIdr = units * livePrice * rate;
   const pnlIdr = currentIdr - modalIdr;
   const pnlPct = modalIdr > 0 ? (pnlIdr / modalIdr) * 100 : 0;
@@ -3750,17 +3757,27 @@ async function refreshAssetQuotes(symbols = null, btn = null) {
 function updateAssetModalLabelsAndPreview() {
   const market = $('asset-market')?.value || 'idx';
   const isIdx = market === 'idx';
+  const modeWrap = $('asset-buy-mode-wrap');
+  const buyModeEl = $('asset-buy-mode');
+  if (modeWrap) modeWrap.classList.toggle('hidden', isIdx);
+  const isTotalUsd = !isIdx && buyModeEl?.value === 'total';
   if ($('asset-qty-label')) $('asset-qty-label').textContent = isIdx ? 'Jumlah Lot (1 Lot = 100 lbr)' : 'Jumlah Unit / Koin';
-  if ($('asset-buy-price-label')) $('asset-buy-price-label').textContent = isIdx ? 'Harga Beli / Lembar (Rp)' : 'Harga Beli / Unit (USD)';
+  if ($('asset-buy-price-label')) {
+    $('asset-buy-price-label').textContent = isIdx
+      ? 'Harga Beli / Lembar (Rp)'
+      : (isTotalUsd ? 'Total Modal Beli (USD)' : 'Harga Beli / Unit (USD)');
+  }
   const qty = Number($('asset-qty')?.value || 0);
   const buy = Number($('asset-buy-price')?.value || 0);
   const rate = isIdx ? 1 : (Number(state.usdIdrRate) || 16000);
   const units = isIdx ? qty * 100 : qty;
-  const estIdr = units * buy * rate;
+  const totalUsd = isTotalUsd ? buy : (units * buy);
+  const perUnitUsd = isTotalUsd && qty > 0 ? (buy / qty) : buy;
+  const estIdr = isIdx ? (units * buy) : (totalUsd * rate);
   if ($('asset-modal-preview')) {
     $('asset-modal-preview').textContent = isIdx
       ? `Estimasi Modal: ${formatMoney(estIdr)} (${units.toLocaleString('id-ID')} lembar)`
-      : `Estimasi Modal: ${formatMoney(estIdr)} ($${(qty * buy).toLocaleString('en-US', { maximumFractionDigits: 2 })} • Kurs ${formatMoney(rate)})`;
+      : `Estimasi Modal: ${formatMoney(estIdr)} ($${totalUsd.toLocaleString('en-US', { maximumFractionDigits: 2 })} • ~$${perUnitUsd.toLocaleString('en-US', { maximumFractionDigits: 2 })}/unit • Kurs ${formatMoney(rate)})`;
   }
 }
 
@@ -3781,7 +3798,9 @@ function openAssetModal(existingOrPreset = null) {
   }
   $('asset-name').value = existingOrPreset?.name || '';
   $('asset-qty').value = existingOrPreset?.qty ? String(existingOrPreset.qty) : '';
-  $('asset-buy-price').value = existingOrPreset?.buy_price ? String(existingOrPreset.buy_price) : '';
+  if ($('asset-buy-mode')) $('asset-buy-mode').value = 'unit';
+  const normalizedBuy = isEdit ? computeAssetMetrics(existingOrPreset).buyPrice : Number(existingOrPreset?.buy_price || 0);
+  $('asset-buy-price').value = normalizedBuy ? String(Number(normalizedBuy.toFixed(4))) : '';
   $('asset-notes').value = existingOrPreset?.notes || '';
   updateAssetModalLabelsAndPreview();
   openModal('modal-asset');
@@ -5253,8 +5272,9 @@ function bindEvents() {
     ensureSelectOption($('asset-symbol'), sym, meta ? `${sym.replace('.JK', '').replace('-USD', '')} — ${meta.name}` : sym);
     if (meta && !$('asset-name').value.trim()) $('asset-name').value = meta.name;
   });
-  ['asset-qty', 'asset-buy-price'].forEach((id) => {
+  ['asset-qty', 'asset-buy-price', 'asset-buy-mode'].forEach((id) => {
     $(id)?.addEventListener('input', updateAssetModalLabelsAndPreview);
+    $(id)?.addEventListener('change', updateAssetModalLabelsAndPreview);
   });
   $('asset-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -5265,14 +5285,18 @@ function bindEvents() {
         const market = $('asset-market').value || 'idx';
         const symbol = normalizeAssetSymbol($('asset-symbol').value, market);
         const meta = findBuiltInAssetMeta(symbol);
+        const qtyVal = Number($('asset-qty').value || 0);
+        const rawBuyVal = Number($('asset-buy-price').value || 0);
+        const isTotalUsd = market !== 'idx' && $('asset-buy-mode')?.value === 'total';
+        const perUnitBuy = isTotalUsd && qtyVal > 0 ? (rawBuyVal / qtyVal) : rawBuyVal;
         const item = {
           id: id || undefined,
           kind: 'holding',
           market,
           symbol,
           name: $('asset-name').value.trim() || meta?.name || symbol,
-          qty: Number($('asset-qty').value || 0),
-          buy_price: Number($('asset-buy-price').value || 0),
+          qty: qtyVal,
+          buy_price: perUnitBuy,
           notes: $('asset-notes').value.trim(),
         };
         const res = await apiCall('upsertItem', { module: 'assets', item });
