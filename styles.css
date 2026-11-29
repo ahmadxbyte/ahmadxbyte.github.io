@@ -1787,11 +1787,9 @@ input[type="time"] {
     margin-bottom: 0;
     gap: 8px;
     padding: max(12px, calc(env(safe-area-inset-top, 0px) + 8px)) 14px 10px;
-    background: var(--bg);
-    background: color-mix(in srgb, var(--bg) 88%, transparent);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border-bottom: 1px solid var(--border);
+    background: transparent;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
   }
   .main-content {
     padding-top: calc(122px + env(safe-area-inset-top, 0px));
