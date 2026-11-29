@@ -7142,9 +7142,22 @@ function bindAdminEvents() {
       b.classList.toggle('hidden', totalUnread === 0);
     });
 
+    const listQuery = ($('admin-chat-search')?.value || '').trim().toLowerCase();
+    const filteredList = listQuery
+      ? list.filter((g) => (
+        String(g.user_name || '').toLowerCase().includes(listQuery)
+        || String(g.user_email || '').toLowerCase().includes(listQuery)
+        || String(g.user_tier || '').toLowerCase().includes(listQuery)
+        || g.msgs.some((m) => (
+          String(m.message || '').toLowerCase().includes(listQuery)
+          || String(m.topic || '').toLowerCase().includes(listQuery)
+        ))
+      ))
+      : list;
+
     if (threadsEl) {
-      threadsEl.innerHTML = list.length
-        ? list.map((g) => {
+      threadsEl.innerHTML = filteredList.length
+        ? filteredList.map((g) => {
           const last = g.msgs[g.msgs.length - 1];
           return `
             <button type="button" class="admin-chat-thread-item ${g.user_id === activeAdminChatUid ? 'active' : ''}" data-admin-chat-uid="${escapeHtml(g.user_id)}">
@@ -7156,10 +7169,10 @@ function bindAdminEvents() {
             </button>
           `;
         }).join('')
-        : '<div class="muted" style="font-size:0.82rem;padding:8px">Belum ada pesan support dari member.</div>';
+        : `<div class="muted" style="font-size:0.82rem;padding:8px">${listQuery ? 'Tidak ada user atau pesan yang cocok.' : 'Belum ada pesan support dari member.'}</div>`;
     }
 
-    const activeGroup = groups.get(activeAdminChatUid) || list[0] || null;
+    const activeGroup = groups.get(activeAdminChatUid) || filteredList[0] || list[0] || null;
     if (activeGroup) activeAdminChatUid = activeGroup.user_id;
     if (nameEl && metaEl && boxEl) {
       if (!activeGroup) {
@@ -7169,16 +7182,25 @@ function bindAdminEvents() {
       } else {
         nameEl.textContent = activeGroup.user_name;
         metaEl.textContent = `${activeGroup.user_email} • Paket ${String(activeGroup.user_tier).toUpperCase()}`;
-        boxEl.innerHTML = activeGroup.msgs.map((m) => {
-          const topicText = m.sender !== 'admin' ? String(m.topic || '').trim() : '';
-          return `
+        const msgQuery = ($('admin-chat-msg-search')?.value || '').trim().toLowerCase();
+        const visibleMsgs = msgQuery
+          ? activeGroup.msgs.filter((m) => (
+            String(m.message || '').toLowerCase().includes(msgQuery)
+            || String(m.topic || '').toLowerCase().includes(msgQuery)
+          ))
+          : activeGroup.msgs;
+        boxEl.innerHTML = visibleMsgs.length
+          ? visibleMsgs.map((m) => {
+            const topicText = m.sender !== 'admin' ? String(m.topic || '').trim() : '';
+            return `
           <div class="chat-bubble ${m.sender === 'admin' ? 'from-user' : 'from-admin'}">
             ${topicText ? `<div class="chat-bubble-topic"><strong>${escapeHtml(topicText)}</strong></div>` : ''}
             <div class="chat-bubble-text">${escapeHtml(m.message)}</div>
             <span class="chat-bubble-meta">${m.sender === 'admin' ? 'Admin' : escapeHtml(activeGroup.user_name)} • ${escapeHtml(String(m.created_at || '').slice(0, 16).replace('T', ' '))}</span>
           </div>
         `;
-        }).join('');
+          }).join('')
+          : '<div class="muted" style="font-size:0.82rem">Tidak ada pesan yang cocok dengan pencarian.</div>';
         boxEl.scrollTop = boxEl.scrollHeight;
       }
     }
@@ -7257,6 +7279,8 @@ function bindAdminEvents() {
   });
 
   $('btn-admin-chat-refresh')?.addEventListener('click', () => loadAdminSupportChats());
+  $('admin-chat-search')?.addEventListener('input', () => renderAdminChatInbox());
+  $('admin-chat-msg-search')?.addEventListener('input', () => renderAdminChatInbox());
 
   $('btn-admin-chat-back')?.addEventListener('click', () => {
     document.querySelector('.admin-chat-layout')?.classList.remove('mobile-thread-open');
