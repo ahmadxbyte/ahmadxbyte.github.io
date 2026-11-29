@@ -9299,12 +9299,12 @@ function simulateDemoAiAssist(payload) {
   }
   if (mode === 'portfolio_review') {
     return {
-      reply: '• Alokasi portofolio cukup berimbang antara aset rendah risiko (RDPU) dan aset bertumbuh (Stockbit & Crypto).\n• RDPU memberi bantalan likuiditas yang aman untuk dana darurat.\n• Pertahankan DCA bulanan secara disiplin dan evaluasi ulang bobot Crypto jika melebihi 20% total aset.\n\n(Simulasi Demo Preview — pada akun aktif, analisa dihitung langsung oleh Kiwi AI)',
+      reply: '• Alokasi portofolio cukup berimbang antara aset rendah risiko (RDPU) dan aset bertumbuh (Stockbit & Crypto).\n• RDPU memberi bantalan likuiditas yang aman untuk dana darurat.\n• Pertahankan DCA bulanan secara disiplin dan evaluasi ulang bobot Crypto jika melebihi 20% total aset.\n\n(Simulasi Demo Preview — pada akun aktif, analisa dihitung langsung oleh The Hawa)',
       remaining: 15,
     };
   }
   return {
-    reply: '• Arus kas bulan ini sehat dengan Saving Rate positif dan rasio dana darurat mendekati target 6 bulan.\n• 3 pos terbesar masih di Makan & Minum, Belanja Harian, dan Tagihan — sisihkan tabungan di awal bulan agar lebih konsisten.\n• Pertahankan pengeluaran harian di bawah batas rata-rata untuk menjaga status Hemat.\n\n(Simulasi Demo Preview — pada akun aktif, jawaban dihasilkan langsung oleh Kiwi AI)',
+    reply: '• Arus kas bulan ini sehat dengan Saving Rate positif dan rasio dana darurat mendekati target 6 bulan.\n• 3 pos terbesar masih di Makan & Minum, Belanja Harian, dan Tagihan — sisihkan tabungan di awal bulan agar lebih konsisten.\n• Pertahankan pengeluaran harian di bawah batas rata-rata untuk menjaga status Hemat.\n\n(Simulasi Demo Preview — pada akun aktif, jawaban dihasilkan langsung oleh The Hawa)',
     remaining: 15,
   };
 }
@@ -9801,7 +9801,7 @@ function bindSmartFeatureHandlers() {
     }
 
     if (getAiProvider() === 'gemini') {
-      await withSubmitLock(triggerBtn, 'Membaca foto (Gemini)...', async () => {
+      await withSubmitLock(triggerBtn, 'Membaca foto (The Hawa)...', async () => {
         try {
           const b64 = await compressImageForVision(file);
           const res = await apiCall('aiAssist', {
@@ -9812,9 +9812,9 @@ function bindSmartFeatureHandlers() {
             categories: getMasterList('categories'),
             wallets: getAiWalletsList(),
           });
-          applyParsedTxToForm(res.parsed, file.name, 'Struk terbaca oleh Gemini AI. Cek lalu klik Simpan Transaksi.');
+          applyParsedTxToForm(res.parsed, file.name, 'Struk terbaca oleh The Hawa. Cek lalu klik Simpan Transaksi.');
         } catch (err) {
-          showToast(err.message || 'Gagal scan foto dengan Gemini AI.', 'error');
+          showToast(err.message || 'Gagal scan foto dengan The Hawa.', 'error');
         }
       });
       return;
