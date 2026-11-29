@@ -2,14 +2,14 @@
   "version": "1.0.2",
   "releasedAt": "2026-11-29",
   "notes": [
-    "[Medium & Extra] Kunci Aplikasi & Login Cepat dengan Biometrik (Face ID / Sidik Jari)",
-    "[Medium & Extra] Mode Offline dengan Snapshot Data & Antrean Sinkron Otomatis",
-    "[Medium & Extra] Indikator Status Offline & Antrean Sinkronisasi",
-    "[Semua Paket] Pencarian Lanjutan Transaksi & [Medium & Extra] Pencarian Talangan (nama, dompet, nominal, tanggal, catatan)",
-    "[Khusus Extra] Financial Health Score (0-100) di Dashboard",
-    "[Khusus Extra] Insight Mingguan Otomatis dari Asisten Keuangan The Hawa",
-    "[Semua Paket] Program Referral: ajak hingga 10 teman beli paket lisensi, raih diskon 3% per teman (maks. 30%) untuk pembayaran berikutnya & kuota reset otomatis",
-    "[Semua Paket] Info harga pembayaran berikutnya, kode lisensi terpakai & jumlah ajakan referral berhasil pada kartu Paket & Lisensi Aktif"
+    "[Medium & Extra] Kunci aplikasi & masuk lebih cepat pakai Face ID / Sidik Jari",
+    "[Medium & Extra] Tetap bisa mencatat saat offline — data tersimpan sementara di perangkat & otomatis terkirim saat internet kembali",
+    "[Medium & Extra] Penanda status offline & jumlah catatan yang menunggu dikirim",
+    "[Semua Paket] Cari data transaksi lebih cepat berdasarkan nama, dompet, nominal, tanggal, atau catatan ([Medium & Extra] termasuk cari data talangan)",
+    "[Khusus Extra] Skor Kesehatan Keuangan (0–100) langsung di Dashboard",
+    "[Khusus Extra] Ringkasan & saran keuangan mingguan otomatis dari Asisten The Hawa",
+    "[Semua Paket] Program Referral: ajak hingga 10 teman berlangganan dan dapatkan diskon 3% per teman (maksimal 30%) untuk perpanjangan berikutnya; kuota kembali ke 0/10 setelah dipakai",
+    "[Semua Paket] Info harga bayar berikutnya, kode lisensi yang dipakai & jumlah ajakan referral berhasil di menu Pengaturan"
   ],
   "beta": null,
   "history": [
@@ -17,34 +17,34 @@
       "version": "1.0.2",
       "releasedAt": "2026-11-29",
       "notes": [
-        "[Medium & Extra] Kunci Aplikasi & Login Cepat dengan Biometrik (Face ID / Sidik Jari)",
-        "[Medium & Extra] Mode Offline dengan Snapshot Data & Antrean Sinkron Otomatis",
-        "[Medium & Extra] Indikator Status Offline & Antrean Sinkronisasi",
-        "[Semua Paket] Pencarian Lanjutan Transaksi & [Medium & Extra] Pencarian Talangan (nama, dompet, nominal, tanggal, catatan)",
-        "[Khusus Extra] Financial Health Score (0-100) di Dashboard",
-        "[Khusus Extra] Insight Mingguan Otomatis dari Asisten Keuangan The Hawa",
-        "[Semua Paket] Program Referral: ajak hingga 10 teman beli paket lisensi, raih diskon 3% per teman (maks. 30%) untuk pembayaran berikutnya & kuota reset otomatis",
-        "[Semua Paket] Info harga pembayaran berikutnya, kode lisensi terpakai & jumlah ajakan referral berhasil pada kartu Paket & Lisensi Aktif"
+        "[Medium & Extra] Kunci aplikasi & masuk lebih cepat pakai Face ID / Sidik Jari",
+        "[Medium & Extra] Tetap bisa mencatat saat offline — data tersimpan sementara di perangkat & otomatis terkirim saat internet kembali",
+        "[Medium & Extra] Penanda status offline & jumlah catatan yang menunggu dikirim",
+        "[Semua Paket] Cari data transaksi lebih cepat berdasarkan nama, dompet, nominal, tanggal, atau catatan ([Medium & Extra] termasuk cari data talangan)",
+        "[Khusus Extra] Skor Kesehatan Keuangan (0–100) langsung di Dashboard",
+        "[Khusus Extra] Ringkasan & saran keuangan mingguan otomatis dari Asisten The Hawa",
+        "[Semua Paket] Program Referral: ajak hingga 10 teman berlangganan dan dapatkan diskon 3% per teman (maksimal 30%) untuk perpanjangan berikutnya; kuota kembali ke 0/10 setelah dipakai",
+        "[Semua Paket] Info harga bayar berikutnya, kode lisensi yang dipakai & jumlah ajakan referral berhasil di menu Pengaturan"
       ]
     },
     {
       "version": "1.0.1",
       "releasedAt": "2026-11-28",
       "notes": [
-        "[Medium & Extra] Badge pengingat talangan belum lunas di menu Mutasi & tab Talangan",
-        "[Medium & Extra] Fitur Ikhlaskan talangan ke kategori Sosial / Hibah",
-        "[Medium & Extra] Kategori Talangan disembunyikan dari form transaksi biasa & cara bayar pengembalian otomatis",
-        "[Medium & Extra] Tutorial interaktif khusus fitur Talangan (otomatis hanya fitur baru bagi user yang sudah selesai tutorial)",
-        "[Khusus Extra] Pembaruan teks panduan Asisten Keuangan The Hawa",
-        "[Khusus Extra] Tema tampilan GTA VI (Vice Neon)",
-        "[Semua Paket] Optimasi sinkronisasi pembaruan & lifecycle masa aktif paket"
+        "[Medium & Extra] Angka pengingat jumlah talangan teman yang belum diganti di menu Mutasi & tab Talangan",
+        "[Medium & Extra] Tombol Ikhlaskan untuk menutup catatan talangan sebagai Sosial / Hibah",
+        "[Medium & Extra] Pencatatan & pelunasan talangan lebih rapi dan terpisah dari transaksi biasa",
+        "[Medium & Extra] Panduan singkat khusus fitur Talangan",
+        "[Khusus Extra] Penjelasan panduan Asisten Keuangan The Hawa lebih mudah dipahami",
+        "[Khusus Extra] Tema tampilan baru GTA VI (Vice Neon)",
+        "[Semua Paket] Pembaruan aplikasi lebih lancar & pengingat masa aktif paket lebih akurat"
       ]
     },
     {
       "version": "1.0.0",
       "releasedAt": "2026-11-28",
       "notes": [
-        "[Semua Paket] Rilis v1.0.0: Validasi cara bayar Cash/Bank & proteksi saldo dompet anti-minus",
+        "[Semua Paket] Pencatatan Cash/Bank lebih rapi & saldo dompet aman tidak bisa minus",
         "[Khusus Extra] Asisten Keuangan AI The Hawa"
       ]
     }
