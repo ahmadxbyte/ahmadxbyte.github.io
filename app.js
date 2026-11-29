@@ -2295,7 +2295,7 @@ function openKpiDetailModal(kind) {
                     <span>${escapeHtml(g.label)} (${g.count}) <span class="muted">(${kind === 'asset_pnl' ? `${g.pnl >= 0 ? '+' : ''}${pct}%` : `${pct}%`})</span></span>
                     <strong class="mono ${kind === 'asset_pnl' ? (g.pnl >= 0 ? 'text-emerald' : 'text-rose') : ''}">${kind === 'asset_pnl' && g.pnl >= 0 ? '+' : ''}${formatBalanceDisplay(val)}</strong>
                   </div>
-                  <div class="progress-track" style="height:6px">
+                  <div class="progress-track kpi-progress-track">
                     <div class="progress-fill" style="width:${barPct}%;background:${kind === 'asset_pnl' ? (g.pnl >= 0 ? '#10b981' : '#f43f5e') : g.color}"></div>
                   </div>
                 </div>
@@ -2435,7 +2435,7 @@ function openKpiDetailModal(kind) {
                   <span>${escapeHtml(cat)} <span class="muted">(${pct}%)</span></span>
                   <strong class="mono">${formatTxAmountDisplay(amt)}</strong>
                 </div>
-                <div class="progress-track" style="height:6px">
+                <div class="progress-track kpi-progress-track">
                   <div class="progress-fill" style="width:${pct}%;background:${isInc ? '#10b981' : '#f43f5e'}"></div>
                 </div>
               </div>

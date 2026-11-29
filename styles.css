@@ -1119,6 +1119,10 @@ input[type="time"] {
 }
 .progress-fill.warn { background: var(--amber); }
 .progress-fill.danger { background: var(--rose); }
+.progress-track.kpi-progress-track {
+  height: 10px;
+  padding: 0;
+}
 
 /* Tables */
 .table-wrap {
