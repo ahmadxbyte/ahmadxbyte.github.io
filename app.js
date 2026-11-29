@@ -9146,13 +9146,14 @@ function renderPortfolioPanel() {
   listEl.innerHTML = rows.map((row) => {
     const { pnl, pnlPct } = row;
     const cls = pnl > 0 ? 'text-emerald' : pnl < 0 ? 'text-rose' : '';
+    const trendCls = pnl > 0 ? 'is-gain' : pnl < 0 ? 'is-loss' : '';
     const arrowSvg = pnl < 0
       ? '<span class="asset-arrow-anim is-down" aria-label="Turun"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg></span>'
       : '<span class="asset-arrow-anim is-up" aria-label="Naik"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span>';
     if (row.isRdpu) {
       const w = row.wallet;
       return `
-        <div class="portfolio-card is-rdpu-premium has-wm wm-rdpu">
+        <div class="portfolio-card is-rdpu-premium has-wm wm-rdpu ${trendCls}">
           <div class="portfolio-head">
             <div>
               <div class="portfolio-badge-row">${arrowSvg}<span class="badge rdpu-premium">RDPU</span></div>
@@ -9160,7 +9161,7 @@ function renderPortfolioPanel() {
             </div>
             <div class="text-right">
               <div class="muted" style="font-size:0.74rem">Untung / Rugi</div>
-              <strong class="mono ${cls}">${pnl >= 0 ? '+' : ''}${formatBalanceDisplay(pnl)} (${pnl >= 0 ? '+' : ''}${pnlPct}%)</strong>
+              <strong class="mono portfolio-pnl-val ${cls}">${pnl >= 0 ? '+' : ''}${formatBalanceDisplay(pnl)} (${pnl >= 0 ? '+' : ''}${pnlPct}%)</strong>
             </div>
           </div>
           <div class="portfolio-meta">
@@ -9186,7 +9187,7 @@ function renderPortfolioPanel() {
       : 'Belum refresh';
     const wmCls = m.market === 'global' ? 'wm-global' : m.market === 'crypto' ? 'wm-crypto' : 'wm-idx';
     return `
-      <div class="portfolio-card has-wm ${wmCls}">
+      <div class="portfolio-card has-wm ${wmCls} ${trendCls}">
         <div class="portfolio-head">
           <div>
             <div class="portfolio-badge-row">${arrowSvg}<span class="badge neutral">${escapeHtml(m.market.toUpperCase())}</span></div>
@@ -9195,7 +9196,7 @@ function renderPortfolioPanel() {
           </div>
           <div class="text-right">
             <div class="muted" style="font-size:0.74rem">Untung / Rugi</div>
-            <strong class="mono ${cls}">${pnl >= 0 ? '+' : ''}${formatBalanceDisplay(pnl)} (${pnl >= 0 ? '+' : ''}${pnlPct}%)</strong>
+            <strong class="mono portfolio-pnl-val ${cls}">${pnl >= 0 ? '+' : ''}${formatBalanceDisplay(pnl)} (${pnl >= 0 ? '+' : ''}${pnlPct}%)</strong>
           </div>
         </div>
         <div class="portfolio-meta">

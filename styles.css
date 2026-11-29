@@ -88,7 +88,7 @@ body {
   font-size: 0.88rem;
 }
 
-.text-emerald { color: var(--primary); }
+.text-emerald { color: var(--income, #10b981); }
 .text-rose { color: var(--rose); }
 .text-amber { color: var(--amber); }
 .text-right { text-align: right; }
@@ -5146,6 +5146,30 @@ html.theme-animating *::after {
 [data-theme="dark"] .tier-note-badge.medium { color: #fbbf24; }
 [data-theme="dark"] .tier-note-badge.extra { color: #f87171; }
 [data-theme="dark"] .tier-note-badge.all { color: #60a5fa; }
+.portfolio-card.is-gain {
+  border: 2px solid #10b981 !important;
+}
+.portfolio-card.is-loss {
+  border: 2px solid #ef4444 !important;
+}
+.portfolio-card.is-gain .portfolio-pnl-val {
+  color: #059669 !important;
+}
+.portfolio-card.is-loss .portfolio-pnl-val {
+  color: #dc2626 !important;
+}
+[data-theme="dark"] .portfolio-card.is-gain {
+  border: 2px solid #34d399 !important;
+}
+[data-theme="dark"] .portfolio-card.is-loss {
+  border: 2px solid #f87171 !important;
+}
+[data-theme="dark"] .portfolio-card.is-gain .portfolio-pnl-val {
+  color: #34d399 !important;
+}
+[data-theme="dark"] .portfolio-card.is-loss .portfolio-pnl-val {
+  color: #fb7185 !important;
+}
 .plan-detail-box {
   display: flex;
   flex-direction: column;
@@ -5231,6 +5255,30 @@ html.theme-animating *::after {
 [data-theme="dark"] .tier-note-badge.medium { color: #fbbf24; }
 [data-theme="dark"] .tier-note-badge.extra { color: #f87171; }
 [data-theme="dark"] .tier-note-badge.all { color: #60a5fa; }
+.portfolio-card.is-gain {
+  border: 2px solid #10b981 !important;
+}
+.portfolio-card.is-loss {
+  border: 2px solid #ef4444 !important;
+}
+.portfolio-card.is-gain .portfolio-pnl-val {
+  color: #059669 !important;
+}
+.portfolio-card.is-loss .portfolio-pnl-val {
+  color: #dc2626 !important;
+}
+[data-theme="dark"] .portfolio-card.is-gain {
+  border: 2px solid #34d399 !important;
+}
+[data-theme="dark"] .portfolio-card.is-loss {
+  border: 2px solid #f87171 !important;
+}
+[data-theme="dark"] .portfolio-card.is-gain .portfolio-pnl-val {
+  color: #34d399 !important;
+}
+[data-theme="dark"] .portfolio-card.is-loss .portfolio-pnl-val {
+  color: #fb7185 !important;
+}
 .plan-detail-box {
   display: flex;
   flex-direction: column;
