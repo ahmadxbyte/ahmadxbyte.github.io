@@ -37,7 +37,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="styles.css?v=20261128cs"/>
+    <link rel="stylesheet" href="styles.css?v=20261128ct"/>
   </head>
   <body>
     <!-- Toast notification -->
@@ -2073,6 +2073,27 @@
       </div>
     </div>
 
+    <!-- MODAL: BATALKAN PENGINGAT RUTIN -->
+    <div id="modal-undo-recurring" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-card sm">
+        <div class="modal-header">
+          <h3>Batalkan Pencatatan</h3>
+          <button type="button" class="icon-btn" data-close-modal="modal-undo-recurring" aria-label="Tutup"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </div>
+        <form id="undo-recurring-form" class="stack-form">
+          <p id="undo-recurring-desc" class="muted" style="margin:0;font-size:0.84rem"></p>
+          <div class="field">
+            <label for="undo-recurring-reason">Alasan Pembatalan <span class="text-rose">*</span></label>
+            <textarea id="undo-recurring-reason" rows="2" required placeholder="Contoh: Salah klik / belum jadi dibayar"></textarea>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline" data-close-modal="modal-undo-recurring">Tutup</button>
+            <button type="submit" id="btn-confirm-undo-recurring" class="btn btn-primary">Ya, Batalkan</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
     <!-- MODAL: GOAL -->
     <div id="modal-goal" class="modal hidden" role="dialog" aria-modal="true">
       <div class="modal-card sm">
@@ -2625,7 +2646,7 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-    <script src="i18n.js?v=20261128cs"></script>
-    <script src="app.js?v=20261128cs"></script>
+    <script src="i18n.js?v=20261128ct"></script>
+    <script src="app.js?v=20261128ct"></script>
   </body>
 </html>

@@ -9964,6 +9964,7 @@ function bindSmartFeatureHandlers() {
     });
   }
 
+  let pendingUndoRecurring = null;
   const recurringList = $('recurring-list');
   if (recurringList) {
     recurringList.addEventListener('click', async (ev) => {
@@ -9987,29 +9988,15 @@ function bindSmartFeatureHandlers() {
             && String(tx.date || '').slice(0, 7) === curMonth
             && String(tx.notes || '').includes('Pengingat Rutin')
           ));
-        const ok = await askConfirm({
-          title: 'Batalkan Pencatatan',
-          message: linkedTx
-            ? `Batalkan "${rec.title}" dan hapus transaksi terkait di Mutasi?`
-            : `Kembalikan status "${rec.title}" menjadi belum dicatat bulan ini?`,
-          confirmText: 'Ya, Batalkan',
-        });
-        if (!ok) return;
-        await withSubmitLock(undoBtn, 'Membatalkan...', async () => {
-          try {
-            if (linkedTx) {
-              await apiCall('deleteItem', { module: 'transactions', id: linkedTx.id });
-              state.transactions = state.transactions.filter((tx) => tx.id !== linkedTx.id);
-            }
-            rec.last_paid_month = '';
-            rec.last_paid_tx_id = '';
-            localStorage.setItem(RECURRING_KEY, JSON.stringify(items));
-            renderAll();
-            showToast(`Pencatatan "${rec.title}" dibatalkan.`, 'success');
-          } catch (err) {
-            showToast(err.message, 'error');
-          }
-        });
+        pendingUndoRecurring = { recId: rec.id, linkedTxId: linkedTx ? linkedTx.id : '' };
+        if ($('undo-recurring-desc')) {
+          $('undo-recurring-desc').textContent = linkedTx
+            ? `Batalkan "${rec.title}" (${formatMoney(rec.amount)}) dan hapus transaksi terkait di Mutasi?`
+            : `Kembalikan status "${rec.title}" menjadi belum dicatat bulan ini?`;
+        }
+        if ($('undo-recurring-reason')) $('undo-recurring-reason').value = '';
+        openModal('modal-undo-recurring');
+        setTimeout(() => $('undo-recurring-reason')?.focus(), 80);
         return;
       }
       const payBtn = ev.target.closest('[data-pay-recurring]');
@@ -10046,6 +10033,44 @@ function bindSmartFeatureHandlers() {
       });
     });
   }
+
+  $('undo-recurring-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!pendingUndoRecurring) return;
+    const reason = ($('undo-recurring-reason')?.value || '').trim();
+    if (!reason) {
+      showToast('Alasan pembatalan wajib diisi.', 'error');
+      $('undo-recurring-reason')?.focus();
+      return;
+    }
+    const items = getRecurringList();
+    const rec = items.find((r) => r.id === pendingUndoRecurring.recId);
+    if (!rec) {
+      closeModal('modal-undo-recurring');
+      return;
+    }
+    const txId = pendingUndoRecurring.linkedTxId;
+    const btn = $('btn-confirm-undo-recurring');
+    await withSubmitLock(btn, 'Membatalkan...', async () => {
+      try {
+        if (txId) {
+          await apiCall('deleteItem', { module: 'transactions', id: txId });
+          state.transactions = state.transactions.filter((tx) => tx.id !== txId);
+        }
+        rec.last_paid_month = '';
+        rec.last_paid_tx_id = '';
+        rec.last_undo_reason = reason;
+        rec.last_undo_at = new Date().toISOString();
+        localStorage.setItem(RECURRING_KEY, JSON.stringify(items));
+        pendingUndoRecurring = null;
+        closeModal('modal-undo-recurring');
+        renderAll();
+        showToast(`Pencatatan "${rec.title}" dibatalkan (${reason}).`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  });
 }
 
 // --- Financial Reports & Mobile More Popover ---
