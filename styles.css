@@ -1448,6 +1448,9 @@ input[type="time"] {
   right: 14px;
   bottom: max(12px, env(safe-area-inset-bottom));
   background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 74%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   border: var(--neu-border);
   box-shadow: var(--neu-shadow-out);
   border-radius: 22px;
@@ -2955,6 +2958,13 @@ html[data-ui-style="glassesbubble"][data-theme="dark"] {
   border: 1.5px solid var(--gta-border);
   border-radius: 18px;
   box-shadow: var(--gta-glow);
+}
+
+[data-ui-style="gtavi"] .mobile-bottom-nav {
+  background: rgba(20, 12, 42, 0.72);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 
 [data-ui-style="gtavi"] .kpi-card.highlight {
