@@ -2960,9 +2960,12 @@ html[data-ui-style="glassesbubble"][data-theme="dark"] {
 }
 
 [data-ui-style="gtavi"] .mobile-bottom-nav {
-  background: rgba(20, 12, 42, 0.42);
+  background: rgba(255, 255, 255, 0.56);
   backdrop-filter: blur(18px) saturate(160%);
   -webkit-backdrop-filter: blur(18px) saturate(160%);
+}
+[data-ui-style="gtavi"][data-theme="dark"] .mobile-bottom-nav {
+  background: rgba(20, 12, 42, 0.42);
 }
 
 [data-ui-style="gtavi"] .kpi-card.highlight {
