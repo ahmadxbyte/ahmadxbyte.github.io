@@ -6892,6 +6892,137 @@ function bindAdminEvents() {
     adminKeySession = $('admin-key-input').value.trim();
     if (!adminKeySession) return;
     await loadAdminDashboard(true);
+    syncAdminBiometricKey(adminKeySession);
+    pollAdminSupportNotifications();
+  });
+
+  const ADMIN_BIO_KEY = 'mm_admin_bio_vault_v1';
+  const getAdminBioVault = () => {
+    try { return JSON.parse(localStorage.getItem(ADMIN_BIO_KEY) || 'null'); } catch { return null; }
+  };
+  const syncAdminBiometricKey = (key) => {
+    const v = getAdminBioVault();
+    if (v && v.credIdB64 && key) {
+      try { localStorage.setItem(ADMIN_BIO_KEY, JSON.stringify({ ...v, adminKey: key })); } catch {}
+    }
+  };
+  const renderAdminBioAndNotifUi = () => {
+    const v = getAdminBioVault();
+    const bioBtn = $('btn-admin-biometric-login');
+    const bioToggle = $('admin-biometric-toggle');
+    const bioStatus = $('admin-biometric-status');
+    const supported = isWebAuthnSupported();
+    const enabled = Boolean(supported && v && v.credIdB64 && v.adminKey);
+    if (bioBtn) {
+      bioBtn.hidden = !enabled;
+      bioBtn.classList.toggle('hidden', !enabled);
+    }
+    if (bioToggle) {
+      bioToggle.checked = enabled;
+      bioToggle.disabled = !supported;
+    }
+    if (bioStatus) {
+      bioStatus.textContent = !supported
+        ? 'Perangkat ini tidak mendukung WebAuthn'
+        : enabled ? 'Aktif — Face ID / Sidik Jari siap digunakan' : 'Belum terdaftar di perangkat ini';
+    }
+    const notifStatus = $('admin-notif-status');
+    const notifBtn = $('btn-admin-enable-notif');
+    if (notifStatus) {
+      if (!('Notification' in window)) {
+        notifStatus.textContent = 'Browser tidak mendukung Notifikasi HP';
+        if (notifBtn) notifBtn.disabled = true;
+      } else if (Notification.permission === 'granted') {
+        notifStatus.textContent = 'Notifikasi HP Admin: Aktif';
+        if (notifBtn) notifBtn.textContent = 'Aktif ✓';
+      } else if (Notification.permission === 'denied') {
+        notifStatus.textContent = 'Notifikasi HP Admin: Diblokir di browser';
+      } else {
+        notifStatus.textContent = 'Notifikasi HP Admin: Belum diaktifkan';
+      }
+    }
+  };
+  renderAdminBioAndNotifUi();
+
+  $('admin-biometric-toggle')?.addEventListener('change', async (e) => {
+    if (!e.target.checked) {
+      try { localStorage.removeItem(ADMIN_BIO_KEY); } catch {}
+      renderAdminBioAndNotifUi();
+      showToast('Login biometrik admin dinonaktifkan.', 'info');
+      return;
+    }
+    if (!isWebAuthnSupported()) {
+      e.target.checked = false;
+      showToast('Perangkat ini tidak mendukung biometrik WebAuthn.', 'error');
+      return;
+    }
+    if (!adminKeySession) {
+      e.target.checked = false;
+      showToast('Masuk Admin Panel terlebih dahulu.', 'error');
+      return;
+    }
+    try {
+      const challenge = crypto.getRandomValues(new Uint8Array(32));
+      const cred = await navigator.credentials.create({
+        publicKey: {
+          challenge,
+          rp: { name: 'E-Management Money Admin', id: location.hostname },
+          user: {
+            id: new TextEncoder().encode('admin_panel'),
+            name: 'admin@e-management.my.id',
+            displayName: 'Admin Panel',
+          },
+          pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
+          timeout: 60000,
+          attestation: 'none',
+        },
+      });
+      if (!cred || !cred.rawId) throw new Error('Dibatalkan');
+      localStorage.setItem(ADMIN_BIO_KEY, JSON.stringify({
+        credIdB64: bufToB64Url(cred.rawId),
+        adminKey: adminKeySession,
+        createdAt: Date.now(),
+      }));
+      renderAdminBioAndNotifUi();
+      showToast('Biometrik Admin berhasil didaftarkan!', 'success');
+    } catch (err) {
+      e.target.checked = false;
+      renderAdminBioAndNotifUi();
+      showToast(String(err.message || 'Gagal mendaftarkan biometrik admin.'), 'error');
+    }
+  });
+
+  $('btn-admin-biometric-login')?.addEventListener('click', async () => {
+    const v = getAdminBioVault();
+    if (!v || !v.credIdB64 || !v.adminKey) return;
+    try {
+      const challenge = crypto.getRandomValues(new Uint8Array(32));
+      const assertion = await navigator.credentials.get({
+        publicKey: {
+          challenge,
+          rpId: location.hostname,
+          allowCredentials: [{ type: 'public-key', id: b64UrlToBuf(v.credIdB64) }],
+          userVerification: 'required',
+          timeout: 60000,
+        },
+      });
+      if (!assertion) throw new Error('Verifikasi gagal');
+      adminKeySession = v.adminKey;
+      await loadAdminDashboard(true);
+      pollAdminSupportNotifications();
+    } catch (err) {
+      showToast(String(err.message || 'Verifikasi biometrik admin dibatalkan.'), 'error');
+    }
+  });
+
+  $('btn-admin-enable-notif')?.addEventListener('click', async () => {
+    if (!('Notification' in window)) return;
+    try {
+      const perm = await Notification.requestPermission();
+      renderAdminBioAndNotifUi();
+      if (perm === 'granted') showToast('Notifikasi HP Admin aktif!', 'success');
+    } catch {}
   });
 
   const handleAdminExitClick = async () => {
@@ -7065,6 +7196,32 @@ function bindAdminEvents() {
       renderAdminChatInbox();
     } catch {}
   };
+
+  const shownAdminSupportNotifIds = new Set();
+  const pollAdminSupportNotifications = async () => {
+    if (!adminKeySession || !isOnlineMode()) return;
+    try {
+      const res = await apiCall('adminGetSupportChats', { admin_key: adminKeySession });
+      adminChatMessages = res.messages || [];
+      try { localStorage.setItem('mm_admin_support_cache_v1', JSON.stringify(adminChatMessages)); } catch {}
+      renderAdminChatInbox();
+      const unreadFromUsers = adminChatMessages.filter((m) => m.sender === 'user' && String(m.read_by_admin) !== 'true');
+      for (const m of unreadFromUsers) {
+        if (shownAdminSupportNotifIds.has(m.id)) continue;
+        shownAdminSupportNotifIds.add(m.id);
+        await showPhonePushNotification(
+          `Pesan Support: ${m.user_name || m.user_email || 'Member'}`,
+          m.message || 'Pesan baru',
+          `adm_sup_${m.id}`,
+          { type: 'admin_support', user_id: m.user_id }
+        );
+      }
+    } catch {}
+  };
+  if (adminKeySession) pollAdminSupportNotifications();
+  setInterval(() => {
+    if (adminKeySession && isAdminRouteActive()) pollAdminSupportNotifications();
+  }, 30000);
 
   const setAdminTab = (target) => {
     const resolved = target === 'users' ? 'masters' : target;
@@ -8185,6 +8342,10 @@ async function initServiceWorkerNotifications() {
 }
 
 function openNotifTarget(notif) {
+  if (notif && notif.type === 'support') {
+    openSupportModal();
+    return;
+  }
   if (notif && String(notif.subscription_id || '').startsWith('sgl_')) {
     switchView('budgets');
     document.querySelector('[data-budget-tab="goals"]')?.click();
@@ -8198,12 +8359,43 @@ function openNotifTarget(notif) {
   }
 }
 
+async function showPhonePushNotification(title, body, tag, data = {}) {
+  if ('Notification' in window && Notification.permission === 'granted') {
+    const opts = {
+      body: body || '',
+      icon: './apple-touch-icon.png',
+      badge: './assets/icon.svg',
+      data,
+      tag,
+    };
+    if (swReg && swReg.showNotification) {
+      await swReg.showNotification(title, opts);
+    } else {
+      const notif = new Notification(title, opts);
+      notif.onclick = () => { window.focus(); openNotifTarget(data); };
+    }
+  } else {
+    showToast(`${title}: ${body}`, 'info');
+  }
+}
+
+const shownSupportNotifIds = new Set();
+
 async function pollNotifications() {
   if (!state.token || !isOnlineMode()) return;
   try {
     const res = await apiCall('getNotifications');
     if (res && res.unread_support_count !== undefined) {
       updateSupportUnreadBadges(Number(res.unread_support_count || 0));
+    }
+    const supportReplies = (res && Array.isArray(res.unread_support_messages)) ? res.unread_support_messages : [];
+    for (const m of supportReplies) {
+      if (shownSupportNotifIds.has(m.id)) continue;
+      shownSupportNotifIds.add(m.id);
+      await showPhonePushNotification('Balasan Support Admin', m.message || 'Pesan baru dari Admin', `usr_sup_${m.id}`, { type: 'support' });
+    }
+    if (supportReplies.length && !$('modal-support')?.classList.contains('hidden')) {
+      loadMemberSupportChat();
     }
     if (getTierRank() < 2) return;
     const list = (res && Array.isArray(res.notifications)) ? res.notifications : [];
@@ -8214,23 +8406,7 @@ async function pollNotifications() {
     for (const n of fresh) {
       shownNotifIds.add(n.id);
       markIds.push(n.id);
-      if ('Notification' in window && Notification.permission === 'granted') {
-        const opts = {
-          body: n.body || '',
-          icon: './apple-touch-icon.png',
-          badge: './assets/icon.svg',
-          data: n,
-          tag: n.id,
-        };
-        if (swReg && swReg.showNotification) {
-          await swReg.showNotification(n.title || 'Cicilan Baru', opts);
-        } else {
-          const notif = new Notification(n.title || 'Cicilan Baru', opts);
-          notif.onclick = () => { window.focus(); openNotifTarget(n); };
-        }
-      } else {
-        showToast(`${n.title}: ${n.body}`, 'info');
-      }
+      await showPhonePushNotification(n.title || 'Cicilan Baru', n.body || '', n.id, n);
     }
     if (markIds.length) {
       await apiCall('markNotificationsRead', { ids: markIds });

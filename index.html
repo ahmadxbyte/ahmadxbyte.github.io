@@ -37,7 +37,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="styles.css?v=20261128bu"/>
+    <link rel="stylesheet" href="styles.css?v=20261128bv"/>
   </head>
   <body>
     <!-- Toast notification -->
@@ -1068,6 +1068,7 @@
               <input id="admin-key-input" type="password" required placeholder="Masukkan Admin Key"/>
             </div>
             <button type="submit" class="btn btn-primary btn-block">Masuk Admin Panel</button>
+            <button type="button" id="btn-admin-biometric-login" class="btn btn-outline btn-block hidden" hidden>Masuk dengan Face ID / Sidik Jari</button>
             <button type="button" id="btn-admin-back" class="btn btn-outline btn-block">Kembali ke Login User</button>
           </form>
         </div>
@@ -1470,6 +1471,20 @@
               </form>
 
               <div class="stack-form" style="gap:16px">
+                <article class="panel">
+                  <h3>Login Biometrik &amp; Notifikasi HP Admin</h3>
+                  <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--surface-alt);cursor:pointer">
+                    <div>
+                      <strong style="font-size:0.86rem;display:block">Login Biometrik Admin</strong>
+                      <span id="admin-biometric-status" class="muted" style="font-size:0.76rem">Belum terdaftar di perangkat ini</span>
+                    </div>
+                    <input type="checkbox" id="admin-biometric-toggle" style="width:18px;height:18px;accent-color:var(--primary);flex-shrink:0"/>
+                  </label>
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;flex-wrap:wrap">
+                    <span id="admin-notif-status" class="muted" style="font-size:0.78rem">Notifikasi HP Admin: Belum dicek</span>
+                    <button type="button" id="btn-admin-enable-notif" class="btn btn-sm btn-outline">Aktifkan Notif HP</button>
+                  </div>
+                </article>
                 <article class="panel">
                   <h3>Ganti Admin Key</h3>
                   <p class="muted">Simpan Admin Key baru dengan aman (minimal 6 karakter).</p>
@@ -2550,7 +2565,7 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-    <script src="i18n.js?v=20261128bu"></script>
-    <script src="app.js?v=20261128bu"></script>
+    <script src="i18n.js?v=20261128bv"></script>
+    <script src="app.js?v=20261128bv"></script>
   </body>
 </html>
