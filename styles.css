@@ -5035,6 +5035,7 @@ html.theme-animating *::after {
   gap: 8px;
   max-height: 420px;
   overflow-y: auto;
+  padding: 4px;
 }
 .admin-chat-thread-item {
   width: 100%;
@@ -5052,7 +5053,30 @@ html.theme-animating *::after {
   transition: border-color .2s, box-shadow .2s, background .2s;
 }
 .admin-chat-thread-item.active {
-  border: 2px solid var(--primary);
-  background: rgba(16, 185, 129, 0.12);
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.28), 0 6px 16px rgba(16, 185, 129, 0.16);
+  border: 2.5px solid var(--primary) !important;
+  background: rgba(16, 185, 129, 0.14) !important;
+  box-shadow: inset 4px 0 0 var(--primary), 0 4px 12px rgba(16, 185, 129, 0.22) !important;
+}
+.admin-chat-mobile-back {
+  display: none;
+}
+@media (max-width: 819px) {
+  .admin-chat-layout .admin-chat-detail-panel {
+    display: none;
+  }
+  .admin-chat-layout.mobile-thread-open .admin-chat-list-panel {
+    display: none;
+  }
+  .admin-chat-layout.mobile-thread-open .admin-chat-detail-panel {
+    display: block;
+  }
+  .admin-chat-layout.mobile-thread-open .admin-chat-mobile-back {
+    display: inline-flex;
+  }
+  .admin-chat-threads {
+    max-height: none;
+  }
+  .admin-chat-layout.mobile-thread-open #admin-chat-thread-box {
+    max-height: 55vh !important;
+  }
 }

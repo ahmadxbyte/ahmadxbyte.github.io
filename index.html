@@ -37,7 +37,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="styles.css?v=20261128bx"/>
+    <link rel="stylesheet" href="styles.css?v=20261128by"/>
   </head>
   <body>
     <!-- Toast notification -->
@@ -1328,7 +1328,7 @@
 
           <section id="admin-tab-chat" class="admin-tab-panel hidden">
             <div class="admin-chat-layout">
-              <article class="panel">
+              <article class="panel admin-chat-list-panel">
                 <div class="panel-header">
                   <h3>Pesan Member</h3>
                   <button type="button" id="btn-admin-chat-refresh" class="btn btn-sm btn-outline">Muat Ulang</button>
@@ -1336,11 +1336,14 @@
                 <div id="admin-chat-threads" class="admin-chat-threads"></div>
               </article>
 
-              <article class="panel">
+              <article class="panel admin-chat-detail-panel">
                 <div class="panel-header">
-                  <div>
-                    <h3 id="admin-chat-active-name" style="margin:0">Pilih Percakapan Member</h3>
-                    <span id="admin-chat-active-meta" class="muted" style="font-size:0.78rem">Klik salah satu member untuk melihat &amp; membalas pesan</span>
+                  <div style="display:flex;align-items:center;gap:10px">
+                    <button type="button" id="btn-admin-chat-back" class="btn btn-sm btn-outline admin-chat-mobile-back" aria-label="Kembali ke daftar chat">← Kembali</button>
+                    <div>
+                      <h3 id="admin-chat-active-name" style="margin:0">Pilih Percakapan Member</h3>
+                      <span id="admin-chat-active-meta" class="muted" style="font-size:0.78rem">Klik salah satu member untuk melihat &amp; membalas pesan</span>
+                    </div>
                   </div>
                 </div>
                 <div id="admin-chat-thread-box" class="support-chat-thread" style="min-height:240px;max-height:360px"></div>
@@ -2565,7 +2568,7 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-    <script src="i18n.js?v=20261128bx"></script>
-    <script src="app.js?v=20261128bx"></script>
+    <script src="i18n.js?v=20261128by"></script>
+    <script src="app.js?v=20261128by"></script>
   </body>
 </html>

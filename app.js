@@ -7235,7 +7235,10 @@ function bindAdminEvents() {
     $(`admin-tab-${resolved}`).classList.remove('hidden');
     $('admin-page-title').textContent = adminTitles[resolved] || 'Admin Panel';
     try { localStorage.setItem('mm_admin_active_tab', resolved); } catch (_) {}
-    if (resolved === 'chat') loadAdminSupportChats();
+    if (resolved === 'chat') {
+      document.querySelector('.admin-chat-layout')?.classList.remove('mobile-thread-open');
+      loadAdminSupportChats();
+    }
   };
 
   document.querySelectorAll('[data-admin-subview]').forEach((btn) => {
@@ -7249,10 +7252,15 @@ function bindAdminEvents() {
 
   $('btn-admin-chat-refresh')?.addEventListener('click', () => loadAdminSupportChats());
 
+  $('btn-admin-chat-back')?.addEventListener('click', () => {
+    document.querySelector('.admin-chat-layout')?.classList.remove('mobile-thread-open');
+  });
+
   $('admin-chat-threads')?.addEventListener('click', async (e) => {
     const item = e.target.closest('[data-admin-chat-uid]');
     if (!item) return;
     activeAdminChatUid = item.dataset.adminChatUid;
+    document.querySelector('.admin-chat-layout')?.classList.add('mobile-thread-open');
     renderAdminChatInbox();
     try {
       await apiCall('adminMarkSupportRead', { admin_key: adminKeySession, user_id: activeAdminChatUid });
@@ -10231,12 +10239,16 @@ function renderMemberSupportMessages(msgs) {
     threadEl.innerHTML = '<div class="muted" style="font-size:0.82rem">Belum ada pesan. Kirim pesan untuk menghubungi Admin.</div>';
     return;
   }
-  threadEl.innerHTML = msgs.map((m) => `
+  threadEl.innerHTML = msgs.map((m) => {
+    const topicText = m.sender !== 'admin' ? String(m.topic || '').trim() : '';
+    return `
     <div class="chat-bubble ${m.sender === 'user' ? 'from-user' : 'from-admin'}">
+      ${topicText ? `<div class="chat-bubble-topic"><strong>${escapeHtml(topicText)}</strong></div>` : ''}
       <div>${escapeHtml(m.message)}</div>
       <span class="chat-bubble-meta">${m.sender === 'admin' ? 'Admin' : 'Anda'} • ${escapeHtml(String(m.created_at || '').slice(0, 16).replace('T', ' '))}</span>
     </div>
-  `).join('');
+  `;
+  }).join('');
   threadEl.scrollTop = threadEl.scrollHeight;
 }
 
