@@ -1246,7 +1246,8 @@ function enqueueOfflineMutation(action, payload) {
 let _isFlushingOfflineQueue = false;
 
 async function flushOfflineSyncQueue() {
-  if (!isBeta102Active() || _isFlushingOfflineQueue || !navigator.onLine || !state.token || !isOnlineMode()) return 0;
+  const offlineEnabled = isBeta102Active() && getTierRank() >= 2;
+  if (!offlineEnabled || _isFlushingOfflineQueue || !navigator.onLine || !state.token || !isOnlineMode()) return 0;
   const all = getOfflineSyncQueue();
   const mine = all.filter((q) => !q.userId || q.userId === state.user?.id);
   if (!mine.length) return 0;
@@ -1303,7 +1304,7 @@ async function flushOfflineSyncQueue() {
 }
 
 function updateOfflineUiIndicators() {
-  const betaEnabled = isBeta102Active();
+  const betaEnabled = isBeta102Active() && getTierRank() >= 2;
   const offline = !navigator.onLine;
   const queueCount = betaEnabled ? getOfflineSyncQueue().filter((q) => !q.userId || q.userId === state.user?.id).length : 0;
 
@@ -1374,7 +1375,7 @@ async function apiCall(action, payload = {}) {
   if (!isOnlineMode()) {
     return localDemoApi(action, payload);
   }
-  if (isBeta102Active() && !navigator.onLine && state.token) {
+  if (isBeta102Active() && getTierRank() >= 2 && !navigator.onLine && state.token) {
     updateOfflineUiIndicators();
     return handleOfflineApiFallback(action, payload);
   }
@@ -1386,7 +1387,7 @@ async function apiCall(action, payload = {}) {
       body: JSON.stringify({ action, token: state.token, payload }),
     });
   } catch (err) {
-    if (isBeta102Active() && state.token && isNetworkOfflineError(err)) {
+    if (isBeta102Active() && getTierRank() >= 2 && state.token && isNetworkOfflineError(err)) {
       updateOfflineUiIndicators();
       return handleOfflineApiFallback(action, payload);
     }
@@ -1656,6 +1657,7 @@ function renderPricingShowcase() {
         'Template Catat Cepat (Quick Presets)',
         `Maksimal ${getPricingForTier('small').max_wallets} Dompet / Rekening`,
         'Fitur Hide / Show Saldo & Reset Data Aman',
+        'Program Referral (Diskon s/d 30%)',
         'Reset Password via Email (OTP 6 Digit)',
         'Tema Neumorphism (Terang / Gelap)',
       ],
@@ -1667,12 +1669,15 @@ function renderPricingShowcase() {
       features: [
         'Semua fitur Paket Small',
         `Maksimal ${getPricingForTier('medium').max_wallets} Dompet / Rekening`,
+        'Fitur Talangan & Piutang Teman + Pencarian & Ikhlaskan',
+        'Kunci & Login Biometrik (Face ID / Sidik Jari)',
+        'Mode Offline dengan Snapshot & Antrean Sinkron',
         'Anggaran (Tanggal Mulai–Akhir) & Tabungan Target',
         'Pengingat Tagihan & Transaksi Berulang',
         'Insight Keuangan & Perbandingan Bulan Lalu',
         'Kwitansi Google Drive Pribadi & Export Excel/PDF',
         'Langganan Bersama (Invite 1 User & Notif HP)',
-        'Akses Semua 5 Tema (Neumorphism, Liquid Glass, Glasses Bubble, Hand-drawn, GTA VI)',
+        '4 Tema Tampilan (Neumorphism, Liquid Glass, Glasses Bubble, Hand-drawn)',
       ],
     },
     {
@@ -1683,6 +1688,7 @@ function renderPricingShowcase() {
       features: [
         'Semua fitur Paket Medium',
         `Maksimal ${getPricingForTier('extra').max_wallets} Dompet / Rekening`,
+        'Tema Eksklusif GTA VI (Vice Neon)',
         'Financial Health Score (0-100), Dana Darurat & Rasio Utang',
         'Insight Mingguan Otomatis dari The Hawa',
         'Tracking Nilai Portofolio (RDPU, Saham, Crypto)',
@@ -1753,6 +1759,9 @@ function applyTierVisibility() {
   });
   const txSubtabs = $('tx-subtabs');
   if (txSubtabs) txSubtabs.classList.toggle('hidden', rank < 2);
+  if (rank < 2 && activeTxSubtab === 'talangan' && typeof setTxSubtab === 'function') {
+    setTxSubtab('riwayat');
+  }
 
   const docSubtabs = $('doc-subtabs');
   if (docSubtabs) {
@@ -1793,10 +1802,11 @@ function applyTierVisibility() {
     if (el) el.classList.toggle('hidden', rank < 3);
   });
 
+  const talAllowed = beta102 && rank >= 2;
   const talSearch = $('talangan-search');
   if (talSearch) {
-    talSearch.hidden = !beta102;
-    talSearch.classList.toggle('hidden', !beta102);
+    talSearch.hidden = !talAllowed;
+    talSearch.classList.toggle('hidden', !talAllowed);
   }
 
   // Fitur AI hanya Paket Extra (rank >= 3) & non-demo
@@ -1808,13 +1818,14 @@ function applyTierVisibility() {
 
   const uiStyleSelect = $('set-ui-style');
   const v101On = isV101Active();
+  const gtaAllowed = v101On && rank >= 3;
   document.querySelectorAll('select option[value="gtavi"]').forEach((opt) => {
-    opt.hidden = !v101On;
-    opt.disabled = !v101On;
+    opt.hidden = !gtaAllowed;
+    opt.disabled = !gtaAllowed;
   });
   if (uiStyleSelect && uiStyleSelect.closest('.field')) {
     uiStyleSelect.closest('.field').classList.toggle('hidden', rank < 2);
-    if ((rank < 2 && localStorage.getItem(UI_STYLE_KEY) !== 'neumorphism') || (!v101On && localStorage.getItem(UI_STYLE_KEY) === 'gtavi')) {
+    if ((rank < 2 && localStorage.getItem(UI_STYLE_KEY) !== 'neumorphism') || (!gtaAllowed && localStorage.getItem(UI_STYLE_KEY) === 'gtavi')) {
       applyUiStyle('neumorphism');
     }
     syncSearchSelect(uiStyleSelect);
@@ -2954,7 +2965,7 @@ function renderTalanganPendingCard() {
 let activeTxSubtab = 'riwayat';
 
 function setTxSubtab(tab = 'riwayat') {
-  const betaOn = isBeta102Active();
+  const betaOn = isBeta102Active() && getTierRank() >= 2;
   const nextTab = betaOn && tab === 'talangan' ? 'talangan' : 'riwayat';
   activeTxSubtab = nextTab;
   try { localStorage.setItem('mm_tx_subtab', nextTab); } catch {}
@@ -11166,7 +11177,7 @@ async function verifyBiometricPrompt() {
 }
 
 function renderBiometricUi() {
-  const betaOn = isBeta102Active();
+  const betaOn = isBeta102Active() && getTierRank() >= 2;
   const card = $('set-biometric-card');
   const toggle = $('set-biometric-toggle');
   const statusEl = $('set-biometric-status');
