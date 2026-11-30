@@ -5426,7 +5426,8 @@ html.theme-animating *::after {
   display: none;
 }
 
-html.beta-103-active #modal-loading {
+html.beta-103-active #modal-loading,
+html.admin-panel-active #modal-loading {
   inset: 0;
   padding: 24px;
   background: radial-gradient(circle at 50% 38%, rgba(16, 185, 129, 0.14), rgba(15, 23, 42, 0.72) 68%);
@@ -5434,11 +5435,13 @@ html.beta-103-active #modal-loading {
   -webkit-backdrop-filter: blur(18px) saturate(150%);
 }
 
-html.beta-103-active[data-theme="light"] #modal-loading {
+html.beta-103-active[data-theme="light"] #modal-loading,
+html.admin-panel-active[data-theme="light"] #modal-loading {
   background: radial-gradient(circle at 50% 38%, rgba(16, 185, 129, 0.16), rgba(248, 250, 252, 0.86) 70%);
 }
 
-html.beta-103-active #modal-loading .modal-card.sm {
+html.beta-103-active #modal-loading .modal-card.sm,
+html.admin-panel-active #modal-loading .modal-card.sm {
   background: transparent;
   border: none;
   box-shadow: none;
@@ -5447,11 +5450,13 @@ html.beta-103-active #modal-loading .modal-card.sm {
   padding: 0;
 }
 
-html.beta-103-active #modal-loading .legacy-loading-icon {
+html.beta-103-active #modal-loading .legacy-loading-icon,
+html.admin-panel-active #modal-loading .legacy-loading-icon {
   display: none;
 }
 
-html.beta-103-active #modal-loading .beta-loading-scene {
+html.beta-103-active #modal-loading .beta-loading-scene,
+html.admin-panel-active #modal-loading .beta-loading-scene {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -5525,7 +5530,8 @@ html.beta-103-active #modal-loading .beta-loading-scene {
 }
 
 /* Liquid / Water Dock Transition */
-html.beta-103-active .mobile-bottom-nav .dock-liquid-pill {
+html.beta-103-active .mobile-bottom-nav .dock-liquid-pill,
+.admin-bottom-nav .dock-liquid-pill {
   display: block;
   position: absolute;
   top: 7px;
@@ -5551,7 +5557,8 @@ html.beta-103-active .mobile-bottom-nav .dock-liquid-pill {
   will-change: transform, width;
 }
 
-html.beta-103-active .mobile-bottom-nav .dock-liquid-pill::after {
+html.beta-103-active .mobile-bottom-nav .dock-liquid-pill::after,
+.admin-bottom-nav .dock-liquid-pill::after {
   content: '';
   position: absolute;
   inset: 2px 10% auto;
@@ -5561,7 +5568,8 @@ html.beta-103-active .mobile-bottom-nav .dock-liquid-pill::after {
   pointer-events: none;
 }
 
-html.beta-103-active .mobile-bottom-nav .dock-liquid-pill.is-flowing {
+html.beta-103-active .mobile-bottom-nav .dock-liquid-pill.is-flowing,
+.admin-bottom-nav .dock-liquid-pill.is-flowing {
   animation: mmLiquidStretch 0.46s cubic-bezier(0.22, 1.3, 0.36, 1);
 }
 
@@ -5572,13 +5580,15 @@ html.beta-103-active .mobile-bottom-nav .dock-liquid-pill.is-flowing {
   100% { border-radius: 16px; filter: saturate(1); }
 }
 
-html.beta-103-active .mobile-bottom-nav .bottom-nav-btn {
+html.beta-103-active .mobile-bottom-nav .bottom-nav-btn,
+.admin-bottom-nav .bottom-nav-btn {
   position: relative;
   z-index: 1;
   transition: color 0.28s ease, transform 0.28s cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
-html.beta-103-active .mobile-bottom-nav .bottom-nav-btn.active {
+html.beta-103-active .mobile-bottom-nav .bottom-nav-btn.active,
+.admin-bottom-nav .bottom-nav-btn.active {
   box-shadow: none;
   background: transparent;
   transform: translateY(-1px) scale(1.03);

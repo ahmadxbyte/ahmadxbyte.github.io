@@ -6771,6 +6771,7 @@ function isAdminRouteActive() {
 }
 
 function showAdminView() {
+  document.documentElement.classList.add('admin-panel-active');
   $('auth-view').classList.add('hidden');
   $('app-view').classList.add('hidden');
   $('admin-view').classList.remove('hidden');
@@ -6783,6 +6784,7 @@ function showAdminView() {
 }
 
 function exitAdminView() {
+  document.documentElement.classList.remove('admin-panel-active');
   adminKeySession = '';
   localStorage.removeItem(ADMIN_SESSION_KEY);
   const url = new URL(window.location.href);
@@ -6833,15 +6835,13 @@ function applyAdminDashboardData_(data) {
 
 async function loadAdminDashboard(showToastOnOk = true) {
   let usedCache = false;
-  if (isBeta103Active()) {
-    try {
-      const cached = JSON.parse(localStorage.getItem(ADMIN_CACHE_KEY) || 'null');
-      if (cached && Array.isArray(cached.users)) {
-        applyAdminDashboardData_(cached);
-        usedCache = true;
-      }
-    } catch {}
-  }
+  try {
+    const cached = JSON.parse(localStorage.getItem(ADMIN_CACHE_KEY) || 'null');
+    if (cached && Array.isArray(cached.users)) {
+      applyAdminDashboardData_(cached);
+      usedCache = true;
+    }
+  } catch {}
   if (!usedCache) showLoading('Memuat data Admin...');
   try {
     const data = await apiCall('adminDashboard', { admin_key: adminKeySession });
@@ -7962,7 +7962,8 @@ function syncBetaUiClass() {
 }
 
 function updateLiquidDockPill(navSelector, animate = true) {
-  if (!isBeta103Active()) return;
+  const isAdminDock = navSelector.indexOf('admin-bottom-nav') !== -1;
+  if (!isAdminDock && !isBeta103Active()) return;
   const nav = document.querySelector(navSelector);
   const pill = nav ? nav.querySelector('.dock-liquid-pill') : null;
   const activeBtn = nav ? nav.querySelector('.bottom-nav-btn.active') : null;
