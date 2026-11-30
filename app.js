@@ -8063,7 +8063,7 @@ function updateLiquidDockPill(navSelector, animate = true) {
     void pill.offsetWidth;
     pill.classList.add('is-flowing');
     clearTimeout(pill._flowTimer);
-    pill._flowTimer = setTimeout(() => pill.classList.remove('is-flowing'), 520);
+    pill._flowTimer = setTimeout(() => pill.classList.remove('is-flowing'), 1020);
   }
 }
 

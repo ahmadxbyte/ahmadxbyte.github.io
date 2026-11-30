@@ -5429,25 +5429,36 @@ html.theme-animating *::after {
 html.beta-103-active #modal-loading,
 html.admin-panel-active #modal-loading {
   inset: 0;
+  width: 100vw;
+  height: 100dvh;
   padding: 24px;
-  background: radial-gradient(circle at 50% 38%, rgba(16, 185, 129, 0.14), rgba(15, 23, 42, 0.72) 68%);
-  backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  background: radial-gradient(circle at 50% 40%, rgba(16, 185, 129, 0.16), rgba(15, 23, 42, 0.88) 72%) !important;
+  backdrop-filter: blur(22px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(150%) !important;
 }
 
 html.beta-103-active[data-theme="light"] #modal-loading,
 html.admin-panel-active[data-theme="light"] #modal-loading {
-  background: radial-gradient(circle at 50% 38%, rgba(16, 185, 129, 0.16), rgba(248, 250, 252, 0.86) 70%);
+  background: radial-gradient(circle at 50% 40%, rgba(16, 185, 129, 0.16), rgba(248, 250, 252, 0.92) 72%) !important;
 }
 
 html.beta-103-active #modal-loading .modal-card.sm,
 html.admin-panel-active #modal-loading .modal-card.sm {
-  background: transparent;
-  border: none;
-  box-shadow: none;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   max-width: 360px;
   width: 100%;
-  padding: 0;
+  padding: 0 !important;
+}
+
+html.beta-103-active #modal-loading .modal-card.sm::before,
+html.beta-103-active #modal-loading .modal-card.sm::after,
+html.admin-panel-active #modal-loading .modal-card.sm::before,
+html.admin-panel-active #modal-loading .modal-card.sm::after {
+  display: none !important;
 }
 
 html.beta-103-active #modal-loading .legacy-loading-icon,
@@ -5545,9 +5556,9 @@ html.admin-panel-active[data-ui-style="glassesbubble"] .admin-bottom-nav .dock-l
   opacity: var(--pill-opacity, 0);
   transform: translate3d(var(--pill-x, 8px), 0, 0);
   transition:
-    transform 0.5s cubic-bezier(0.32, 0.72, 0, 1),
-    width 0.5s cubic-bezier(0.32, 0.72, 0, 1),
-    opacity 0.22s ease;
+    transform 1s cubic-bezier(0.32, 0.72, 0, 1),
+    width 1s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.25s ease;
   will-change: transform, width;
 }
 
@@ -5599,7 +5610,7 @@ html.beta-103-active[data-ui-style="liquidglass"] .mobile-bottom-nav .dock-liqui
 html.beta-103-active[data-ui-style="glassesbubble"] .mobile-bottom-nav .dock-liquid-pill.is-flowing::before,
 html.admin-panel-active[data-ui-style="liquidglass"] .admin-bottom-nav .dock-liquid-pill.is-flowing::before,
 html.admin-panel-active[data-ui-style="glassesbubble"] .admin-bottom-nav .dock-liquid-pill.is-flowing::before {
-  animation: mmLiquidDroplet 0.5s cubic-bezier(0.32, 0.72, 0, 1);
+  animation: mmLiquidDroplet 1s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @keyframes mmLiquidDroplet {
