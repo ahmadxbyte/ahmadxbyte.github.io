@@ -5551,10 +5551,16 @@ html.beta-103-active .mobile-bottom-nav .dock-liquid-pill,
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   transition:
-    transform 0.5s cubic-bezier(0.22, 1.38, 0.36, 1),
-    width 0.44s cubic-bezier(0.22, 1.38, 0.36, 1),
-    opacity 0.25s ease;
+    transform 0.72s cubic-bezier(0.22, 1.28, 0.36, 1),
+    width 0.65s cubic-bezier(0.22, 1.28, 0.36, 1),
+    opacity 0.28s ease;
   will-change: transform, width;
+}
+
+html.beta-103-active .mobile-bottom-nav .dock-liquid-pill.is-dragging,
+.admin-bottom-nav .dock-liquid-pill.is-dragging {
+  transition: none !important;
+  transform: translate3d(var(--pill-x, 8px), 0, 0) scaleX(1.06) scaleY(0.94);
 }
 
 [data-ui-style="liquidglass"] .mobile-bottom-nav .dock-liquid-pill {
@@ -5598,14 +5604,19 @@ html.beta-103-active .mobile-bottom-nav .dock-liquid-pill::after,
 
 html.beta-103-active .mobile-bottom-nav .dock-liquid-pill.is-flowing,
 .admin-bottom-nav .dock-liquid-pill.is-flowing {
-  animation: mmLiquidStretch 0.46s cubic-bezier(0.22, 1.3, 0.36, 1);
+  animation: mmLiquidStretch 0.72s cubic-bezier(0.22, 1.22, 0.36, 1);
 }
 
 @keyframes mmLiquidStretch {
-  0% { border-radius: 14px; }
-  35% { border-radius: 24px 14px 24px 14px / 14px 20px 14px 20px; filter: saturate(1.22); }
-  70% { border-radius: 14px 22px 14px 22px / 18px 14px 18px 14px; }
-  100% { border-radius: 14px; filter: saturate(1); }
+  0% { border-radius: 14px; transform: translate3d(var(--pill-x, 8px), 0, 0) scale(1); }
+  30% { border-radius: 26px 14px 26px 14px / 14px 22px 14px 22px; transform: translate3d(var(--pill-x, 8px), 0, 0) scaleX(1.14) scaleY(0.88); filter: saturate(1.22); }
+  68% { border-radius: 14px 22px 14px 22px / 18px 14px 18px 14px; transform: translate3d(var(--pill-x, 8px), 0, 0) scaleX(0.96) scaleY(1.04); }
+  100% { border-radius: 14px; transform: translate3d(var(--pill-x, 8px), 0, 0) scale(1); filter: saturate(1); }
+}
+
+html.beta-103-active .mobile-bottom-nav,
+.admin-bottom-nav {
+  touch-action: pan-y;
 }
 
 html.beta-103-active .mobile-bottom-nav .bottom-nav-btn,

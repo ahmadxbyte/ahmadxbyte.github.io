@@ -8049,11 +8049,106 @@ function updateLiquidDockPill(navSelector, animate = true) {
     void pill.offsetWidth;
     pill.classList.add('is-flowing');
     clearTimeout(pill._flowTimer);
-    pill._flowTimer = setTimeout(() => pill.classList.remove('is-flowing'), 480);
+    pill._flowTimer = setTimeout(() => pill.classList.remove('is-flowing'), 740);
   }
 }
 
+function initLiquidDockSwipe_(navSelector) {
+  const nav = document.querySelector(navSelector);
+  if (!nav || nav._liquidSwipeInit) return;
+  nav._liquidSwipeInit = true;
+  const isAdminDock = navSelector.indexOf('admin-bottom-nav') !== -1;
+
+  let startX = 0;
+  let startY = 0;
+  let basePillX = 0;
+  let basePillW = 64;
+  let dragging = false;
+  let navRect = null;
+  let btns = [];
+
+  const getPill = () => nav.querySelector('.dock-liquid-pill');
+
+  nav.addEventListener('touchstart', (e) => {
+    if (!isAdminDock && !isBeta103Active()) return;
+    if (!e.touches || e.touches.length !== 1) return;
+    const pill = getPill();
+    if (!pill) return;
+    btns = Array.from(nav.querySelectorAll('.bottom-nav-btn'));
+    if (!btns.length) return;
+    navRect = nav.getBoundingClientRect();
+    const activeBtn = nav.querySelector('.bottom-nav-btn.active') || btns[0];
+    const activeRect = activeBtn.getBoundingClientRect();
+    basePillX = activeRect.left - navRect.left + 2;
+    basePillW = Math.max(40, activeRect.width - 4);
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    dragging = false;
+  }, { passive: true });
+
+  nav.addEventListener('touchmove', (e) => {
+    if (!isAdminDock && !isBeta103Active()) return;
+    if (!e.touches || e.touches.length !== 1 || !navRect || !btns.length) return;
+    const dx = e.touches[0].clientX - startX;
+    const dy = e.touches[0].clientY - startY;
+    if (!dragging) {
+      if (Math.abs(dx) < 10 || Math.abs(dx) <= Math.abs(dy)) return;
+      dragging = true;
+    }
+    e.preventDefault();
+    const pill = getPill();
+    if (!pill) return;
+    pill.classList.remove('is-flowing');
+    pill.classList.add('is-dragging');
+    const firstRect = btns[0].getBoundingClientRect();
+    const lastRect = btns[btns.length - 1].getBoundingClientRect();
+    const minX = firstRect.left - navRect.left + 2;
+    const maxX = lastRect.right - navRect.left - basePillW - 2;
+    const nextX = Math.max(minX, Math.min(maxX, basePillX + dx));
+    pill.style.setProperty('--pill-x', `${Math.round(nextX)}px`);
+    pill.style.setProperty('--pill-w', `${Math.round(basePillW)}px`);
+    pill.style.setProperty('--pill-opacity', '1');
+  }, { passive: false });
+
+  const finishSwipe = (e) => {
+    if (!dragging) return;
+    dragging = false;
+    const pill = getPill();
+    if (pill) pill.classList.remove('is-dragging');
+    if (!navRect || !btns.length) return;
+    const touch = (e.changedTouches && e.changedTouches[0]) || null;
+    const dx = touch ? (touch.clientX - startX) : 0;
+    const targetCenterX = navRect.left + basePillX + dx + basePillW / 2;
+    let nearest = btns[0];
+    let bestDist = Infinity;
+    btns.forEach((btn) => {
+      const r = btn.getBoundingClientRect();
+      const c = r.left + r.width / 2;
+      const d = Math.abs(c - targetCenterX);
+      if (d < bestDist) {
+        bestDist = d;
+        nearest = btn;
+      }
+    });
+    if (nearest) {
+      nearest.click();
+    } else {
+      updateLiquidDockPill(navSelector, true);
+    }
+  };
+
+  nav.addEventListener('touchend', finishSwipe, { passive: true });
+  nav.addEventListener('touchcancel', () => {
+    if (!dragging) return;
+    dragging = false;
+    getPill()?.classList.remove('is-dragging');
+    updateLiquidDockPill(navSelector, true);
+  }, { passive: true });
+}
+
 syncBetaUiClass();
+initLiquidDockSwipe_('.mobile-bottom-nav:not(.admin-bottom-nav)');
+initLiquidDockSwipe_('.admin-bottom-nav');
 window.addEventListener('resize', () => {
   updateLiquidDockPill('.mobile-bottom-nav:not(.admin-bottom-nav)', false);
   updateLiquidDockPill('.admin-bottom-nav', false);
