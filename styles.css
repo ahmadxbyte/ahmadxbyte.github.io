@@ -5776,6 +5776,31 @@ html[data-liquid-dock="on"] .dock-ripple {
   border-radius: 8px;
   flex-shrink: 0;
 }
+#modal-support {
+  padding: 0 !important;
+  align-items: stretch !important;
+  justify-content: stretch !important;
+}
+#modal-support .modal-card.sm {
+  width: 100vw !important;
+  max-width: 100vw !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+  display: flex;
+  flex-direction: column;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 14px calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+}
+#modal-support .support-chat-thread {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none !important;
+  overflow-y: auto;
+}
+#modal-support #support-form {
+  flex-shrink: 0;
+}
 .chat-bubble-attachment {
   margin-top: 6px;
 }
