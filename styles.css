@@ -5529,9 +5529,11 @@ html.admin-panel-active #modal-loading .beta-loading-scene {
   50% { transform: translateY(-7px) scale(1.07); }
 }
 
-/* Liquid / Water Dock Transition */
-html.beta-103-active .mobile-bottom-nav .dock-liquid-pill,
-.admin-bottom-nav .dock-liquid-pill {
+/* Liquid / Water Dock Transition (Apple Liquid Glass & Glasses Bubble only) */
+html.beta-103-active[data-ui-style="liquidglass"] .mobile-bottom-nav .dock-liquid-pill,
+html.beta-103-active[data-ui-style="glassesbubble"] .mobile-bottom-nav .dock-liquid-pill,
+html.admin-panel-active[data-ui-style="liquidglass"] .admin-bottom-nav .dock-liquid-pill,
+html.admin-panel-active[data-ui-style="glassesbubble"] .admin-bottom-nav .dock-liquid-pill {
   display: block;
   position: absolute;
   top: 7px;
@@ -5543,11 +5545,9 @@ html.beta-103-active .mobile-bottom-nav .dock-liquid-pill,
   z-index: 0;
   opacity: var(--pill-opacity, 0);
   transform: translate3d(var(--pill-x, 8px), 0, 0);
-  background: var(--primary-soft, rgba(16, 185, 129, 0.15));
-  border: 1px solid color-mix(in srgb, var(--primary) 26%, transparent);
-  box-shadow:
-    var(--neu-shadow-in),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  background: var(--primary-soft);
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 6px 16px rgba(15, 23, 42, 0.12);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   transition:
@@ -5557,42 +5557,18 @@ html.beta-103-active .mobile-bottom-nav .dock-liquid-pill,
   will-change: transform, width;
 }
 
-html.beta-103-active .mobile-bottom-nav .dock-liquid-pill.is-dragging,
-.admin-bottom-nav .dock-liquid-pill.is-dragging {
+html.beta-103-active[data-ui-style="liquidglass"] .mobile-bottom-nav .dock-liquid-pill.is-dragging,
+html.beta-103-active[data-ui-style="glassesbubble"] .mobile-bottom-nav .dock-liquid-pill.is-dragging,
+html.admin-panel-active[data-ui-style="liquidglass"] .admin-bottom-nav .dock-liquid-pill.is-dragging,
+html.admin-panel-active[data-ui-style="glassesbubble"] .admin-bottom-nav .dock-liquid-pill.is-dragging {
   transition: none !important;
   transform: translate3d(var(--pill-x, 8px), 0, 0) scaleX(1.06) scaleY(0.94);
 }
 
-[data-ui-style="liquidglass"] .mobile-bottom-nav .dock-liquid-pill {
-  background: var(--primary-soft);
-  border: 1px solid rgba(255, 255, 255, 0.38);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 16px rgba(15, 23, 42, 0.12);
-}
-
-[data-ui-style="glassesbubble"] .mobile-bottom-nav .dock-liquid-pill {
-  background: var(--primary-soft);
-  border: 1px solid rgba(255, 255, 255, 0.32);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 0 6px 14px rgba(15, 23, 42, 0.12);
-}
-
-[data-ui-style="handdrawn"] .mobile-bottom-nav .dock-liquid-pill {
-  background: rgba(16, 185, 129, 0.2);
-  border: 2px solid var(--hd-ink);
-  box-shadow: var(--hd-shadow-sm);
-}
-
-[data-ui-style="handdrawn"] .mobile-bottom-nav .dock-liquid-pill::after {
-  display: none;
-}
-
-[data-ui-style="gtavi"] .mobile-bottom-nav .dock-liquid-pill {
-  background: linear-gradient(135deg, rgba(236, 72, 153, 0.92) 0%, rgba(139, 92, 246, 0.92) 60%, rgba(6, 182, 212, 0.92) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.36);
-  box-shadow: 0 4px 16px rgba(236, 72, 153, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.42);
-}
-
-html.beta-103-active .mobile-bottom-nav .dock-liquid-pill::after,
-.admin-bottom-nav .dock-liquid-pill::after {
+html.beta-103-active[data-ui-style="liquidglass"] .mobile-bottom-nav .dock-liquid-pill::after,
+html.beta-103-active[data-ui-style="glassesbubble"] .mobile-bottom-nav .dock-liquid-pill::after,
+html.admin-panel-active[data-ui-style="liquidglass"] .admin-bottom-nav .dock-liquid-pill::after,
+html.admin-panel-active[data-ui-style="glassesbubble"] .admin-bottom-nav .dock-liquid-pill::after {
   content: '';
   position: absolute;
   inset: 2px 10% auto;
@@ -5602,8 +5578,10 @@ html.beta-103-active .mobile-bottom-nav .dock-liquid-pill::after,
   pointer-events: none;
 }
 
-html.beta-103-active .mobile-bottom-nav .dock-liquid-pill.is-flowing,
-.admin-bottom-nav .dock-liquid-pill.is-flowing {
+html.beta-103-active[data-ui-style="liquidglass"] .mobile-bottom-nav .dock-liquid-pill.is-flowing,
+html.beta-103-active[data-ui-style="glassesbubble"] .mobile-bottom-nav .dock-liquid-pill.is-flowing,
+html.admin-panel-active[data-ui-style="liquidglass"] .admin-bottom-nav .dock-liquid-pill.is-flowing,
+html.admin-panel-active[data-ui-style="glassesbubble"] .admin-bottom-nav .dock-liquid-pill.is-flowing {
   animation: mmLiquidStretch 0.72s cubic-bezier(0.22, 1.22, 0.36, 1);
 }
 
@@ -5614,20 +5592,26 @@ html.beta-103-active .mobile-bottom-nav .dock-liquid-pill.is-flowing,
   100% { border-radius: 14px; transform: translate3d(var(--pill-x, 8px), 0, 0) scale(1); filter: saturate(1); }
 }
 
-html.beta-103-active .mobile-bottom-nav,
-.admin-bottom-nav {
+html.beta-103-active[data-ui-style="liquidglass"] .mobile-bottom-nav,
+html.beta-103-active[data-ui-style="glassesbubble"] .mobile-bottom-nav,
+html.admin-panel-active[data-ui-style="liquidglass"] .admin-bottom-nav,
+html.admin-panel-active[data-ui-style="glassesbubble"] .admin-bottom-nav {
   touch-action: pan-y;
 }
 
-html.beta-103-active .mobile-bottom-nav .bottom-nav-btn,
-.admin-bottom-nav .bottom-nav-btn {
+html.beta-103-active[data-ui-style="liquidglass"] .mobile-bottom-nav .bottom-nav-btn,
+html.beta-103-active[data-ui-style="glassesbubble"] .mobile-bottom-nav .bottom-nav-btn,
+html.admin-panel-active[data-ui-style="liquidglass"] .admin-bottom-nav .bottom-nav-btn,
+html.admin-panel-active[data-ui-style="glassesbubble"] .admin-bottom-nav .bottom-nav-btn {
   position: relative;
   z-index: 1;
   transition: color 0.28s ease, transform 0.28s cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
-html.beta-103-active .mobile-bottom-nav .bottom-nav-btn.active,
-.admin-bottom-nav .bottom-nav-btn.active {
+html.beta-103-active[data-ui-style="liquidglass"] .mobile-bottom-nav .bottom-nav-btn.active,
+html.beta-103-active[data-ui-style="glassesbubble"] .mobile-bottom-nav .bottom-nav-btn.active,
+html.admin-panel-active[data-ui-style="liquidglass"] .admin-bottom-nav .bottom-nav-btn.active,
+html.admin-panel-active[data-ui-style="glassesbubble"] .admin-bottom-nav .bottom-nav-btn.active {
   box-shadow: none !important;
   background: transparent !important;
   border-color: transparent !important;

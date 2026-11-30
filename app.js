@@ -6513,6 +6513,12 @@ function applyUiStyle(style) {
     : ['liquidglass', 'glassesbubble', 'handdrawn'];
   const active = allowed.includes(style) ? style : 'neumorphism';
   document.documentElement.setAttribute('data-ui-style', active);
+  if (typeof updateLiquidDockPill === 'function') {
+    requestAnimationFrame(() => {
+      updateLiquidDockPill('.mobile-bottom-nav:not(.admin-bottom-nav)', false);
+      updateLiquidDockPill('.admin-bottom-nav', false);
+    });
+  }
   localStorage.setItem(UI_STYLE_KEY, active);
   syncLiquidGlassGyro(active === 'liquidglass' || active === 'glassesbubble');
   syncThemeColorMeta();
@@ -8025,13 +8031,21 @@ function syncBetaUiClass() {
   } catch {}
 }
 
+function isLiquidDockTheme_() {
+  const s = document.documentElement.getAttribute('data-ui-style') || '';
+  return s === 'liquidglass' || s === 'glassesbubble';
+}
+
 function updateLiquidDockPill(navSelector, animate = true) {
   const isAdminDock = navSelector.indexOf('admin-bottom-nav') !== -1;
-  if (!isAdminDock && !isBeta103Active()) return;
   const nav = document.querySelector(navSelector);
   const pill = nav ? nav.querySelector('.dock-liquid-pill') : null;
-  const activeBtn = nav ? nav.querySelector('.bottom-nav-btn.active') : null;
   if (!nav || !pill) return;
+  if (!isLiquidDockTheme_() || (!isAdminDock && !isBeta103Active())) {
+    pill.style.setProperty('--pill-opacity', '0');
+    return;
+  }
+  const activeBtn = nav.querySelector('.bottom-nav-btn.active');
   if (!activeBtn) {
     pill.style.setProperty('--pill-opacity', '0');
     return;
@@ -8070,7 +8084,7 @@ function initLiquidDockSwipe_(navSelector) {
   const getPill = () => nav.querySelector('.dock-liquid-pill');
 
   nav.addEventListener('touchstart', (e) => {
-    if (!isAdminDock && !isBeta103Active()) return;
+    if (!isLiquidDockTheme_() || (!isAdminDock && !isBeta103Active())) return;
     if (!e.touches || e.touches.length !== 1) return;
     const pill = getPill();
     if (!pill) return;
@@ -8087,7 +8101,7 @@ function initLiquidDockSwipe_(navSelector) {
   }, { passive: true });
 
   nav.addEventListener('touchmove', (e) => {
-    if (!isAdminDock && !isBeta103Active()) return;
+    if (!isLiquidDockTheme_() || (!isAdminDock && !isBeta103Active())) return;
     if (!e.touches || e.touches.length !== 1 || !navRect || !btns.length) return;
     const dx = e.touches[0].clientX - startX;
     const dy = e.touches[0].clientY - startY;
