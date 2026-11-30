@@ -5839,9 +5839,11 @@ html[data-liquid-dock="on"] .dock-ripple {
   width: 100%;
   max-width: 206px;
   max-height: 160px;
+  min-height: 80px;
   object-fit: cover;
   border-radius: 8px;
   display: block;
+  background: rgba(148, 163, 184, 0.15);
 }
 .chat-bubble-thumb-name {
   display: inline-flex;
