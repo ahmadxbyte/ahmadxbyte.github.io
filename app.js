@@ -8251,8 +8251,16 @@ function getChangelogHistory(info) {
       notes: ['Versi aplikasi saat ini terpasang.'],
     }];
   }
-  if (includeBeta && latestVersionInfo?.beta?.version && !list.some((e) => e && e.version === latestVersionInfo.beta.version)) {
-    list.unshift(latestVersionInfo.beta);
+  const betaObj = (src && src.beta) || (latestVersionInfo && latestVersionInfo.beta) || null;
+  if (includeBeta && betaObj && betaObj.version && !list.some((e) => e && e.version === betaObj.version)) {
+    list.unshift(betaObj);
+  }
+  if (includeBeta && src && src.version && String(src.version).includes('-beta') && !list.some((e) => e && e.version === src.version)) {
+    list.unshift({
+      version: src.version,
+      releasedAt: src.releasedAt || '',
+      notes: Array.isArray(src.notes) && src.notes.length ? src.notes : ['Perbaikan dan peningkatan performa aplikasi.'],
+    });
   }
   const seen = new Set();
   return list.filter((e) => {
