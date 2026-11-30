@@ -1405,7 +1405,13 @@
                 </div>
                 <div id="admin-chat-thread-box" class="support-chat-thread" style="min-height:240px;max-height:360px"></div>
                 <form id="admin-chat-reply-form" class="stack-form" style="margin-top:10px">
+                  <div id="admin-chat-attach-preview" class="chat-attach-preview hidden">
+                    <span id="admin-chat-attach-name"></span>
+                    <button type="button" id="btn-admin-chat-attach-clear" class="icon-btn" aria-label="Hapus lampiran">✕</button>
+                  </div>
                   <div style="display:flex;gap:8px;align-items:flex-end">
+                    <input type="file" id="admin-chat-attach-input" class="hidden" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt"/>
+                    <button type="button" id="btn-admin-chat-attach" class="btn btn-outline" title="Lampirkan file ke Drive Admin" aria-label="Lampirkan file">📎</button>
                     <textarea id="admin-chat-reply-input" rows="2" placeholder="Tulis balasan untuk member..." style="flex:1"></textarea>
                     <button type="submit" id="btn-admin-chat-send" class="btn btn-primary">Balas</button>
                   </div>
@@ -1555,6 +1561,17 @@
                       <input id="admin-new-key" type="password" minlength="6" required placeholder="Minimal 6 karakter"/>
                     </div>
                     <button type="submit" class="btn btn-primary">Simpan Admin Key</button>
+                  </form>
+                </article>
+                <article class="panel">
+                  <h3>Folder Google Drive Admin (Lampiran Chat)</h3>
+                  <p class="muted">Simpan file lampiran balasan chat Admin langsung ke folder Google Drive Anda.</p>
+                  <form id="admin-drive-folder-form" class="stack-form" style="margin-top:10px">
+                    <div class="field">
+                      <label for="admin-drive-folder-input">Link / ID Folder Google Drive Admin</label>
+                      <input id="admin-drive-folder-input" type="text" placeholder="https://drive.google.com/drive/folders/..."/>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Simpan Folder Drive</button>
                   </form>
                 </article>
                 <article class="panel">
@@ -2497,7 +2514,18 @@
           </div>
           <div class="field">
             <label for="support-note">Pesan</label>
-            <textarea id="support-note" rows="2" required placeholder="Tulis pesan untuk Admin..."></textarea>
+            <textarea id="support-note" rows="2" placeholder="Tulis pesan untuk Admin..."></textarea>
+          </div>
+          <div id="support-attach-wrap" class="hidden" style="display:flex;flex-direction:column;gap:6px">
+            <input type="file" id="support-attach-input" class="hidden" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt"/>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <button type="button" id="btn-support-attach" class="btn btn-sm btn-outline">📎 Lampirkan File</button>
+              <span class="muted" style="font-size:0.74rem">Disimpan ke Google Drive Anda (maks. 5 MB)</span>
+            </div>
+            <div id="support-attach-preview" class="chat-attach-preview hidden">
+              <span id="support-attach-name"></span>
+              <button type="button" id="btn-support-attach-clear" class="icon-btn" aria-label="Hapus lampiran">✕</button>
+            </div>
           </div>
           <div class="btn-row" style="justify-content:flex-end">
             <button type="button" class="btn btn-outline" data-close-modal="modal-support">Tutup</button>

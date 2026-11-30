@@ -6818,7 +6818,11 @@ function applyAdminDashboardData_(data) {
     licenses: data.licenses || [],
     payments: data.payments || [],
     pricing: data.pricing || currentPricing,
+    admin_drive_folder_id: data.admin_drive_folder_id || adminData.admin_drive_folder_id || '',
   };
+  if ($('admin-drive-folder-input')) {
+    $('admin-drive-folder-input').value = adminData.admin_drive_folder_id || '';
+  }
   if (data.pricing) {
     currentPricing = data.pricing;
     localStorage.setItem('mm_pricing_cache', JSON.stringify(currentPricing));
@@ -7316,6 +7320,7 @@ function bindAdminEvents() {
           <div class="chat-bubble ${m.sender === 'admin' ? 'from-user' : 'from-admin'}">
             ${topicText ? `<div class="chat-bubble-topic"><strong>${escapeHtml(topicText)}</strong></div>` : ''}
             <div class="chat-bubble-text">${escapeHtml(m.message)}</div>
+            ${renderChatAttachmentHtml_(m)}
             <span class="chat-bubble-meta">${m.sender === 'admin' ? 'Admin' : escapeHtml(activeGroup.user_name)} • ${escapeHtml(String(m.created_at || '').slice(0, 16).replace('T', ' '))}</span>
           </div>
         `;
@@ -7422,12 +7427,67 @@ function bindAdminEvents() {
     } catch {}
   });
 
+  let pendingAdminChatAttachment = null;
+  const clearAdminChatAttachment = () => {
+    pendingAdminChatAttachment = null;
+    if ($('admin-chat-attach-input')) $('admin-chat-attach-input').value = '';
+    if ($('admin-chat-attach-preview')) $('admin-chat-attach-preview').classList.add('hidden');
+  };
+
+  $('btn-admin-chat-attach')?.addEventListener('click', () => {
+    if (!String(adminData.admin_drive_folder_id || '').trim()) {
+      showToast('Link Folder Google Drive Admin belum dipasang. Pasang di Pengaturan Admin terlebih dahulu.', 'warning');
+      return;
+    }
+    $('admin-chat-attach-input')?.click();
+  });
+
+  $('admin-chat-attach-input')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      pendingAdminChatAttachment = await fileToChatAttachment_(file);
+      if ($('admin-chat-attach-name')) $('admin-chat-attach-name').textContent = `📎 ${file.name}`;
+      $('admin-chat-attach-preview')?.classList.remove('hidden');
+    } catch (err) {
+      clearAdminChatAttachment();
+      showToast(err.message, 'error');
+    }
+  });
+
+  $('btn-admin-chat-attach-clear')?.addEventListener('click', clearAdminChatAttachment);
+
+  $('admin-drive-folder-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const raw = ($('admin-drive-folder-input')?.value || '').trim();
+    showLoading('Menyimpan folder Google Drive Admin...');
+    try {
+      const res = await apiCall('adminSaveDriveFolder', {
+        admin_key: adminKeySession,
+        drive_folder_id: raw,
+      });
+      adminData.admin_drive_folder_id = res.admin_drive_folder_id || '';
+      if ($('admin-drive-folder-input')) $('admin-drive-folder-input').value = adminData.admin_drive_folder_id;
+      try { localStorage.setItem(ADMIN_CACHE_KEY, JSON.stringify(adminData)); } catch {}
+      showToast('Folder Google Drive Admin berhasil disimpan.', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      hideLoading();
+    }
+  });
+
   $('admin-chat-reply-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const inp = $('admin-chat-reply-input');
     const message = (inp?.value || '').trim();
-    if (!activeAdminChatUid || !message) {
-      showToast('Pilih member dan tulis balasan.', 'info');
+    const att = pendingAdminChatAttachment;
+    if (!activeAdminChatUid || (!message && !att)) {
+      showToast('Pilih member dan tulis balasan atau lampirkan file.', 'info');
+      return;
+    }
+    if (att && !String(adminData.admin_drive_folder_id || '').trim()) {
+      showToast('Link Folder Google Drive Admin belum dipasang. Pasang di Pengaturan Admin terlebih dahulu.', 'warning');
       return;
     }
     const targetUid = activeAdminChatUid;
@@ -7436,11 +7496,14 @@ function bindAdminEvents() {
       id: tempId,
       user_id: targetUid,
       sender: 'admin',
-      message,
+      message: message || `📎 ${att.filename}`,
+      attachment_name: att ? att.filename : '',
+      attachment_url: '',
       read_by_admin: true,
       created_at: new Date().toISOString(),
     };
     if (inp) inp.value = '';
+    clearAdminChatAttachment();
     adminChatMessages.push(tempMsg);
     adminChatMessages.forEach((m) => {
       if (m.user_id === targetUid && m.sender === 'user') m.read_by_admin = true;
@@ -7452,6 +7515,7 @@ function bindAdminEvents() {
         admin_key: adminKeySession,
         user_id: targetUid,
         message,
+        attachment: att || undefined,
       });
       const idx = adminChatMessages.findIndex((m) => m.id === tempId);
       if (res && res.item) {
@@ -10601,6 +10665,44 @@ function getMemberSupportCacheKey() {
   return `mm_support_chat_cache_${state.user?.id || 'guest'}`;
 }
 
+let pendingSupportAttachment = null;
+
+function fileToChatAttachment_(file) {
+  return new Promise((resolve, reject) => {
+    if (!file) return reject(new Error('File tidak valid.'));
+    if (file.size > 5 * 1024 * 1024) {
+      return reject(new Error('Ukuran file maksimal 5 MB.'));
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || '');
+      const commaIdx = dataUrl.indexOf(',');
+      const base64 = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : '';
+      if (!base64) return reject(new Error('Gagal membaca file.'));
+      resolve({
+        base64,
+        mimeType: file.type || 'application/octet-stream',
+        filename: file.name || `lampiran_${Date.now()}`,
+      });
+    };
+    reader.onerror = () => reject(new Error('Gagal membaca file.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderChatAttachmentHtml_(m) {
+  if (!m || !m.attachment_url) return '';
+  const url = escapeHtml(String(m.attachment_url));
+  const name = escapeHtml(String(m.attachment_name || 'Lampiran File'));
+  return `<div class="chat-bubble-attachment"><a class="chat-bubble-att-link" href="${url}" target="_blank" rel="noopener noreferrer">📎 ${name}</a></div>`;
+}
+
+function clearPendingSupportAttachment() {
+  pendingSupportAttachment = null;
+  if ($('support-attach-input')) $('support-attach-input').value = '';
+  if ($('support-attach-preview')) $('support-attach-preview').classList.add('hidden');
+}
+
 function renderMemberSupportMessages(msgs) {
   const threadEl = $('support-chat-thread');
   if (!threadEl) return;
@@ -10614,6 +10716,7 @@ function renderMemberSupportMessages(msgs) {
     <div class="chat-bubble ${m.sender === 'user' ? 'from-user' : 'from-admin'}">
       ${topicText ? `<div class="chat-bubble-topic"><strong>${escapeHtml(topicText)}</strong></div>` : ''}
       <div class="chat-bubble-text">${escapeHtml(m.message)}</div>
+      ${renderChatAttachmentHtml_(m)}
       <span class="chat-bubble-meta">${m.sender === 'admin' ? 'Admin' : 'Anda'} • ${escapeHtml(String(m.created_at || '').slice(0, 16).replace('T', ' '))}</span>
     </div>
   `;
@@ -10667,6 +10770,9 @@ function openSupportModal() {
       <span class="badge income" style="flex-shrink:0">${escapeHtml(tier)}</span>
     `;
   }
+  clearPendingSupportAttachment();
+  const canAttachDrive = isBeta103Active() && getTierRank() >= 2;
+  $('support-attach-wrap')?.classList.toggle('hidden', !canAttachDrive);
   syncSearchSelect($('support-topic'));
   if ($('support-note')) $('support-note').value = '';
   openModal('modal-support');
@@ -10703,13 +10809,42 @@ function bindReportsAndMoreEvents() {
     });
   }
 
+  $('btn-support-attach')?.addEventListener('click', () => {
+    if (getTierRank() < 2) return;
+    if (!String(state.user?.drive_folder_id || '').trim()) {
+      showToast('Link Folder Google Drive belum dipasang. Silakan pasang di menu Pengaturan -> Profil Akun terlebih dahulu.', 'warning');
+      return;
+    }
+    $('support-attach-input')?.click();
+  });
+
+  $('support-attach-input')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      pendingSupportAttachment = await fileToChatAttachment_(file);
+      if ($('support-attach-name')) $('support-attach-name').textContent = `📎 ${file.name}`;
+      $('support-attach-preview')?.classList.remove('hidden');
+    } catch (err) {
+      clearPendingSupportAttachment();
+      showToast(err.message, 'error');
+    }
+  });
+
+  $('btn-support-attach-clear')?.addEventListener('click', clearPendingSupportAttachment);
+
   $('support-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const topic = $('support-topic')?.value || 'Bantuan Aplikasi';
     const noteEl = $('support-note');
     const note = (noteEl?.value || '').trim();
-    if (!note) {
-      showToast('Tulis pesan untuk Admin terlebih dahulu.', 'info');
+    const att = (isBeta103Active() && getTierRank() >= 2) ? pendingSupportAttachment : null;
+    if (!note && !att) {
+      showToast('Tulis pesan atau lampirkan file terlebih dahulu.', 'info');
+      return;
+    }
+    if (att && !String(state.user?.drive_folder_id || '').trim()) {
+      showToast('Link Folder Google Drive belum dipasang. Silakan pasang di menu Pengaturan -> Profil Akun terlebih dahulu.', 'warning');
       return;
     }
     if (!state.token || !isOnlineMode()) {
@@ -10721,15 +10856,22 @@ function bindReportsAndMoreEvents() {
       id: tempId,
       sender: 'user',
       topic,
-      message: note,
+      message: note || `📎 ${att.filename}`,
+      attachment_name: att ? att.filename : '',
+      attachment_url: '',
       created_at: new Date().toISOString(),
     };
     if (noteEl) noteEl.value = '';
+    clearPendingSupportAttachment();
     memberSupportMessages.push(tempMsg);
     renderMemberSupportMessages(memberSupportMessages);
 
     try {
-      const res = await apiCall('sendSupportMessage', { topic, message: note });
+      const res = await apiCall('sendSupportMessage', {
+        topic,
+        message: note,
+        attachment: att || undefined,
+      });
       const idx = memberSupportMessages.findIndex((m) => m.id === tempId);
       if (res && res.item) {
         if (idx >= 0) memberSupportMessages[idx] = res.item;
