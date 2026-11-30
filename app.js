@@ -7453,7 +7453,7 @@ function bindAdminEvents() {
     if (!file) return;
     try {
       pendingAdminChatAttachment = await fileToChatAttachment_(file);
-      if ($('admin-chat-attach-name')) $('admin-chat-attach-name').textContent = `📎 ${file.name}`;
+      if ($('admin-chat-attach-name')) $('admin-chat-attach-name').textContent = file.name;
       $('admin-chat-attach-preview')?.classList.remove('hidden');
     } catch (err) {
       clearAdminChatAttachment();
@@ -7502,7 +7502,7 @@ function bindAdminEvents() {
       id: tempId,
       user_id: targetUid,
       sender: 'admin',
-      message: message || `📎 ${att.filename}`,
+      message: message || `[Lampiran] ${att.filename}`,
       attachment_name: att ? att.filename : '',
       attachment_url: '',
       read_by_admin: true,
@@ -10897,7 +10897,7 @@ function renderChatAttachmentHtml_(m) {
   if (!m || !m.attachment_url) return '';
   const url = escapeHtml(String(m.attachment_url));
   const name = escapeHtml(String(m.attachment_name || 'Lampiran File'));
-  return `<div class="chat-bubble-attachment"><a class="chat-bubble-att-link" href="${url}" target="_blank" rel="noopener noreferrer">📎 ${name}</a></div>`;
+  return `<div class="chat-bubble-attachment"><a class="chat-bubble-att-link" href="${url}" target="_blank" rel="noopener noreferrer"><svg class="icon-paperclip" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 6.5l-7 7c-1.1 1.1-1.1 2.9 0 4 1.1 1.1 2.9 1.1 4 0l7-7c2-2 2-5.2 0-7.2s-5.2-2-7.2 0l-6.5 6.5c-1.5 1.5-1.5 3.9 0 5.4 1.5 1.5 3.9 1.5 5.4 0l6-6"/></svg> ${name}</a></div>`;
 }
 
 function clearPendingSupportAttachment() {
@@ -11026,7 +11026,7 @@ function bindReportsAndMoreEvents() {
     if (!file) return;
     try {
       pendingSupportAttachment = await fileToChatAttachment_(file);
-      if ($('support-attach-name')) $('support-attach-name').textContent = `📎 ${file.name}`;
+      if ($('support-attach-name')) $('support-attach-name').textContent = file.name;
       $('support-attach-preview')?.classList.remove('hidden');
     } catch (err) {
       clearPendingSupportAttachment();
@@ -11059,7 +11059,7 @@ function bindReportsAndMoreEvents() {
       id: tempId,
       sender: 'user',
       topic,
-      message: note || `📎 ${att.filename}`,
+      message: note || `[Lampiran] ${att.filename}`,
       attachment_name: att ? att.filename : '',
       attachment_url: '',
       created_at: new Date().toISOString(),
