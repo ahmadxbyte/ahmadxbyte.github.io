@@ -11004,12 +11004,81 @@ function fileToChatAttachment_(file) {
   });
 }
 
-function renderChatAttachmentHtml_(m) {
-  if (!m || !m.attachment_url) return '';
-  const url = escapeHtml(String(m.attachment_url));
-  const name = escapeHtml(String(m.attachment_name || 'Lampiran File'));
-  return `<div class="chat-bubble-attachment"><a class="chat-bubble-att-link" href="${url}" target="_blank" rel="noopener noreferrer"><svg class="icon-paperclip" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 6.5l-7 7c-1.1 1.1-1.1 2.9 0 4 1.1 1.1 2.9 1.1 4 0l7-7c2-2 2-5.2 0-7.2s-5.2-2-7.2 0l-6.5 6.5c-1.5 1.5-1.5 3.9 0 5.4 1.5 1.5 3.9 1.5 5.4 0l6-6"/></svg> ${name}</a></div>`;
+function extractDriveFileId_(m) {
+  if (m && m.attachment_file_id) return String(m.attachment_file_id).trim();
+  const u = String((m && m.attachment_url) || '');
+  const m1 = u.match(/\/d\/([a-zA-Z0-9_-]+)/);
+  if (m1) return m1[1];
+  const m2 = u.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  return m2 ? m2[1] : '';
 }
+
+function isImageAttachment_(name, mime) {
+  if (String(mime || '').toLowerCase().startsWith('image/')) return true;
+  return /\.(png|jpe?g|gif|webp|bmp|svg|heic)$/i.test(String(name || ''));
+}
+
+function renderChatAttachmentHtml_(m) {
+  if (!m || (!m.attachment_url && !m.attachment_file_id)) return '';
+  const fileId = escapeHtml(extractDriveFileId_(m));
+  const url = escapeHtml(String(m.attachment_url || ''));
+  const name = escapeHtml(String(m.attachment_name || 'Lampiran File'));
+  const mime = escapeHtml(String(m.attachment_mime || ''));
+  const isImg = isImageAttachment_(m.attachment_name, m.attachment_mime);
+  const thumbSrc = fileId ? `https://drive.google.com/thumbnail?id=${fileId}&sz=w400` : '';
+  const thumbHtml = (isImg && thumbSrc)
+    ? `<img class="chat-bubble-thumb-img" src="${thumbSrc}" alt="${name}" loading="lazy" onerror="this.style.display='none'">`
+    : '';
+  return `<div class="chat-bubble-attachment"><button type="button" class="chat-bubble-thumb-btn" data-att-id="${fileId}" data-att-url="${url}" data-att-name="${name}" data-att-mime="${mime}">${thumbHtml}<span class="chat-bubble-thumb-name"><svg class="icon-paperclip" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 6.5l-7 7c-1.1 1.1-1.1 2.9 0 4 1.1 1.1 2.9 1.1 4 0l7-7c2-2 2-5.2 0-7.2s-5.2-2-7.2 0l-6.5 6.5c-1.5 1.5-1.5 3.9 0 5.4 1.5 1.5 3.9 1.5 5.4 0l6-6"/></svg> ${name}</span></button></div>`;
+}
+
+function openAttachmentPreviewModal_(fileId, url, name, mime) {
+  const modal = $('modal-attachment-preview');
+  const titleEl = $('att-preview-title');
+  const bodyEl = $('att-preview-body');
+  if (!modal || !bodyEl) return;
+  if (titleEl) titleEl.textContent = name || 'Lampiran';
+  bodyEl.innerHTML = '';
+  const isImg = isImageAttachment_(name, mime);
+  if (isImg && fileId) {
+    const img = document.createElement('img');
+    img.src = `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w1600`;
+    img.alt = name || 'Lampiran';
+    img.style.cssText = 'max-width:100%;max-height:74dvh;object-fit:contain;border-radius:8px;';
+    bodyEl.appendChild(img);
+  } else if (fileId) {
+    const iframe = document.createElement('iframe');
+    iframe.src = `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/preview`;
+    iframe.style.cssText = 'width:100%;height:70dvh;border:0;border-radius:8px;background:#fff;';
+    iframe.allow = 'autoplay';
+    bodyEl.appendChild(iframe);
+  } else if (url) {
+    const iframe = document.createElement('iframe');
+    iframe.src = url;
+    iframe.style.cssText = 'width:100%;height:70dvh;border:0;border-radius:8px;background:#fff;';
+    bodyEl.appendChild(iframe);
+  }
+  modal.classList.remove('hidden');
+}
+
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest?.('.chat-bubble-thumb-btn');
+  if (btn) {
+    e.preventDefault();
+    openAttachmentPreviewModal_(
+      btn.getAttribute('data-att-id') || '',
+      btn.getAttribute('data-att-url') || '',
+      btn.getAttribute('data-att-name') || 'Lampiran',
+      btn.getAttribute('data-att-mime') || ''
+    );
+    return;
+  }
+  if (e.target.closest?.('#btn-att-preview-close') || e.target === $('modal-attachment-preview')) {
+    const m = $('modal-attachment-preview');
+    if (m) m.classList.add('hidden');
+    if ($('att-preview-body')) $('att-preview-body').innerHTML = '';
+  }
+});
 
 function clearPendingSupportAttachment() {
   pendingSupportAttachment = null;

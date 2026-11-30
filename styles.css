@@ -5563,7 +5563,7 @@ html[data-liquid-dock="on"] .admin-bottom-nav {
   -webkit-backdrop-filter: blur(calc(6px + var(--glass-tint, 0.35) * 24px)) saturate(calc(140% + var(--glass-tint, 0.35) * 60%));
   backdrop-filter: blur(calc(6px + var(--glass-tint, 0.35) * 24px)) saturate(calc(140% + var(--glass-tint, 0.35) * 60%));
   touch-action: pan-y;
-  overflow: hidden;
+  overflow: visible;
   transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
 }
 
@@ -5593,8 +5593,8 @@ html[data-liquid-dock="on"] .admin-bottom-nav::before {
 
 html[data-liquid-dock="on"] .mobile-bottom-nav.is-scroll-compact,
 html[data-liquid-dock="on"] .admin-bottom-nav.is-scroll-compact {
-  transform: translateX(-50%) scale(0.94);
-  opacity: 0.78;
+  transform: scale(0.95);
+  opacity: 0.82;
 }
 
 html[data-liquid-dock="on"] .mobile-bottom-nav .dock-liquid-pill,
@@ -5787,4 +5787,34 @@ html[data-liquid-dock="on"] .dock-ripple {
 }
 .chat-bubble-att-link:hover {
   text-decoration: underline;
+}
+.chat-bubble-thumb-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: inherit;
+  cursor: pointer;
+  max-width: 220px;
+  text-align: left;
+}
+.chat-bubble-thumb-img {
+  width: 100%;
+  max-width: 206px;
+  max-height: 160px;
+  object-fit: cover;
+  border-radius: 8px;
+  display: block;
+}
+.chat-bubble-thumb-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  word-break: break-word;
 }
