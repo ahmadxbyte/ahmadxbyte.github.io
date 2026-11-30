@@ -9090,6 +9090,7 @@ async function pollNotifications() {
     }
     const supportReplies = (res && Array.isArray(res.unread_support_messages)) ? res.unread_support_messages : [];
     for (const m of supportReplies) {
+      if (m.sender && m.sender !== 'admin') continue;
       if (shownSupportNotifIds.has(m.id)) continue;
       shownSupportNotifIds.add(m.id);
       await showPhonePushNotification('Balasan Support Admin', m.message || 'Pesan baru dari Admin', `usr_sup_${m.id}`, { type: 'support' });
@@ -11118,9 +11119,14 @@ function renderMemberSupportMessages(msgs) {
   const threadEl = $('support-chat-thread');
   if (!threadEl) return;
   if (!msgs || !msgs.length) {
+    if (threadEl.dataset.renderedSig === '__empty__') return;
+    threadEl.dataset.renderedSig = '__empty__';
     threadEl.innerHTML = '<div class="muted" style="font-size:0.82rem">Belum ada pesan. Kirim pesan untuk menghubungi Admin.</div>';
     return;
   }
+  const sig = msgs.map((m) => `${m.id || ''}:${m.attachment_file_id || ''}`).join('|');
+  if (threadEl.dataset.renderedSig === sig) return;
+  threadEl.dataset.renderedSig = sig;
   threadEl.innerHTML = msgs.map((m) => {
     const topicText = m.sender !== 'admin' ? String(m.topic || '').trim() : '';
     return `
