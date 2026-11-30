@@ -11072,6 +11072,24 @@ function openAttachmentPreviewModal_(fileId, url, name, mime) {
 }
 
 document.addEventListener('click', (e) => {
+  const thumb = e.target.closest?.('#support-attach-thumb, #admin-chat-attach-thumb');
+  if (thumb && thumb.src) {
+    e.preventDefault();
+    const modal = $('modal-attachment-preview');
+    const titleEl = $('att-preview-title');
+    const bodyEl = $('att-preview-body');
+    if (modal && bodyEl) {
+      if (titleEl) titleEl.textContent = $('support-attach-name')?.textContent || $('admin-chat-attach-name')?.textContent || 'Pratinjau';
+      bodyEl.innerHTML = '';
+      const img = document.createElement('img');
+      img.src = thumb.src;
+      img.alt = 'Pratinjau';
+      img.style.cssText = 'max-width:100%;max-height:74dvh;object-fit:contain;border-radius:8px;';
+      bodyEl.appendChild(img);
+      modal.classList.remove('hidden');
+    }
+    return;
+  }
   const btn = e.target.closest?.('.chat-bubble-thumb-btn');
   if (btn) {
     e.preventDefault();

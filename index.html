@@ -2500,32 +2500,31 @@
     <!-- MODAL: SUPPORT CHAT 2 ARAH -->
     <div id="modal-support" class="modal hidden" role="dialog" aria-modal="true">
       <div class="modal-card sm">
-        <div id="support-user-summary" class="kpi-detail-stat" style="padding:8px 12px;border-radius:12px;margin-bottom:8px"></div>
         <div id="support-chat-thread" class="support-chat-thread"></div>
         <form id="support-form" class="stack-form" style="margin-top:10px">
-          <div class="field">
-            <label for="support-topic">Topik</label>
-            <select id="support-topic" data-searchable="true" required>
-              <option value="Kendala Teknis / Bug Aplikasi">Kendala Teknis / Bug Aplikasi</option>
-              <option value="Upgrade / Perpanjang Lisensi">Upgrade / Perpanjang Lisensi</option>
-              <option value="Bantuan Laporan & Email">Bantuan Laporan &amp; Email</option>
-              <option value="Pertanyaan Fitur Lainnya">Pertanyaan Fitur Lainnya</option>
-            </select>
-          </div>
           <div id="support-attach-preview" class="chat-attach-preview hidden">
-            <img id="support-attach-thumb" class="chat-attach-preview-thumb hidden" alt="Pratinjau lampiran"/>
+            <img id="support-attach-thumb" class="chat-attach-preview-thumb hidden" alt="Pratinjau lampiran" title="Klik untuk lihat penuh" style="cursor:pointer"/>
             <span id="support-attach-name"></span>
             <button type="button" id="btn-support-attach-clear" class="icon-btn" aria-label="Hapus lampiran">✕</button>
           </div>
+          <div style="display:flex;align-items:flex-end;gap:8px">
+            <div id="support-attach-wrap" class="hidden" style="flex-shrink:0">
+              <input type="file" id="support-attach-input" class="hidden" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt"/>
+              <button type="button" id="btn-support-attach" class="btn btn-outline" title="Lampirkan File ke Google Drive (maks. 5 MB)" aria-label="Lampirkan File" style="height:44px;width:44px;padding:0;display:inline-flex;align-items:center;justify-content:center"><svg class="icon-paperclip" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 6.5l-7 7c-1.1 1.1-1.1 2.9 0 4 1.1 1.1 2.9 1.1 4 0l7-7c2-2 2-5.2 0-7.2s-5.2-2-7.2 0l-6.5 6.5c-1.5 1.5-1.5 3.9 0 5.4 1.5 1.5 3.9 1.5 5.4 0l6-6"/></svg></button>
+            </div>
+            <div class="field" style="flex:1;min-width:0;margin:0">
+              <label for="support-topic">Topik</label>
+              <select id="support-topic" data-searchable="true" required>
+                <option value="Kendala Teknis / Bug Aplikasi">Kendala Teknis / Bug Aplikasi</option>
+                <option value="Upgrade / Perpanjang Lisensi">Upgrade / Perpanjang Lisensi</option>
+                <option value="Bantuan Laporan & Email">Bantuan Laporan &amp; Email</option>
+                <option value="Pertanyaan Fitur Lainnya">Pertanyaan Fitur Lainnya</option>
+              </select>
+            </div>
+          </div>
           <div class="field">
             <label for="support-note">Pesan</label>
-            <div style="display:flex;align-items:flex-end;gap:8px">
-              <div id="support-attach-wrap" class="hidden" style="flex-shrink:0">
-                <input type="file" id="support-attach-input" class="hidden" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt"/>
-                <button type="button" id="btn-support-attach" class="btn btn-outline" title="Lampirkan File ke Google Drive (maks. 5 MB)" aria-label="Lampirkan File" style="height:44px;width:44px;padding:0;display:inline-flex;align-items:center;justify-content:center"><svg class="icon-paperclip" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 6.5l-7 7c-1.1 1.1-1.1 2.9 0 4 1.1 1.1 2.9 1.1 4 0l7-7c2-2 2-5.2 0-7.2s-5.2-2-7.2 0l-6.5 6.5c-1.5 1.5-1.5 3.9 0 5.4 1.5 1.5 3.9 1.5 5.4 0l6-6"/></svg></button>
-              </div>
-              <textarea id="support-note" rows="2" style="flex:1;min-width:0" placeholder="Tulis pesan untuk Admin..."></textarea>
-            </div>
+            <textarea id="support-note" rows="2" placeholder="Tulis pesan untuk Admin..."></textarea>
           </div>
           <div class="btn-row" style="justify-content:flex-end">
             <button type="button" class="btn btn-outline" data-close-modal="modal-support">Tutup</button>
