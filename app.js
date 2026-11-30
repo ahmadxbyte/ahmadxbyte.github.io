@@ -7453,8 +7453,8 @@ function bindAdminEvents() {
       if ($('admin-chat-attach-name')) $('admin-chat-attach-name').textContent = file.name;
       const thumb = $('admin-chat-attach-thumb');
       if (thumb) {
-        if (String(att.mimeType || '').startsWith('image/')) {
-          thumb.src = `data:${att.mimeType};base64,${att.base64}`;
+        if (String(pendingSupportAttachment.mimeType || '').startsWith('image/')) {
+          thumb.src = `data:${pendingSupportAttachment.mimeType};base64,${pendingSupportAttachment.base64}`;
           thumb.classList.remove('hidden');
         } else {
           thumb.src = '';
@@ -11237,8 +11237,8 @@ function bindReportsAndMoreEvents() {
       if ($('support-attach-name')) $('support-attach-name').textContent = file.name;
       const thumb = $('support-attach-thumb');
       if (thumb) {
-        if (String(att.mimeType || '').startsWith('image/')) {
-          thumb.src = `data:${att.mimeType};base64,${att.base64}`;
+        if (String(pendingSupportAttachment.mimeType || '').startsWith('image/')) {
+          thumb.src = `data:${pendingSupportAttachment.mimeType};base64,${pendingSupportAttachment.base64}`;
           thumb.classList.remove('hidden');
         } else {
           thumb.src = '';
