@@ -8171,9 +8171,84 @@ function initLiquidDockSwipe_(navSelector) {
   }, { passive: true });
 }
 
+function initLiquidGyroRefraction_() {
+  if (window._mmGyroInit) return;
+  window._mmGyroInit = true;
+  let curX = 50;
+  let curY = 15;
+  let curAngle = 180;
+  let targetX = 50;
+  let targetY = 15;
+  let targetAngle = 180;
+  let rafId = 0;
+
+  const tick = () => {
+    rafId = 0;
+    if (!isLiquidDockTheme_()) return;
+    curX += (targetX - curX) * 0.22;
+    curY += (targetY - curY) * 0.22;
+    curAngle += (targetAngle - curAngle) * 0.22;
+    const root = document.documentElement;
+    root.style.setProperty('--gyro-x', `${curX.toFixed(1)}%`);
+    root.style.setProperty('--gyro-y', `${curY.toFixed(1)}%`);
+    root.style.setProperty('--gyro-angle', `${curAngle.toFixed(1)}deg`);
+    if (Math.abs(targetX - curX) > 0.2 || Math.abs(targetY - curY) > 0.2) {
+      rafId = requestAnimationFrame(tick);
+    }
+  };
+
+  const schedule = (nx, ny, na) => {
+    targetX = Math.max(10, Math.min(90, nx));
+    targetY = Math.max(5, Math.min(85, ny));
+    targetAngle = na;
+    if (!rafId) rafId = requestAnimationFrame(tick);
+  };
+
+  let hasGyro = false;
+  const onOrient = (e) => {
+    if (e.gamma == null || e.beta == null || !isLiquidDockTheme_()) return;
+    hasGyro = true;
+    const g = Math.max(-45, Math.min(45, e.gamma));
+    const b = Math.max(0, Math.min(90, e.beta)) - 45;
+    const nx = 50 + (g / 45) * 38;
+    const ny = 35 + (b / 45) * 35;
+    const na = 180 + g * 1.4;
+    schedule(nx, ny, na);
+  };
+
+  const attachGyro = () => {
+    if (window._mmGyroAttached) return;
+    window._mmGyroAttached = true;
+    window.addEventListener('deviceorientation', onOrient, { passive: true });
+  };
+
+  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+    const reqOnce = () => {
+      DeviceOrientationEvent.requestPermission()
+        .then((res) => { if (res === 'granted') attachGyro(); })
+        .catch(() => {});
+    };
+    document.addEventListener('touchend', reqOnce, { once: true, passive: true });
+  } else if (typeof DeviceOrientationEvent !== 'undefined') {
+    attachGyro();
+  }
+
+  document.addEventListener('pointermove', (e) => {
+    if (hasGyro || !isLiquidDockTheme_()) return;
+    const nav = e.target.closest?.('.mobile-bottom-nav');
+    if (!nav) return;
+    const r = nav.getBoundingClientRect();
+    if (r.width <= 0) return;
+    const rx = ((e.clientX - r.left) / r.width) * 100;
+    const ry = ((e.clientY - r.top) / r.height) * 100;
+    schedule(rx, ry, 145 + (rx - 50) * 0.9);
+  }, { passive: true });
+}
+
 syncBetaUiClass();
 initLiquidDockSwipe_('.mobile-bottom-nav:not(.admin-bottom-nav)');
 initLiquidDockSwipe_('.admin-bottom-nav');
+initLiquidGyroRefraction_();
 window.addEventListener('resize', () => {
   updateLiquidDockPill('.mobile-bottom-nav:not(.admin-bottom-nav)', false);
   updateLiquidDockPill('.admin-bottom-nav', false);
