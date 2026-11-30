@@ -7451,6 +7451,16 @@ function bindAdminEvents() {
     try {
       pendingAdminChatAttachment = await fileToChatAttachment_(file);
       if ($('admin-chat-attach-name')) $('admin-chat-attach-name').textContent = file.name;
+      const thumb = $('admin-chat-attach-thumb');
+      if (thumb) {
+        if (String(att.mimeType || '').startsWith('image/')) {
+          thumb.src = `data:${att.mimeType};base64,${att.base64}`;
+          thumb.classList.remove('hidden');
+        } else {
+          thumb.src = '';
+          thumb.classList.add('hidden');
+        }
+      }
       $('admin-chat-attach-preview')?.classList.remove('hidden');
     } catch (err) {
       clearAdminChatAttachment();
@@ -11207,6 +11217,16 @@ function bindReportsAndMoreEvents() {
     try {
       pendingSupportAttachment = await fileToChatAttachment_(file);
       if ($('support-attach-name')) $('support-attach-name').textContent = file.name;
+      const thumb = $('support-attach-thumb');
+      if (thumb) {
+        if (String(att.mimeType || '').startsWith('image/')) {
+          thumb.src = `data:${att.mimeType};base64,${att.base64}`;
+          thumb.classList.remove('hidden');
+        } else {
+          thumb.src = '';
+          thumb.classList.add('hidden');
+        }
+      }
       $('support-attach-preview')?.classList.remove('hidden');
     } catch (err) {
       clearPendingSupportAttachment();
