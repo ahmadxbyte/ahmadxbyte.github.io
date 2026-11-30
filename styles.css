@@ -5538,16 +5538,16 @@ html.beta-103-active .mobile-bottom-nav .dock-liquid-pill,
   left: 0;
   height: calc(100% - 14px);
   width: var(--pill-w, 64px);
-  border-radius: 16px;
+  border-radius: 14px;
   pointer-events: none;
   z-index: 0;
   opacity: var(--pill-opacity, 0);
   transform: translate3d(var(--pill-x, 8px), 0, 0);
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.24), rgba(56, 189, 248, 0.20));
-  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: var(--primary-soft, rgba(16, 185, 129, 0.15));
+  border: 1px solid color-mix(in srgb, var(--primary) 26%, transparent);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
-    0 6px 16px rgba(16, 185, 129, 0.18);
+    var(--neu-shadow-in),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   transition:
@@ -5557,6 +5557,34 @@ html.beta-103-active .mobile-bottom-nav .dock-liquid-pill,
   will-change: transform, width;
 }
 
+[data-ui-style="liquidglass"] .mobile-bottom-nav .dock-liquid-pill {
+  background: var(--primary-soft);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 16px rgba(15, 23, 42, 0.12);
+}
+
+[data-ui-style="glassesbubble"] .mobile-bottom-nav .dock-liquid-pill {
+  background: var(--primary-soft);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 0 6px 14px rgba(15, 23, 42, 0.12);
+}
+
+[data-ui-style="handdrawn"] .mobile-bottom-nav .dock-liquid-pill {
+  background: rgba(16, 185, 129, 0.2);
+  border: 2px solid var(--hd-ink);
+  box-shadow: var(--hd-shadow-sm);
+}
+
+[data-ui-style="handdrawn"] .mobile-bottom-nav .dock-liquid-pill::after {
+  display: none;
+}
+
+[data-ui-style="gtavi"] .mobile-bottom-nav .dock-liquid-pill {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.92) 0%, rgba(139, 92, 246, 0.92) 60%, rgba(6, 182, 212, 0.92) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  box-shadow: 0 4px 16px rgba(236, 72, 153, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
 html.beta-103-active .mobile-bottom-nav .dock-liquid-pill::after,
 .admin-bottom-nav .dock-liquid-pill::after {
   content: '';
@@ -5564,7 +5592,7 @@ html.beta-103-active .mobile-bottom-nav .dock-liquid-pill::after,
   inset: 2px 10% auto;
   height: 36%;
   border-radius: 999px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0));
   pointer-events: none;
 }
 
@@ -5574,10 +5602,10 @@ html.beta-103-active .mobile-bottom-nav .dock-liquid-pill.is-flowing,
 }
 
 @keyframes mmLiquidStretch {
-  0% { border-radius: 16px; }
-  35% { border-radius: 24px 14px 24px 14px / 14px 20px 14px 20px; filter: saturate(1.25); }
+  0% { border-radius: 14px; }
+  35% { border-radius: 24px 14px 24px 14px / 14px 20px 14px 20px; filter: saturate(1.22); }
   70% { border-radius: 14px 22px 14px 22px / 18px 14px 18px 14px; }
-  100% { border-radius: 16px; filter: saturate(1); }
+  100% { border-radius: 14px; filter: saturate(1); }
 }
 
 html.beta-103-active .mobile-bottom-nav .bottom-nav-btn,
@@ -5589,8 +5617,9 @@ html.beta-103-active .mobile-bottom-nav .bottom-nav-btn,
 
 html.beta-103-active .mobile-bottom-nav .bottom-nav-btn.active,
 .admin-bottom-nav .bottom-nav-btn.active {
-  box-shadow: none;
-  background: transparent;
+  box-shadow: none !important;
+  background: transparent !important;
+  border-color: transparent !important;
   transform: translateY(-1px) scale(1.03);
 }
 
