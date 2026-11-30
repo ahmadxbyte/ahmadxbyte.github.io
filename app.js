@@ -8122,9 +8122,20 @@ function initLiquidDockSwipe_(navSelector) {
     pill.style.setProperty('--pill-x', `${Math.round(nextX)}px`);
     pill.style.setProperty('--pill-w', `${Math.round(basePillW)}px`);
     pill.style.setProperty('--pill-opacity', '1');
+    const lensCenter = navRect.left + nextX + basePillW / 2;
+    let hoverBtn = btns[0];
+    let bestD = Infinity;
+    btns.forEach((b) => {
+      const r = b.getBoundingClientRect();
+      const d = Math.abs((r.left + r.width / 2) - lensCenter);
+      if (d < bestD) { bestD = d; hoverBtn = b; }
+      b.classList.remove('is-lens-hover');
+    });
+    if (hoverBtn) hoverBtn.classList.add('is-lens-hover');
   }, { passive: false });
 
   const finishSwipe = (e) => {
+    btns.forEach((b) => b.classList.remove('is-lens-hover'));
     if (!dragging) return;
     dragging = false;
     const pill = getPill();

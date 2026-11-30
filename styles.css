@@ -5569,13 +5569,17 @@ html.admin-panel-active[data-ui-style="glassesbubble"] .admin-bottom-nav .dock-l
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: 14px;
-  background: var(--primary-soft);
-  border: 1px solid rgba(255, 255, 255, 0.36);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 6px 16px rgba(15, 23, 42, 0.12);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  border-radius: 16px;
+  background: radial-gradient(120% 90% at 50% 15%, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.08) 58%, rgba(255, 255, 255, 0.16) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.52);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.65),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.22),
+    0 8px 20px rgba(15, 23, 42, 0.16);
+  backdrop-filter: blur(4px) brightness(1.16) saturate(1.45);
+  -webkit-backdrop-filter: blur(4px) brightness(1.16) saturate(1.45);
   transform-origin: center center;
+  transition: transform 0.25s cubic-bezier(0.22, 1.2, 0.36, 1), border-radius 0.25s ease, box-shadow 0.25s ease;
 }
 
 html.beta-103-active[data-ui-style="liquidglass"] .mobile-bottom-nav .dock-liquid-pill.is-dragging,
@@ -5583,14 +5587,21 @@ html.beta-103-active[data-ui-style="glassesbubble"] .mobile-bottom-nav .dock-liq
 html.admin-panel-active[data-ui-style="liquidglass"] .admin-bottom-nav .dock-liquid-pill.is-dragging,
 html.admin-panel-active[data-ui-style="glassesbubble"] .admin-bottom-nav .dock-liquid-pill.is-dragging {
   transition: none !important;
+  z-index: 2;
 }
 
 html.beta-103-active[data-ui-style="liquidglass"] .mobile-bottom-nav .dock-liquid-pill.is-dragging::before,
 html.beta-103-active[data-ui-style="glassesbubble"] .mobile-bottom-nav .dock-liquid-pill.is-dragging::before,
 html.admin-panel-active[data-ui-style="liquidglass"] .admin-bottom-nav .dock-liquid-pill.is-dragging::before,
 html.admin-panel-active[data-ui-style="glassesbubble"] .admin-bottom-nav .dock-liquid-pill.is-dragging::before {
-  transform: scale(0.92, 0.88);
-  border-radius: 20px;
+  transform: scale(1.12, 1.14);
+  border-radius: 999px;
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 0.8),
+    inset 0 -2px 4px rgba(255, 255, 255, 0.32),
+    0 12px 28px rgba(15, 23, 42, 0.24);
+  backdrop-filter: blur(2px) brightness(1.25) contrast(1.08) saturate(1.6);
+  -webkit-backdrop-filter: blur(2px) brightness(1.25) contrast(1.08) saturate(1.6);
 }
 
 html.beta-103-active[data-ui-style="liquidglass"] .mobile-bottom-nav .dock-liquid-pill::after,
@@ -5599,10 +5610,10 @@ html.admin-panel-active[data-ui-style="liquidglass"] .admin-bottom-nav .dock-liq
 html.admin-panel-active[data-ui-style="glassesbubble"] .admin-bottom-nav .dock-liquid-pill::after {
   content: '';
   position: absolute;
-  inset: 2px 12% auto;
-  height: 34%;
+  inset: 2px 14% auto;
+  height: 32%;
   border-radius: 999px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
   pointer-events: none;
 }
 
@@ -5616,22 +5627,33 @@ html.admin-panel-active[data-ui-style="glassesbubble"] .admin-bottom-nav .dock-l
 @keyframes mmLiquidDroplet {
   0% {
     transform: scale(1, 1);
-    border-radius: 14px;
+    border-radius: 16px;
   }
-  38% {
-    transform: scale(0.58, 0.68);
+  28% {
+    transform: scale(1.14, 1.08);
     border-radius: 999px;
-    filter: saturate(1.22);
+    box-shadow:
+      inset 0 2px 2px rgba(255, 255, 255, 0.8),
+      0 12px 26px rgba(15, 23, 42, 0.22);
+    filter: brightness(1.14) saturate(1.25);
   }
-  76% {
-    transform: scale(1.06, 0.96);
-    border-radius: 18px;
+  66% {
+    transform: scale(1.06, 1.12);
+    border-radius: 999px;
   }
   100% {
     transform: scale(1, 1);
-    border-radius: 14px;
-    filter: saturate(1);
+    border-radius: 16px;
+    filter: brightness(1) saturate(1);
   }
+}
+
+html.beta-103-active[data-ui-style="liquidglass"] .mobile-bottom-nav .bottom-nav-btn.is-lens-hover,
+html.beta-103-active[data-ui-style="glassesbubble"] .mobile-bottom-nav .bottom-nav-btn.is-lens-hover,
+html.admin-panel-active[data-ui-style="liquidglass"] .admin-bottom-nav .bottom-nav-btn.is-lens-hover,
+html.admin-panel-active[data-ui-style="glassesbubble"] .admin-bottom-nav .bottom-nav-btn.is-lens-hover {
+  color: var(--primary);
+  transform: translateY(-2px) scale(1.09);
 }
 
 html.beta-103-active[data-ui-style="liquidglass"] .mobile-bottom-nav,
