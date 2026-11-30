@@ -5540,21 +5540,31 @@ html.admin-panel-active[data-ui-style="glassesbubble"] .admin-bottom-nav .dock-l
   left: 0;
   height: calc(100% - 14px);
   width: var(--pill-w, 64px);
-  border-radius: 14px;
   pointer-events: none;
   z-index: 0;
   opacity: var(--pill-opacity, 0);
   transform: translate3d(var(--pill-x, 8px), 0, 0);
+  transition:
+    transform 0.5s cubic-bezier(0.32, 0.72, 0, 1),
+    width 0.5s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.22s ease;
+  will-change: transform, width;
+}
+
+html.beta-103-active[data-ui-style="liquidglass"] .mobile-bottom-nav .dock-liquid-pill::before,
+html.beta-103-active[data-ui-style="glassesbubble"] .mobile-bottom-nav .dock-liquid-pill::before,
+html.admin-panel-active[data-ui-style="liquidglass"] .admin-bottom-nav .dock-liquid-pill::before,
+html.admin-panel-active[data-ui-style="glassesbubble"] .admin-bottom-nav .dock-liquid-pill::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
   background: var(--primary-soft);
   border: 1px solid rgba(255, 255, 255, 0.36);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 6px 16px rgba(15, 23, 42, 0.12);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  transition:
-    transform 0.72s cubic-bezier(0.22, 1.28, 0.36, 1),
-    width 0.65s cubic-bezier(0.22, 1.28, 0.36, 1),
-    opacity 0.28s ease;
-  will-change: transform, width;
+  transform-origin: center center;
 }
 
 html.beta-103-active[data-ui-style="liquidglass"] .mobile-bottom-nav .dock-liquid-pill.is-dragging,
@@ -5562,7 +5572,14 @@ html.beta-103-active[data-ui-style="glassesbubble"] .mobile-bottom-nav .dock-liq
 html.admin-panel-active[data-ui-style="liquidglass"] .admin-bottom-nav .dock-liquid-pill.is-dragging,
 html.admin-panel-active[data-ui-style="glassesbubble"] .admin-bottom-nav .dock-liquid-pill.is-dragging {
   transition: none !important;
-  transform: translate3d(var(--pill-x, 8px), 0, 0) scaleX(1.06) scaleY(0.94);
+}
+
+html.beta-103-active[data-ui-style="liquidglass"] .mobile-bottom-nav .dock-liquid-pill.is-dragging::before,
+html.beta-103-active[data-ui-style="glassesbubble"] .mobile-bottom-nav .dock-liquid-pill.is-dragging::before,
+html.admin-panel-active[data-ui-style="liquidglass"] .admin-bottom-nav .dock-liquid-pill.is-dragging::before,
+html.admin-panel-active[data-ui-style="glassesbubble"] .admin-bottom-nav .dock-liquid-pill.is-dragging::before {
+  transform: scale(0.92, 0.88);
+  border-radius: 20px;
 }
 
 html.beta-103-active[data-ui-style="liquidglass"] .mobile-bottom-nav .dock-liquid-pill::after,
@@ -5571,25 +5588,39 @@ html.admin-panel-active[data-ui-style="liquidglass"] .admin-bottom-nav .dock-liq
 html.admin-panel-active[data-ui-style="glassesbubble"] .admin-bottom-nav .dock-liquid-pill::after {
   content: '';
   position: absolute;
-  inset: 2px 10% auto;
-  height: 36%;
+  inset: 2px 12% auto;
+  height: 34%;
   border-radius: 999px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0));
   pointer-events: none;
 }
 
-html.beta-103-active[data-ui-style="liquidglass"] .mobile-bottom-nav .dock-liquid-pill.is-flowing,
-html.beta-103-active[data-ui-style="glassesbubble"] .mobile-bottom-nav .dock-liquid-pill.is-flowing,
-html.admin-panel-active[data-ui-style="liquidglass"] .admin-bottom-nav .dock-liquid-pill.is-flowing,
-html.admin-panel-active[data-ui-style="glassesbubble"] .admin-bottom-nav .dock-liquid-pill.is-flowing {
-  animation: mmLiquidStretch 0.72s cubic-bezier(0.22, 1.22, 0.36, 1);
+html.beta-103-active[data-ui-style="liquidglass"] .mobile-bottom-nav .dock-liquid-pill.is-flowing::before,
+html.beta-103-active[data-ui-style="glassesbubble"] .mobile-bottom-nav .dock-liquid-pill.is-flowing::before,
+html.admin-panel-active[data-ui-style="liquidglass"] .admin-bottom-nav .dock-liquid-pill.is-flowing::before,
+html.admin-panel-active[data-ui-style="glassesbubble"] .admin-bottom-nav .dock-liquid-pill.is-flowing::before {
+  animation: mmLiquidDroplet 0.5s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-@keyframes mmLiquidStretch {
-  0% { border-radius: 14px; transform: translate3d(var(--pill-x, 8px), 0, 0) scale(1); }
-  30% { border-radius: 26px 14px 26px 14px / 14px 22px 14px 22px; transform: translate3d(var(--pill-x, 8px), 0, 0) scaleX(1.14) scaleY(0.88); filter: saturate(1.22); }
-  68% { border-radius: 14px 22px 14px 22px / 18px 14px 18px 14px; transform: translate3d(var(--pill-x, 8px), 0, 0) scaleX(0.96) scaleY(1.04); }
-  100% { border-radius: 14px; transform: translate3d(var(--pill-x, 8px), 0, 0) scale(1); filter: saturate(1); }
+@keyframes mmLiquidDroplet {
+  0% {
+    transform: scale(1, 1);
+    border-radius: 14px;
+  }
+  38% {
+    transform: scale(0.58, 0.68);
+    border-radius: 999px;
+    filter: saturate(1.22);
+  }
+  76% {
+    transform: scale(1.06, 0.96);
+    border-radius: 18px;
+  }
+  100% {
+    transform: scale(1, 1);
+    border-radius: 14px;
+    filter: saturate(1);
+  }
 }
 
 html.beta-103-active[data-ui-style="liquidglass"] .mobile-bottom-nav,
