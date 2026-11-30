@@ -6513,11 +6513,8 @@ function applyUiStyle(style) {
     : ['liquidglass', 'glassesbubble', 'handdrawn'];
   const active = allowed.includes(style) ? style : 'neumorphism';
   document.documentElement.setAttribute('data-ui-style', active);
-  if (typeof updateLiquidDockPill === 'function') {
-    requestAnimationFrame(() => {
-      updateLiquidDockPill('.mobile-bottom-nav:not(.admin-bottom-nav)', false);
-      updateLiquidDockPill('.admin-bottom-nav', false);
-    });
+  if (typeof syncLiquidDockGate_ === 'function') {
+    requestAnimationFrame(() => syncLiquidDockGate_());
   }
   localStorage.setItem(UI_STYLE_KEY, active);
   syncLiquidGlassGyro(active === 'liquidglass' || active === 'glassesbubble');
@@ -8025,23 +8022,88 @@ function isBeta103Active() {
   return compareSemver(getEffectiveAppVersion(), '1.0.3-beta.1') >= 0;
 }
 
-function syncBetaUiClass() {
-  try {
-    document.documentElement.classList.toggle('beta-103-active', isBeta103Active());
-  } catch {}
-}
+const LIQUID_DOCK_VERSION = '1.0.3-beta.1';
+const LIQUID_DOCK_THEMES = ['liquidglass', 'glassesbubble'];
+const LIQUID_DOCK_TINT_KEY = 'mm_liquid_dock_tint_v1';
 
 function isLiquidDockTheme_() {
   const s = document.documentElement.getAttribute('data-ui-style') || '';
-  return s === 'liquidglass' || s === 'glassesbubble';
+  return LIQUID_DOCK_THEMES.includes(s);
+}
+
+function isLiquidDockActive_() {
+  return getEffectiveAppVersion() === LIQUID_DOCK_VERSION && isLiquidDockTheme_();
+}
+
+function getLiquidDockTint_() {
+  try {
+    const v = parseFloat(localStorage.getItem(LIQUID_DOCK_TINT_KEY));
+    if (Number.isFinite(v)) return Math.max(0, Math.min(1, v));
+  } catch {}
+  return 0.35;
+}
+
+function applyLiquidDockTint_(val) {
+  const clamped = Math.max(0, Math.min(1, Number(val)));
+  document.documentElement.style.setProperty('--glass-tint', String(clamped));
+  try { localStorage.setItem(LIQUID_DOCK_TINT_KEY, String(clamped)); } catch {}
+  const input = $('set-liquid-dock-tint');
+  const label = $('liquid-dock-tint-val');
+  if (input && String(input.value) !== String(clamped)) input.value = String(clamped);
+  if (label) label.textContent = `${Math.round(clamped * 100)}%`;
+}
+
+function syncLiquidDockGate_() {
+  const active = isLiquidDockActive_();
+  const root = document.documentElement;
+  if (active) {
+    root.setAttribute('data-liquid-dock', 'on');
+    applyLiquidDockTint_(getLiquidDockTint_());
+  } else {
+    root.removeAttribute('data-liquid-dock');
+    document.querySelectorAll('.mobile-bottom-nav, .admin-bottom-nav').forEach((nav) => {
+      nav.classList.remove('is-scroll-compact');
+      const pill = nav.querySelector('.dock-liquid-pill');
+      if (pill) {
+        pill.style.setProperty('--pill-opacity', '0');
+        pill.classList.remove('is-flowing', 'is-dragging');
+      }
+      nav.querySelectorAll('.bottom-nav-btn').forEach((b) => b.classList.remove('is-lens-hover', 'is-popping'));
+    });
+  }
+  const wrap = $('liquid-dock-tint-wrap');
+  if (wrap) wrap.classList.toggle('hidden', !active);
+  initLiquidGyroRefraction_(active);
+  if (active) {
+    updateLiquidDockPill('.mobile-bottom-nav:not(.admin-bottom-nav)', false);
+    updateLiquidDockPill('.admin-bottom-nav', false);
+  }
+}
+
+function syncBetaUiClass() {
+  try {
+    document.documentElement.classList.toggle('beta-103-active', isBeta103Active());
+    syncLiquidDockGate_();
+  } catch {}
+}
+
+function spawnDockRipple_(btn, clientX, clientY) {
+  if (!btn || !isLiquidDockActive_()) return;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const r = btn.getBoundingClientRect();
+  const ripple = document.createElement('span');
+  ripple.className = 'dock-ripple';
+  ripple.style.left = `${clientX ? (clientX - r.left) : (r.width / 2)}px`;
+  ripple.style.top = `${clientY ? (clientY - r.top) : (r.height / 2)}px`;
+  btn.appendChild(ripple);
+  setTimeout(() => ripple.remove(), 520);
 }
 
 function updateLiquidDockPill(navSelector, animate = true) {
-  const isAdminDock = navSelector.indexOf('admin-bottom-nav') !== -1;
   const nav = document.querySelector(navSelector);
   const pill = nav ? nav.querySelector('.dock-liquid-pill') : null;
   if (!nav || !pill) return;
-  if (!isLiquidDockTheme_() || (!isAdminDock && !isBeta103Active())) {
+  if (!isLiquidDockActive_()) {
     pill.style.setProperty('--pill-opacity', '0');
     return;
   }
@@ -8053,17 +8115,39 @@ function updateLiquidDockPill(navSelector, animate = true) {
   const navRect = nav.getBoundingClientRect();
   const btnRect = activeBtn.getBoundingClientRect();
   if (btnRect.width <= 0 || navRect.width <= 0) return;
-  const x = Math.round(btnRect.left - navRect.left + 2);
-  const w = Math.max(40, Math.round(btnRect.width - 4));
-  pill.style.setProperty('--pill-x', `${x}px`);
-  pill.style.setProperty('--pill-w', `${w}px`);
+
+  const prevX = parseFloat(pill.style.getPropertyValue('--pill-x')) || (btnRect.left - navRect.left + 2);
+  const nextX = Math.round(btnRect.left - navRect.left + 2);
+  const nextW = Math.max(40, Math.round(btnRect.width - 4));
+  const dist = Math.abs(nextX - prevX);
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+  pill.style.setProperty('--pill-x', `${nextX}px`);
+  pill.style.setProperty('--pill-w', `${nextW}px`);
   pill.style.setProperty('--pill-opacity', '1');
-  if (animate) {
-    pill.classList.remove('is-flowing');
-    void pill.offsetWidth;
+
+  if (animate && !reducedMotion && dist > 2 && typeof pill.animate === 'function') {
+    const stretch = Math.min(1.5, 1.12 + (dist / Math.max(1, navRect.width)) * 0.55);
+    const dur = Math.min(600, Math.max(450, Math.round(450 + dist * 0.45)));
     pill.classList.add('is-flowing');
+    if (pill._anim) pill._anim.cancel();
+    pill._anim = pill.animate([
+      { transform: `translate3d(${prevX}px, 0, 0) scaleX(1)` },
+      { transform: `translate3d(${Math.round((prevX + nextX) / 2)}px, 0, 0) scaleX(${stretch.toFixed(2)})`, offset: 0.42 },
+      { transform: `translate3d(${nextX + (nextX > prevX ? 3 : -3)}px, 0, 0) scaleX(0.96)`, offset: 0.78 },
+      { transform: `translate3d(${nextX}px, 0, 0) scaleX(1)` }
+    ], {
+      duration: dur,
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      fill: 'none'
+    });
     clearTimeout(pill._flowTimer);
-    pill._flowTimer = setTimeout(() => pill.classList.remove('is-flowing'), 1020);
+    pill._flowTimer = setTimeout(() => pill.classList.remove('is-flowing'), dur);
+
+    activeBtn.classList.remove('is-popping');
+    void activeBtn.offsetWidth;
+    activeBtn.classList.add('is-popping');
+    setTimeout(() => activeBtn.classList.remove('is-popping'), 480);
   }
 }
 
@@ -8071,7 +8155,6 @@ function initLiquidDockSwipe_(navSelector) {
   const nav = document.querySelector(navSelector);
   if (!nav || nav._liquidSwipeInit) return;
   nav._liquidSwipeInit = true;
-  const isAdminDock = navSelector.indexOf('admin-bottom-nav') !== -1;
 
   let startX = 0;
   let startY = 0;
@@ -8080,12 +8163,13 @@ function initLiquidDockSwipe_(navSelector) {
   let dragging = false;
   let navRect = null;
   let btns = [];
-
   const getPill = () => nav.querySelector('.dock-liquid-pill');
 
-  nav.addEventListener('touchstart', (e) => {
-    if (!isLiquidDockTheme_() || (!isAdminDock && !isBeta103Active())) return;
-    if (!e.touches || e.touches.length !== 1) return;
+  nav.addEventListener('pointerdown', (e) => {
+    if (!isLiquidDockActive_()) return;
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+    const btn = e.target.closest?.('.bottom-nav-btn');
+    if (btn) spawnDockRipple_(btn, e.clientX, e.clientY);
     const pill = getPill();
     if (!pill) return;
     btns = Array.from(nav.querySelectorAll('.bottom-nav-btn'));
@@ -8095,21 +8179,20 @@ function initLiquidDockSwipe_(navSelector) {
     const activeRect = activeBtn.getBoundingClientRect();
     basePillX = activeRect.left - navRect.left + 2;
     basePillW = Math.max(40, activeRect.width - 4);
-    startX = e.touches[0].clientX;
-    startY = e.touches[0].clientY;
+    startX = e.clientX;
+    startY = e.clientY;
     dragging = false;
   }, { passive: true });
 
-  nav.addEventListener('touchmove', (e) => {
-    if (!isLiquidDockTheme_() || (!isAdminDock && !isBeta103Active())) return;
-    if (!e.touches || e.touches.length !== 1 || !navRect || !btns.length) return;
-    const dx = e.touches[0].clientX - startX;
-    const dy = e.touches[0].clientY - startY;
+  nav.addEventListener('pointermove', (e) => {
+    if (!isLiquidDockActive_() || !navRect || !btns.length) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
     if (!dragging) {
       if (Math.abs(dx) < 10 || Math.abs(dx) <= Math.abs(dy)) return;
       dragging = true;
+      try { nav.setPointerCapture(e.pointerId); } catch {}
     }
-    e.preventDefault();
     const pill = getPill();
     if (!pill) return;
     pill.classList.remove('is-flowing');
@@ -8132,38 +8215,33 @@ function initLiquidDockSwipe_(navSelector) {
       b.classList.remove('is-lens-hover');
     });
     if (hoverBtn) hoverBtn.classList.add('is-lens-hover');
-  }, { passive: false });
+  }, { passive: true });
 
   const finishSwipe = (e) => {
     btns.forEach((b) => b.classList.remove('is-lens-hover'));
-    if (!dragging) return;
+    if (!dragging) { navRect = null; return; }
     dragging = false;
     const pill = getPill();
     if (pill) pill.classList.remove('is-dragging');
     if (!navRect || !btns.length) return;
-    const touch = (e.changedTouches && e.changedTouches[0]) || null;
-    const dx = touch ? (touch.clientX - startX) : 0;
+    const dx = e.clientX - startX;
     const targetCenterX = navRect.left + basePillX + dx + basePillW / 2;
     let nearest = btns[0];
     let bestDist = Infinity;
     btns.forEach((btn) => {
       const r = btn.getBoundingClientRect();
-      const c = r.left + r.width / 2;
-      const d = Math.abs(c - targetCenterX);
-      if (d < bestDist) {
-        bestDist = d;
-        nearest = btn;
-      }
+      const d = Math.abs((r.left + r.width / 2) - targetCenterX);
+      if (d < bestDist) { bestDist = d; nearest = btn; }
     });
-    if (nearest) {
-      nearest.click();
-    } else {
-      updateLiquidDockPill(navSelector, true);
-    }
+    navRect = null;
+    if (nearest) nearest.click();
+    else updateLiquidDockPill(navSelector, true);
   };
 
-  nav.addEventListener('touchend', finishSwipe, { passive: true });
-  nav.addEventListener('touchcancel', () => {
+  nav.addEventListener('pointerup', finishSwipe, { passive: true });
+  nav.addEventListener('pointercancel', () => {
+    btns.forEach((b) => b.classList.remove('is-lens-hover'));
+    navRect = null;
     if (!dragging) return;
     dragging = false;
     getPill()?.classList.remove('is-dragging');
@@ -8171,20 +8249,24 @@ function initLiquidDockSwipe_(navSelector) {
   }, { passive: true });
 }
 
-function initLiquidGyroRefraction_() {
-  if (window._mmGyroInit) return;
-  window._mmGyroInit = true;
-  let curX = 50;
-  let curY = 15;
-  let curAngle = 180;
-  let targetX = 50;
-  let targetY = 15;
-  let targetAngle = 180;
+function initLiquidGyroRefraction_(enable) {
+  if (!enable) {
+    if (window._mmGyroCleanup) {
+      window._mmGyroCleanup();
+      window._mmGyroCleanup = null;
+    }
+    return;
+  }
+  if (window._mmGyroCleanup) return;
+
+  let curX = 50, curY = 18, curAngle = 180;
+  let targetX = 50, targetY = 18, targetAngle = 180;
   let rafId = 0;
+  let hasGyro = false;
 
   const tick = () => {
     rafId = 0;
-    if (!isLiquidDockTheme_()) return;
+    if (!isLiquidDockActive_()) return;
     curX += (targetX - curX) * 0.22;
     curY += (targetY - curY) * 0.22;
     curAngle += (targetAngle - curAngle) * 0.22;
@@ -8204,28 +8286,27 @@ function initLiquidGyroRefraction_() {
     if (!rafId) rafId = requestAnimationFrame(tick);
   };
 
-  let hasGyro = false;
   const onOrient = (e) => {
-    if (e.gamma == null || e.beta == null || !isLiquidDockTheme_()) return;
+    if (e.gamma == null || e.beta == null || !isLiquidDockActive_()) return;
     hasGyro = true;
     const g = Math.max(-45, Math.min(45, e.gamma));
     const b = Math.max(0, Math.min(90, e.beta)) - 45;
-    const nx = 50 + (g / 45) * 38;
-    const ny = 35 + (b / 45) * 35;
-    const na = 180 + g * 1.4;
-    schedule(nx, ny, na);
+    schedule(50 + (g / 45) * 38, 35 + (b / 45) * 35, 180 + g * 1.4);
   };
 
+  let gyroAttached = false;
   const attachGyro = () => {
-    if (window._mmGyroAttached) return;
-    window._mmGyroAttached = true;
+    if (gyroAttached) return;
+    gyroAttached = true;
     window.addEventListener('deviceorientation', onOrient, { passive: true });
   };
 
+  let reqOnce = null;
   if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-    const reqOnce = () => {
+    reqOnce = () => {
+      if (!isLiquidDockActive_()) return;
       DeviceOrientationEvent.requestPermission()
-        .then((res) => { if (res === 'granted') attachGyro(); })
+        .then((res) => { if (res === 'granted' && isLiquidDockActive_()) attachGyro(); })
         .catch(() => {});
     };
     document.addEventListener('touchend', reqOnce, { once: true, passive: true });
@@ -8233,8 +8314,8 @@ function initLiquidGyroRefraction_() {
     attachGyro();
   }
 
-  document.addEventListener('pointermove', (e) => {
-    if (hasGyro || !isLiquidDockTheme_()) return;
+  const onPointerMove = (e) => {
+    if (hasGyro || !isLiquidDockActive_()) return;
     const nav = e.target.closest?.('.mobile-bottom-nav');
     if (!nav) return;
     const r = nav.getBoundingClientRect();
@@ -8242,13 +8323,43 @@ function initLiquidGyroRefraction_() {
     const rx = ((e.clientX - r.left) / r.width) * 100;
     const ry = ((e.clientY - r.top) / r.height) * 100;
     schedule(rx, ry, 145 + (rx - 50) * 0.9);
+  };
+  document.addEventListener('pointermove', onPointerMove, { passive: true });
+
+  window._mmGyroCleanup = () => {
+    if (rafId) cancelAnimationFrame(rafId);
+    if (gyroAttached) window.removeEventListener('deviceorientation', onOrient);
+    if (reqOnce) document.removeEventListener('touchend', reqOnce);
+    document.removeEventListener('pointermove', onPointerMove);
+  };
+}
+
+function initLiquidDockScroll_() {
+  if (window._mmDockScrollInit) return;
+  window._mmDockScrollInit = true;
+  let lastY = window.scrollY || 0;
+  window.addEventListener('scroll', () => {
+    if (!isLiquidDockActive_()) return;
+    const curY = window.scrollY || 0;
+    const down = curY > lastY + 8 && curY > 40;
+    const up = curY < lastY - 8 || curY <= 20;
+    if (down || up) {
+      document.querySelectorAll('.mobile-bottom-nav, .admin-bottom-nav').forEach((nav) => {
+        nav.classList.toggle('is-scroll-compact', down);
+      });
+    }
+    lastY = curY;
   }, { passive: true });
 }
+
+$('set-liquid-dock-tint')?.addEventListener('input', (e) => {
+  applyLiquidDockTint_(e.target.value);
+});
 
 syncBetaUiClass();
 initLiquidDockSwipe_('.mobile-bottom-nav:not(.admin-bottom-nav)');
 initLiquidDockSwipe_('.admin-bottom-nav');
-initLiquidGyroRefraction_();
+initLiquidDockScroll_();
 window.addEventListener('resize', () => {
   updateLiquidDockPill('.mobile-bottom-nav:not(.admin-bottom-nav)', false);
   updateLiquidDockPill('.admin-bottom-nav', false);

@@ -833,6 +833,10 @@
                     <option value="gtavi">GTA VI (Vice Neon)</option>
                   </select>
                 </div>
+                <div id="liquid-dock-tint-wrap" class="field hidden">
+                  <label for="set-liquid-dock-tint">Kekuatan Liquid Glass Dock (Clear ↔ Tinted) <span id="liquid-dock-tint-val" style="float:right;opacity:.75;font-weight:600">35%</span></label>
+                  <input id="set-liquid-dock-tint" type="range" min="0" max="1" step="0.05" value="0.35" style="width:100%;accent-color:var(--primary,#3b82f6)">
+                </div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%">
                   <div id="settings-language-wrap" class="field" style="min-width:0">
                     <label for="set-language" data-i18n="settings.language">Bahasa Aplikasi</label>
@@ -2723,5 +2727,18 @@
     <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
     <script src="i18n.js?v=20261130b1"></script>
     <script src="app.js?v=20261130b1"></script>
-  </body>
+    <svg id="liquid-dock-svg-filters" aria-hidden="true" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none">
+    <defs>
+      <filter id="liquid-dock-refraction" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.018 0.032" numOctaves="2" seed="7" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <filter id="liquid-dock-goo" x="-20%" y="-20%" width="140%" height="140%">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur"/>
+        <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9" result="goo"/>
+        <feComposite in="SourceGraphic" in2="goo" operator="atop"/>
+      </filter>
+    </defs>
+  </svg>
+</body>
 </html>
