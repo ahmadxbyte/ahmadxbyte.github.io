@@ -1492,6 +1492,7 @@ let _isEnteringApp = false;
 
 async function enterApp() {
   _isEnteringApp = true;
+  if (typeof syncBetaUiClass === 'function') syncBetaUiClass();
   $('auth-view').classList.add('hidden');
   $('app-view').classList.remove('hidden');
   const savedView = localStorage.getItem(ACTIVE_VIEW_KEY);
@@ -1506,6 +1507,33 @@ async function enterApp() {
     switchView('dashboard');
   }
   restoreSavedSubtabs();
+
+  const cachedSnap = isBeta103Active() ? loadOfflineSnapshot() : null;
+  if (cachedSnap) {
+    applyAllData_(cachedSnap, false);
+    renderTrialBanner();
+    renderBiometricUi();
+    updateOfflineUiIndicators();
+    requestAnimationFrame(() => updateLiquidDockPill('.mobile-bottom-nav:not(.admin-bottom-nav)', false));
+    _isEnteringApp = false;
+    (async () => {
+      try {
+        await loadAllData();
+        renderTrialBanner();
+        renderBiometricUi();
+        updateOfflineUiIndicators();
+        if (isBeta102Active() && navigator.onLine && getOfflineSyncQueue().length > 0) {
+          flushOfflineSyncQueue();
+        }
+      } catch (err) {
+        if (err && err.code === 'UNAUTHORIZED') {
+          logout();
+        }
+      }
+    })();
+    return;
+  }
+
   showLoading(typeof t === 'function' ? t('common.processing') : 'Memuat data...');
   try {
     await loadAllData();
@@ -2023,37 +2051,42 @@ function promoteWalletToPrimary(walletId) {
   renderWallets();
 }
 
+function applyAllData_(data, persistProfile = true) {
+  if (!data || typeof data !== 'object') return;
+  state.wallets = data.wallets || [];
+  applyWalletOrder();
+  state.transactions = data.transactions || [];
+  state.budgets = data.budgets || [];
+  state.goals = data.goals || [];
+  state.documents = data.documents || [];
+  state.assets = data.assets || [];
+  state.subscriptions = data.subscriptions || [];
+  state.subscriptionPayments = data.subscription_payments || [];
+  state.subscriptionInvites = data.subscription_invites || [];
+  state.sharedGoals = data.shared_goals || [];
+  state.sharedGoalDeposits = data.shared_goal_deposits || [];
+  state.sharedGoalInvites = data.shared_goal_invites || [];
+  state.notifications = data.notifications || [];
+  updateSupportUnreadBadges(Number(data.unread_support_count || 0));
+  state.referral = data.referral || state.referral || null;
+  if (persistProfile && data.user) {
+    const merged = { ...state.user, ...data.user };
+    if (!data.user.avatar_url && !data.user.avatar_file_id && (state.user?.avatar_url || state.user?.avatar_file_id)) {
+      merged.avatar_url = state.user.avatar_url || '';
+      merged.avatar_file_id = state.user.avatar_file_id || '';
+    }
+    state.user = merged;
+    localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(state.user));
+    renderUserProfile();
+  }
+  renderReferralCard();
+  renderAll();
+}
+
 async function loadAllData(rethrow = false) {
   try {
     const data = await apiCall('getAll');
-    state.wallets = data.wallets || [];
-    applyWalletOrder();
-    state.transactions = data.transactions || [];
-    state.budgets = data.budgets || [];
-    state.goals = data.goals || [];
-    state.documents = data.documents || [];
-    state.assets = data.assets || [];
-    state.subscriptions = data.subscriptions || [];
-    state.subscriptionPayments = data.subscription_payments || [];
-    state.subscriptionInvites = data.subscription_invites || [];
-    state.sharedGoals = data.shared_goals || [];
-    state.sharedGoalDeposits = data.shared_goal_deposits || [];
-    state.sharedGoalInvites = data.shared_goal_invites || [];
-    state.notifications = data.notifications || [];
-    updateSupportUnreadBadges(Number(data.unread_support_count || 0));
-    state.referral = data.referral || state.referral || null;
-    if (data.user) {
-      const merged = { ...state.user, ...data.user };
-      if (!data.user.avatar_url && !data.user.avatar_file_id && (state.user?.avatar_url || state.user?.avatar_file_id)) {
-        merged.avatar_url = state.user.avatar_url || '';
-        merged.avatar_file_id = state.user.avatar_file_id || '';
-      }
-      state.user = merged;
-      localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(state.user));
-      renderUserProfile();
-    }
-    renderReferralCard();
-    renderAll();
+    applyAllData_(data, true);
   } catch (err) {
     if (rethrow) throw err;
     showToast(err.message, 'error');
@@ -4135,6 +4168,7 @@ function switchView(viewName) {
       : (btn.dataset.view === viewName || (viewName === 'documents' && btn.classList.contains('bottom-nav-btn') && btn.dataset.view === 'transactions'));
     btn.classList.toggle('active', isMatch);
   });
+  updateLiquidDockPill('.mobile-bottom-nav:not(.admin-bottom-nav)', !_isEnteringApp);
   const morePop = $('mobile-more-popover');
   if (morePop) morePop.classList.add('hidden');
   if ($('btn-mobile-more')) $('btn-mobile-more').setAttribute('aria-expanded', 'false');
@@ -5980,6 +6014,7 @@ function bindEvents() {
       if (!enabled) {
         activeTxSubtab = 'riwayat';
       }
+      if (typeof syncBetaUiClass === 'function') syncBetaUiClass();
       renderAppVersionUi();
       renderTransactions();
       showToast(
@@ -6773,36 +6808,56 @@ function logoutAdmin() {
   showToast('Berhasil keluar dari Admin Panel.', 'info');
 }
 
+const ADMIN_CACHE_KEY = 'mm_admin_dashboard_cache_v1';
+
+function applyAdminDashboardData_(data) {
+  adminData = {
+    users: data.users || [],
+    licenses: data.licenses || [],
+    payments: data.payments || [],
+    pricing: data.pricing || currentPricing,
+  };
+  if (data.pricing) {
+    currentPricing = data.pricing;
+    localStorage.setItem('mm_pricing_cache', JSON.stringify(currentPricing));
+    applyDynamicMasters();
+    renderPricingShowcase();
+  }
+  localStorage.setItem(ADMIN_SESSION_KEY, adminKeySession);
+  $('admin-login-box').classList.add('hidden');
+  $('admin-content').classList.remove('hidden');
+  renderAdminDashboard();
+  renderAdminMastersTable();
+  requestAnimationFrame(() => updateLiquidDockPill('.admin-bottom-nav', false));
+}
+
 async function loadAdminDashboard(showToastOnOk = true) {
-  showLoading('Memuat data Admin...');
+  let usedCache = false;
+  if (isBeta103Active()) {
+    try {
+      const cached = JSON.parse(localStorage.getItem(ADMIN_CACHE_KEY) || 'null');
+      if (cached && Array.isArray(cached.users)) {
+        applyAdminDashboardData_(cached);
+        usedCache = true;
+      }
+    } catch {}
+  }
+  if (!usedCache) showLoading('Memuat data Admin...');
   try {
     const data = await apiCall('adminDashboard', { admin_key: adminKeySession });
-    adminData = {
-      users: data.users || [],
-      licenses: data.licenses || [],
-      payments: data.payments || [],
-      pricing: data.pricing || currentPricing,
-    };
-    if (data.pricing) {
-      currentPricing = data.pricing;
-      localStorage.setItem('mm_pricing_cache', JSON.stringify(currentPricing));
-      applyDynamicMasters();
-      renderPricingShowcase();
-    }
-    localStorage.setItem(ADMIN_SESSION_KEY, adminKeySession);
-    $('admin-login-box').classList.add('hidden');
-    $('admin-content').classList.remove('hidden');
-    renderAdminDashboard();
-    renderAdminMastersTable();
+    try { localStorage.setItem(ADMIN_CACHE_KEY, JSON.stringify(data)); } catch {}
+    applyAdminDashboardData_(data);
     if (showToastOnOk) showToast('Data admin dimuat.', 'success');
   } catch (err) {
-    adminKeySession = '';
-    localStorage.removeItem(ADMIN_SESSION_KEY);
-    $('admin-login-box').classList.remove('hidden');
-    $('admin-content').classList.add('hidden');
+    if (!usedCache) {
+      adminKeySession = '';
+      localStorage.removeItem(ADMIN_SESSION_KEY);
+      $('admin-login-box').classList.remove('hidden');
+      $('admin-content').classList.add('hidden');
+    }
     showToast(err.message, 'error');
   } finally {
-    hideLoading();
+    if (!usedCache) hideLoading();
   }
 }
 
@@ -7324,6 +7379,7 @@ function bindAdminEvents() {
     const resolved = target === 'users' ? 'masters' : target;
     if (!resolved || !$(`admin-tab-${resolved}`)) return;
     document.querySelectorAll('[data-admin-tab]').forEach((b) => b.classList.toggle('active', b.dataset.adminTab === resolved));
+    updateLiquidDockPill('.admin-bottom-nav', true);
     document.querySelectorAll('.admin-tab-panel').forEach((p) => p.classList.add('hidden'));
     $(`admin-tab-${resolved}`).classList.remove('hidden');
     $('admin-page-title').textContent = adminTitles[resolved] || 'Admin Panel';
@@ -7894,6 +7950,49 @@ function isBeta102Active() {
 function isBeta102b2Active() {
   return compareSemver(getEffectiveAppVersion(), '1.0.2-beta.2') >= 0;
 }
+
+function isBeta103Active() {
+  return compareSemver(getEffectiveAppVersion(), '1.0.3-beta.1') >= 0;
+}
+
+function syncBetaUiClass() {
+  try {
+    document.documentElement.classList.toggle('beta-103-active', isBeta103Active());
+  } catch {}
+}
+
+function updateLiquidDockPill(navSelector, animate = true) {
+  if (!isBeta103Active()) return;
+  const nav = document.querySelector(navSelector);
+  const pill = nav ? nav.querySelector('.dock-liquid-pill') : null;
+  const activeBtn = nav ? nav.querySelector('.bottom-nav-btn.active') : null;
+  if (!nav || !pill) return;
+  if (!activeBtn) {
+    pill.style.setProperty('--pill-opacity', '0');
+    return;
+  }
+  const navRect = nav.getBoundingClientRect();
+  const btnRect = activeBtn.getBoundingClientRect();
+  if (btnRect.width <= 0 || navRect.width <= 0) return;
+  const x = Math.round(btnRect.left - navRect.left + 2);
+  const w = Math.max(40, Math.round(btnRect.width - 4));
+  pill.style.setProperty('--pill-x', `${x}px`);
+  pill.style.setProperty('--pill-w', `${w}px`);
+  pill.style.setProperty('--pill-opacity', '1');
+  if (animate) {
+    pill.classList.remove('is-flowing');
+    void pill.offsetWidth;
+    pill.classList.add('is-flowing');
+    clearTimeout(pill._flowTimer);
+    pill._flowTimer = setTimeout(() => pill.classList.remove('is-flowing'), 480);
+  }
+}
+
+syncBetaUiClass();
+window.addEventListener('resize', () => {
+  updateLiquidDockPill('.mobile-bottom-nav:not(.admin-bottom-nav)', false);
+  updateLiquidDockPill('.admin-bottom-nav', false);
+});
 
 function initReferralCapture() {
   try {
