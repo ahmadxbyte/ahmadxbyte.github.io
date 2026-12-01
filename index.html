@@ -37,7 +37,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="styles.css?v=20261201r14"/>
+    <link rel="stylesheet" href="styles.css?v=20261201r15"/>
     <style>html:not(.beta-200-active) .v2-label,html:not(.beta-200-active) .v2-only-flex,html:not(.beta-200-active) .v2-only-grid,html:not(.beta-200-active) .v2-only-inline-flex,html:not(.beta-200-active) .v2-dock-pill-btn,html:not(.beta-200-active) .v2-dock-settings-circle{display:none!important}</style>
   </head>
   <body>
@@ -164,7 +164,7 @@
             </div>
             <div>
               <strong>E-Management Money</strong>
-              <span id="sidebar-business" class="sidebar-sub">Keuangan Pribadi</span>
+              <span id="sidebar-business" class="sidebar-sub" data-i18n="brand.sub">Keuangan Pribadi</span>
             </div>
           </div>
           <button type="button" id="btn-close-sidebar" class="icon-btn mobile-only" aria-label="Tutup menu">
@@ -312,11 +312,11 @@
             <div id="v2-dash-quick-actions" class="v2-quick-actions v2-only-grid">
               <button type="button" id="btn-v2-dash-add-tx" class="btn btn-primary v2-quick-btn">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                <span>Catat Transaksi</span>
+                <span data-i18n="dash.action.add">Catat Transaksi</span>
               </button>
               <button type="button" id="btn-v2-dash-scan" class="btn btn-outline v2-quick-btn">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M20 16v2a2 2 0 0 1-2 2h-2"/><path d="M8 20H6a2 2 0 0 1-2-2v-2"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                <span>Scan Struk</span>
+                <span data-i18n="dash.action.scan">Scan Struk</span>
               </button>
             </div>
 
@@ -387,19 +387,19 @@
         <!-- VIEW: TRANSACTIONS -->
         <section id="view-transactions" class="view-section hidden">
           <div id="tx-subtabs" class="subtabs" role="tablist">
-            <button type="button" class="subtab-btn active" data-tx-subtab="riwayat" data-jump-view="transactions">Riwayat</button>
+            <button type="button" class="subtab-btn active" data-tx-subtab="riwayat" data-jump-view="transactions" data-i18n="tx.tab.history">Riwayat</button>
             <button type="button" id="btn-tab-talangan" class="subtab-btn hidden" hidden data-tx-subtab="talangan">
-              <span class="v1-label">Talangan</span><span class="v2-label">Pinjaman</span>
+              <span class="v1-label" data-i18n="tx.tab.talangan">Talangan</span><span class="v2-label" data-i18n="tx.tab.loan">Pinjaman</span>
               <span id="talangan-tab-badge" class="nav-count-badge inline hidden" hidden>0</span>
             </button>
-            <button type="button" class="subtab-btn" data-view="documents" data-jump-view="documents"><span class="v1-label">Kwitansi &amp; Langganan</span><span class="v2-label">Kwitansi</span></button>
+            <button type="button" class="subtab-btn" data-view="documents" data-jump-view="documents"><span class="v1-label" data-i18n="tx.tab.receipts_subs">Kwitansi &amp; Langganan</span><span class="v2-label" data-i18n="tx.tab.receipts">Kwitansi</span></button>
           </div>
           <div id="tx-riwayat-toolbar" class="toolbar">
             <div class="toolbar-filters">
               <input type="search" id="tx-search" data-i18n-placeholder="tx.search" placeholder="Cari transaksi / catatan..."/>
               <div id="v2-tx-quick-bar" class="v2-only-flex v2-tx-quick-bar">
-                <button type="button" id="btn-v2-tx-filter" class="btn btn-outline">Filter</button>
-                <button type="button" id="btn-v2-tx-export" class="btn btn-outline">Ekspor</button>
+                <button type="button" id="btn-v2-tx-filter" class="btn btn-outline" data-i18n="tx.btn.filter">Filter</button>
+                <button type="button" id="btn-v2-tx-export" class="btn btn-outline" data-i18n="tx.btn.export">Ekspor</button>
               </div>
               <select id="tx-filter-type" data-searchable="true">
                 <option value="all" data-i18n="tx.filter.all_type">Semua Tipe</option>
@@ -497,8 +497,8 @@
         <section id="view-wallets" class="view-section hidden">
           <div id="wallets-subtabs" class="subtabs hidden" role="tablist" style="grid-template-columns:repeat(3,1fr)">
             <button type="button" class="subtab-btn active" data-wallets-tab="list" data-i18n="wallets.tab.list">Dompet</button>
-            <button type="button" class="subtab-btn" data-wallets-tab="portfolio">Aset Saya</button>
-            <button type="button" class="subtab-btn" data-wallets-tab="market">Pantau Aset</button>
+            <button type="button" class="subtab-btn" data-wallets-tab="portfolio" data-i18n="wallets.tab.portfolio">Aset Saya</button>
+            <button type="button" class="subtab-btn" data-wallets-tab="market" data-i18n="wallets.tab.market">Pantau Aset</button>
           </div>
 
           <div id="wallets-panel-list">
@@ -511,17 +511,17 @@
           <div id="wallets-panel-portfolio" class="hidden">
             <div class="kpi-grid asset-kpi-grid" style="margin-bottom:14px">
               <article class="kpi-card highlight asset-kpi-main" data-kpi-detail="asset_current" style="cursor:pointer" title="Klik untuk rincian nilai aset sekarang">
-                <span class="kpi-label">Nilai Aset Sekarang</span>
+                <span class="kpi-label" data-i18n="asset.kpi.current">Nilai Aset Sekarang</span>
                 <strong id="asset-kpi-current" class="kpi-value mono">Rp 0</strong>
                 <span id="asset-kpi-rate" class="kpi-sub">Kurs USD/IDR: Rp 16.000</span>
               </article>
               <article class="kpi-card" data-kpi-detail="asset_modal" style="cursor:pointer" title="Klik untuk rincian modal aset">
-                <span class="kpi-label">Total Modal Aset</span>
+                <span class="kpi-label" data-i18n="asset.kpi.modal">Total Modal Aset</span>
                 <strong id="asset-kpi-modal" class="kpi-value mono">Rp 0</strong>
                 <span id="asset-kpi-count" class="kpi-sub">0 aset dimiliki</span>
               </article>
               <article class="kpi-card" data-kpi-detail="asset_pnl" style="cursor:pointer" title="Klik untuk rincian untung/rugi aset">
-                <span class="kpi-label">Total Untung / Rugi</span>
+                <span class="kpi-label" data-i18n="asset.kpi.pnl">Total Untung / Rugi</span>
                 <strong id="asset-kpi-pnl" class="kpi-value mono">Rp 0</strong>
                 <span id="asset-kpi-pnl-pct" class="kpi-sub">0.0%</span>
               </article>
@@ -530,16 +530,16 @@
             <div class="toolbar">
               <div class="toolbar-filters">
                 <select id="asset-filter-market" data-searchable="true">
-                  <option value="all">Semua Pasar</option>
+                  <option value="all" data-i18n="asset.filter.all">Semua Pasar</option>
                   <option value="rdpu">RDPU</option>
-                  <option value="idx">Saham IDX</option>
-                  <option value="global">Saham Luar (US)</option>
+                  <option value="idx" data-i18n="asset.filter.idx">Saham IDX</option>
+                  <option value="global" data-i18n="asset.filter.global">Saham Luar (US)</option>
                   <option value="crypto">Crypto</option>
                 </select>
               </div>
               <div class="toolbar-actions">
-                <button type="button" id="btn-refresh-assets" class="btn btn-outline">Refresh Harga Live</button>
-                <button type="button" id="btn-add-asset" class="btn btn-primary">+ Tambah Aset</button>
+                <button type="button" id="btn-refresh-assets" class="btn btn-outline" data-i18n="asset.refresh_live">Refresh Harga Live</button>
+                <button type="button" id="btn-add-asset" class="btn btn-primary" data-i18n="asset.add">+ Tambah Aset</button>
               </div>
             </div>
 
@@ -548,7 +548,7 @@
             <article id="portfolio-chart-panel" class="panel" style="margin-bottom:16px">
               <div class="portfolio-chart-header">
                 <div class="portfolio-chart-title-row">
-                  <h3>Alokasi &amp; Performa Aset</h3>
+                  <h3 data-i18n="asset.chart.title">Alokasi &amp; Performa Aset</h3>
                   <span id="portfolio-total-pnl" class="mono" style="font-weight:700;font-size:0.84rem"></span>
                 </div>
                 <div class="subtabs" role="tablist" aria-label="Kategori Pasar Aset" style="width:100%;grid-template-columns:repeat(4,1fr)">
@@ -573,21 +573,21 @@
 
           <div id="dash-panel-saham" class="hidden">
             <article class="panel" style="margin-bottom:14px">
-              <h3 style="margin-top:0;margin-bottom:8px">Pantau Saham &amp; Crypto (Watchlist)</h3>
+              <h3 style="margin-top:0;margin-bottom:8px" data-i18n="watch.title">Pantau Saham &amp; Crypto (Watchlist)</h3>
               <p class="muted" style="margin-top:0;margin-bottom:12px;font-size:0.84rem">Pilih dari 150 daftar populer atau ketik kode ticker apa saja (misal: <code>BBCA.JK</code>, <code>NVDA</code>, <code>SOL-USD</code>) untuk memantau harga &amp; sinyal teknikal.</p>
               <form id="watch-add-form" class="toolbar" style="margin-bottom:0">
                 <div class="toolbar-filters">
                   <select id="watch-market" data-searchable="true">
-                    <option value="idx">Saham IDX</option>
-                    <option value="global">Saham Luar (US)</option>
+                    <option value="idx" data-i18n="asset.filter.idx">Saham IDX</option>
+                    <option value="global" data-i18n="asset.filter.global">Saham Luar (US)</option>
                     <option value="crypto">Crypto</option>
                   </select>
                   <select id="watch-symbol-input" data-searchable="true" data-allow-custom="true" required></select>
                   <input type="search" id="stock-search" placeholder="Filter pantauan..."/>
                 </div>
                 <div class="toolbar-actions">
-                  <button type="button" id="btn-refresh-watch" class="btn btn-outline">Refresh Harga</button>
-                  <button type="submit" class="btn btn-primary">+ Pantau</button>
+                  <button type="button" id="btn-refresh-watch" class="btn btn-outline" data-i18n="watch.refresh">Refresh Harga</button>
+                  <button type="submit" class="btn btn-primary" data-i18n="watch.add">+ Pantau</button>
                 </div>
               </form>
             </article>
@@ -595,7 +595,7 @@
             <article id="v2-ihsg-watch-card" class="panel v2-ihsg-card hidden" data-ihsg-slot="watch"></article>
 
             <div id="stocks-grid" class="stocks-grid"></div>
-            <p class="muted" style="margin-top:14px;font-size:0.78rem">Catatan: Harga diambil dari Yahoo Finance hanya untuk aset yang Anda miliki dan pantau. Indikator teknikal (MA20, MA50, RSI14) bersifat informatif.</p>
+            <p class="muted" style="margin-top:14px;font-size:0.78rem" data-i18n="watch.note">Catatan: Harga diambil dari Yahoo Finance hanya untuk aset yang Anda miliki dan pantau. Indikator teknikal (MA20, MA50, RSI14) bersifat informatif.</p>
           </div>
         </section>
 
@@ -688,78 +688,78 @@
         <section id="view-reports" class="view-section hidden">
           <div class="rep-grid">
             <article class="panel">
-              <h3>Periode &amp; Cakupan Laporan</h3>
+              <h3 data-i18n="rep.scope_title">Periode &amp; Cakupan Laporan</h3>
               <div class="field" style="margin-bottom:10px">
-                <label for="rep-period">Pilih Periode</label>
+                <label for="rep-period" data-i18n="rep.period_label">Pilih Periode</label>
                 <select id="rep-period" data-searchable="true">
-                  <option value="this_month">Bulan Ini</option>
-                  <option value="last_month">Bulan Lalu</option>
-                  <option value="3_months">3 Bulan Terakhir</option>
-                  <option value="6_months">6 Bulan Terakhir</option>
-                  <option value="this_year">Tahun Ini</option>
-                  <option value="custom">Rentang Tanggal Custom</option>
+                  <option value="this_month" data-i18n="rep.period.this_month">Bulan Ini</option>
+                  <option value="last_month" data-i18n="rep.period.last_month">Bulan Lalu</option>
+                  <option value="3_months" data-i18n="rep.period.3m">3 Bulan Terakhir</option>
+                  <option value="6_months" data-i18n="rep.period.6m">6 Bulan Terakhir</option>
+                  <option value="this_year" data-i18n="rep.period.year">Tahun Ini</option>
+                  <option value="custom" data-i18n="rep.period.custom">Rentang Tanggal Custom</option>
                 </select>
               </div>
               <div id="rep-custom-dates" class="form-grid-2 hidden" style="margin-bottom:10px">
                 <div class="field">
-                  <label for="rep-start">Dari Tanggal</label>
+                  <label for="rep-start" data-i18n="rep.start">Dari Tanggal</label>
                   <input type="date" id="rep-start"/>
                 </div>
                 <div class="field">
-                  <label for="rep-end">Sampai Tanggal</label>
+                  <label for="rep-end" data-i18n="rep.end">Sampai Tanggal</label>
                   <input type="date" id="rep-end"/>
                 </div>
               </div>
               <div class="field">
-                <label>Data yang Disertakan</label>
+                <label data-i18n="rep.include">Data yang Disertakan</label>
                 <div class="rep-check-list">
-                  <label class="rep-check-item"><input type="checkbox" id="rep-inc-summary" checked/> <span>Ringkasan Saldo &amp; Arus Kas</span></label>
-                  <label class="rep-check-item"><input type="checkbox" id="rep-inc-tx" checked/> <span>Rincian Mutasi Transaksi</span></label>
-                  <label class="rep-check-item"><input type="checkbox" id="rep-inc-assets" checked/> <span>Portofolio Aset (RDPU / IDX / US / Crypto)</span></label>
-                  <label class="rep-check-item"><input type="checkbox" id="rep-inc-budgets" checked/> <span>Anggaran &amp; Target</span></label>
+                  <label class="rep-check-item"><input type="checkbox" id="rep-inc-summary" checked/> <span data-i18n="rep.inc_cashflow">Ringkasan Saldo &amp; Arus Kas</span></label>
+                  <label class="rep-check-item"><input type="checkbox" id="rep-inc-tx" checked/> <span data-i18n="rep.inc_tx">Rincian Mutasi Transaksi</span></label>
+                  <label class="rep-check-item"><input type="checkbox" id="rep-inc-assets" checked/> <span data-i18n="rep.inc_assets">Portofolio Aset (RDPU / IDX / US / Crypto)</span></label>
+                  <label class="rep-check-item"><input type="checkbox" id="rep-inc-budgets" checked/> <span data-i18n="rep.inc_budgets">Anggaran &amp; Target</span></label>
                 </div>
               </div>
             </article>
 
             <article class="panel">
               <div class="panel-header">
-                <h3>Preview Ringkasan</h3>
+                <h3 data-i18n="rep.preview">Preview Ringkasan</h3>
                 <span id="rep-period-badge" class="badge neutral">-</span>
               </div>
               <div id="rep-preview-grid" class="kpi-detail-stats" style="margin-top:8px"></div>
             </article>
 
             <article class="panel">
-              <h3>Unduh &amp; Kirim ke Email</h3>
+              <h3 data-i18n="rep.export_title">Unduh &amp; Kirim ke Email</h3>
               <div class="field" style="margin-bottom:10px">
-                <label for="rep-email-to">Email Tujuan</label>
+                <label for="rep-email-to" data-i18n="rep.email_to">Email Tujuan</label>
                 <input type="email" id="rep-email-to" placeholder="email@contoh.com"/>
               </div>
               <div class="field" style="margin-bottom:10px">
-                <label for="rep-attach-format">Lampiran Email</label>
+                <label for="rep-attach-format" data-i18n="rep.attach_format">Lampiran Email</label>
                 <select id="rep-attach-format" data-searchable="true">
-                  <option value="both">PDF (Watermark) + Excel (.xlsx)</option>
-                  <option value="pdf">PDF Saja (Watermark)</option>
-                  <option value="xlsx">Excel Saja (.xlsx)</option>
+                  <option value="both" data-i18n="rep.fmt.both">PDF (Watermark) + Excel (.xlsx)</option>
+                  <option value="pdf" data-i18n="rep.fmt.pdf">PDF Saja (Watermark)</option>
+                  <option value="xlsx" data-i18n="rep.fmt.xlsx">Excel Saja (.xlsx)</option>
                 </select>
               </div>
               <label class="rep-check-item" style="margin-bottom:14px">
                 <input type="checkbox" id="rep-include-ai" checked/>
-                <span>Sertakan Ucapan &amp; Analisa AI untuk Bulan Berikutnya</span>
+                <span data-i18n="rep.include_ai">Sertakan Ucapan &amp; Analisa AI untuk Bulan Berikutnya</span>
               </label>
               <div class="btn-row">
-                <button type="button" id="btn-rep-download-pdf" class="btn btn-outline">Unduh PDF</button>
-                <button type="button" id="btn-rep-download-xlsx" class="btn btn-outline">Unduh Excel</button>
-                <button type="button" id="btn-rep-send-email" class="btn btn-primary">Kirim ke Email</button>
+                <button type="button" id="btn-rep-download-pdf" class="btn btn-outline" data-i18n="rep.dl_pdf">Unduh PDF</button>
+                <button type="button" id="btn-rep-download-xlsx" class="btn btn-outline" data-i18n="rep.dl_xlsx">Unduh Excel</button>
+                <button type="button" id="btn-rep-send-email" class="btn btn-primary" data-i18n="rep.send_email">Kirim ke Email</button>
               </div>
             </article>
 
             <article class="panel">
               <div class="panel-header">
-                <h3>Laporan Otomatis Tiap Tanggal 1</h3>
-                <span id="rep-auto-badge" class="badge neutral">Nonaktif</span>
+                <h3 data-i18n="rep.auto_title">Laporan Otomatis Tiap Tanggal 1</h3>
+                <span id="rep-auto-badge" class="badge neutral" data-i18n="rep.auto_off">Nonaktif</span>
               </div>
-              <p class="muted" style="font-size:0.84rem;margin:6px 0 12px">
+              <p class="muted" style="font-size:0.84rem;margin:6px 0 12px" data-i18n="rep.auto_desc">
                 Setiap tanggal 1, server otomatis mengirimkan laporan penuh bulan sebelumnya (PDF ber-watermark + Excel + ucapan &amp; analisa AI untuk bulan berikutnya) ke email Anda.
               </p>
               <label class="rep-check-item" style="margin-bottom:10px">
@@ -767,14 +767,14 @@
                 <span><strong>Aktifkan kirim otomatis tiap tanggal 1</strong></span>
               </label>
               <div class="field" style="margin-bottom:10px">
-                <label for="rep-auto-email">Email Penerima Otomatis</label>
+                <label for="rep-auto-email" data-i18n="rep.auto_email">Email Penerima Otomatis</label>
                 <input type="email" id="rep-auto-email" placeholder="email@contoh.com"/>
               </div>
               <label class="rep-check-item" style="margin-bottom:14px">
                 <input type="checkbox" id="rep-auto-ai" checked/>
-                <span>Sertakan ucapan &amp; analisa AI bulan berikutnya</span>
+                <span data-i18n="rep.include_ai">Sertakan ucapan &amp; analisa AI bulan berikutnya</span>
               </label>
-              <button type="button" id="btn-rep-save-auto" class="btn btn-primary btn-block">Simpan Pengaturan Otomatis</button>
+              <button type="button" id="btn-rep-save-auto" class="btn btn-primary btn-block" data-i18n="rep.auto_save">Simpan Pengaturan Otomatis</button>
             </article>
           </div>
         </section>
@@ -904,89 +904,89 @@
                   </div>
                 </div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%">
-                  <button type="button" id="btn-replay-tour" class="btn btn-outline" style="width:100%">Putar Ulang Tutorial</button>
-                  <button type="button" id="btn-save-setup" class="btn btn-primary" style="width:100%">Simpan Pengaturan</button>
+                  <button type="button" id="btn-replay-tour" class="btn btn-outline" style="width:100%" data-i18n="set.replay_tour">Putar Ulang Tutorial</button>
+                  <button type="button" id="btn-save-setup" class="btn btn-primary" style="width:100%" data-i18n="set.save_setup">Simpan Pengaturan</button>
                 </div>
               </div>
             </article>
 
             <!-- 3. Permission -->
             <article id="settings-permissions-wrap" class="panel">
-              <h3>Izin Perangkat &amp; Aplikasi</h3>
-              <p class="muted">Simpan izin kamera, sensor gerak, dan notifikasi agar fitur berjalan otomatis tanpa bertanya ulang.</p>
+              <h3 data-i18n="set.perm_title">Izin Perangkat &amp; Aplikasi</h3>
+              <p class="muted" data-i18n="set.perm_desc">Simpan izin kamera, sensor gerak, dan notifikasi agar fitur berjalan otomatis tanpa bertanya ulang.</p>
               <div class="stack-form" style="gap:10px;margin-top:10px">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
                   <div>
                     <strong style="font-size:0.88rem">Kamera (Scan Struk)</strong>
-                    <div style="margin-top:2px"><span id="perm-status-camera" class="badge neutral">Belum Aktif</span></div>
+                    <div style="margin-top:2px"><span id="perm-status-camera" class="badge neutral" data-i18n="set.perm_inactive">Belum Aktif</span></div>
                   </div>
-                  <button type="button" id="btn-perm-camera" class="btn btn-outline">Izinkan</button>
+                  <button type="button" id="btn-perm-camera" class="btn btn-outline" data-i18n="set.perm_allow">Izinkan</button>
                 </div>
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
                   <div>
                     <strong style="font-size:0.88rem">Sensor Gerak / Gyro</strong>
-                    <div style="margin-top:2px"><span id="perm-status-gyro" class="badge neutral">Belum Aktif</span></div>
+                    <div style="margin-top:2px"><span id="perm-status-gyro" class="badge neutral" data-i18n="set.perm_inactive">Belum Aktif</span></div>
                   </div>
-                  <button type="button" id="btn-perm-gyro" class="btn btn-outline">Izinkan</button>
+                  <button type="button" id="btn-perm-gyro" class="btn btn-outline" data-i18n="set.perm_allow">Izinkan</button>
                 </div>
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
                   <div>
                     <strong style="font-size:0.88rem">Notifikasi HP</strong>
-                    <div style="margin-top:2px"><span id="perm-status-notif" class="badge neutral">Belum Aktif</span></div>
+                    <div style="margin-top:2px"><span id="perm-status-notif" class="badge neutral" data-i18n="set.perm_inactive">Belum Aktif</span></div>
                   </div>
-                  <button type="button" id="btn-perm-notif" class="btn btn-outline">Izinkan</button>
+                  <button type="button" id="btn-perm-notif" class="btn btn-outline" data-i18n="set.perm_allow">Izinkan</button>
                 </div>
               </div>
             </article>
 
             <!-- 4. Backup & Laporan -->
             <article id="settings-backup-wrap" class="panel">
-              <h3>Backup &amp; Laporan</h3>
-              <p class="muted">Unduh backup seluruh data (Transaksi, Dompet, Anggaran) ke Excel atau laporan ringkas ke PDF.</p>
+              <h3 data-i18n="set.backup_title">Backup &amp; Laporan</h3>
+              <p class="muted" data-i18n="set.backup_desc">Unduh backup seluruh data (Transaksi, Dompet, Anggaran) ke Excel atau laporan ringkas ke PDF.</p>
               <div class="btn-row" style="margin-top:10px">
-                <button type="button" id="btn-backup-excel" class="btn btn-outline">Backup Excel (.xlsx)</button>
-                <button type="button" id="btn-backup-pdf" class="btn btn-outline">Laporan PDF (.pdf)</button>
+                <button type="button" id="btn-backup-excel" class="btn btn-outline" data-i18n="set.backup_xlsx">Backup Excel (.xlsx)</button>
+                <button type="button" id="btn-backup-pdf" class="btn btn-outline" data-i18n="set.backup_pdf">Laporan PDF (.pdf)</button>
               </div>
             </article>
 
             <!-- 5. Paket & Lisensi Aktif -->
             <article class="panel">
-              <h3>Paket &amp; Lisensi Aktif</h3>
+              <h3 data-i18n="set.plan_title">Paket &amp; Lisensi Aktif</h3>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0">
                 <span id="set-plan-badge" class="badge income">PAKET EXTRA</span>
                 <span id="set-plan-meta" class="muted" style="font-size:0.8rem">Maks. 10 Dompet</span>
               </div>
               <div id="set-plan-details" class="plan-detail-box">
                 <div class="plan-detail-row">
-                  <span class="muted">Harga Pembayaran Berikutnya</span>
+                  <span class="muted" data-i18n="set.plan_next_price">Harga Pembayaran Berikutnya</span>
                   <strong id="set-plan-next-price" class="mono">-</strong>
                 </div>
                 <div class="plan-detail-row">
-                  <span class="muted">Kode Lisensi Terpakai</span>
+                  <span class="muted" data-i18n="set.plan_used_code">Kode Lisensi Terpakai</span>
                   <strong id="set-plan-used-code" class="mono">-</strong>
                 </div>
                 <div id="set-plan-ref-row" class="plan-detail-row hidden" hidden>
-                  <span class="muted">Ajakan Referral Berhasil</span>
+                  <span class="muted" data-i18n="set.plan_ref_success">Ajakan Referral Berhasil</span>
                   <strong id="set-plan-ref-count">0 / 10 (0%)</strong>
                 </div>
               </div>
               <form id="redeem-license-form" class="stack-form" style="margin-top:8px">
                 <div class="field">
-                  <label for="set-license-code">Upgrade / Perpanjang Kode Lisensi</label>
+                  <label for="set-license-code" data-i18n="set.plan_upgrade_label">Upgrade / Perpanjang Kode Lisensi</label>
                   <input id="set-license-code" type="text" required placeholder="Masukkan kode SML / MED / EXT" style="text-transform:uppercase"/>
                 </div>
-                <button type="submit" class="btn btn-outline">Aktifkan Kode Lisensi</button>
+                <button type="submit" class="btn btn-outline" data-i18n="set.plan_activate">Aktifkan Kode Lisensi</button>
               </form>
             </article>
 
             <!-- 5b. Keamanan Biometrik (Beta 1.0.2) -->
             <article id="set-biometric-card" class="panel hidden" hidden>
-              <h3>Kunci Aplikasi Biometrik</h3>
-              <p class="muted" style="font-size:0.82rem;margin:4px 0 10px">Kunci aplikasi &amp; masuk cepat menggunakan Face ID / Sidik Jari perangkat ini (tetap berjalan saat offline).</p>
+              <h3 data-i18n="set.bio_title">Kunci Aplikasi Biometrik</h3>
+              <p class="muted" style="font-size:0.82rem;margin:4px 0 10px" data-i18n="set.bio_desc">Kunci aplikasi &amp; masuk cepat menggunakan Face ID / Sidik Jari perangkat ini (tetap berjalan saat offline).</p>
               <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:12px;background:var(--surface-alt);cursor:pointer">
                 <div>
                   <strong style="font-size:0.86rem;display:block">Aktifkan Biometrik Perangkat</strong>
-                  <span id="set-biometric-status" class="muted" style="font-size:0.76rem">Belum terdaftar di perangkat ini</span>
+                  <span id="set-biometric-status" class="muted" style="font-size:0.76rem" data-i18n="set.bio_unregistered">Belum terdaftar di perangkat ini</span>
                 </div>
                 <input type="checkbox" id="set-biometric-toggle" style="width:18px;height:18px;accent-color:var(--primary);flex-shrink:0"/>
               </label>
@@ -995,23 +995,23 @@
             <!-- 5c. Program Referral (Beta 1.0.2-beta.2) -->
             <article id="set-referral-card" class="panel hidden" hidden>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-                <h3 style="margin:0">Program Referral</h3>
+                <h3 style="margin:0" data-i18n="set.ref_title">Program Referral</h3>
                 <span id="set-ref-discount-badge" class="badge income">Diskon 0%</span>
               </div>
               <p class="muted" style="font-size:0.82rem;margin:6px 0 10px">Bagikan link referral Anda ke maksimal 10 teman. Setiap teman yang membeli paket memberi Anda diskon <strong>3%</strong> (maks. <strong>30%</strong>) untuk pembayaran berikutnya, dan kuota reset ke 0/10 setelah dipakai.</p>
               <div class="referral-code-box">
                 <div>
-                  <span class="muted" style="font-size:0.74rem;display:block">Kode Referral Anda</span>
+                  <span class="muted" style="font-size:0.74rem;display:block" data-i18n="set.ref_code_label">Kode Referral Anda</span>
                   <strong id="set-ref-code" class="mono" style="font-size:1.05rem">-</strong>
                 </div>
                 <div class="btn-row" style="gap:6px">
-                  <button type="button" id="btn-copy-ref-code" class="btn btn-sm btn-outline">Salin Kode</button>
-                  <button type="button" id="btn-copy-ref-link" class="btn btn-sm btn-primary">Salin Link</button>
+                  <button type="button" id="btn-copy-ref-code" class="btn btn-sm btn-outline" data-i18n="set.ref_copy_code">Salin Kode</button>
+                  <button type="button" id="btn-copy-ref-link" class="btn btn-sm btn-primary" data-i18n="set.ref_copy_link">Salin Link</button>
                 </div>
               </div>
               <div style="margin-top:10px">
                 <div style="display:flex;justify-content:space-between;font-size:0.78rem;margin-bottom:4px">
-                  <span class="muted">Kuota Referral Aktif</span>
+                  <span class="muted" data-i18n="set.ref_quota_label">Kuota Referral Aktif</span>
                   <strong id="set-ref-quota-text">0 / 10 teman</strong>
                 </div>
                 <div class="referral-progress-track"><div id="set-ref-progress-bar" class="referral-progress-fill" style="width:0%"></div></div>
@@ -1025,7 +1025,7 @@
             <!-- 6. Versi Aplikasi -->
             <article class="panel">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-                <h3 style="margin:0">Versi Aplikasi</h3>
+                <h3 style="margin:0" data-i18n="set.ver_title">Versi Aplikasi</h3>
                 <button type="button" id="btn-version-changelog" class="icon-btn sm" title="Info Fitur Versi" aria-label="Info Fitur Versi">
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
                 </button>
@@ -1040,7 +1040,7 @@
               <label id="set-beta-optin-wrap" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--surface-alt);cursor:pointer">
                 <div>
                   <strong style="font-size:0.86rem;display:block">Program Beta</strong>
-                  <span class="muted" style="font-size:0.76rem">Terima pembaruan fitur uji coba lebih awal sebelum rilis stabil</span>
+                  <span class="muted" style="font-size:0.76rem" data-i18n="set.ver_beta_desc">Terima pembaruan fitur uji coba lebih awal sebelum rilis stabil</span>
                 </div>
                 <input type="checkbox" id="set-beta-optin" style="width:18px;height:18px;accent-color:var(--primary);flex-shrink:0"/>
               </label>
@@ -1078,17 +1078,17 @@
               <div class="btn-row" style="margin-top:10px">
                 <button type="button" id="btn-check-app-update" class="btn btn-outline">
                   <svg class="update-check-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
-                  <span class="update-check-label">Cek Update</span>
+                  <span class="update-check-label" data-i18n="set.ver_check">Cek Update</span>
                 </button>
-                <button type="button" id="btn-apply-app-update" class="btn btn-primary hidden" hidden>Update Sekarang</button>
+                <button type="button" id="btn-apply-app-update" class="btn btn-primary hidden" hidden data-i18n="set.ver_update_now">Update Sekarang</button>
               </div>
             </article>
 
             <!-- 7. Reset Data -->
             <article class="panel">
-              <h3>Reset Data Akun</h3>
-              <p class="muted">Menghapus seluruh data transaksi, dompet, anggaran, target tabungan, dan catatan dokumen di akun ini. File fisik di Google Drive Anda tetap aman dan tidak dihapus.</p>
-              <button type="button" id="btn-reset-demo" class="btn btn-danger-outline" style="margin-top:10px">Reset Semua Data Akun</button>
+              <h3 data-i18n="set.reset_title">Reset Data Akun</h3>
+              <p class="muted" data-i18n="set.reset_desc">Menghapus seluruh data transaksi, dompet, anggaran, target tabungan, dan catatan dokumen di akun ini. File fisik di Google Drive Anda tetap aman dan tidak dihapus.</p>
+              <button type="button" id="btn-reset-demo" class="btn btn-danger-outline" style="margin-top:10px" data-i18n="set.reset_btn">Reset Semua Data Akun</button>
             </article>
           </div>
         </section>
@@ -1103,7 +1103,7 @@
         </button>
         <button type="button" class="bottom-nav-btn" data-view="transactions" style="position:relative">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-          <span class="v1-label" data-i18n="nav.transactions">Mutasi</span><span class="v2-label">Catatan</span>
+          <span class="v1-label" data-i18n="nav.transactions">Mutasi</span><span class="v2-label" data-i18n="dock.notes">Catatan</span>
           <span id="nav-talangan-badge-dock" class="nav-count-badge dock hidden" hidden>0</span>
         </button>
         <button type="button" id="btn-mobile-fab-tx" class="bottom-nav-add" aria-label="Scan / Catat Transaksi">
@@ -1118,20 +1118,20 @@
         <span id="dock-app-version" class="bottom-nav-version" aria-hidden="true">v1.0.0</span>
         <button type="button" class="bottom-nav-btn" data-view="wallets">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
-          <span class="v1-label" data-i18n="nav.wallets_short">Aset</span><span class="v2-label">Dompet</span>
+          <span class="v1-label" data-i18n="nav.wallets_short">Aset</span><span class="v2-label" data-i18n="dock.wallets">Dompet</span>
         </button>
         <button type="button" id="btn-mobile-budgets-v2" class="bottom-nav-btn v2-dock-pill-btn" data-view="budgets">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9"/><path d="M12 3v9l6.36 3.64"/></svg>
-          <span>Rencana</span>
+          <span data-i18n="dock.plans">Rencana</span>
         </button>
         <button type="button" id="btn-mobile-more" class="bottom-nav-btn" aria-haspopup="true" aria-expanded="false" style="position:relative">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
-          <span>Lainnya</span>
+          <span data-i18n="dock.more">Lainnya</span>
           <span id="nav-support-badge-more" class="nav-count-badge dock hidden" hidden>0</span>
         </button>
         <button type="button" id="btn-mobile-settings-v2" class="bottom-nav-btn v2-dock-settings-circle" data-view="settings" aria-label="Pengaturan">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          <span>Atur</span>
+          <span data-i18n="dock.settings">Atur</span>
           <span id="nav-support-badge-v2" class="nav-count-badge dock hidden" hidden>0</span>
         </button>
       </nav>
@@ -1139,16 +1139,16 @@
       <div id="mobile-more-popover" class="mobile-more-popover hidden" role="menu" aria-label="Menu Lainnya">
         <button type="button" class="more-pop-item" data-more-view="budgets" role="menuitem">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9"/><path d="M12 3v9l6.36 3.64"/></svg>
-          <span>Rencana</span>
+          <span data-i18n="dock.plans">Rencana</span>
         </button>
         <button type="button" class="more-pop-item" data-more-view="reports" role="menuitem">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 16v-3"/><path d="M12 16v-5"/><path d="M16 16v-1"/></svg>
-          <span>Laporan</span>
+          <span data-i18n="dock.reports">Laporan</span>
         </button>
         <div class="more-pop-divider"></div>
         <button type="button" id="btn-more-support" class="more-pop-item more-pop-support" role="menuitem">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-          <span>Support Admin</span>
+          <span data-i18n="dock.support">Support Admin</span>
           <span id="nav-support-badge-item" class="nav-count-badge inline hidden" hidden style="margin-left:auto">0</span>
         </button>
       </div>
@@ -2781,8 +2781,8 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-    <script src="i18n.js?v=20261201r14"></script>
-    <script src="app.js?v=20261201r14"></script>
+    <script src="i18n.js?v=20261201r15"></script>
+    <script src="app.js?v=20261201r15"></script>
     <div id="modal-attachment-preview" class="modal hidden" role="dialog" aria-modal="true" aria-label="Pratinjau Lampiran" style="z-index:9999">
     <div class="modal-card" style="max-width:min(94vw,760px);width:100%;max-height:90dvh;display:flex;flex-direction:column;gap:10px;padding:14px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">

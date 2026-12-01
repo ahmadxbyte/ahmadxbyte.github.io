@@ -5849,6 +5849,9 @@ function bindEvents() {
       applyTheme(localStorage.getItem(THEME_KEY) || 'light');
       switchView(state.currentView || 'settings');
       renderAll();
+      if (typeof renderAllIhsgCards_ === 'function') renderAllIhsgCards_();
+      if (typeof refreshPermissionsUi === 'function') refreshPermissionsUi();
+      if (typeof renderAppVersionUi === 'function') renderAppVersionUi();
       if (typeof t === 'function') showToast(t('toast.lang_changed'), 'success');
     });
   }
@@ -12599,7 +12602,7 @@ function renderIhsgCard_(el) {
 
   let chartHtml = '';
   if (ihsgChartState_.loading && candles.length < 2) {
-    chartHtml = '<div class="muted" style="padding:52px 12px;text-align:center;font-size:0.84rem">Memuat grafik IHSG (^JKSE)...</div>';
+    chartHtml = `<div class="muted" style="padding:52px 12px;text-align:center;font-size:0.84rem">${escapeHtml(typeof t === 'function' ? t('ihsg.loading') : 'Memuat grafik IHSG (^JKSE)...')}</div>`;
   } else if (ihsgChartState_.error && candles.length < 2) {
     chartHtml = `<div class="muted" style="padding:48px 12px;text-align:center;font-size:0.84rem">${escapeHtml(ihsgChartState_.error)}</div>`;
   } else if (candles.length >= 2) {
@@ -12608,14 +12611,19 @@ function renderIhsgCard_(el) {
     chartHtml = '<div class="muted" style="padding:52px 12px;text-align:center;font-size:0.84rem">Belum ada data historis IHSG.</div>';
   }
 
-  const periodLabel = candles.length >= 2 ? `${candles.length} sesi terakhir` : 'Indeks Harga Saham Gabungan';
+  const periodLabel = candles.length >= 2
+    ? (typeof t === 'function' ? t('ihsg.sessions', { count: candles.length }) : `${candles.length} sesi terakhir`)
+    : 'Indeks Harga Saham Gabungan';
   const reasonText = stock?.reason ? escapeHtml(stock.reason) : 'Sumber: Yahoo Finance (^JKSE)';
+  const ihsgTitle = typeof t === 'function' ? t('ihsg.title') : 'Grafik IHSG';
+  const waveLabel = typeof t === 'function' ? t('ihsg.mode.wave') : 'Garis';
+  const candleLabel = typeof t === 'function' ? t('ihsg.mode.candle') : 'Lilin';
 
   el.innerHTML = `
     <div class="v2-ihsg-head">
       <div class="v2-ihsg-title-wrap">
         <div class="v2-ihsg-title-row">
-          <h3>Grafik IHSG</h3>
+          <h3>${escapeHtml(ihsgTitle)}</h3>
           <span class="v2-ihsg-badge">^JKSE</span>
           <button type="button" class="v2-ihsg-mode-btn" data-ihsg-refresh title="Perbarui IHSG" aria-label="Perbarui IHSG">${refreshIcon}</button>
         </div>
@@ -12625,8 +12633,8 @@ function renderIhsgCard_(el) {
         </div>
       </div>
       <div class="v2-ihsg-mode-switch" role="tablist" aria-label="Mode Grafik IHSG">
-        <button type="button" class="v2-ihsg-mode-btn ${ihsgChartState_.mode === 'wave' ? 'active' : ''}" data-ihsg-mode="wave">${waveIcon}<span>Garis</span></button>
-        <button type="button" class="v2-ihsg-mode-btn ${ihsgChartState_.mode === 'candle' ? 'active' : ''}" data-ihsg-mode="candle">${candleIcon}<span>Lilin</span></button>
+        <button type="button" class="v2-ihsg-mode-btn ${ihsgChartState_.mode === 'wave' ? 'active' : ''}" data-ihsg-mode="wave">${waveIcon}<span>${escapeHtml(waveLabel)}</span></button>
+        <button type="button" class="v2-ihsg-mode-btn ${ihsgChartState_.mode === 'candle' ? 'active' : ''}" data-ihsg-mode="candle">${candleIcon}<span>${escapeHtml(candleLabel)}</span></button>
       </div>
     </div>
     <div class="v2-ihsg-chart-box">${chartHtml}</div>
