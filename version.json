@@ -1,35 +1,26 @@
 {
-  "version": "1.0.2",
-  "releasedAt": "2026-11-29",
+  "version": "1.0.3",
+  "releasedAt": "2026-12-01",
   "notes": [
-    "[Medium & Extra] Kunci aplikasi & masuk lebih cepat pakai Face ID / Sidik Jari",
-    "[Medium & Extra] Tetap bisa mencatat saat offline — data tersimpan sementara di perangkat & otomatis terkirim saat internet kembali",
-    "[Medium & Extra] Penanda status offline & jumlah catatan yang menunggu dikirim",
-    "[Semua Paket] Cari data transaksi lebih cepat berdasarkan nama, dompet, nominal, tanggal, atau catatan ([Medium & Extra] termasuk cari data talangan)",
-    "[Khusus Extra] Skor Kesehatan Keuangan (0–100) langsung di Dashboard",
-    "[Khusus Extra] Ringkasan & saran keuangan mingguan otomatis dari Asisten The Hawa",
-    "[Semua Paket] Program Referral: ajak hingga 10 teman berlangganan dan dapatkan diskon 3% per teman (maksimal 30%) untuk perpanjangan berikutnya; kuota kembali ke 0/10 setelah dipakai",
-    "[Semua Paket] Info harga bayar berikutnya, kode lisensi yang dipakai & jumlah ajakan referral berhasil di menu Pengaturan"
+    "[Semua Paket] Buka aplikasi jauh lebih cepat karena catatan langsung muncul sambil diperbarui otomatis di latar belakang",
+    "[Semua Paket] Keamanan akun lebih terjaga dengan pembaruan sesi login berkala dan perlindungan akses tambahan",
+    "[Semua Paket] Tampilan menunggu (loading) kini layar penuh dengan animasi grafik bertumbuh & ikon mata uang",
+    "[Semua Paket] Perpindahan menu di bagian bawah bergaya Liquid Glass ala iOS dan bisa digeser (swipe) dengan animasi air + refleksi cahaya gyro pada tema Apple Liquid Glass & Glasses Bubble (dilengkapi pengaturan Clear ↔ Tinted)",
+    "[Semua Paket] Tampilan chat bantuan kini layar penuh dengan tata letak pesan yang lebih rapi & notifikasi balasan tepat sasaran",
+    "[Medium & Extra] Kirim lampiran file atau gambar langsung di dalam chat bantuan dengan thumbnail stabil & pratinjau penuh di dalam aplikasi (tersimpan di Google Drive Anda)"
   ],
-  "beta": {
-    "version": "1.0.3-beta.2",
-    "releasedAt": "2026-12-01",
-    "notes": [
-      "[Semua Paket] Tampilan chat bantuan kini layar penuh dengan tata letak pesan & lampiran yang lebih rapi",
-      "[Semua Paket] Perbaikan notifikasi balasan chat agar tepat sasaran dan tampilan gambar jauh lebih stabil tanpa kedip",
-      "[Medium & Extra] Lampiran gambar di chat langsung tampil sebagai thumbnail & bisa dilihat penuh di dalam aplikasi (tersimpan di Google Drive)"
-    ]
-  },
+  "beta": null,
   "history": [
     {
-      "version": "1.0.3-beta.1",
-      "releasedAt": "2026-11-30",
+      "version": "1.0.3",
+      "releasedAt": "2026-12-01",
       "notes": [
         "[Semua Paket] Buka aplikasi jauh lebih cepat karena catatan langsung muncul sambil diperbarui otomatis di latar belakang",
         "[Semua Paket] Keamanan akun lebih terjaga dengan pembaruan sesi login berkala dan perlindungan akses tambahan",
         "[Semua Paket] Tampilan menunggu (loading) kini layar penuh dengan animasi grafik bertumbuh & ikon mata uang",
-        "[Semua Paket] Perpindahan menu di bagian bawah bisa digeser (swipe) dengan animasi mengalir seperti air ala iOS pada tema Apple Liquid Glass & Glasses Bubble",
-        "[Medium & Extra] Kirim lampiran file atau gambar langsung di dalam chat bantuan dan otomatis tersimpan ke Google Drive Anda"
+        "[Semua Paket] Perpindahan menu di bagian bawah bergaya Liquid Glass ala iOS dan bisa digeser (swipe) dengan animasi air + refleksi cahaya gyro pada tema Apple Liquid Glass & Glasses Bubble (dilengkapi pengaturan Clear ↔ Tinted)",
+        "[Semua Paket] Tampilan chat bantuan kini layar penuh dengan tata letak pesan yang lebih rapi & notifikasi balasan tepat sasaran",
+        "[Medium & Extra] Kirim lampiran file atau gambar langsung di dalam chat bantuan dengan thumbnail stabil & pratinjau penuh di dalam aplikasi (tersimpan di Google Drive Anda)"
       ]
     },
     {
