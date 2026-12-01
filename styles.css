@@ -6381,25 +6381,40 @@ html.beta-200-active #tx-riwayat-toolbar {
   gap: 10px;
 }
 html.beta-200-active #tx-riwayat-toolbar .toolbar-filters {
-  display: grid;
-  grid-template-columns: 1fr auto;
+  display: grid !important;
+  grid-template-columns: 1fr auto !important;
   gap: 8px;
   width: 100%;
   align-items: center;
 }
+html.beta-200-active #tx-riwayat-toolbar .toolbar-filters input[type="search"] {
+  grid-column: 1 !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  width: 100% !important;
+}
 html.beta-200-active #tx-riwayat-toolbar .v2-tx-quick-bar {
+  grid-column: 2;
   gap: 6px;
+  flex-shrink: 0;
 }
 html.beta-200-active #tx-riwayat-toolbar .v2-tx-quick-bar .btn {
   min-height: 40px;
   padding: 0 12px;
   font-size: 0.8rem;
 }
+html.beta-200-active #tx-riwayat-toolbar .v2-tx-quick-bar .btn.active {
+  background: var(--primary) !important;
+  border-color: var(--primary) !important;
+  color: #ffffff !important;
+}
 html.beta-200-active #tx-riwayat-toolbar:not(.is-filter-open) .toolbar-filters .ss-wrap {
   display: none !important;
 }
 html.beta-200-active #tx-riwayat-toolbar.is-filter-open .toolbar-filters .ss-wrap {
-  grid-column: 1 / -1;
+  grid-column: 1 / -1 !important;
+  max-width: none !important;
+  width: 100% !important;
 }
 html.beta-200-active #tx-riwayat-toolbar .toolbar-actions {
   display: flex;

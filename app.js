@@ -1495,17 +1495,15 @@ async function enterApp() {
   if (typeof syncBetaUiClass === 'function') syncBetaUiClass();
   $('auth-view').classList.add('hidden');
   $('app-view').classList.remove('hidden');
+  const hashView = String(window.location.hash || '').replace(/^#/, '').trim();
   const savedView = localStorage.getItem(ACTIVE_VIEW_KEY);
   const validViews = ['dashboard', 'transactions', 'wallets', 'budgets', 'reports', 'documents', 'settings'];
+  const targetView = validViews.includes(hashView) ? hashView : (validViews.includes(savedView) ? savedView : 'dashboard');
   renderUserProfile();
   renderTrialBanner();
   if (typeof applyI18n === 'function') applyI18n();
   applyTheme(localStorage.getItem(THEME_KEY) || 'light');
-  if (savedView && validViews.includes(savedView)) {
-    switchView(savedView);
-  } else {
-    switchView('dashboard');
-  }
+  switchView(targetView);
   restoreSavedSubtabs();
   try { renderDashboard(); } catch {}
 
@@ -2213,9 +2211,10 @@ function populateWalletSelects() {
   if ($('goal-wallet')) {
     $('goal-wallet').innerHTML = '<option value="">-- Bebas / Semua Dompet --</option>' + options;
   }
-  const currentFilter = $('tx-filter-wallet').value;
+  const currentFilter = $('tx-filter-wallet').value || 'all';
   $('tx-filter-wallet').innerHTML = '<option value="all">Semua Dompet</option>' + options;
-  if (currentFilter) $('tx-filter-wallet').value = currentFilter;
+  const hasMatch = [...$('tx-filter-wallet').options].some((opt) => opt.value === currentFilter);
+  $('tx-filter-wallet').value = hasMatch ? currentFilter : 'all';
   if ($('repay-wallet')) {
     $('repay-wallet').innerHTML = options || '<option value="">Belum ada dompet</option>';
     syncSearchSelect($('repay-wallet'));
@@ -2998,9 +2997,9 @@ function getFilteredTransactions() {
     .filter((tx) => {
       if (beta102 && isTalanganTx(tx)) return false;
       if (selDate && toLocalDateKey(tx.date) !== selDate) return false;
-      if (type !== 'all' && tx.type !== type) return false;
-      if (wallet !== 'all' && tx.wallet_id !== wallet && tx.target_wallet_id !== wallet) return false;
-      if (status !== 'all' && (tx.status || 'Lunas') !== status) return false;
+      if (type && type !== 'all' && tx.type !== type) return false;
+      if (wallet && wallet !== 'all' && tx.wallet_id !== wallet && tx.target_wallet_id !== wallet) return false;
+      if (status && status !== 'all' && (tx.status || 'Lunas') !== status) return false;
       if (q) {
         if (beta102) {
           const w1 = walletNameMap[tx.wallet_id] || '';
@@ -4243,6 +4242,11 @@ function switchView(viewName) {
   if (!viewName || !$(`view-${viewName}`)) return;
   state.currentView = viewName;
   localStorage.setItem(ACTIVE_VIEW_KEY, viewName);
+  try {
+    if (!isAdminRouteActive() && window.location.hash !== `#${viewName}`) {
+      history.replaceState(null, '', `#${viewName}`);
+    }
+  } catch {}
   document.querySelectorAll('.nav-item, .bottom-nav-btn').forEach((btn) => {
     const isMoreBtn = btn.id === 'btn-mobile-more';
     const isMatch = isMoreBtn
@@ -11556,10 +11560,12 @@ function bindReportsAndMoreEvents() {
       $('tx-receipt-camera')?.click();
     });
     $('btn-v2-tx-filter')?.addEventListener('click', () => {
-      $('tx-riwayat-toolbar')?.classList.toggle('is-filter-open');
+      const open = $('tx-riwayat-toolbar')?.classList.toggle('is-filter-open');
+      $('btn-v2-tx-filter')?.classList.toggle('active', Boolean(open));
     });
     $('btn-v2-tx-export')?.addEventListener('click', () => {
-      $('tx-riwayat-toolbar')?.classList.toggle('is-export-open');
+      const open = $('tx-riwayat-toolbar')?.classList.toggle('is-export-open');
+      $('btn-v2-tx-export')?.classList.toggle('active', Boolean(open));
     });
     initV2SettingsAccordion_();
     document.addEventListener('click', (e) => {
