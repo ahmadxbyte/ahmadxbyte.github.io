@@ -104,6 +104,9 @@ for (const item of [
 }
 
 buildJs('i18n.js');
+fs.mkdirSync(path.join(OUT, 'src'), { recursive: true });
+buildJs('src/idb-cache.js');
+buildJs('src/ihsg.js');
 buildJs('app.js');
 buildCss('styles.css');
 buildHtml('index.html');

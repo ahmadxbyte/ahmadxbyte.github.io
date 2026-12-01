@@ -1,8 +1,10 @@
-const CACHE_VERSION = 'mm-v2.0.0-b1-r26';
+const CACHE_VERSION = 'mm-v2.0.0-b1-r27';
 const CORE_ASSETS = [
   './',
   './index.html',
   './styles.css',
+  './src/idb-cache.js',
+  './src/ihsg.js',
   './app.js',
   './i18n.js',
   './manifest.webmanifest',
