@@ -1507,6 +1507,7 @@ async function enterApp() {
     switchView('dashboard');
   }
   restoreSavedSubtabs();
+  try { renderDashboard(); } catch {}
 
   const cachedSnap = isBeta103Active() ? loadOfflineSnapshot() : null;
   if (cachedSnap) {
@@ -2176,21 +2177,29 @@ function getWalletName(id) {
 }
 
 // --- Rendering ---
+function safeRender_(fn, label) {
+  try {
+    fn();
+  } catch (err) {
+    console.error('[renderAll]', label, err);
+  }
+}
+
 function renderAll() {
-  updateModeIndicators();
-  populateWalletSelects();
-  renderDashboard();
-  renderDashboardInsights();
-  renderTransactions();
-  renderWallets();
-  renderPortfolioPanel();
-  renderBudgets();
-  renderRecurringReminders();
-  renderGoals();
-  renderStocks();
-  renderDocuments();
-  renderSubscriptions();
-  renderCollabList('goal');
+  safeRender_(updateModeIndicators, 'updateModeIndicators');
+  safeRender_(populateWalletSelects, 'populateWalletSelects');
+  safeRender_(renderDashboard, 'renderDashboard');
+  safeRender_(renderDashboardInsights, 'renderDashboardInsights');
+  safeRender_(renderTransactions, 'renderTransactions');
+  safeRender_(renderWallets, 'renderWallets');
+  safeRender_(renderPortfolioPanel, 'renderPortfolioPanel');
+  safeRender_(renderBudgets, 'renderBudgets');
+  safeRender_(renderRecurringReminders, 'renderRecurringReminders');
+  safeRender_(renderGoals, 'renderGoals');
+  safeRender_(renderStocks, 'renderStocks');
+  safeRender_(renderDocuments, 'renderDocuments');
+  safeRender_(renderSubscriptions, 'renderSubscriptions');
+  safeRender_(() => renderCollabList('goal'), 'renderCollabList');
 }
 
 function populateWalletSelects() {
@@ -2820,7 +2829,7 @@ function renderCashflowChart() {
     const expArea = `${expPath} L ${expPts[expPts.length - 1].x} ${H} L ${expPts[0].x} ${H} Z`;
     container.innerHTML = `
       <div class="v2-wave-chart-wrap">
-        <svg class="v2-wave-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Grafik Gelombang Tren Arus Kas">
+        <svg class="v2-wave-svg" width="100%" height="165" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Grafik Gelombang Tren Arus Kas">
           <defs>
             <linearGradient id="v2WaveIncGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stop-color="#10b981" stop-opacity="0.34"/>
@@ -11716,21 +11725,6 @@ function initPwaInstallPrompt() {
   if (Number(localStorage.getItem('mm_pwa_later_ts') || 0) > Date.now()) return;
   const isMobile = window.innerWidth < 900 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
   if (!isMobile) return;
-
-  const modal = $('modal-pwa-install');
-  if (!modal) return;
-
-  const showPwaModal = (platform) => {
-    if (!modal.classList.contains('hidden')) return;
-    $('pwa-android-body')?.classList.toggle('hidden', platform !== 'android');
-    $('pwa-ios-body')?.classList.toggle('hidden', platform !== 'ios');
-    modal.classList.remove('hidden');
-  };
-
-  const dismissLater = () => {
-    localStorage.setItem('mm_pwa_later_ts', String(Date.now() + 7 * 24 * 60 * 60 * 1000));
-    modal.classList.add('hidden');
-  };
 
   $('btn-pwa-later')?.addEventListener('click', dismissLater);
   $('btn-pwa-close-x')?.addEventListener('click', dismissLater);

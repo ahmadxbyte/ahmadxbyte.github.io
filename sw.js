@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'mm-v2.0.0-b1-r9';
+const CACHE_VERSION = 'mm-v2.0.0-b1-r10';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const CORE_ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
+  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_VERSION)
       .then((cache) => cache.addAll(CORE_ASSETS.map((u) => new Request(u, { cache: 'reload' }))))
@@ -43,16 +44,19 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith(
     caches.open(CACHE_VERSION).then(async (cache) => {
-      if (req.mode === 'navigate') {
+      const isAppShell = req.mode === 'navigate'
+        || /\.(?:html|js|css|webmanifest)$/i.test(url.pathname)
+        || url.pathname === '/';
+      if (isAppShell) {
         try {
-          const fresh = await fetch(new Request(req.url, { cache: 'reload' }));
+          const fresh = await fetch(new Request(req.url, { cache: 'no-cache' }));
           if (fresh && fresh.ok && fresh.type === 'basic') {
             cache.put(req, fresh.clone()).catch(() => {});
           }
           return fresh;
         } catch (_) {
-          const cachedNav = await cache.match(req) || await cache.match('./index.html');
-          if (cachedNav) return cachedNav;
+          const cachedShell = await cache.match(req) || (req.mode === 'navigate' ? await cache.match('./index.html') : null);
+          if (cachedShell) return cachedShell;
           throw _;
         }
       }
