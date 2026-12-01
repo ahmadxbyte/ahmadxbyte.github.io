@@ -7388,6 +7388,7 @@ function bindAdminEvents() {
     if (resolved === 'chat') {
       document.querySelector('.admin-chat-layout')?.classList.remove('mobile-thread-open');
       loadAdminSupportChats();
+      scrollChatToBottom_($('admin-chat-thread-box'));
     }
   };
 
@@ -7414,6 +7415,7 @@ function bindAdminEvents() {
     activeAdminChatUid = item.dataset.adminChatUid;
     document.querySelector('.admin-chat-layout')?.classList.add('mobile-thread-open');
     renderAdminChatInbox();
+    scrollChatToBottom_($('admin-chat-thread-box'));
     try {
       await apiCall('adminMarkSupportRead', { admin_key: adminKeySession, user_id: activeAdminChatUid });
       adminChatMessages.forEach((m) => {
@@ -11299,8 +11301,24 @@ function reconcileChatThread_(containerEl, msgs, opts = {}) {
   });
 
   if (wasEmpty || appended) {
-    containerEl.scrollTop = containerEl.scrollHeight;
+    scrollChatToBottom_(containerEl);
   }
+}
+
+function scrollChatToBottom_(containerEl) {
+  if (!containerEl) return;
+  const doScroll = () => {
+    containerEl.scrollTop = containerEl.scrollHeight;
+  };
+  doScroll();
+  requestAnimationFrame(doScroll);
+  setTimeout(doScroll, 80);
+  containerEl.querySelectorAll('img.chat-bubble-thumb-img').forEach((img) => {
+    if (!img.complete && !img.dataset.scrollBound) {
+      img.dataset.scrollBound = '1';
+      img.addEventListener('load', doScroll, { once: true });
+    }
+  });
 }
 
 function mergePendingChatTemps_(serverMsgs, currentMsgs, prefix) {
@@ -11376,6 +11394,7 @@ function openSupportModal() {
   syncSearchSelect($('support-topic'));
   if ($('support-note')) $('support-note').value = '';
   openModal('modal-support');
+  scrollChatToBottom_($('support-chat-thread'));
   loadMemberSupportChat();
 }
 
