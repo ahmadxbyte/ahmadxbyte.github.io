@@ -6908,32 +6908,40 @@ html.beta-200-active .panel {
   border-radius: 22px;
 }
 
-/* v2.0.0-beta.1 Aurora Modern Fintech Polish (Fixed-Scroll, Crisp Animated Curtains) */
-html.beta-200-active[data-ui-style="aurora"]:not([data-theme="light"]),
-html.beta-200-active[data-ui-style="aurora"]:not([data-theme="light"]) body {
-  background-color: #060914 !important;
-  background-image:
-    linear-gradient(125deg, transparent 15%, rgba(16, 185, 129, 0.34) 32%, rgba(6, 182, 212, 0.28) 48%, rgba(99, 102, 241, 0.26) 64%, transparent 82%),
-    radial-gradient(ellipse 90% 55% at 20% 15%, rgba(16, 185, 129, 0.38), transparent 60%),
-    radial-gradient(ellipse 80% 50% at 85% 80%, rgba(99, 102, 241, 0.32), transparent 62%) !important;
-  background-size: 200% 200%, 100% 100%, 100% 100% !important;
-  background-attachment: fixed !important;
-  animation: auroraCurtainMove 20s ease-in-out infinite alternate;
+/* v2.0.0-beta.1 Aurora Modern Fintech Polish (Fixed iOS/Android, Zero Blur Lag) */
+html[data-ui-style="gtavi"] {
+  background: transparent !important;
 }
-html.beta-200-active[data-ui-style="aurora"][data-theme="light"],
-html.beta-200-active[data-ui-style="aurora"][data-theme="light"] body {
-  background-color: #F3F7FA !important;
-  background-image:
-    linear-gradient(125deg, transparent 15%, rgba(16, 185, 129, 0.22) 32%, rgba(56, 189, 248, 0.22) 48%, rgba(129, 140, 248, 0.18) 64%, transparent 82%),
-    radial-gradient(ellipse 90% 55% at 20% 15%, rgba(16, 185, 129, 0.24), transparent 60%),
-    radial-gradient(ellipse 80% 50% at 85% 80%, rgba(129, 140, 248, 0.20), transparent 62%) !important;
-  background-size: 200% 200%, 100% 100%, 100% 100% !important;
-  background-attachment: fixed !important;
-  animation: auroraCurtainMove 20s ease-in-out infinite alternate;
+html.beta-200-active[data-ui-style="aurora"],
+html.beta-200-active[data-ui-style="aurora"] body {
+  background: transparent !important;
 }
-@keyframes auroraCurtainMove {
-  0% { background-position: 0% 20%, 0% 0%, 0% 0%; }
-  100% { background-position: 100% 80%, 0% 0%, 0% 0%; }
+html.beta-200-active[data-ui-style="aurora"] body::before {
+  content: '';
+  position: fixed;
+  inset: -15%;
+  z-index: -1;
+  pointer-events: none;
+  will-change: transform;
+  animation: auroraGpuDrift 18s ease-in-out infinite alternate;
+}
+html.beta-200-active[data-ui-style="aurora"]:not([data-theme="light"]) body::before {
+  background-color: #060914;
+  background-image:
+    linear-gradient(125deg, transparent 10%, rgba(16, 185, 129, 0.38) 30%, rgba(6, 182, 212, 0.32) 48%, rgba(99, 102, 241, 0.3) 66%, transparent 86%),
+    radial-gradient(ellipse 85% 55% at 18% 14%, rgba(16, 185, 129, 0.44), transparent 60%),
+    radial-gradient(ellipse 80% 50% at 84% 82%, rgba(99, 102, 241, 0.38), transparent 62%);
+}
+html.beta-200-active[data-ui-style="aurora"][data-theme="light"] body::before {
+  background-color: #F3F7FA;
+  background-image:
+    linear-gradient(125deg, transparent 10%, rgba(16, 185, 129, 0.24) 30%, rgba(56, 189, 248, 0.24) 48%, rgba(129, 140, 248, 0.2) 66%, transparent 86%),
+    radial-gradient(ellipse 85% 55% at 18% 14%, rgba(16, 185, 129, 0.26), transparent 60%),
+    radial-gradient(ellipse 80% 50% at 84% 82%, rgba(129, 140, 248, 0.22), transparent 62%);
+}
+@keyframes auroraGpuDrift {
+  0% { transform: translate3d(-3%, -2%, 0) scale(1); }
+  100% { transform: translate3d(3%, 2%, 0) scale(1.06); }
 }
 html.beta-200-active[data-ui-style="aurora"] .btn-primary {
   background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
@@ -6975,7 +6983,7 @@ html.beta-200-active #view-dashboard .kpi-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
-html.beta-200-active #view-dashboard .kpi-grid .kpi-card.highlight {
+html.beta-200-active:not([data-ui-style="gtavi"]) #view-dashboard .kpi-grid .kpi-card.highlight {
   grid-column: 1 / -1;
 }
 html.beta-200-active #view-transactions .tx-toolbar {
@@ -7002,7 +7010,7 @@ html.beta-200-active .main-content {
   max-width: 1160px;
   margin: 0 auto;
 }
-html.beta-200-active #view-dashboard .kpi-grid .kpi-card.highlight {
+html.beta-200-active:not([data-ui-style="gtavi"]) #view-dashboard .kpi-grid .kpi-card.highlight {
   padding: 24px 26px;
   border-radius: 26px;
   background: linear-gradient(135deg, rgba(16, 185, 129, 0.22) 0%, rgba(6, 182, 212, 0.16) 55%, rgba(99, 102, 241, 0.14) 100%);
