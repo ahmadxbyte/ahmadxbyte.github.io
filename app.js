@@ -1185,6 +1185,8 @@ function saveOfflineSnapshot(data) {
     localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), data }));
   } catch {
     try {
+      localStorage.removeItem('mm_market_cache_v2');
+      localStorage.removeItem('mm_stocks_cache');
       const compact = {
         wallets: data.wallets || [],
         transactions: data.transactions || [],
@@ -1518,7 +1520,6 @@ async function enterApp() {
   applyTheme(localStorage.getItem(THEME_KEY) || 'light');
   switchView(targetView);
   restoreSavedSubtabs();
-  try { renderDashboard(); } catch {}
 
   const cachedSnap = isBeta103Active() ? loadOfflineSnapshot() : null;
   const hasCachedData = Boolean(
@@ -3313,7 +3314,7 @@ function renderWallets() {
       const accNum = w.account_number ? escapeHtml(w.account_number) : '•••• ••••';
       const cardClass = sideStack ? 'is-side-stacked' : 'is-stacked';
       const cardStyle = sideStack
-        ? `z-index:${count - stackIdx};transform:scale(${scale});transform-origin:left center;`
+        ? `z-index:${count - stackIdx};`
         : `top:${topOffset}px;z-index:${stackIdx + 1};transform:scale(${scale});transform-origin:top center;`;
       return `
         <article class="atm-card ${cardClass} ${bankClass}"

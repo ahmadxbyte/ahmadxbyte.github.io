@@ -6782,12 +6782,12 @@ html.beta-200-active .v2-ihsg-foot {
 /* v2.0.0-beta.1 Horizontal Side-Overlapping Wallet Stack */
 html.beta-200-active .atm-stack.v2-side-stack {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   max-width: 100%;
   width: 100%;
   overflow-x: auto;
   overflow-y: visible;
-  padding: 10px 14px 18px;
+  padding: 12px 16px 20px;
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
@@ -6797,16 +6797,23 @@ html.beta-200-active .atm-stack.v2-side-stack::-webkit-scrollbar {
 }
 html.beta-200-active .atm-card.is-side-stacked {
   position: relative;
-  flex: 0 0 286px;
-  min-height: 184px;
-  scroll-snap-align: start;
+  flex: 0 0 82%;
+  max-width: 320px;
+  min-width: 260px;
+  min-height: 186px;
+  border-radius: 24px;
+  scroll-snap-align: center;
   cursor: pointer;
   user-select: none;
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), margin-left 0.28s ease, box-shadow 0.28s ease;
-  box-shadow: -10px 6px 24px rgba(0, 0, 0, 0.28), 0 12px 26px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  box-shadow: -8px 8px 24px rgba(0, 0, 0, 0.24), 0 10px 24px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 html.beta-200-active .atm-card.is-side-stacked:not(:first-child) {
-  margin-left: -58px;
+  margin-left: -36px;
+}
+html.beta-200-active .atm-card.is-side-stacked:hover,
+html.beta-200-active .atm-card.is-side-stacked[data-is-primary="1"] {
+  transform: translateY(-3px);
 }
 html.beta-200-active .atm-card.is-side-stacked.is-dragging {
   transition: none;
