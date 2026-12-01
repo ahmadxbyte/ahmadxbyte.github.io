@@ -6228,10 +6228,16 @@ html.beta-200-active[data-ui-style="handdrawn"][data-theme="dark"] .kpi-card.hig
 
 /* 5. GTA VI: Vice Synthwave Neon Contour & Grid */
 html.beta-200-active[data-ui-style="gtavi"] .kpi-card.highlight {
-  background: linear-gradient(135deg, #db2777 0%, #7c3aed 52%, #0284c7 100%) !important;
   color: #ffffff !important;
   border: 1.5px solid rgba(255, 60, 172, 0.65) !important;
   box-shadow: 0 12px 32px rgba(255, 60, 172, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.32) !important;
+}
+html.beta-200-active[data-ui-style="gtavi"] #view-dashboard .kpi-card.highlight,
+html.beta-200-active[data-ui-style="gtavi"] .kpi-card.highlight.asset-kpi-main {
+  background-image: linear-gradient(110deg, rgba(15, 10, 35, 0.58) 0%, rgba(45, 15, 65, 0.36) 55%, rgba(15, 10, 35, 0.25) 100%), url('assets/image.png') !important;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
 }
 html.beta-200-active[data-ui-style="gtavi"] .kpi-card.highlight::before {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 180' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='gv1' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2322d3ee' stop-opacity='0.36'/%3E%3Cstop offset='100%25' stop-color='%23f43f5e' stop-opacity='0.06'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M220,0 C265,36 290,14 332,58 C362,88 378,70 400,104 L400,0 Z' fill='url(%23gv1)'/%3E%3Cpath d='M0,136 Q80,104 165,146 T330,152 L330,180 L0,180 Z' fill='url(%23gv1)'/%3E%3Cline x1='240' y1='140' x2='400' y2='140' stroke='%23ffffff' stroke-opacity='0.14' stroke-width='1'/%3E%3Cline x1='220' y1='156' x2='400' y2='156' stroke='%23ffffff' stroke-opacity='0.1' stroke-width='1'/%3E%3C/svg%3E");
