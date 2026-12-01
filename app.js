@@ -2861,13 +2861,58 @@ function renderCashflowChart() {
   }
   const maxVal = Math.max(1, ...months.flatMap((m) => [m.inc, m.exp]));
   if (isBeta200Active()) {
+    const cfMode = localStorage.getItem('mm_cashflow_chart_mode') === 'candle' ? 'candle' : 'wave';
     const W = 360;
     const H = 156;
     const padX = 14;
     const padTop = 14;
     const padBot = 10;
+    const plotW = W - padX * 2;
     const plotH = H - padTop - padBot;
-    const stepX = (W - padX * 2) / Math.max(1, months.length - 1);
+    const stepX = plotW / Math.max(1, months.length - 1);
+    const waveIcon = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 15c2.5-6 5-6 7.5 0s5 6 7.5 0 3.5-4 5-4"/></svg>';
+    const candleIcon = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v3m0 10v3M17 3v4m0 9v5"/><rect x="5" y="7" width="4" height="10" rx="1"/><rect x="15" y="7" width="4" height="9" rx="1"/></svg>';
+    const modeSwitchHtml = `
+      <div class="v2-ihsg-mode-switch" style="margin-bottom:8px;justify-content:flex-end" role="tablist" aria-label="Mode Grafik Arus Kas">
+        <button type="button" class="v2-ihsg-mode-btn ${cfMode === 'wave' ? 'active' : ''}" data-cashflow-mode="wave">${waveIcon}<span>Garis</span></button>
+        <button type="button" class="v2-ihsg-mode-btn ${cfMode === 'candle' ? 'active' : ''}" data-cashflow-mode="candle">${candleIcon}<span>Lilin</span></button>
+      </div>
+    `;
+    const gridLines = [0.25, 0.55, 0.85].map((r) => `<line x1="${padX}" y1="${(padTop + plotH * r).toFixed(1)}" x2="${W - padX}" y2="${(padTop + plotH * r).toFixed(1)}" stroke="currentColor" stroke-opacity="0.1" stroke-dasharray="4 4"/>`).join('');
+
+    if (cfMode === 'candle') {
+      const slotW = plotW / Math.max(1, months.length);
+      const stickW = Math.max(6, Math.min(13, slotW * 0.24));
+      const toY = (v) => padTop + plotH - (v / maxVal) * plotH;
+      const sticksHtml = months.map((m, idx) => {
+        const cx = padX + slotW * idx + slotW / 2;
+        const xInc = cx - stickW * 0.72;
+        const xExp = cx + stickW * 0.72;
+        const yInc = toY(m.inc);
+        const yExp = toY(m.exp);
+        const baseY = padTop + plotH;
+        const hInc = Math.max(3, baseY - yInc);
+        const hExp = Math.max(3, baseY - yExp);
+        return `
+          <line x1="${xInc.toFixed(1)}" y1="${Math.max(padTop, yInc - 6).toFixed(1)}" x2="${xInc.toFixed(1)}" y2="${baseY.toFixed(1)}" stroke="#10b981" stroke-width="1.6" stroke-linecap="round"/>
+          <rect x="${(xInc - stickW / 2).toFixed(1)}" y="${yInc.toFixed(1)}" width="${stickW.toFixed(1)}" height="${hInc.toFixed(1)}" rx="2.5" fill="#10b981"><title>${escapeHtml(m.label)} Masuk: ${escapeHtml(formatMoney(m.inc))}</title></rect>
+          <line x1="${xExp.toFixed(1)}" y1="${Math.max(padTop, yExp - 6).toFixed(1)}" x2="${xExp.toFixed(1)}" y2="${baseY.toFixed(1)}" stroke="#f43f5e" stroke-width="1.6" stroke-linecap="round"/>
+          <rect x="${(xExp - stickW / 2).toFixed(1)}" y="${yExp.toFixed(1)}" width="${stickW.toFixed(1)}" height="${hExp.toFixed(1)}" rx="2.5" fill="#f43f5e"><title>${escapeHtml(m.label)} Keluar: ${escapeHtml(formatMoney(m.exp))}</title></rect>
+        `;
+      }).join('');
+      container.innerHTML = `
+        <div class="v2-wave-chart-wrap">
+          ${modeSwitchHtml}
+          <svg class="v2-wave-svg" width="100%" height="165" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Grafik Lilin Tren Arus Kas">
+            ${gridLines}
+            ${sticksHtml}
+          </svg>
+          <div class="v2-wave-labels">${months.map((m) => `<span>${escapeHtml(m.label)}</span>`).join('')}</div>
+        </div>
+      `;
+      return;
+    }
+
     const toPts = (key) => months.map((m, idx) => ({
       x: +(padX + idx * stepX).toFixed(1),
       y: +(padTop + plotH - (m[key] / maxVal) * plotH).toFixed(1),
@@ -2893,6 +2938,7 @@ function renderCashflowChart() {
     const expArea = `${expPath} L ${expPts[expPts.length - 1].x} ${H} L ${expPts[0].x} ${H} Z`;
     container.innerHTML = `
       <div class="v2-wave-chart-wrap">
+        ${modeSwitchHtml}
         <svg class="v2-wave-svg" width="100%" height="165" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Grafik Gelombang Tren Arus Kas">
           <defs>
             <linearGradient id="v2WaveIncGrad" x1="0" y1="0" x2="0" y2="1">
@@ -2904,7 +2950,7 @@ function renderCashflowChart() {
               <stop offset="100%" stop-color="#f43f5e" stop-opacity="0.02"/>
             </linearGradient>
           </defs>
-          ${[0.25, 0.55, 0.85].map((r) => `<line x1="${padX}" y1="${(padTop + plotH * r).toFixed(1)}" x2="${W - padX}" y2="${(padTop + plotH * r).toFixed(1)}" stroke="currentColor" stroke-opacity="0.1" stroke-dasharray="4 4"/>`).join('')}
+          ${gridLines}
           <path d="${incArea}" fill="url(#v2WaveIncGrad)"/>
           <path d="${expArea}" fill="url(#v2WaveExpGrad)"/>
           <path d="${incPath}" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round"/>
@@ -3832,6 +3878,23 @@ function buildSparklineSvg(closes, isUp) {
   const span = max - min || 1;
   const w = 120;
   const h = 32;
+  if (typeof isBeta200Active === 'function' && isBeta200Active() && localStorage.getItem('mm_ihsg_chart_mode') === 'candle') {
+    const step = w / closes.length;
+    const bw = Math.max(2.5, Math.min(6, step * 0.56));
+    const toY = (v) => Math.round(h - ((v - min) / span) * (h - 6) - 3);
+    const bars = closes.map((c, i) => {
+      const prev = i > 0 ? closes[i - 1] : c;
+      const cx = step * i + step / 2;
+      const yO = toY(prev);
+      const yC = toY(c);
+      const bull = c >= prev;
+      const col = bull ? '#10b981' : '#f43f5e';
+      const top = Math.min(yO, yC);
+      const bh = Math.max(2, Math.abs(yC - yO));
+      return `<line x1="${cx.toFixed(1)}" y1="${Math.max(1, top - 2).toFixed(1)}" x2="${cx.toFixed(1)}" y2="${Math.min(h - 1, top + bh + 2).toFixed(1)}" stroke="${col}" stroke-width="1.1"/><rect x="${(cx - bw / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="1" fill="${col}"/>`;
+    }).join('');
+    return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="32" preserveAspectRatio="none" aria-hidden="true">${bars}</svg>`;
+  }
   const pts = closes.map((v, i) => {
     const x = Math.round((i / (closes.length - 1)) * w);
     const y = Math.round(h - ((v - min) / span) * (h - 6) - 3);
@@ -12526,6 +12589,17 @@ function initV2LayoutGrouping_() {
     }
   }
 }
+
+document.addEventListener('click', (ev) => {
+  const cfBtn = ev.target.closest('[data-cashflow-mode]');
+  if (cfBtn) {
+    const next = cfBtn.dataset.cashflowMode === 'candle' ? 'candle' : 'wave';
+    if (localStorage.getItem('mm_cashflow_chart_mode') !== next) {
+      try { localStorage.setItem('mm_cashflow_chart_mode', next); } catch {}
+      renderCashflowChart();
+    }
+  }
+});
 
 (function init() {
   lockInspectAndContextMenu();
