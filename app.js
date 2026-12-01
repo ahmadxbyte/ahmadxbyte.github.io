@@ -1180,6 +1180,10 @@ function saveOfflineSyncQueue(queue) {
 function saveOfflineSnapshot(data) {
   const uid = state.user?.id || state.user?.email || '';
   if (!uid || !data) return;
+  const hasRealData = (Array.isArray(data.wallets) && data.wallets.length > 0)
+    || (Array.isArray(data.transactions) && data.transactions.length > 0)
+    || (Array.isArray(data.assets) && data.assets.length > 0);
+  if (!hasRealData && loadOfflineSnapshot()) return;
   const key = `${OFFLINE_SNAPSHOT_KEY}_${uid}`;
   try {
     localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), data }));
@@ -1522,7 +1526,14 @@ async function enterApp() {
   restoreSavedSubtabs();
 
   const cachedSnap = isBeta103Active() ? loadOfflineSnapshot() : null;
-  if (cachedSnap) {
+  const hasValidSnap = Boolean(
+    cachedSnap && (
+      (Array.isArray(cachedSnap.wallets) && cachedSnap.wallets.length > 0)
+      || (Array.isArray(cachedSnap.transactions) && cachedSnap.transactions.length > 0)
+      || (Array.isArray(cachedSnap.assets) && cachedSnap.assets.length > 0)
+    )
+  );
+  if (hasValidSnap) {
     applyAllData_(cachedSnap, false);
     renderTrialBanner();
     renderBiometricUi();
