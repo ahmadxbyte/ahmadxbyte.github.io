@@ -11447,9 +11447,15 @@ function bindReportsAndMoreEvents() {
     });
     $('btn-topbar-support')?.addEventListener('click', openSupportModal);
     $('btn-v2-settings-support')?.addEventListener('click', openSupportModal);
-    $('btn-v2-dash-add-tx')?.addEventListener('click', () => $('btn-add-tx')?.click());
-    $('btn-v2-dash-scan')?.addEventListener('click', () => $('btn-mobile-fab-tx')?.click());
-    $('btn-tx-scan-v2')?.addEventListener('click', () => $('btn-mobile-fab-tx')?.click());
+    $('btn-v2-dash-add-tx')?.addEventListener('click', () => openTxModal());
+    $('btn-v2-dash-scan')?.addEventListener('click', () => {
+      openTxModal();
+      $('tx-receipt-camera')?.click();
+    });
+    $('btn-tx-scan-v2')?.addEventListener('click', () => {
+      openTxModal();
+      $('tx-receipt-camera')?.click();
+    });
     document.addEventListener('click', (e) => {
       if (!morePop.classList.contains('hidden') && !morePop.contains(e.target) && e.target !== moreBtn && !moreBtn.contains(e.target)) {
         morePop.classList.add('hidden');
@@ -11744,38 +11750,8 @@ const TOUR_CATALOG = {
       desc: 'Catat uang yang ditalangkan ke teman tanpa mencemari pengeluaran pribadi Anda.',
     },
   ],
-  'transactions:talangan_intro': [
+  'budgets:goals': [
     {
-      selectors: ['#btn-tab-talangan'],
-      title: 'Fitur Baru: Tab Talangan Teman',
-      desc: 'Sekarang catatan talangan dipisah di tab ini agar pengeluaran pribadi tetap rapi. Ketuk tab Talangan untuk mencoba!',
-    },
-  ],
-  'transactions:talangan': [
-    {
-      selectors: ['#btn-add-talangan'],
-      title: 'Catat Talangan Baru',
-      desc: 'Catat uang yang dipinjamkan ke teman. Saldo dompet langsung berkurang tanpa masuk hitungan pengeluaran pribadi.',
-    },
-    {
-      selectors: ['#talangan-pending-card', '#tx-talangan-history-panel'],
-      title: 'Pantau, Tandai Lunas, atau Ikhlaskan',
-      desc: 'Klik Sudah Diganti saat teman mengembalikan (bisa cicil & bebas pilih dompet tujuan), atau klik Ikhlaskan ke Sosial / Hibah.',
-    },
-  ],
-  'wallets:list': [
-    {
-      selectors: ['#btn-add-wallet'],
-      title: 'Tambah Dompet Baru',
-      desc: 'Buat dompet Bank, E-Wallet, Kas Tunai, atau RDPU untuk memisahkan pencatatan saldo Anda.',
-    },
-    {
-      selectors: ['[data-wallets-tab="portfolio"]'],
-      title: 'Tab Aset Saya',
-      desc: 'Pindah ke tab ini untuk mencatat saham IDX, saham US, Crypto, serta memantau grafik performa.',
-    },
-    {
-      selectors: ['[data-wallets-tab="market"]'],
       selectors: ['[data-goals-tab="pribadi"]', '[data-goals-tab="bersama"]'],
       title: 'Tabungan Pribadi & Bersama',
       desc: 'Pilih antara target tabungan pribadi atau tabungan patungan bersama pengguna lain.',

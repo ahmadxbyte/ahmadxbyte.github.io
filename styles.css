@@ -5926,15 +5926,27 @@ html.beta-200-active .v2-only-inline-flex {
   html.beta-200-active[data-liquid-dock="on"] .mobile-bottom-nav:not(.admin-bottom-nav)::before {
     background: linear-gradient(
       180deg,
-      rgba(255, 255, 255, calc(0.14 + var(--glass-tint, 0.35) * 0.24)) 0%,
-      rgba(255, 255, 255, calc(0.06 + var(--glass-tint, 0.35) * 0.16)) 100%
+      rgba(255, 255, 255, calc(0.46 + var(--glass-tint, 0.35) * 0.44)) 0%,
+      rgba(241, 245, 249, calc(0.36 + var(--glass-tint, 0.35) * 0.42)) 100%
     );
-    border: 1px solid rgba(255, 255, 255, calc(0.28 + var(--glass-tint, 0.35) * 0.34));
+    border: 1px solid rgba(255, 255, 255, calc(0.42 + var(--glass-tint, 0.35) * 0.38));
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, calc(0.45 + var(--glass-tint, 0.35) * 0.3)),
+      inset 0 1px 0 rgba(255, 255, 255, 0.65),
       0 12px 32px rgba(15, 23, 42, 0.2);
-    -webkit-backdrop-filter: blur(calc(6px + var(--glass-tint, 0.35) * 24px)) saturate(calc(140% + var(--glass-tint, 0.35) * 60%));
-    backdrop-filter: blur(calc(6px + var(--glass-tint, 0.35) * 24px)) saturate(calc(140% + var(--glass-tint, 0.35) * 60%));
+    -webkit-backdrop-filter: blur(calc(12px + var(--glass-tint, 0.35) * 20px)) saturate(175%);
+    backdrop-filter: blur(calc(12px + var(--glass-tint, 0.35) * 20px)) saturate(175%);
+  }
+  html.beta-200-active[data-theme="dark"][data-liquid-dock="on"] .mobile-bottom-nav:not(.admin-bottom-nav)::before,
+  html.beta-200-active[data-ui-style="galaxy"]:not([data-theme="light"])[data-liquid-dock="on"] .mobile-bottom-nav:not(.admin-bottom-nav)::before {
+    background: linear-gradient(
+      180deg,
+      rgba(24, 28, 56, calc(0.62 + var(--glass-tint, 0.35) * 0.32)) 0%,
+      rgba(14, 17, 38, calc(0.54 + var(--glass-tint, 0.35) * 0.36)) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, calc(0.18 + var(--glass-tint, 0.35) * 0.24));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      0 12px 32px rgba(2, 6, 23, 0.45);
   }
   html.beta-200-active .mobile-bottom-nav:not(.admin-bottom-nav) #btn-mobile-fab-tx,
   html.beta-200-active .mobile-bottom-nav:not(.admin-bottom-nav) #dock-app-version,
@@ -5975,12 +5987,21 @@ html.beta-200-active .v2-only-inline-flex {
   html.beta-200-active[data-liquid-dock="on"] .mobile-bottom-nav:not(.admin-bottom-nav) .v2-dock-settings-circle {
     background: linear-gradient(
       180deg,
-      rgba(255, 255, 255, calc(0.14 + var(--glass-tint, 0.35) * 0.24)) 0%,
-      rgba(255, 255, 255, calc(0.06 + var(--glass-tint, 0.35) * 0.16)) 100%
+      rgba(255, 255, 255, calc(0.46 + var(--glass-tint, 0.35) * 0.44)) 0%,
+      rgba(241, 245, 249, calc(0.36 + var(--glass-tint, 0.35) * 0.42)) 100%
     ) !important;
-    border: 1px solid rgba(255, 255, 255, calc(0.28 + var(--glass-tint, 0.35) * 0.34)) !important;
-    -webkit-backdrop-filter: blur(calc(6px + var(--glass-tint, 0.35) * 24px)) saturate(calc(140% + var(--glass-tint, 0.35) * 60%));
-    backdrop-filter: blur(calc(6px + var(--glass-tint, 0.35) * 24px)) saturate(calc(140% + var(--glass-tint, 0.35) * 60%));
+    border: 1px solid rgba(255, 255, 255, calc(0.42 + var(--glass-tint, 0.35) * 0.38)) !important;
+    -webkit-backdrop-filter: blur(calc(12px + var(--glass-tint, 0.35) * 20px)) saturate(175%);
+    backdrop-filter: blur(calc(12px + var(--glass-tint, 0.35) * 20px)) saturate(175%);
+  }
+  html.beta-200-active[data-theme="dark"][data-liquid-dock="on"] .mobile-bottom-nav:not(.admin-bottom-nav) .v2-dock-settings-circle,
+  html.beta-200-active[data-ui-style="galaxy"]:not([data-theme="light"])[data-liquid-dock="on"] .mobile-bottom-nav:not(.admin-bottom-nav) .v2-dock-settings-circle {
+    background: linear-gradient(
+      180deg,
+      rgba(24, 28, 56, calc(0.62 + var(--glass-tint, 0.35) * 0.32)) 0%,
+      rgba(14, 17, 38, calc(0.54 + var(--glass-tint, 0.35) * 0.36)) 100%
+    ) !important;
+    border: 1px solid rgba(255, 255, 255, calc(0.18 + var(--glass-tint, 0.35) * 0.24)) !important;
   }
 }
 
@@ -6047,8 +6068,51 @@ html.beta-200-active .v2-only-inline-flex {
 }
 
 @media (max-width: 768px) {
-  html.beta-200-active #kpi-daily-card {
-    display: none;
+  html.beta-200-active .subtabs {
+    border-radius: 16px;
+    padding: 4px;
+    gap: 4px;
+  }
+  html.beta-200-active .subtab-btn {
+    border-radius: 12px;
+    min-height: 40px;
+    font-weight: 700;
+    font-size: 0.82rem;
+  }
+  html.beta-200-active .subtab-btn.active {
+    background: var(--primary) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px var(--primary-glow, rgba(139, 92, 246, 0.28));
+  }
+  html.beta-200-active #tx-riwayat-toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  html.beta-200-active #tx-riwayat-toolbar .toolbar-filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+  html.beta-200-active #tx-riwayat-toolbar #tx-search,
+  html.beta-200-active #tx-riwayat-toolbar .ss-wrap:last-child {
+    grid-column: 1 / -1;
+  }
+  html.beta-200-active #tx-riwayat-toolbar .toolbar-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+  html.beta-200-active #tx-riwayat-toolbar .toolbar-actions .btn {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+  html.beta-200-active .settings-grid .panel {
+    border-radius: 20px;
+    padding: 16px;
   }
   html.beta-200-active #view-dashboard .data-table thead,
   html.beta-200-active #tx-table-panel .data-table thead {
@@ -6095,10 +6159,10 @@ html.beta-200-active .v2-only-inline-flex {
    ========================================================= */
 [data-ui-style="galaxy"] {
   --primary: #8b5cf6;
-  --primary-soft: rgba(139, 92, 246, 0.18);
-  --primary-glow: rgba(139, 92, 246, 0.28);
-  --surface: rgba(16, 18, 42, 0.78);
-  --surface-alt: rgba(27, 30, 66, 0.72);
+  --primary-soft: rgba(139, 92, 246, 0.22);
+  --primary-glow: rgba(139, 92, 246, 0.34);
+  --surface: rgba(24, 27, 58, 0.86);
+  --surface-alt: rgba(34, 38, 78, 0.82);
   --border: rgba(167, 139, 250, 0.28);
   --text: #f8fafc;
   --muted: #cbd5e1;
@@ -6106,9 +6170,9 @@ html.beta-200-active .v2-only-inline-flex {
 
 [data-ui-style="galaxy"] body {
   background:
-    radial-gradient(circle at 18% 12%, rgba(139, 92, 246, 0.28), transparent 44%),
-    radial-gradient(circle at 82% 24%, rgba(56, 189, 248, 0.2), transparent 42%),
-    radial-gradient(circle at 50% 88%, rgba(236, 72, 153, 0.16), transparent 46%),
+    radial-gradient(circle at 18% 12%, rgba(139, 92, 246, 0.26), transparent 44%),
+    radial-gradient(circle at 82% 24%, rgba(56, 189, 248, 0.18), transparent 42%),
+    radial-gradient(circle at 50% 88%, rgba(236, 72, 153, 0.14), transparent 46%),
     radial-gradient(1.5px 1.5px at 20% 30%, rgba(255, 255, 255, 0.55) 50%, transparent 100%),
     radial-gradient(1px 1px at 72% 18%, rgba(255, 255, 255, 0.45) 50%, transparent 100%),
     radial-gradient(1.5px 1.5px at 45% 65%, rgba(196, 181, 253, 0.5) 50%, transparent 100%),
@@ -6116,6 +6180,24 @@ html.beta-200-active .v2-only-inline-flex {
     linear-gradient(160deg, #060714 0%, #120e2e 52%, #080c20 100%);
   background-attachment: fixed;
   color: var(--text);
+}
+
+[data-ui-style="galaxy"] .btn-primary {
+  background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%) !important;
+  border-color: rgba(196, 181, 253, 0.4) !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 20px rgba(124, 58, 237, 0.34) !important;
+}
+
+[data-ui-style="galaxy"] .btn-outline,
+[data-ui-style="galaxy"] input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+[data-ui-style="galaxy"] textarea,
+[data-ui-style="galaxy"] select,
+[data-ui-style="galaxy"] .ss-trigger,
+[data-ui-style="galaxy"] .subtabs {
+  background: var(--surface-alt) !important;
+  border-color: var(--border) !important;
+  color: var(--text) !important;
 }
 
 [data-ui-style="galaxy"][data-theme="light"] {
