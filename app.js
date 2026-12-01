@@ -1508,7 +1508,14 @@ async function enterApp() {
   try { renderDashboard(); } catch {}
 
   const cachedSnap = isBeta103Active() ? loadOfflineSnapshot() : null;
-  if (cachedSnap) {
+  const hasCachedData = Boolean(
+    cachedSnap && (
+      (Array.isArray(cachedSnap.wallets) && cachedSnap.wallets.length > 0)
+      || (Array.isArray(cachedSnap.transactions) && cachedSnap.transactions.length > 0)
+      || (Array.isArray(cachedSnap.assets) && cachedSnap.assets.length > 0)
+    )
+  );
+  if (hasCachedData) {
     applyAllData_(cachedSnap, false);
     renderTrialBanner();
     renderBiometricUi();
@@ -2096,13 +2103,23 @@ function applyAllData_(data, persistProfile = true) {
 }
 
 async function loadAllData(rethrow = false) {
-  try {
-    const data = await apiCall('getAll');
-    applyAllData_(data, true);
-  } catch (err) {
-    if (rethrow) throw err;
-    showToast(err.message, 'error');
+  let lastErr = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const data = await apiCall('getAll');
+      applyAllData_(data, true);
+      return;
+    } catch (err) {
+      lastErr = err;
+      const code = String(err?.code || '').toUpperCase();
+      if (code === 'UNAUTHORIZED' || code === 'ACCOUNT_FROZEN' || code === 'ACCOUNT_PURGED' || attempt === 1) {
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 900));
+    }
   }
+  if (rethrow && lastErr) throw lastErr;
+  if (lastErr) showToast(lastErr.message || 'Gagal memuat data.', 'error');
 }
 
 // --- Calculations ---
