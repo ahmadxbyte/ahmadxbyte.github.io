@@ -2147,10 +2147,23 @@ function applyAllData_(data, persistProfile = true) {
   renderAll();
 }
 
-async function loadAllData(rethrow = false, silent = false) {
+const V2_SYNC_COOLDOWN_MS = 5 * 60 * 1000;
+const V2_LAST_SYNC_KEY = 'mm_v2_last_sync_at';
+
+async function loadAllData(rethrow = false, silent = false, force = false) {
   try {
+    if (isBeta200Active() && silent && !force) {
+      const lastSyncAt = Number(localStorage.getItem(V2_LAST_SYNC_KEY) || 0);
+      const hasData = (state.wallets && state.wallets.length > 0)
+        || (state.transactions && state.transactions.length > 0)
+        || (state.assets && state.assets.length > 0);
+      if (hasData && lastSyncAt > 0 && (Date.now() - lastSyncAt) < V2_SYNC_COOLDOWN_MS) {
+        return;
+      }
+    }
     const data = await apiCall('getAll');
     applyAllData_(data, true);
+    try { localStorage.setItem(V2_LAST_SYNC_KEY, String(Date.now())); } catch {}
   } catch (err) {
     if (rethrow) throw err;
     if (!silent) showToast(err.message, 'error');
@@ -9246,11 +9259,12 @@ async function initServiceWorkerNotifications() {
 
 function ensureUserNotifPolling() {
   if (!state.token || notifTimer) return;
+  const intervalMs = isBeta200Active() ? 60000 : 5000;
   notifTimer = setInterval(() => {
     if (state.token && document.visibilityState === 'visible') {
       pollNotifications();
     }
-  }, 5000);
+  }, intervalMs);
 }
 
 function openNotifTarget(notif) {
