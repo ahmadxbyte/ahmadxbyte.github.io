@@ -5381,8 +5381,8 @@ html.theme-animating *::after {
   .admin-chat-layout .admin-chat-list-panel {
     display: flex;
     flex-direction: column;
-    height: calc(100dvh - 220px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
-    max-height: calc(100dvh - 220px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    height: calc(100dvh - 148px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    max-height: calc(100dvh - 148px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     overflow: hidden;
     padding: 12px;
   }
@@ -5394,8 +5394,8 @@ html.theme-animating *::after {
   }
   .admin-chat-layout.mobile-thread-open .admin-chat-detail-panel {
     display: flex;
-    height: calc(100dvh - 220px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
-    max-height: calc(100dvh - 220px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    height: calc(100dvh - 148px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    max-height: calc(100dvh - 148px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     padding: 12px;
   }
   .admin-chat-layout.mobile-thread-open .admin-chat-mobile-back {
