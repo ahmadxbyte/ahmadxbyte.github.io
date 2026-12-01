@@ -6908,28 +6908,22 @@ html.beta-200-active .panel {
   border-radius: 22px;
 }
 
-/* v2.0.0-beta.1 Aurora Modern Fintech Polish (Smooth Zero-Lag Gradient) */
+/* v2.0.0-beta.1 Aurora Modern Fintech Polish (Instant Zero-Lag) */
+html.beta-200-active[data-ui-style="aurora"]:not([data-theme="light"]),
 html.beta-200-active[data-ui-style="aurora"]:not([data-theme="light"]) body {
   background:
-    radial-gradient(ellipse 80% 55% at 20% 15%, rgba(16, 185, 129, 0.28), transparent 62%),
-    radial-gradient(ellipse 75% 50% at 80% 25%, rgba(6, 182, 212, 0.22), transparent 62%),
-    radial-gradient(ellipse 85% 55% at 50% 88%, rgba(99, 102, 241, 0.22), transparent 65%),
+    radial-gradient(ellipse 80% 55% at 15% 10%, rgba(16, 185, 129, 0.26), transparent 60%),
+    radial-gradient(ellipse 75% 50% at 85% 20%, rgba(6, 182, 212, 0.2), transparent 60%),
+    radial-gradient(ellipse 85% 55% at 50% 90%, rgba(99, 102, 241, 0.2), transparent 65%),
     #060914 !important;
-  background-size: 150% 150% !important;
-  animation: auroraBgFlow 18s ease-in-out infinite alternate;
 }
+html.beta-200-active[data-ui-style="aurora"][data-theme="light"],
 html.beta-200-active[data-ui-style="aurora"][data-theme="light"] body {
   background:
-    radial-gradient(ellipse 80% 55% at 20% 15%, rgba(16, 185, 129, 0.16), transparent 62%),
-    radial-gradient(ellipse 75% 50% at 80% 25%, rgba(56, 189, 248, 0.16), transparent 62%),
-    radial-gradient(ellipse 85% 55% at 50% 88%, rgba(129, 140, 248, 0.12), transparent 65%),
+    radial-gradient(ellipse 80% 55% at 15% 10%, rgba(16, 185, 129, 0.16), transparent 60%),
+    radial-gradient(ellipse 75% 50% at 85% 20%, rgba(56, 189, 248, 0.16), transparent 60%),
+    radial-gradient(ellipse 85% 55% at 50% 90%, rgba(129, 140, 248, 0.12), transparent 65%),
     #F3F7FA !important;
-  background-size: 150% 150% !important;
-  animation: auroraBgFlow 18s ease-in-out infinite alternate;
-}
-@keyframes auroraBgFlow {
-  0% { background-position: 0% 0%; }
-  100% { background-position: 100% 100%; }
 }
 html.beta-200-active[data-ui-style="aurora"] .btn-primary {
   background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
