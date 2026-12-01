@@ -6911,16 +6911,19 @@ html.beta-200-active .panel {
 /* v2.0.0-beta.1 Aurora Modern Fintech Polish */
 html.beta-200-active[data-ui-style="aurora"]:not([data-theme="light"]) body {
   background:
-    radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.16), transparent 38%),
-    radial-gradient(circle at 88% 14%, rgba(6, 182, 212, 0.14), transparent 40%),
-    radial-gradient(circle at 50% 90%, rgba(99, 102, 241, 0.12), transparent 45%),
-    #060b14;
+    radial-gradient(ellipse 80% 50% at 15% -10%, rgba(16, 185, 129, 0.22), transparent 60%),
+    radial-gradient(ellipse 70% 50% at 85% 5%, rgba(20, 184, 166, 0.16), transparent 60%),
+    radial-gradient(ellipse 90% 60% at 50% 110%, rgba(99, 102, 241, 0.18), transparent 65%),
+    #070B19 !important;
+  background-attachment: fixed;
 }
 html.beta-200-active[data-ui-style="aurora"][data-theme="light"] body {
   background:
-    radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.12), transparent 40%),
-    radial-gradient(circle at 88% 14%, rgba(6, 182, 212, 0.1), transparent 42%),
-    #f4f8fb;
+    radial-gradient(ellipse 80% 50% at 10% -5%, rgba(16, 185, 129, 0.12), transparent 60%),
+    radial-gradient(ellipse 70% 50% at 90% 5%, rgba(56, 189, 248, 0.12), transparent 60%),
+    radial-gradient(ellipse 80% 50% at 50% 105%, rgba(129, 140, 248, 0.09), transparent 65%),
+    #F3F7FA !important;
+  background-attachment: fixed;
 }
 html.beta-200-active[data-ui-style="aurora"] .btn-primary {
   background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
