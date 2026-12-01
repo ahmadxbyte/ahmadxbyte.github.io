@@ -1522,14 +1522,7 @@ async function enterApp() {
   restoreSavedSubtabs();
 
   const cachedSnap = isBeta103Active() ? loadOfflineSnapshot() : null;
-  const hasCachedData = Boolean(
-    cachedSnap && (
-      (Array.isArray(cachedSnap.wallets) && cachedSnap.wallets.length > 0)
-      || (Array.isArray(cachedSnap.transactions) && cachedSnap.transactions.length > 0)
-      || (Array.isArray(cachedSnap.assets) && cachedSnap.assets.length > 0)
-    )
-  );
-  if (hasCachedData) {
+  if (cachedSnap) {
     applyAllData_(cachedSnap, false);
     renderTrialBanner();
     renderBiometricUi();
@@ -4316,6 +4309,9 @@ function switchView(viewName) {
   if (!_isEnteringApp && typeof triggerViewContextTour === 'function') {
     setTimeout(() => triggerViewContextTour(viewName), 350);
   }
+  if (viewName === 'wallets' && typeof syncIhsgCards_ === 'function') {
+    syncIhsgCards_(true);
+  }
   if (viewName !== 'wallets') {
     Object.keys(_aiPortfolioCache).forEach((k) => delete _aiPortfolioCache[k]);
     const aiOut = $('ai-portfolio-output');
@@ -4982,18 +4978,14 @@ function bindEvents() {
     const icon = btn.querySelector('svg');
     if (icon) icon.classList.add('loading-spinner');
     if (isBeta200Active()) {
-      showLoading('Sinkronisasi', 'Menyinkronkan data terbaru...');
-      const loadCap = setTimeout(() => hideLoading(), 900);
       try {
         await loadAllData(true);
-        if (typeof syncIhsgCards_ === 'function') syncIhsgCards_(true);
+        if (state.currentView === 'wallets' && typeof syncIhsgCards_ === 'function') syncIhsgCards_(true);
         if (swReg && typeof swReg.update === 'function') swReg.update().catch(() => {});
         showToast('Data berhasil disinkronkan.', 'success');
       } catch (err) {
         showToast(err?.message || 'Gagal menyinkronkan data.', 'error');
       } finally {
-        clearTimeout(loadCap);
-        hideLoading();
         if (icon) icon.classList.remove('loading-spinner');
         btn.disabled = false;
         btn.dataset.busy = '0';
@@ -12739,6 +12731,8 @@ function syncIhsgCards_(fetchIfNeeded = false) {
   if (watchCard) watchCard.classList.toggle('hidden', !eligible);
   if (!eligible) return;
   renderAllIhsgCards_();
+  const isWalletView = typeof state !== 'undefined' && state.currentView === 'wallets';
+  if (!fetchIfNeeded && !isWalletView) return;
   const stale = !ihsgChartState_.data || (Date.now() - ihsgChartState_.lastFetchedAt > 180000);
   if ((fetchIfNeeded || stale) && !ihsgChartState_.loading) {
     loadIhsgData_(false);
