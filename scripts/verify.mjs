@@ -82,7 +82,7 @@ async function verifyBoot(versionLabel, extraStorage = {}) {
       dataset: {},
       attributes: {},
       children: [],
-      options: [{ value: 'all' }],
+      options: [{ value: 'all', text: 'All' }],
       selectedIndex: 0,
       classList: makeClassList(),
       parentNode: null,
@@ -140,7 +140,10 @@ async function verifyBoot(versionLabel, extraStorage = {}) {
       json: async () => ({
         ok: true,
         data: {
-          wallets: [{ id: 'w1', name: 'BCA', bank_name: 'BCA', initial_balance: 500000 }],
+          wallets: [
+            { id: 'w1', name: 'BCA Utama', bank_name: 'BCA', initial_balance: 500000 },
+            { id: 'w2', name: 'Cash', bank_name: 'CASH', type: 'cash', initial_balance: 150000 },
+          ],
           transactions: [{ id: 't1', date: new Date().toISOString().slice(0, 10), type: 'income', title: 'Gaji', amount: 100000, wallet_id: 'w1', category: 'Gaji' }],
           budgets: [], goals: [], documents: [],
           assets: [{ id: 'a1', market: 'idx', symbol: 'BBCA.JK', name: 'BCA', qty: 10, avg_price: 9000 }],
@@ -178,13 +181,35 @@ async function verifyBoot(versionLabel, extraStorage = {}) {
   assert(byId.get('tx-table-body').innerHTML.length > 100, `[${versionLabel}] tx-table-body empty`);
   assert(byId.get('wallets-grid').innerHTML.length > 100, `[${versionLabel}] wallets-grid empty`);
   assert(byId.get('portfolio-list').innerHTML.length > 100, `[${versionLabel}] portfolio-list empty`);
-  console.log(`✓ Boot & render verified for ${versionLabel}`);
+
+  if (versionLabel.startsWith('v2.')) {
+    assert(byId.get('wallets-grid').innerHTML.includes('v2-side-stack'), `[${versionLabel}] missing v2-side-stack`);
+    assert(byId.get('wallets-grid').innerHTML.includes('is-side-stacked'), `[${versionLabel}] missing is-side-stacked`);
+  } else {
+    assert(byId.get('wallets-grid').innerHTML.includes('is-stacked'), `[${versionLabel}] missing is-stacked`);
+  }
+
+  for (const v of ['transactions', 'wallets', 'budgets', 'reports', 'documents', 'settings', 'dashboard']) {
+    vm.runInNewContext(`if (typeof switchView === 'function') switchView('${v}');`, ctx);
+  }
+  vm.runInNewContext(`showLoading('Sync','Test'); hideLoading();`, ctx);
+  assert(byId.get('modal-loading').classList.contains('is-closing'), `[${versionLabel}] hideLoading missing smooth is-closing`);
+  await new Promise((r) => setTimeout(r, 260));
+  assert(byId.get('modal-loading').classList.contains('hidden'), `[${versionLabel}] hideLoading did not finish hiding`);
+  assert(errors.length === 0, `[${versionLabel}] console.error during E2E checks: ${errors.join(' | ')}`);
+  console.log(`✓ Boot & E2E verified for ${versionLabel}`);
 }
 
 await verifyBoot('v1.0.3', { mm_installed_version: '1.0.3' });
 await verifyBoot('v2.0.0-beta.1', {
   mm_beta_optin: '1',
   mm_installed_beta_version: '2.0.0-beta.1',
+  mm_ui_style: 'galaxy',
+  mm_theme: 'dark',
+});
+await verifyBoot('v2.0.0-beta.2', {
+  mm_beta_optin: '1',
+  mm_installed_beta_version: '2.0.0-beta.2',
   mm_ui_style: 'galaxy',
   mm_theme: 'dark',
 });

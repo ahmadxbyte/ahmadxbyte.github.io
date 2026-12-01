@@ -5492,7 +5492,8 @@ html.admin-panel-active #modal-loading .beta-loading-scene {
 .mm-bar {
   transform-box: fill-box;
   transform-origin: center bottom;
-  animation: mmBarGrow 1.6s cubic-bezier(0.34, 1.4, 0.64, 1) infinite;
+  will-change: transform, opacity;
+  animation: mmBarGrow 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 .mm-bar-1 { animation-delay: 0s; }
 .mm-bar-2 { animation-delay: 0.12s; }
@@ -5501,29 +5502,29 @@ html.admin-panel-active #modal-loading .beta-loading-scene {
 .mm-bar-5 { animation-delay: 0.48s; }
 
 @keyframes mmBarGrow {
-  0% { transform: scaleY(0.28); opacity: 0.45; }
-  45% { transform: scaleY(1.06); opacity: 1; }
-  75% { transform: scaleY(0.92); opacity: 0.95; }
-  100% { transform: scaleY(0.28); opacity: 0.45; }
+  0%, 100% { transform: scaleY(0.32); opacity: 0.5; }
+  50% { transform: scaleY(1); opacity: 1; }
 }
 
 .mm-trend-line {
   stroke-dasharray: 210;
   stroke-dashoffset: 210;
-  animation: mmTrendDraw 1.6s ease-in-out infinite;
+  will-change: stroke-dashoffset, opacity;
+  animation: mmTrendDraw 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 .mm-trend-dot {
   transform-box: fill-box;
   transform-origin: center;
-  animation: mmDotPulse 1.6s ease-in-out infinite;
+  will-change: transform, opacity;
+  animation: mmDotPulse 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 @keyframes mmTrendDraw {
-  0% { stroke-dashoffset: 210; opacity: 0.35; }
+  0% { stroke-dashoffset: 210; opacity: 0.4; }
   55% { stroke-dashoffset: 0; opacity: 1; }
-  85% { stroke-dashoffset: 0; opacity: 0.9; }
-  100% { stroke-dashoffset: 210; opacity: 0.35; }
+  85% { stroke-dashoffset: 0; opacity: 0.95; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
 }
 
 @keyframes mmDotPulse {
@@ -6781,7 +6782,7 @@ html.beta-200-active .v2-ihsg-foot {
   color: var(--muted, #64748b);
 }
 
-/* v2.0.0-beta.1 Horizontal Side-Overlapping Wallet Stack */
+/* v2.0.0-beta.1 / beta.2 Horizontal Side-Overlapping Wallet Stack */
 html.beta-200-active .atm-stack.v2-side-stack {
   display: flex;
   align-items: stretch;
@@ -6789,7 +6790,7 @@ html.beta-200-active .atm-stack.v2-side-stack {
   width: 100%;
   overflow-x: auto;
   overflow-y: visible;
-  padding: 12px 16px 20px;
+  padding: 14px 18px 24px;
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
@@ -6799,27 +6800,77 @@ html.beta-200-active .atm-stack.v2-side-stack::-webkit-scrollbar {
 }
 html.beta-200-active .atm-card.is-side-stacked {
   position: relative;
-  flex: 0 0 82%;
-  max-width: 320px;
-  min-width: 260px;
-  min-height: 186px;
-  border-radius: 24px;
+  flex: 0 0 84%;
+  max-width: 332px;
+  min-width: 266px;
+  min-height: 196px;
+  padding: 20px 22px;
+  border-radius: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
   scroll-snap-align: center;
   cursor: pointer;
   user-select: none;
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), margin-left 0.28s ease, box-shadow 0.28s ease;
-  box-shadow: -8px 8px 24px rgba(0, 0, 0, 0.24), 0 10px 24px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), margin-left 0.28s ease, box-shadow 0.32s ease, opacity 0.28s ease, filter 0.28s ease;
+  box-shadow: -8px 10px 24px rgba(0, 0, 0, 0.22), 0 10px 24px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+html.beta-200-active .atm-card.is-side-stacked::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.05) 36%, transparent 62%);
+  pointer-events: none;
 }
 html.beta-200-active .atm-card.is-side-stacked:not(:first-child) {
-  margin-left: -36px;
+  margin-left: -34px;
+}
+html.beta-200-active .atm-card.is-side-stacked[data-is-primary="0"] {
+  transform: scale(0.95);
+  opacity: 0.9;
+  filter: saturate(0.92);
 }
 html.beta-200-active .atm-card.is-side-stacked:hover,
 html.beta-200-active .atm-card.is-side-stacked[data-is-primary="1"] {
-  transform: translateY(-3px);
+  transform: translateY(-4px) scale(1);
+  opacity: 1;
+  filter: saturate(1.06);
+  box-shadow: -10px 16px 34px rgba(0, 0, 0, 0.34), 0 14px 28px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+html.beta-200-active .atm-card.is-side-stacked .atm-balance {
+  font-size: 1.48rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+}
+html.beta-200-active .atm-card.is-side-stacked .atm-bank-badge {
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(8px);
+}
+html.beta-200-active .atm-card.is-side-stacked .atm-primary-pill {
+  background: rgba(16, 185, 129, 0.26);
+  border: 1px solid rgba(167, 243, 208, 0.45);
+  color: #ecfdf5;
 }
 html.beta-200-active .atm-card.is-side-stacked.is-dragging {
   transition: none;
   cursor: grabbing;
+}
+
+#modal-loading {
+  opacity: 1;
+  transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity;
+}
+#modal-loading.is-closing {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+#modal-loading .modal-card.sm {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+}
+#modal-loading.is-closing .modal-card.sm {
+  transform: scale(0.96);
+  opacity: 0;
 }
 
 html, body {

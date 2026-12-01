@@ -4655,14 +4655,29 @@ function exportTransactionsPdf(allData = false) {
 }
 
 // --- Static Loading Modal & Single-Click Submit Guard ---
+let _loadingHideTimer = null;
+
 function showLoading(title = 'Memproses...', message = 'Mohon tunggu sebentar, jangan tutup halaman ini.') {
+  if (_loadingHideTimer) {
+    clearTimeout(_loadingHideTimer);
+    _loadingHideTimer = null;
+  }
+  const modal = $('modal-loading');
   $('loading-title').textContent = title;
   $('loading-message').textContent = message;
-  $('modal-loading').classList.remove('hidden');
+  modal.classList.remove('is-closing', 'hidden');
 }
 
 function hideLoading() {
-  $('modal-loading').classList.add('hidden');
+  const modal = $('modal-loading');
+  if (!modal || modal.classList.contains('hidden')) return;
+  if (_loadingHideTimer) clearTimeout(_loadingHideTimer);
+  modal.classList.add('is-closing');
+  _loadingHideTimer = setTimeout(() => {
+    modal.classList.add('hidden');
+    modal.classList.remove('is-closing');
+    _loadingHideTimer = null;
+  }, 220);
   if (!_isEnteringApp && typeof flushPendingContextTour === 'function') {
     setTimeout(() => {
       if (_pendingTourKey) flushPendingContextTour();
