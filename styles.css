@@ -6782,47 +6782,67 @@ html.beta-200-active .v2-ihsg-foot {
   color: var(--muted, #64748b);
 }
 
-/* v2.0.0-beta.1 / beta.2 Modern Minimalist Responsive Wallet Grid & Cards */
-html.beta-200-active .v2-wallets-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 16px;
+/* v2.0.0-beta.1 / beta.2 3D Angled Fan Wallet Deck & SVG Silhouette Motif */
+html.beta-200-active .atm-stack.v2-fan-deck {
+  position: relative;
   width: 100%;
-  padding: 4px 0 8px;
+  max-width: 420px;
+  margin: 8px auto 14px;
+  overflow: visible;
 }
 html.beta-200-active .atm-card.v2-wallet-card {
-  position: relative;
-  min-height: 184px;
+  position: absolute;
+  top: 0;
+  min-height: 194px;
   padding: 20px 22px;
-  border-radius: 22px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), left 0.34s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.34s ease, opacity 0.28s ease, filter 0.28s ease;
+  box-shadow: 0 12px 24px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 html.beta-200-active .atm-card.v2-wallet-card::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(125deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.03) 40%, transparent 65%);
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.04) 38%, transparent 65%);
   pointer-events: none;
 }
-html.beta-200-active .atm-card.v2-wallet-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 16px 32px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+html.beta-200-active .atm-card.v2-wallet-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  top: 0;
+  right: 0;
+  border-radius: inherit;
+  background-color: transparent;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 200' fill='none'%3E%3Ccircle cx='270' cy='38' r='74' stroke='white' stroke-opacity='0.14' stroke-width='1.5'/%3E%3Ccircle cx='270' cy='38' r='48' stroke='white' stroke-opacity='0.12' stroke-width='1.2'/%3E%3Cpath d='M-20 155 C60 115, 130 185, 215 135 S310 105, 350 140' stroke='white' stroke-opacity='0.14' stroke-width='2'/%3E%3Cpath d='M-20 175 C70 135, 140 200, 230 152 S315 125, 350 158' stroke='white' stroke-opacity='0.09' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-size: cover;
+  background-position: center;
+  pointer-events: none;
+}
+html.beta-200-active .atm-card.v2-wallet-card[data-is-primary="0"] {
+  opacity: 0.94;
+  filter: saturate(0.92);
 }
 html.beta-200-active .atm-card.v2-wallet-card[data-is-primary="1"] {
-  border-color: rgba(167, 243, 208, 0.55);
-  box-shadow: 0 14px 30px rgba(16, 185, 129, 0.18), 0 8px 20px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.36);
+  opacity: 1;
+  filter: saturate(1.06);
+  border-color: rgba(167, 243, 208, 0.5);
+  box-shadow: 0 18px 34px rgba(15, 23, 42, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 html.beta-200-active .atm-card.v2-wallet-card .atm-balance {
-  font-size: 1.44rem;
+  font-size: 1.46rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 html.beta-200-active .atm-card.v2-wallet-card .atm-bank-badge {
-  background: rgba(255, 255, 255, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.24);
   backdrop-filter: blur(8px);
 }
 html.beta-200-active .atm-card.v2-wallet-card .atm-primary-pill {
@@ -6831,10 +6851,6 @@ html.beta-200-active .atm-card.v2-wallet-card .atm-primary-pill {
   color: #ecfdf5;
 }
 @media (max-width: 767px) {
-  html.beta-200-active .v2-wallets-grid {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
   html.beta-200-active .main-content {
     padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
   }

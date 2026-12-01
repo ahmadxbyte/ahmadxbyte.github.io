@@ -183,7 +183,7 @@ async function verifyBoot(versionLabel, extraStorage = {}) {
   assert(byId.get('portfolio-list').innerHTML.length > 100, `[${versionLabel}] portfolio-list empty`);
 
   if (versionLabel.startsWith('v2.')) {
-    assert(byId.get('wallets-grid').innerHTML.includes('v2-wallets-grid'), `[${versionLabel}] missing v2-wallets-grid`);
+    assert(byId.get('wallets-grid').innerHTML.includes('v2-fan-deck'), `[${versionLabel}] missing v2-fan-deck`);
     assert(byId.get('wallets-grid').innerHTML.includes('v2-wallet-card'), `[${versionLabel}] missing v2-wallet-card`);
   } else {
     assert(byId.get('wallets-grid').innerHTML.includes('is-stacked'), `[${versionLabel}] missing is-stacked`);

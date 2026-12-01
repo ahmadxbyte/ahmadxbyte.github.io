@@ -3306,19 +3306,21 @@ function renderWallets() {
   const delSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
 
   const sideStack = typeof isBeta200Active === 'function' && isBeta200Active();
-  // Render back-to-front on v1 (vertical staircase), modern responsive grid on v2
+  // Render back-to-front on v1 (vertical staircase), 3D angled fan deck on v2
   const displayOrder = sideStack ? [...state.wallets] : [...state.wallets].reverse();
   const count = displayOrder.length;
   const stepPx = 54;
+  const stepX = count > 1 ? Math.min(34, Math.floor(88 / (count - 1))) : 0;
   const cardHeight = 190;
-  const stackHeight = cardHeight + (count - 1) * stepPx;
+  const stackHeight = sideStack ? 214 : (cardHeight + (count - 1) * stepPx);
 
   const cardsHtml = displayOrder
     .map((w, stackIdx) => {
       const isPrimary = sideStack ? (stackIdx === 0) : (stackIdx === count - 1);
       const distFromFront = sideStack ? stackIdx : (count - 1 - stackIdx);
-      const scale = Math.max(0.76, 1 - distFromFront * 0.032);
+      const scale = Math.max(0.76, 1 - distFromFront * (sideStack ? 0.055 : 0.032));
       const topOffset = stackIdx * stepPx;
+      const leftOffset = stackIdx * stepX;
       const bal = balances[w.id] ?? 0;
       const bankRaw = String(w.bank_name || (w.type === 'cash' ? 'CASH' : 'BANK')).toUpperCase();
       const bankSlug = bankRaw.replace(/[^a-z0-9]/gi, '').toLowerCase();
@@ -3326,7 +3328,7 @@ function renderWallets() {
       const accNum = w.account_number ? escapeHtml(w.account_number) : '•••• ••••';
       const cardClass = sideStack ? 'v2-wallet-card' : 'is-stacked';
       const cardStyle = sideStack
-        ? ''
+        ? `left:${leftOffset}px;width:calc(100% - ${(count - 1) * stepX}px);z-index:${count - stackIdx};transform:perspective(1000px) translateY(${stackIdx * 3}px) scale(${scale}) rotateY(${stackIdx === 0 ? 0 : -5}deg);transform-origin:right center;`
         : `top:${topOffset}px;z-index:${stackIdx + 1};transform:scale(${scale});transform-origin:top center;`;
       return `
         <article class="atm-card ${cardClass} ${bankClass}"
@@ -3363,10 +3365,8 @@ function renderWallets() {
   const prevSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>';
   const nextSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
 
-  grid.innerHTML = sideStack
-    ? `<div class="v2-wallets-grid">${cardsHtml}</div>`
-    : `
-    <div class="atm-stack" style="height:${stackHeight}px">${cardsHtml}</div>
+  grid.innerHTML = `
+    <div class="atm-stack ${sideStack ? 'v2-fan-deck' : ''}" style="height:${stackHeight}px">${cardsHtml}</div>
     ${count > 1 ? `
       <div class="atm-stack-controls">
         <button type="button" class="icon-btn" id="btn-wallet-prev" aria-label="Kartu Sebelumnya">${prevSvg}</button>
