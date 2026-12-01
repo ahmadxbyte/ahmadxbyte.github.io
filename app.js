@@ -2783,6 +2783,62 @@ function renderCashflowChart() {
     months.push({ label, inc, exp });
   }
   const maxVal = Math.max(1, ...months.flatMap((m) => [m.inc, m.exp]));
+  if (isBeta200Active()) {
+    const W = 360;
+    const H = 156;
+    const padX = 14;
+    const padTop = 14;
+    const padBot = 10;
+    const plotH = H - padTop - padBot;
+    const stepX = (W - padX * 2) / Math.max(1, months.length - 1);
+    const toPts = (key) => months.map((m, idx) => ({
+      x: +(padX + idx * stepX).toFixed(1),
+      y: +(padTop + plotH - (m[key] / maxVal) * plotH).toFixed(1),
+      val: m[key],
+      label: m.label,
+    }));
+    const buildSmoothPath = (pts) => {
+      if (!pts.length) return '';
+      let d = `M ${pts[0].x} ${pts[0].y}`;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[i];
+        const p1 = pts[i + 1];
+        const cx = ((p0.x + p1.x) / 2).toFixed(1);
+        d += ` C ${cx} ${p0.y}, ${cx} ${p1.y}, ${p1.x} ${p1.y}`;
+      }
+      return d;
+    };
+    const incPts = toPts('inc');
+    const expPts = toPts('exp');
+    const incPath = buildSmoothPath(incPts);
+    const expPath = buildSmoothPath(expPts);
+    const incArea = `${incPath} L ${incPts[incPts.length - 1].x} ${H} L ${incPts[0].x} ${H} Z`;
+    const expArea = `${expPath} L ${expPts[expPts.length - 1].x} ${H} L ${expPts[0].x} ${H} Z`;
+    container.innerHTML = `
+      <div class="v2-wave-chart-wrap">
+        <svg class="v2-wave-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Grafik Gelombang Tren Arus Kas">
+          <defs>
+            <linearGradient id="v2WaveIncGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#10b981" stop-opacity="0.34"/>
+              <stop offset="100%" stop-color="#10b981" stop-opacity="0.02"/>
+            </linearGradient>
+            <linearGradient id="v2WaveExpGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.28"/>
+              <stop offset="100%" stop-color="#f43f5e" stop-opacity="0.02"/>
+            </linearGradient>
+          </defs>
+          <path d="${incArea}" fill="url(#v2WaveIncGrad)"/>
+          <path d="${expArea}" fill="url(#v2WaveExpGrad)"/>
+          <path d="${incPath}" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round"/>
+          <path d="${expPath}" fill="none" stroke="#f43f5e" stroke-width="3" stroke-linecap="round"/>
+          ${incPts.map((p) => `<circle cx="${p.x}" cy="${p.y}" r="3.6" fill="#10b981"><title>${escapeHtml(p.label)} Masuk: ${escapeHtml(formatMoney(p.val))}</title></circle>`).join('')}
+          ${expPts.map((p) => `<circle cx="${p.x}" cy="${p.y}" r="3.6" fill="#f43f5e"><title>${escapeHtml(p.label)} Keluar: ${escapeHtml(formatMoney(p.val))}</title></circle>`).join('')}
+        </svg>
+        <div class="v2-wave-labels">${months.map((m) => `<span>${escapeHtml(m.label)}</span>`).join('')}</div>
+      </div>
+    `;
+    return;
+  }
   container.innerHTML = months
     .map((m) => {
       const incH = Math.max(4, Math.round((m.inc / maxVal) * 140));

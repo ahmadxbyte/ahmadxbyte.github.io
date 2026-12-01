@@ -6082,22 +6082,170 @@ html.beta-200-active .v2-only-inline-flex {
   margin-top: 2px;
 }
 
-html.beta-200-active .subtabs {
+/* v2.0.0-beta.1 Global Extra-Rounded Elements */
+html.beta-200-active .panel,
+html.beta-200-active .kpi-card,
+html.beta-200-active .modal-card,
+html.beta-200-active .card {
+  border-radius: 24px !important;
+}
+html.beta-200-active .btn,
+html.beta-200-active input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.beta-200-active select,
+html.beta-200-active textarea,
+html.beta-200-active .ss-trigger,
+html.beta-200-active .admin-chat-search-input {
+  border-radius: 16px !important;
+}
+html.beta-200-active .badge,
+html.beta-200-active .subtabs,
+html.beta-200-active .subtab-btn {
+  border-radius: 999px !important;
+}
+html.beta-200-active .chat-bubble {
+  border-radius: 20px !important;
+}
+
+/* v2.0.0-beta.1 Per-Theme Signature Hero Cards (Total Saldo Aktif & Total Terkumpul) */
+html.beta-200-active .kpi-card.highlight {
+  position: relative;
+  overflow: hidden;
+}
+html.beta-200-active[data-ui-style="neumorphism"] .kpi-card.highlight {
+  background: linear-gradient(145deg, rgba(16, 185, 129, 0.14), rgba(59, 130, 246, 0.08)) !important;
+  box-shadow: 10px 10px 24px rgba(148, 163, 184, 0.28), -8px -8px 20px rgba(255, 255, 255, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.6) !important;
+}
+html.beta-200-active[data-ui-style="neumorphism"][data-theme="dark"] .kpi-card.highlight {
+  background: linear-gradient(145deg, rgba(16, 185, 129, 0.2), rgba(30, 41, 59, 0.9)) !important;
+  box-shadow: 10px 10px 24px rgba(2, 6, 23, 0.55), -6px -6px 16px rgba(51, 65, 85, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+html.beta-200-active[data-ui-style="liquidglass"] .kpi-card.highlight {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.34) 0%, rgba(59, 130, 246, 0.22) 55%, rgba(168, 85, 247, 0.2) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.52) !important;
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.72), 0 16px 36px rgba(14, 116, 144, 0.24) !important;
+}
+html.beta-200-active[data-ui-style="glassesbubble"] .kpi-card.highlight {
+  background:
+    radial-gradient(circle at 86% 22%, rgba(244, 114, 182, 0.32) 0%, transparent 38%),
+    radial-gradient(circle at 14% 82%, rgba(56, 189, 248, 0.3) 0%, transparent 42%),
+    linear-gradient(135deg, rgba(196, 181, 253, 0.28), rgba(186, 230, 253, 0.24)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.56) !important;
+  box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.75), 0 16px 34px rgba(99, 102, 241, 0.2) !important;
+}
+html.beta-200-active[data-ui-style="handdrawn"] .kpi-card.highlight {
+  background: repeating-linear-gradient(0deg, transparent, transparent 23px, rgba(120, 113, 108, 0.09) 24px), linear-gradient(135deg, #fef3c7 0%, #fde68a 100%) !important;
+  border: 2px dashed rgba(120, 53, 15, 0.45) !important;
+  box-shadow: 4px 5px 0 rgba(120, 53, 15, 0.18) !important;
+}
+html.beta-200-active[data-ui-style="handdrawn"][data-theme="dark"] .kpi-card.highlight {
+  background: repeating-linear-gradient(0deg, transparent, transparent 23px, rgba(255, 255, 255, 0.06) 24px), linear-gradient(135deg, #292524 0%, #1c1917 100%) !important;
+  border: 2px dashed rgba(251, 191, 36, 0.45) !important;
+  box-shadow: 4px 5px 0 rgba(0, 0, 0, 0.45) !important;
+}
+html.beta-200-active[data-ui-style="gtavi"] .kpi-card.highlight {
+  background: linear-gradient(135deg, rgba(255, 60, 172, 0.34) 0%, rgba(120, 75, 160, 0.38) 52%, rgba(43, 134, 197, 0.34) 100%) !important;
+  border: 1.5px solid rgba(255, 60, 172, 0.55) !important;
+  box-shadow: 0 12px 32px rgba(255, 60, 172, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.32) !important;
+}
+html.beta-200-active[data-ui-style="galaxy"] .kpi-card.highlight {
+  background:
+    radial-gradient(1.5px 1.5px at 82% 24%, rgba(255, 255, 255, 0.7) 50%, transparent 100%),
+    radial-gradient(1px 1px at 66% 72%, rgba(196, 181, 253, 0.65) 50%, transparent 100%),
+    radial-gradient(circle at 90% 15%, rgba(56, 189, 248, 0.32), transparent 45%),
+    linear-gradient(135deg, rgba(124, 58, 237, 0.42) 0%, rgba(49, 46, 129, 0.68) 100%) !important;
+  border: 1px solid rgba(196, 181, 253, 0.5) !important;
+  box-shadow: 0 14px 34px rgba(109, 40, 217, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+}
+html.beta-200-active[data-ui-style="galaxy"][data-theme="light"] .kpi-card.highlight {
+  background:
+    radial-gradient(circle at 88% 18%, rgba(56, 189, 248, 0.28), transparent 45%),
+    linear-gradient(135deg, rgba(221, 214, 254, 0.92) 0%, rgba(199, 210, 254, 0.92) 100%) !important;
+  border: 1px solid rgba(124, 58, 237, 0.34) !important;
+}
+
+/* v2.0.0-beta.1 Smooth Wave Cashflow SVG */
+.v2-wave-chart-wrap {
+  width: 100%;
+  padding-top: 4px;
+}
+.v2-wave-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+.v2-wave-labels {
   display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  margin-top: 6px;
+  text-align: center;
+  font-size: 0.74rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* v2.0.0-beta.1 Repositioned Tabs & Subtabs Flow */
+html.beta-200-active #view-transactions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+html.beta-200-active #view-transactions.hidden {
+  display: none !important;
+}
+html.beta-200-active #view-transactions > #tx-riwayat-toolbar { order: 1; margin-bottom: 0; }
+html.beta-200-active #view-transactions > #tx-subtabs {
+  order: 2;
+  margin-bottom: 0;
+  width: fit-content;
+  max-width: 100%;
+}
+html.beta-200-active #view-transactions > #tx-talangan-toolbar-panel,
+html.beta-200-active #view-transactions > #talangan-pending-card,
+html.beta-200-active #view-transactions > #tx-talangan-history-panel,
+html.beta-200-active #view-transactions > #tx-table-panel { order: 3; }
+
+html.beta-200-active #view-wallets {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+html.beta-200-active #view-wallets.hidden {
+  display: none !important;
+}
+html.beta-200-active #view-wallets > #wallets-subtabs {
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 0;
+}
+
+html.beta-200-active #view-budgets > .subtabs,
+html.beta-200-active #goals-subtabs {
+  width: fit-content;
+  max-width: 100%;
+}
+
+html.beta-200-active .subtabs {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
   background: var(--surface-alt, rgba(148, 163, 184, 0.14)) !important;
   border: 1px solid var(--border, rgba(148, 163, 184, 0.24)) !important;
-  border-radius: 16px !important;
+  border-radius: 999px !important;
   padding: 4px !important;
   gap: 4px !important;
   box-shadow: none !important;
+  overflow-x: auto;
 }
 html.beta-200-active .subtab-btn {
-  border-radius: 12px !important;
-  min-height: 40px;
+  border-radius: 999px !important;
+  min-height: 38px;
+  padding: 0 16px;
   font-weight: 700;
   font-size: 0.82rem;
   border: none !important;
   box-shadow: none !important;
+  white-space: nowrap;
 }
 html.beta-200-active .subtab-btn.active {
   background: var(--primary) !important;
