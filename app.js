@@ -8158,7 +8158,7 @@ function updateLiquidDockPill(navSelector, animate = true) {
     return;
   }
   const activeBtn = nav.querySelector('.bottom-nav-btn.active');
-  if (!activeBtn) {
+  if (!activeBtn || activeBtn.classList.contains('v2-dock-settings-circle')) {
     pill.style.setProperty('--pill-opacity', '0');
     return;
   }
@@ -8222,8 +8222,12 @@ function initLiquidDockSwipe_(navSelector) {
     if (btn) spawnDockRipple_(btn, e.clientX, e.clientY);
     const pill = getPill();
     if (!pill) return;
-    btns = Array.from(nav.querySelectorAll('.bottom-nav-btn'));
+    btns = Array.from(nav.querySelectorAll('.bottom-nav-btn')).filter((b) => {
+      if (isBeta200Active() && b.classList.contains('v2-dock-settings-circle')) return false;
+      return b.getBoundingClientRect().width > 0;
+    });
     if (!btns.length) return;
+    if (btn && btn.classList.contains('v2-dock-settings-circle')) return;
     navRect = nav.getBoundingClientRect();
     const activeBtn = nav.querySelector('.bottom-nav-btn.active') || btns[0];
     const activeRect = activeBtn.getBoundingClientRect();
@@ -11664,6 +11668,28 @@ let _activeTourKey = 'dashboard';
 let _pendingTourKey = '';
 
 const TOUR_CATALOG = {
+  dashboard_v2: [
+    {
+      selectors: ['#v2-dash-quick-actions', '.kpi-grid'],
+      title: 'Selamat Datang di Tampilan Baru v2.0',
+      desc: 'Gunakan tombol besar Catat Transaksi & Scan Struk langsung dari Beranda tanpa ribet.',
+    },
+    {
+      selectors: ['.mobile-bottom-nav'],
+      title: 'Dock Navigasi Baru (4 + 1)',
+      desc: '4 menu utama (Beranda, Mutasi/Catatan, Aset/Dompet, Rencana) digabung dalam 1 pill di kiri agar mudah dijangkau.',
+    },
+    {
+      selectors: ['#btn-mobile-settings-v2', '.topbar-profile-pill'],
+      title: 'Pengaturan & Laporan di Circle Kanan',
+      desc: 'Ketuk tombol bulat Atur di kanan bawah untuk membuka Pengaturan, Laporan Keuangan, Tema Galaxy, & Bantuan Admin.',
+    },
+    {
+      selectors: ['#btn-topbar-support', '#btn-v2-settings-support'],
+      title: 'Bantuan & Aduan Admin',
+      desc: 'Butuh bantuan atau mau lapor kendala? Ketuk ikon chat di kanan atas atau di menu Pengaturan.',
+    },
+  ],
   dashboard: [
     {
       selectors: ['#btn-sync-data', '.topbar-actions'],
@@ -11750,48 +11776,6 @@ const TOUR_CATALOG = {
     },
     {
       selectors: ['[data-wallets-tab="market"]'],
-      title: 'Tab Pantau Aset',
-      desc: 'Lihat pergerakan harga pasar dan analisa saham secara langsung di sini.',
-    },
-  ],
-  'wallets:portfolio': [
-    {
-      selectors: ['#btn-add-asset'],
-      title: 'Tambah Aset Investasi',
-      desc: 'Tambahkan saham IDX, saham US, atau Crypto lengkap dengan jumlah lot/unit dan harga beli.',
-    },
-    {
-      selectors: ['[data-portfolio-market-tab="rdpu"]', '[data-portfolio-market-tab="idx"]'],
-      title: 'Tab Pasar & Grafik Performa',
-      desc: 'Pilih kategori RDPU, IDX, US, atau Crypto serta ubah tampilan grafik Donat atau Line.',
-    },
-    {
-      selectors: ['#btn-ai-portfolio'],
-      title: 'Analisa Portofolio (AI)',
-      desc: 'Minta AI mengevaluasi keseimbangan alokasi, risiko, dan langkah lanjutan portofolio Anda.',
-    },
-  ],
-  'wallets:market': [
-    {
-      selectors: ['#view-wallets [data-wallets-tab="market"]'],
-      title: 'Pantau Harga Pasar Live',
-      desc: 'Pantau pergerakan harga saham dan aset secara langsung sebelum menambahkannya ke portofolio.',
-    },
-  ],
-  'budgets:limit': [
-    {
-      selectors: ['#btn-add-budget'],
-      title: 'Atur Anggaran Bulanan',
-      desc: 'Tetapkan batas pengeluaran per kategori agar arus kas bulanan tetap terjaga.',
-    },
-    {
-      selectors: ['[data-budget-tab="goals"]'],
-      title: 'Tab Tabungan & Target',
-      desc: 'Pindah ke tab Tabungan untuk mengelola target dana pribadi maupun tabungan bersama.',
-    },
-  ],
-  'budgets:goals': [
-    {
       selectors: ['[data-goals-tab="pribadi"]', '[data-goals-tab="bersama"]'],
       title: 'Tabungan Pribadi & Bersama',
       desc: 'Pilih antara target tabungan pribadi atau tabungan patungan bersama pengguna lain.',
@@ -11858,7 +11842,8 @@ const TOUR_CATALOG = {
 };
 
 function getTourSteps() {
-  const list = TOUR_CATALOG[_activeTourKey] || TOUR_CATALOG.dashboard;
+  const key = (_activeTourKey === 'dashboard' && isBeta200Active()) ? 'dashboard_v2' : _activeTourKey;
+  const list = TOUR_CATALOG[key] || TOUR_CATALOG.dashboard;
   const visible = list.filter((step) => findVisibleTourTarget(step.selectors) !== null);
   return visible.length ? visible : list;
 }
@@ -11888,18 +11873,27 @@ function getActiveContextTourKey(viewName) {
   return viewName || 'dashboard';
 }
 
+const TOUR_V2_DONE_KEY = 'mm_tour_v2_done';
+
 function isTourCtxDone(ctxKey) {
+  if (ctxKey === 'dashboard' && isBeta200Active()) {
+    return localStorage.getItem(TOUR_V2_DONE_KEY) === '1';
+  }
   if (ctxKey === 'dashboard' && localStorage.getItem(TOUR_DONE_KEY) === '1') return true;
   return localStorage.getItem(`${TOUR_CTX_PREFIX}${ctxKey}`) === '1';
 }
 
 function markTourCtxDone(ctxKey) {
   localStorage.setItem(`${TOUR_CTX_PREFIX}${ctxKey}`, '1');
-  if (ctxKey === 'dashboard') localStorage.setItem(TOUR_DONE_KEY, '1');
+  if (ctxKey === 'dashboard') {
+    localStorage.setItem(TOUR_DONE_KEY, '1');
+    if (isBeta200Active()) localStorage.setItem(TOUR_V2_DONE_KEY, '1');
+  }
 }
 
 function resetAllAppTours() {
   localStorage.removeItem(TOUR_DONE_KEY);
+  localStorage.removeItem(TOUR_V2_DONE_KEY);
   Object.keys(TOUR_CATALOG).forEach((k) => localStorage.removeItem(`${TOUR_CTX_PREFIX}${k}`));
 }
 

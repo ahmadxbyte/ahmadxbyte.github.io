@@ -5882,13 +5882,22 @@ html.beta-200-active .v2-only-inline-flex {
 }
 
 @media (max-width: 819px) {
-  html.beta-200-active .topbar-gear-btn {
+  html.beta-200-active .topbar-title-wrap {
+    overflow: hidden;
+  }
+  html.beta-200-active #page-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 1.05rem;
+  }
+  html.beta-200-active .v2-hide-mobile {
     display: none !important;
   }
   html.beta-200-active .mobile-bottom-nav:not(.admin-bottom-nav) {
     display: flex !important;
     align-items: center !important;
-    gap: 8px !important;
+    gap: 10px !important;
     padding: 0 !important;
     height: 60px !important;
     background: transparent !important;
@@ -5904,7 +5913,7 @@ html.beta-200-active .v2-only-inline-flex {
     left: 0;
     top: 0;
     bottom: 0;
-    width: calc(100% - 68px);
+    width: calc(100% - 70px);
     border-radius: 999px;
     background: var(--surface, rgba(255, 255, 255, 0.88));
     border: 1px solid var(--border, rgba(148, 163, 184, 0.3));
@@ -5947,23 +5956,29 @@ html.beta-200-active .v2-only-inline-flex {
     flex: 0 0 60px !important;
     width: 60px !important;
     height: 60px !important;
-    margin-left: 4px;
+    margin-left: 0 !important;
     border-radius: 999px !important;
-    background: var(--surface, rgba(255, 255, 255, 0.88));
-    border: 1px solid var(--border, rgba(148, 163, 184, 0.3));
-    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+    background: var(--surface, rgba(255, 255, 255, 0.88)) !important;
+    border: 1px solid var(--border, rgba(148, 163, 184, 0.3)) !important;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16) !important;
     -webkit-backdrop-filter: blur(18px) saturate(160%);
     backdrop-filter: blur(18px) saturate(160%);
     position: relative;
     z-index: 1;
+    transform: none !important;
+  }
+  html.beta-200-active .mobile-bottom-nav:not(.admin-bottom-nav) .v2-dock-settings-circle.active {
+    border: 1.5px solid var(--primary) !important;
+    box-shadow: 0 0 0 3px var(--primary-glow, rgba(139, 92, 246, 0.2)), 0 10px 24px rgba(15, 23, 42, 0.2) !important;
+    color: var(--primary) !important;
   }
   html.beta-200-active[data-liquid-dock="on"] .mobile-bottom-nav:not(.admin-bottom-nav) .v2-dock-settings-circle {
     background: linear-gradient(
       180deg,
       rgba(255, 255, 255, calc(0.14 + var(--glass-tint, 0.35) * 0.24)) 0%,
       rgba(255, 255, 255, calc(0.06 + var(--glass-tint, 0.35) * 0.16)) 100%
-    );
-    border: 1px solid rgba(255, 255, 255, calc(0.28 + var(--glass-tint, 0.35) * 0.34));
+    ) !important;
+    border: 1px solid rgba(255, 255, 255, calc(0.28 + var(--glass-tint, 0.35) * 0.34)) !important;
     -webkit-backdrop-filter: blur(calc(6px + var(--glass-tint, 0.35) * 24px)) saturate(calc(140% + var(--glass-tint, 0.35) * 60%));
     backdrop-filter: blur(calc(6px + var(--glass-tint, 0.35) * 24px)) saturate(calc(140% + var(--glass-tint, 0.35) * 60%));
   }
