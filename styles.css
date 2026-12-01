@@ -7099,6 +7099,17 @@ html.beta-200-active .table-wrap {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
+html.beta-200-active .stock-card .v2-stock-actions {
+  flex-direction: column;
+  gap: 6px;
+}
+html.beta-200-active .stock-card .v2-stock-actions .btn {
+  width: 100%;
+  border-radius: 12px;
+  padding: 8px 10px;
+  font-size: 0.78rem;
+  line-height: 1.2;
+}
 
 #modal-loading {
   opacity: 1;

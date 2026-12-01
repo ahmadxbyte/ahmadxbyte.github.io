@@ -4120,7 +4120,7 @@ function renderStocks() {
               <div class="stock-metric-box"><span>Vol Ratio</span><strong class="mono">${s.volRatio ?? '-'}x</strong></div>
             </div>
           ` : ''}
-          <div style="display:flex;gap:8px;margin-top:10px">
+          <div class="v2-stock-actions" style="display:flex;gap:8px;margin-top:10px">
             <button type="button" class="btn btn-sm btn-primary" style="flex:1" data-buy-watch="${escapeHtml(a.id)}">Beli / Pindah ke Aset</button>
             <button type="button" class="btn btn-sm btn-danger-outline" data-del-asset="${escapeHtml(a.id)}">Hapus</button>
           </div>

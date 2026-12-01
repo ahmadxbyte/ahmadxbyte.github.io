@@ -243,6 +243,8 @@ document.addEventListener('click', (ev) => {
       ihsgChartState_.mode = nextMode;
       localStorage.setItem('mm_ihsg_chart_mode', nextMode);
       renderAllIhsgCards_();
+      if (typeof renderStocks === 'function') renderStocks();
+      if (typeof renderPortfolioPanel === 'function') renderPortfolioPanel();
     }
     return;
   }
