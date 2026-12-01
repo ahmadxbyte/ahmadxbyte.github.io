@@ -2113,23 +2113,13 @@ function applyAllData_(data, persistProfile = true) {
 }
 
 async function loadAllData(rethrow = false) {
-  let lastErr = null;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const data = await apiCall('getAll');
-      applyAllData_(data, true);
-      return;
-    } catch (err) {
-      lastErr = err;
-      const code = String(err?.code || '').toUpperCase();
-      if (code === 'UNAUTHORIZED' || code === 'ACCOUNT_FROZEN' || code === 'ACCOUNT_PURGED' || attempt === 1) {
-        break;
-      }
-      await new Promise((r) => setTimeout(r, 900));
-    }
+  try {
+    const data = await apiCall('getAll');
+    applyAllData_(data, true);
+  } catch (err) {
+    if (rethrow) throw err;
+    showToast(err.message, 'error');
   }
-  if (rethrow && lastErr) throw lastErr;
-  if (lastErr) showToast(lastErr.message || 'Gagal memuat data.', 'error');
 }
 
 // --- Calculations ---
@@ -4977,21 +4967,6 @@ function bindEvents() {
     btn.disabled = true;
     const icon = btn.querySelector('svg');
     if (icon) icon.classList.add('loading-spinner');
-    if (isBeta200Active()) {
-      try {
-        await loadAllData(true);
-        if (state.currentView === 'wallets' && typeof syncIhsgCards_ === 'function') syncIhsgCards_(true);
-        if (swReg && typeof swReg.update === 'function') swReg.update().catch(() => {});
-        showToast('Data berhasil disinkronkan.', 'success');
-      } catch (err) {
-        showToast(err?.message || 'Gagal menyinkronkan data.', 'error');
-      } finally {
-        if (icon) icon.classList.remove('loading-spinner');
-        btn.disabled = false;
-        btn.dataset.busy = '0';
-      }
-      return;
-    }
     showLoading('Sinkronisasi', 'Memuat ulang halaman dan menyinkronkan data...');
     setTimeout(async () => {
       try {

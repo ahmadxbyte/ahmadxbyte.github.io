@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'mm-v2.0.0-b1-r20';
+const CACHE_VERSION = 'mm-v2.0.0-b1-r21';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -43,19 +43,16 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith(
     caches.open(CACHE_VERSION).then(async (cache) => {
-      const isAppShell = req.mode === 'navigate'
-        || /\.(?:html|js|css|webmanifest)$/i.test(url.pathname)
-        || url.pathname === '/';
-      if (isAppShell) {
+      if (req.mode === 'navigate') {
         try {
-          const fresh = await fetch(new Request(req.url, { cache: 'no-cache' }));
+          const fresh = await fetch(new Request(req.url, { cache: 'reload' }));
           if (fresh && fresh.ok && fresh.type === 'basic') {
             cache.put(req, fresh.clone()).catch(() => {});
           }
           return fresh;
         } catch (_) {
-          const cachedShell = await cache.match(req) || (req.mode === 'navigate' ? await cache.match('./index.html') : null);
-          if (cachedShell) return cachedShell;
+          const cachedNav = await cache.match(req) || await cache.match('./index.html');
+          if (cachedNav) return cachedNav;
           throw _;
         }
       }
