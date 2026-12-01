@@ -12419,77 +12419,8 @@ function maybeShowBiometricLockOnStartup() {
   }
 }
 
-(function init() {
-  lockInspectAndContextMenu();
-  lockMobileZoom();
-  const savedTheme = localStorage.getItem(THEME_KEY) ||
-    (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-  const savedUiStyle = localStorage.getItem(UI_STYLE_KEY) || 'neumorphism';
-  const savedFontSize = localStorage.getItem('mm_font_size') || 'large';
-  applyTheme(savedTheme);
-  document.querySelectorAll('select option[value="gtavi"]').forEach((opt) => {
-    const v101On = isV101Active();
-    opt.hidden = !v101On;
-    opt.disabled = !v101On;
-  });
-  document.querySelectorAll('select option[value="galaxy"]').forEach((opt) => {
-    const v2On = isBeta200Active();
-    opt.hidden = !v2On;
-    opt.disabled = !v2On;
-  });
-  applyUiStyle(savedUiStyle);
-  applyFontSize(savedFontSize);
-  bindRupiahInputs();
-  initAllSearchSelects();
-  applyDynamicMasters();
-  bindEvents();
-  bindReportsAndMoreEvents();
-  bindTourEvents();
-  bindBiometricAndOfflineEvents();
-  $('talangan-search')?.addEventListener('input', () => renderTalanganHistoryTable());
-  initPwaInstallPrompt();
-  bindAdminEvents();
-  initReferralCapture();
-  $('btn-copy-ref-code')?.addEventListener('click', async () => {
-    const code = $('set-ref-code')?.textContent?.trim() || '';
-    if (!code || code === '-') return;
-    try {
-      await navigator.clipboard.writeText(code);
-      showToast(`Kode referral ${code} disalin.`, 'success');
-    } catch {
-      showToast(`Kode referral: ${code}`, 'info');
-    }
-  });
-  $('btn-copy-ref-link')?.addEventListener('click', async () => {
-    const code = $('set-ref-code')?.textContent?.trim() || '';
-    if (!code || code === '-') return;
-    const url = `https://e-management.my.id/?ref=${encodeURIComponent(code)}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      showToast('Link referral disalin! Bagikan ke teman Anda.', 'success');
-    } catch {
-      showToast(url, 'info');
-    }
-  });
-  updateModeIndicators();
-  renderBiometricUi();
-  loadPublicPricing();
-  initServiceWorkerNotifications();
-  if (isAdminRouteActive()) {
-    showAdminView();
-  } else if (state.token && state.user) {
-    maybeShowBiometricLockOnStartup();
-    enterApp().then(() => {
-      pollNotifications();
-      clearStaleAiDailyAnalysis();
-      scheduleAiDailyAnalysis();
-      setTimeout(() => startAppTour(false), 1100);
-    });
-  }
-})();
-
 // --- v2.0.0-beta.1 IHSG (^JKSE) Wave & Candlestick Chart (Extra Tier) ---
-const ihsgChartState_ = {
+var ihsgChartState_ = {
   mode: localStorage.getItem('mm_ihsg_chart_mode') === 'candle' ? 'candle' : 'wave',
   loading: false,
   data: null,
@@ -12740,3 +12671,72 @@ document.addEventListener('click', (ev) => {
     loadIhsgData_(true);
   }
 });
+
+(function init() {
+  lockInspectAndContextMenu();
+  lockMobileZoom();
+  const savedTheme = localStorage.getItem(THEME_KEY) ||
+    (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const savedUiStyle = localStorage.getItem(UI_STYLE_KEY) || 'neumorphism';
+  const savedFontSize = localStorage.getItem('mm_font_size') || 'large';
+  applyTheme(savedTheme);
+  document.querySelectorAll('select option[value="gtavi"]').forEach((opt) => {
+    const v101On = isV101Active();
+    opt.hidden = !v101On;
+    opt.disabled = !v101On;
+  });
+  document.querySelectorAll('select option[value="galaxy"]').forEach((opt) => {
+    const v2On = isBeta200Active();
+    opt.hidden = !v2On;
+    opt.disabled = !v2On;
+  });
+  applyUiStyle(savedUiStyle);
+  applyFontSize(savedFontSize);
+  bindRupiahInputs();
+  initAllSearchSelects();
+  applyDynamicMasters();
+  bindEvents();
+  bindReportsAndMoreEvents();
+  bindTourEvents();
+  bindBiometricAndOfflineEvents();
+  $('talangan-search')?.addEventListener('input', () => renderTalanganHistoryTable());
+  initPwaInstallPrompt();
+  bindAdminEvents();
+  initReferralCapture();
+  $('btn-copy-ref-code')?.addEventListener('click', async () => {
+    const code = $('set-ref-code')?.textContent?.trim() || '';
+    if (!code || code === '-') return;
+    try {
+      await navigator.clipboard.writeText(code);
+      showToast(`Kode referral ${code} disalin.`, 'success');
+    } catch {
+      showToast(`Kode referral: ${code}`, 'info');
+    }
+  });
+  $('btn-copy-ref-link')?.addEventListener('click', async () => {
+    const code = $('set-ref-code')?.textContent?.trim() || '';
+    if (!code || code === '-') return;
+    const url = `https://e-management.my.id/?ref=${encodeURIComponent(code)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast('Link referral disalin! Bagikan ke teman Anda.', 'success');
+    } catch {
+      showToast(url, 'info');
+    }
+  });
+  updateModeIndicators();
+  renderBiometricUi();
+  loadPublicPricing();
+  initServiceWorkerNotifications();
+  if (isAdminRouteActive()) {
+    showAdminView();
+  } else if (state.token && state.user) {
+    maybeShowBiometricLockOnStartup();
+    enterApp().then(() => {
+      pollNotifications();
+      clearStaleAiDailyAnalysis();
+      scheduleAiDailyAnalysis();
+      setTimeout(() => startAppTour(false), 1100);
+    });
+  }
+})();
