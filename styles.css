@@ -6908,56 +6908,28 @@ html.beta-200-active .panel {
   border-radius: 22px;
 }
 
-/* v2.0.0-beta.1 Aurora Modern Fintech Polish (Animated Northern Lights) */
+/* v2.0.0-beta.1 Aurora Modern Fintech Polish (Smooth Zero-Lag Gradient) */
 html.beta-200-active[data-ui-style="aurora"]:not([data-theme="light"]) body {
-  background: #060914 !important;
-  position: relative;
+  background:
+    radial-gradient(ellipse 80% 55% at 20% 15%, rgba(16, 185, 129, 0.28), transparent 62%),
+    radial-gradient(ellipse 75% 50% at 80% 25%, rgba(6, 182, 212, 0.22), transparent 62%),
+    radial-gradient(ellipse 85% 55% at 50% 88%, rgba(99, 102, 241, 0.22), transparent 65%),
+    #060914 !important;
+  background-size: 150% 150% !important;
+  animation: auroraBgFlow 18s ease-in-out infinite alternate;
 }
 html.beta-200-active[data-ui-style="aurora"][data-theme="light"] body {
-  background: #F3F7FA !important;
-  position: relative;
-}
-html.beta-200-active[data-ui-style="aurora"] body::before,
-html.beta-200-active[data-ui-style="aurora"] body::after {
-  content: '';
-  position: fixed;
-  inset: -25%;
-  pointer-events: none;
-  z-index: -1;
-  filter: blur(56px);
-  will-change: transform;
-}
-html.beta-200-active[data-ui-style="aurora"]:not([data-theme="light"]) body::before {
   background:
-    radial-gradient(ellipse 65% 40% at 25% 20%, rgba(16, 185, 129, 0.34), transparent 70%),
-    radial-gradient(ellipse 60% 35% at 75% 25%, rgba(6, 182, 212, 0.28), transparent 70%);
-  animation: auroraDriftA 16s ease-in-out infinite alternate;
+    radial-gradient(ellipse 80% 55% at 20% 15%, rgba(16, 185, 129, 0.16), transparent 62%),
+    radial-gradient(ellipse 75% 50% at 80% 25%, rgba(56, 189, 248, 0.16), transparent 62%),
+    radial-gradient(ellipse 85% 55% at 50% 88%, rgba(129, 140, 248, 0.12), transparent 65%),
+    #F3F7FA !important;
+  background-size: 150% 150% !important;
+  animation: auroraBgFlow 18s ease-in-out infinite alternate;
 }
-html.beta-200-active[data-ui-style="aurora"]:not([data-theme="light"]) body::after {
-  background:
-    radial-gradient(ellipse 70% 42% at 60% 75%, rgba(99, 102, 241, 0.26), transparent 72%),
-    radial-gradient(ellipse 50% 30% at 20% 65%, rgba(20, 184, 166, 0.22), transparent 68%);
-  animation: auroraDriftB 22s ease-in-out infinite alternate;
-}
-html.beta-200-active[data-ui-style="aurora"][data-theme="light"] body::before {
-  background:
-    radial-gradient(ellipse 65% 40% at 25% 20%, rgba(16, 185, 129, 0.16), transparent 70%),
-    radial-gradient(ellipse 60% 35% at 75% 25%, rgba(56, 189, 248, 0.16), transparent 70%);
-  animation: auroraDriftA 16s ease-in-out infinite alternate;
-}
-html.beta-200-active[data-ui-style="aurora"][data-theme="light"] body::after {
-  background:
-    radial-gradient(ellipse 70% 42% at 60% 75%, rgba(129, 140, 248, 0.14), transparent 72%),
-    radial-gradient(ellipse 50% 30% at 20% 65%, rgba(20, 184, 166, 0.12), transparent 68%);
-  animation: auroraDriftB 22s ease-in-out infinite alternate;
-}
-@keyframes auroraDriftA {
-  0% { transform: translate3d(-4%, -3%, 0) rotate(-4deg) scale(1); }
-  100% { transform: translate3d(5%, 4%, 0) rotate(6deg) scale(1.08); }
-}
-@keyframes auroraDriftB {
-  0% { transform: translate3d(4%, 3%, 0) rotate(5deg) scale(1.04); }
-  100% { transform: translate3d(-5%, -4%, 0) rotate(-5deg) scale(0.96); }
+@keyframes auroraBgFlow {
+  0% { background-position: 0% 0%; }
+  100% { background-position: 100% 100%; }
 }
 html.beta-200-active[data-ui-style="aurora"] .btn-primary {
   background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
