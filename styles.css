@@ -919,6 +919,7 @@ input[type="time"] {
   right: 16px;
   top: 50%;
   transform: translateY(-50%);
+  z-index: 3;
   width: 40px;
   height: 40px;
   border-radius: 12px;
@@ -929,6 +930,12 @@ input[type="time"] {
   place-items: center;
   cursor: pointer;
   transition: background-color 0.15s ease, transform 0.12s ease;
+}
+.balance-eye-btn svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
 }
 .balance-eye-btn:hover {
   background: rgba(255, 255, 255, 0.26);
@@ -6116,45 +6123,91 @@ html.beta-200-active .chat-bubble {
   border-radius: 22px !important;
 }
 
-/* v2.0.0-beta.1 Per-Theme Signature Hero Cards (Total Saldo Aktif & Total Terkumpul) */
+/* v2.0.0-beta.1 Per-Theme Signature Hero Cards (Total Saldo Aktif, Nilai Aset Sekarang, Total Terkumpul) */
 html.beta-200-active .kpi-card.highlight {
   position: relative;
   overflow: hidden;
+  isolation: isolate;
 }
+html.beta-200-active .kpi-card.highlight > *:not(.balance-eye-btn) {
+  position: relative;
+  z-index: 2;
+}
+html.beta-200-active .kpi-card.highlight > .balance-eye-btn {
+  position: absolute !important;
+  z-index: 4 !important;
+}
+html.beta-200-active .kpi-card.highlight::before,
+html.beta-200-active .kpi-card.highlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* 1. Neumorphism: Organic Layered Waves (Debit-Card Style) */
 html.beta-200-active[data-ui-style="neumorphism"] .kpi-card.highlight {
-  background: linear-gradient(135deg, #059669 0%, #0d9488 55%, #0284c7 100%) !important;
+  background: linear-gradient(135deg, #0f172a 0%, #0d4a46 52%, #047857 100%) !important;
   color: #ffffff !important;
-  box-shadow: 10px 10px 24px rgba(148, 163, 184, 0.35), -6px -6px 18px rgba(255, 255, 255, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+  box-shadow: 10px 10px 24px rgba(15, 23, 42, 0.22), -6px -6px 18px rgba(255, 255, 255, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
 }
 html.beta-200-active[data-ui-style="neumorphism"][data-theme="dark"] .kpi-card.highlight {
-  background: linear-gradient(135deg, #065f46 0%, #0f766e 55%, #0369a1 100%) !important;
-  box-shadow: 10px 10px 24px rgba(2, 6, 23, 0.6), -6px -6px 16px rgba(51, 65, 85, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  background: linear-gradient(135deg, #0b1324 0%, #0f3d3e 54%, #065f46 100%) !important;
+  box-shadow: 10px 10px 24px rgba(2, 6, 23, 0.6), -6px -6px 16px rgba(51, 65, 85, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
 }
+html.beta-200-active[data-ui-style="neumorphism"] .kpi-card.highlight::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 180' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='nw1' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%235eead4' stop-opacity='0.42'/%3E%3Cstop offset='100%25' stop-color='%230ea5e9' stop-opacity='0.06'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M210,0 C240,55 295,38 320,88 C342,130 375,112 400,145 L400,0 Z' fill='url(%23nw1)'/%3E%3Cpath d='M0,120 C42,96 74,142 118,125 C154,111 174,154 215,180 L0,180 Z' fill='url(%23nw1)'/%3E%3C/svg%3E");
+  background-size: 100% 100%;
+}
+
+/* 2. Liquid Glass: Diagonal Refractive Prism & Caustic Arc */
 html.beta-200-active[data-ui-style="liquidglass"] .kpi-card.highlight {
-  background: linear-gradient(135deg, #0284c7 0%, #2563eb 55%, #4f46e5 100%) !important;
+  background: linear-gradient(135deg, #0c2340 0%, #1d4ed8 56%, #0284c7 100%) !important;
   color: #ffffff !important;
   border: 1px solid rgba(255, 255, 255, 0.48) !important;
   box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.65), 0 16px 36px rgba(37, 99, 235, 0.28) !important;
 }
+html.beta-200-active[data-ui-style="liquidglass"] .kpi-card.highlight::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 180' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='lg1' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff' stop-opacity='0.34'/%3E%3Cstop offset='100%25' stop-color='%237dd3fc' stop-opacity='0.04'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M165,0 L285,0 L195,180 L95,180 Z' fill='url(%23lg1)'/%3E%3Cpath d='M295,0 L400,0 L400,140 C340,125 320,65 295,0 Z' fill='url(%23lg1)'/%3E%3C/svg%3E");
+  background-size: 100% 100%;
+}
+html.beta-200-active[data-ui-style="liquidglass"] .kpi-card.highlight::after {
+  background: radial-gradient(circle at 86% 18%, rgba(255, 255, 255, 0.34), transparent 36%);
+}
+
+/* 3. Glasses Bubble: Floating Iridescent Bubbles & Ribbon Swirl */
 html.beta-200-active[data-ui-style="glassesbubble"] .kpi-card.highlight {
-  background:
-    radial-gradient(circle at 86% 22%, rgba(244, 114, 182, 0.45) 0%, transparent 40%),
-    radial-gradient(circle at 14% 82%, rgba(56, 189, 248, 0.45) 0%, transparent 42%),
-    linear-gradient(135deg, #6366f1 0%, #8b5cf6 55%, #ec4899 100%) !important;
+  background: linear-gradient(135deg, #4338ca 0%, #7c3aed 55%, #db2777 100%) !important;
   color: #ffffff !important;
   border: 1px solid rgba(255, 255, 255, 0.5) !important;
   box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.6), 0 16px 34px rgba(99, 102, 241, 0.28) !important;
 }
+html.beta-200-active[data-ui-style="glassesbubble"] .kpi-card.highlight::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 180' preserveAspectRatio='none'%3E%3Ccircle cx='335' cy='42' r='54' fill='%23f472b6' fill-opacity='0.28'/%3E%3Ccircle cx='280' cy='26' r='24' fill='%23ffffff' fill-opacity='0.18'/%3E%3Ccircle cx='58' cy='148' r='44' fill='%2338bdf8' fill-opacity='0.26'/%3E%3Ccircle cx='120' cy='160' r='16' fill='%23ffffff' fill-opacity='0.18'/%3E%3C/svg%3E");
+  background-size: 100% 100%;
+}
+
+/* 4. Handdrawn: Notebook Ruled Lines + Ink Sketch Wave */
 html.beta-200-active[data-ui-style="handdrawn"] .kpi-card.highlight {
-  background: repeating-linear-gradient(0deg, transparent, transparent 23px, rgba(120, 113, 108, 0.1) 24px), linear-gradient(135deg, #fef3c7 0%, #fde68a 100%) !important;
+  background: repeating-linear-gradient(0deg, transparent, transparent 23px, rgba(120, 113, 108, 0.12) 24px), linear-gradient(135deg, #fef3c7 0%, #fde68a 100%) !important;
   color: #292524 !important;
   border: 2px dashed rgba(120, 53, 15, 0.55) !important;
   box-shadow: 4px 5px 0 rgba(120, 53, 15, 0.22) !important;
+}
+html.beta-200-active[data-ui-style="handdrawn"] .kpi-card.highlight::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 180' preserveAspectRatio='none'%3E%3Cpath d='M250,0 C268,42 305,30 330,68 C355,102 380,82 400,115' fill='none' stroke='%2378350f' stroke-opacity='0.22' stroke-width='3' stroke-dasharray='7 5'/%3E%3Cpath d='M280,0 C295,30 325,22 346,52 C366,78 386,66 400,90' fill='none' stroke='%2378350f' stroke-opacity='0.18' stroke-width='2'/%3E%3Ccircle cx='352' cy='34' r='14' fill='none' stroke='%2378350f' stroke-opacity='0.18' stroke-width='2' stroke-dasharray='4 3'/%3E%3C/svg%3E");
+  background-size: 100% 100%;
 }
 html.beta-200-active[data-ui-style="handdrawn"] .kpi-card.highlight .kpi-label,
 html.beta-200-active[data-ui-style="handdrawn"] .kpi-card.highlight .kpi-sub,
 html.beta-200-active[data-ui-style="handdrawn"] .kpi-card.highlight .kpi-value {
   color: #292524 !important;
+}
+html.beta-200-active[data-ui-style="handdrawn"] .kpi-card.highlight .balance-eye-btn {
+  color: #292524 !important;
+  border-color: rgba(120, 53, 15, 0.35) !important;
+  background: rgba(120, 53, 15, 0.08) !important;
 }
 html.beta-200-active[data-ui-style="handdrawn"][data-theme="dark"] .kpi-card.highlight {
   background: repeating-linear-gradient(0deg, transparent, transparent 23px, rgba(255, 255, 255, 0.06) 24px), linear-gradient(135deg, #292524 0%, #1c1917 100%) !important;
@@ -6162,33 +6215,43 @@ html.beta-200-active[data-ui-style="handdrawn"][data-theme="dark"] .kpi-card.hig
   border: 2px dashed rgba(251, 191, 36, 0.5) !important;
   box-shadow: 4px 5px 0 rgba(0, 0, 0, 0.45) !important;
 }
+html.beta-200-active[data-ui-style="handdrawn"][data-theme="dark"] .kpi-card.highlight::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 180' preserveAspectRatio='none'%3E%3Cpath d='M250,0 C268,42 305,30 330,68 C355,102 380,82 400,115' fill='none' stroke='%23fbbf24' stroke-opacity='0.24' stroke-width='3' stroke-dasharray='7 5'/%3E%3Ccircle cx='352' cy='34' r='14' fill='none' stroke='%23fbbf24' stroke-opacity='0.2' stroke-width='2' stroke-dasharray='4 3'/%3E%3C/svg%3E");
+}
 html.beta-200-active[data-ui-style="handdrawn"][data-theme="dark"] .kpi-card.highlight .kpi-label,
 html.beta-200-active[data-ui-style="handdrawn"][data-theme="dark"] .kpi-card.highlight .kpi-sub,
-html.beta-200-active[data-ui-style="handdrawn"][data-theme="dark"] .kpi-card.highlight .kpi-value {
+html.beta-200-active[data-ui-style="handdrawn"][data-theme="dark"] .kpi-card.highlight .kpi-value,
+html.beta-200-active[data-ui-style="handdrawn"][data-theme="dark"] .kpi-card.highlight .balance-eye-btn {
   color: #fef3c7 !important;
 }
+
+/* 5. GTA VI: Vice Synthwave Neon Contour & Grid */
 html.beta-200-active[data-ui-style="gtavi"] .kpi-card.highlight {
   background: linear-gradient(135deg, #db2777 0%, #7c3aed 52%, #0284c7 100%) !important;
   color: #ffffff !important;
   border: 1.5px solid rgba(255, 60, 172, 0.65) !important;
   box-shadow: 0 12px 32px rgba(255, 60, 172, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.32) !important;
 }
+html.beta-200-active[data-ui-style="gtavi"] .kpi-card.highlight::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 180' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='gv1' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2322d3ee' stop-opacity='0.36'/%3E%3Cstop offset='100%25' stop-color='%23f43f5e' stop-opacity='0.06'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M220,0 C265,36 290,14 332,58 C362,88 378,70 400,104 L400,0 Z' fill='url(%23gv1)'/%3E%3Cpath d='M0,136 Q80,104 165,146 T330,152 L330,180 L0,180 Z' fill='url(%23gv1)'/%3E%3Cline x1='240' y1='140' x2='400' y2='140' stroke='%23ffffff' stroke-opacity='0.14' stroke-width='1'/%3E%3Cline x1='220' y1='156' x2='400' y2='156' stroke='%23ffffff' stroke-opacity='0.1' stroke-width='1'/%3E%3C/svg%3E");
+  background-size: 100% 100%;
+}
+
+/* 6. Galaxy: Deep Cosmic Wave Ribbons + Starfield (Extra Exclusive) */
 html.beta-200-active[data-ui-style="galaxy"] .kpi-card.highlight {
-  background:
-    radial-gradient(1.5px 1.5px at 82% 24%, rgba(255, 255, 255, 0.75) 50%, transparent 100%),
-    radial-gradient(1px 1px at 66% 72%, rgba(196, 181, 253, 0.7) 50%, transparent 100%),
-    radial-gradient(circle at 90% 15%, rgba(56, 189, 248, 0.36), transparent 45%),
-    linear-gradient(135deg, #5b21b6 0%, #312e81 55%, #1e1b4b 100%) !important;
+  background: linear-gradient(135deg, #1b233d 0%, #312e81 52%, #4c1d95 100%) !important;
   color: #ffffff !important;
   border: 1px solid rgba(196, 181, 253, 0.5) !important;
-  box-shadow: 0 14px 34px rgba(109, 40, 217, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+  box-shadow: 0 14px 34px rgba(30, 27, 75, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
 }
 html.beta-200-active[data-ui-style="galaxy"][data-theme="light"] .kpi-card.highlight {
-  background:
-    radial-gradient(circle at 88% 18%, rgba(56, 189, 248, 0.28), transparent 45%),
-    linear-gradient(135deg, #6d28d9 0%, #4f46e5 100%) !important;
+  background: linear-gradient(135deg, #1e293b 0%, #4338ca 55%, #6d28d9 100%) !important;
   color: #ffffff !important;
   border: 1px solid rgba(124, 58, 237, 0.45) !important;
+}
+html.beta-200-active[data-ui-style="galaxy"] .kpi-card.highlight::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 180' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='gx1' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2360a5fa' stop-opacity='0.48'/%3E%3Cstop offset='55%25' stop-color='%23a78bfa' stop-opacity='0.26'/%3E%3Cstop offset='100%25' stop-color='%2338bdf8' stop-opacity='0.05'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M188,0 C216,66 266,26 294,76 C322,126 364,86 400,130 L400,0 Z' fill='url(%23gx1)'/%3E%3Cpath d='M0,124 C38,98 72,148 112,126 C146,108 164,152 204,180 L0,180 Z' fill='url(%23gx1)'/%3E%3Ccircle cx='330' cy='38' r='1.8' fill='%23ffffff' fill-opacity='0.85'/%3E%3Ccircle cx='282' cy='58' r='1.2' fill='%23c4b5fd' fill-opacity='0.8'/%3E%3Ccircle cx='78' cy='150' r='1.5' fill='%23bae6fd' fill-opacity='0.8'/%3E%3Ccircle cx='364' cy='96' r='1.3' fill='%23ffffff' fill-opacity='0.75'/%3E%3C/svg%3E");
+  background-size: 100% 100%;
 }
 
 /* v2.0.0-beta.1 Smooth Wave Cashflow SVG (Full Width) */
