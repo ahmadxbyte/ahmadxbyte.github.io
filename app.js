@@ -4942,6 +4942,21 @@ function bindEvents() {
     btn.disabled = true;
     const icon = btn.querySelector('svg');
     if (icon) icon.classList.add('loading-spinner');
+    if (isBeta200Active()) {
+      try {
+        await loadAllData(true);
+        if (typeof syncIhsgCards_ === 'function') syncIhsgCards_(true);
+        if (swReg && typeof swReg.update === 'function') swReg.update().catch(() => {});
+        showToast('Data berhasil disinkronkan.', 'success');
+      } catch (err) {
+        showToast(err?.message || 'Gagal menyinkronkan data.', 'error');
+      } finally {
+        if (icon) icon.classList.remove('loading-spinner');
+        btn.disabled = false;
+        btn.dataset.busy = '0';
+      }
+      return;
+    }
     showLoading('Sinkronisasi', 'Memuat ulang halaman dan menyinkronkan data...');
     setTimeout(async () => {
       try {

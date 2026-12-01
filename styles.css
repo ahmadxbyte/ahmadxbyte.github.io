@@ -6467,6 +6467,97 @@ html.beta-200-active .settings-grid .panel.v2-acc-collapsed > :not(.v2-acc-head)
   margin-bottom: 12px;
 }
 
+/* v2.0.0-beta.1 Analisa Harian (Light & Dark Mode Adaptive) */
+html.beta-200-active .kpi-card.status-hemat {
+  background: linear-gradient(135deg, rgba(219, 234, 254, 0.92) 0%, rgba(191, 219, 254, 0.85) 100%) !important;
+  border: 1px solid rgba(37, 99, 235, 0.28) !important;
+  color: #1e3a8a !important;
+}
+html.beta-200-active .kpi-card.status-hemat .kpi-label,
+html.beta-200-active .kpi-card.status-hemat .kpi-sub {
+  color: #1d4ed8 !important;
+}
+html.beta-200-active .kpi-card.status-hemat .kpi-value {
+  color: #1e40af !important;
+}
+
+html.beta-200-active .kpi-card.status-normal {
+  background: linear-gradient(135deg, rgba(209, 250, 229, 0.92) 0%, rgba(167, 243, 208, 0.85) 100%) !important;
+  border: 1px solid rgba(5, 150, 105, 0.28) !important;
+  color: #064e3b !important;
+}
+html.beta-200-active .kpi-card.status-normal .kpi-label,
+html.beta-200-active .kpi-card.status-normal .kpi-sub {
+  color: #047857 !important;
+}
+html.beta-200-active .kpi-card.status-normal .kpi-value {
+  color: #065f46 !important;
+}
+
+html.beta-200-active .kpi-card.status-boros {
+  background: linear-gradient(135deg, rgba(255, 228, 230, 0.92) 0%, rgba(254, 205, 211, 0.85) 100%) !important;
+  border: 1px solid rgba(225, 29, 72, 0.28) !important;
+  color: #881337 !important;
+}
+html.beta-200-active .kpi-card.status-boros .kpi-label,
+html.beta-200-active .kpi-card.status-boros .kpi-sub {
+  color: #be123c !important;
+}
+html.beta-200-active .kpi-card.status-boros .kpi-value {
+  color: #9f1239 !important;
+}
+
+html.beta-200-active[data-theme="dark"] .kpi-card.status-hemat,
+html.beta-200-active[data-ui-style="galaxy"]:not([data-theme="light"]) .kpi-card.status-hemat {
+  background: linear-gradient(135deg, rgba(30, 58, 138, 0.56) 0%, rgba(14, 116, 144, 0.44) 100%) !important;
+  border: 1px solid rgba(96, 165, 250, 0.36) !important;
+  color: #eff6ff !important;
+}
+html.beta-200-active[data-theme="dark"] .kpi-card.status-hemat .kpi-label,
+html.beta-200-active[data-theme="dark"] .kpi-card.status-hemat .kpi-sub,
+html.beta-200-active[data-ui-style="galaxy"]:not([data-theme="light"]) .kpi-card.status-hemat .kpi-label,
+html.beta-200-active[data-ui-style="galaxy"]:not([data-theme="light"]) .kpi-card.status-hemat .kpi-sub {
+  color: #bfdbfe !important;
+}
+html.beta-200-active[data-theme="dark"] .kpi-card.status-hemat .kpi-value,
+html.beta-200-active[data-ui-style="galaxy"]:not([data-theme="light"]) .kpi-card.status-hemat .kpi-value {
+  color: #93c5fd !important;
+}
+
+html.beta-200-active[data-theme="dark"] .kpi-card.status-normal,
+html.beta-200-active[data-ui-style="galaxy"]:not([data-theme="light"]) .kpi-card.status-normal {
+  background: linear-gradient(135deg, rgba(6, 78, 59, 0.58) 0%, rgba(4, 120, 87, 0.44) 100%) !important;
+  border: 1px solid rgba(52, 211, 153, 0.36) !important;
+  color: #ecfdf5 !important;
+}
+html.beta-200-active[data-theme="dark"] .kpi-card.status-normal .kpi-label,
+html.beta-200-active[data-theme="dark"] .kpi-card.status-normal .kpi-sub,
+html.beta-200-active[data-ui-style="galaxy"]:not([data-theme="light"]) .kpi-card.status-normal .kpi-label,
+html.beta-200-active[data-ui-style="galaxy"]:not([data-theme="light"]) .kpi-card.status-normal .kpi-sub {
+  color: #a7f3d0 !important;
+}
+html.beta-200-active[data-theme="dark"] .kpi-card.status-normal .kpi-value,
+html.beta-200-active[data-ui-style="galaxy"]:not([data-theme="light"]) .kpi-card.status-normal .kpi-value {
+  color: #6ee7b7 !important;
+}
+
+html.beta-200-active[data-theme="dark"] .kpi-card.status-boros,
+html.beta-200-active[data-ui-style="galaxy"]:not([data-theme="light"]) .kpi-card.status-boros {
+  background: linear-gradient(135deg, rgba(136, 19, 55, 0.58) 0%, rgba(159, 18, 57, 0.44) 100%) !important;
+  border: 1px solid rgba(251, 113, 133, 0.38) !important;
+  color: #fff1f2 !important;
+}
+html.beta-200-active[data-theme="dark"] .kpi-card.status-boros .kpi-label,
+html.beta-200-active[data-theme="dark"] .kpi-card.status-boros .kpi-sub,
+html.beta-200-active[data-ui-style="galaxy"]:not([data-theme="light"]) .kpi-card.status-boros .kpi-label,
+html.beta-200-active[data-ui-style="galaxy"]:not([data-theme="light"]) .kpi-card.status-boros .kpi-sub {
+  color: #fecdd3 !important;
+}
+html.beta-200-active[data-theme="dark"] .kpi-card.status-boros .kpi-value,
+html.beta-200-active[data-ui-style="galaxy"]:not([data-theme="light"]) .kpi-card.status-boros .kpi-value {
+  color: #fda4af !important;
+}
+
 /* =========================================================
    Theme: Galaxy (Cosmic Extra)
    ========================================================= */
