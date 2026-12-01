@@ -7338,7 +7338,7 @@ function bindAdminEvents() {
     } catch {}
     try {
       const res = await apiCall('adminGetSupportChats', { admin_key: adminKeySession });
-      adminChatMessages = res.messages || [];
+      adminChatMessages = mergePendingChatTemps_(res.messages || [], adminChatMessages, 'temp_adm_');
       try { localStorage.setItem('mm_admin_support_cache_v1', JSON.stringify(adminChatMessages)); } catch {}
       renderAdminChatInbox();
     } catch {}
@@ -7351,7 +7351,7 @@ function bindAdminEvents() {
     isPollingAdminSupport = true;
     try {
       const res = await apiCall('adminGetSupportChats', { admin_key: adminKeySession });
-      adminChatMessages = res.messages || [];
+      adminChatMessages = mergePendingChatTemps_(res.messages || [], adminChatMessages, 'temp_adm_');
       try { localStorage.setItem('mm_admin_support_cache_v1', JSON.stringify(adminChatMessages)); } catch {}
       renderAdminChatInbox();
       const unreadFromUsers = adminChatMessages.filter((m) => m.sender === 'user' && String(m.read_by_admin) !== 'true');
@@ -11063,6 +11063,12 @@ window._mmThumbFallback_ = function (img) {
   } else if (stage === 1) {
     img.dataset.fbStage = '2';
     img.src = `https://drive.google.com/uc?export=view&id=${encodeURIComponent(id)}`;
+  } else if (stage === 2) {
+    img.dataset.fbStage = '3';
+    setTimeout(() => {
+      if (!img.isConnected || img.classList.contains('thumb-failed')) return;
+      img.src = `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w400&r=${Date.now()}`;
+    }, 2500);
   } else {
     img.onerror = null;
     img.classList.add('thumb-failed');
@@ -11250,6 +11256,8 @@ function reconcileChatThread_(containerEl, msgs, opts = {}) {
     if (el) {
       const hasThumbImg = el.querySelector('.chat-bubble-thumb-img');
       if (adopted && hasThumbImg) {
+        const textEl = el.querySelector('.chat-bubble-text');
+        if (textEl) textEl.textContent = m.message || '';
         const btn = el.querySelector('.chat-bubble-thumb-btn');
         if (btn) {
           btn.setAttribute('data-att-id', rawId);
@@ -11295,6 +11303,17 @@ function reconcileChatThread_(containerEl, msgs, opts = {}) {
   }
 }
 
+function mergePendingChatTemps_(serverMsgs, currentMsgs, prefix) {
+  const temps = (Array.isArray(currentMsgs) ? currentMsgs : []).filter((m) => String(m?.id || '').startsWith(prefix));
+  if (!temps.length) return Array.isArray(serverMsgs) ? serverMsgs : [];
+  const merged = (Array.isArray(serverMsgs) ? serverMsgs : []).slice();
+  temps.forEach((t) => {
+    const dup = merged.some((s) => s.sender === t.sender && s.message === t.message && Math.abs(Date.parse(s.created_at || 0) - Date.parse(t.created_at || 0)) < 20000);
+    if (!dup) merged.push(t);
+  });
+  return merged;
+}
+
 function renderMemberSupportMessages(msgs) {
   reconcileChatThread_($('support-chat-thread'), msgs, {
     isAdmin: false,
@@ -11325,7 +11344,7 @@ async function loadMemberSupportChat() {
   }
   try {
     const res = await apiCall('getSupportChat');
-    memberSupportMessages = res.messages || [];
+    memberSupportMessages = mergePendingChatTemps_(res.messages || [], memberSupportMessages, 'temp_usr_');
     try { localStorage.setItem(getMemberSupportCacheKey(), JSON.stringify(memberSupportMessages)); } catch {}
     updateSupportUnreadBadges(0);
     renderMemberSupportMessages(memberSupportMessages);
