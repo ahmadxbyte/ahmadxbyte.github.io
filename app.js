@@ -1401,33 +1401,6 @@ async function apiCall(action, payload = {}) {
     updateOfflineUiIndicators();
     return handleOfflineApiFallback(action, payload);
   }
-  const mysqlActions = ['ping', 'login', 'getAll', 'upsertItem', 'deleteItem', 'updateProfile'];
-  const mysqlUrl = (typeof compareSemver === 'function' && compareSemver(getEffectiveAppVersion(), '2.0.0-beta.2') >= 0)
-    ? String(localStorage.getItem('mm_v2_mysql_api_url') || '').trim()
-    : '';
-  if (mysqlUrl && mysqlActions.includes(action)) {
-    try {
-      const mRes = await fetch(mysqlUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, token: state.token, payload }),
-      });
-      if (mRes.ok) {
-        const mJson = await mRes.json();
-        if (mJson && mJson.ok) {
-          if (action === 'getAll' && isBeta102Active()) saveOfflineSnapshot(mJson.data);
-          return mJson.data;
-        }
-        if (mJson && mJson.code !== 'FORWARD_TO_GAS' && mJson.code !== 'DB_CONNECT_ERROR') {
-          throw new Error(mJson.error || 'Terjadi kesalahan server MySQL.');
-        }
-      }
-    } catch (mErr) {
-      if (mErr && mErr.message && !isNetworkOfflineError(mErr) && !/JSON|Unexpected token/i.test(mErr.message)) {
-        throw mErr;
-      }
-    }
-  }
   let res;
   const isHeavyAction = action === 'uploadDocument' || action === 'sendReportEmail' || action === 'aiAssist' || action === 'aiAnalyzeReceipt';
   const timeoutMs = isHeavyAction ? 60000 : 45000;
@@ -1588,13 +1561,13 @@ async function enterApp() {
     _isEnteringApp = false;
     (async () => {
       try {
+        if (isBeta102Active() && navigator.onLine && getOfflineSyncQueue().length > 0) {
+          await flushOfflineSyncQueue();
+        }
         await loadAllData(false, true);
         renderTrialBanner();
         renderBiometricUi();
         updateOfflineUiIndicators();
-        if (isBeta102Active() && navigator.onLine && getOfflineSyncQueue().length > 0) {
-          flushOfflineSyncQueue();
-        }
       } catch (err) {
         if (err && err.code === 'UNAUTHORIZED') {
           logout();
@@ -8785,6 +8758,19 @@ function resolveRemoteUpdateCandidate(info) {
 }
 
 let manualUpdateCheckedResult = null;
+
+function collectChangelogsBetween(fromVer, toVer, versionInfo, isBeta) {
+  const src = isBeta && Array.isArray(versionInfo?.beta_changelogs)
+    ? versionInfo.beta_changelogs
+    : (Array.isArray(versionInfo?.changelogs) ? versionInfo.changelogs : []);
+  const out = src.filter((c) => c && c.version
+    && compareSemver(c.version, fromVer) > 0
+    && compareSemver(c.version, toVer) <= 0);
+  if (!out.length && Array.isArray(versionInfo?.notes) && versionInfo.notes.length) {
+    out.push({ version: toVer, notes: versionInfo.notes });
+  }
+  return out;
+}
 
 function renderAppVersionUi() {
   const verEl = $('set-app-version');
