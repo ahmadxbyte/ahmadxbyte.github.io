@@ -6346,11 +6346,12 @@ html.beta-200-active .subtab-btn.active {
 html.beta-200-active #dash-panel-kas {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
-html.beta-200-active #dash-panel-kas > .ai-quick-launch { order: 0; margin-bottom: 0; }
-html.beta-200-active #dash-panel-kas > .kpi-grid { order: 1; margin-bottom: 0; }
-html.beta-200-active #dash-panel-kas > #v2-dash-quick-actions { order: 2; margin-bottom: 0; }
+html.beta-200-active #dash-panel-kas > * { margin-bottom: 0 !important; }
+html.beta-200-active #dash-panel-kas > .ai-quick-launch { order: 0; }
+html.beta-200-active #dash-panel-kas > .kpi-grid { order: 1; }
+html.beta-200-active #dash-panel-kas > #v2-dash-quick-actions { order: 2; }
 html.beta-200-active #dash-panel-kas > article.panel:last-child { order: 3; }
 html.beta-200-active #dash-panel-kas > .dashboard-grid { order: 4; }
 html.beta-200-active #dash-panel-kas > #dash-insights-row { order: 5; }
@@ -6358,12 +6359,21 @@ html.beta-200-active #dash-panel-kas > #dash-insights-row { order: 5; }
 html.beta-200-active #wallets-panel-portfolio {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
-html.beta-200-active #wallets-panel-portfolio > .asset-kpi-grid { order: 1; margin-bottom: 0 !important; }
-html.beta-200-active #wallets-panel-portfolio > .toolbar { order: 2; margin-bottom: 0; }
-html.beta-200-active #wallets-panel-portfolio > #portfolio-list { order: 3; }
-html.beta-200-active #wallets-panel-portfolio > #portfolio-chart-panel { order: 4; margin-bottom: 0 !important; }
+html.beta-200-active #wallets-panel-portfolio > * { margin-bottom: 0 !important; }
+html.beta-200-active #wallets-panel-portfolio > .asset-kpi-grid { order: 1; }
+html.beta-200-active #wallets-panel-portfolio > .toolbar { order: 2; }
+html.beta-200-active #wallets-panel-portfolio > #v2-ihsg-portfolio-card { order: 3; }
+html.beta-200-active #wallets-panel-portfolio > #portfolio-list { order: 4; }
+html.beta-200-active #wallets-panel-portfolio > #portfolio-chart-panel { order: 5; }
+
+html.beta-200-active #dash-panel-saham:not(.hidden) {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+html.beta-200-active #dash-panel-saham > * { margin-bottom: 0 !important; margin-top: 0 !important; }
 
 html.beta-200-active #tx-riwayat-toolbar {
   display: flex;

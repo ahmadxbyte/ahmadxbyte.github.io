@@ -2771,8 +2771,11 @@ function clearStaleAiDailyAnalysis() {
 
 function renderCashflowChart() {
   const container = $('cashflow-chart');
+  if (!container) return;
   const months = [];
-  const base = new Date(`${state.selectedMonth}-01T00:00:00`);
+  const rawMonth = String(state.selectedMonth || '').trim();
+  const safeMonth = /^\d{4}-\d{2}$/.test(rawMonth) ? rawMonth : new Date().toISOString().slice(0, 7);
+  const base = new Date(`${safeMonth}-01T00:00:00`);
   const locale = typeof getCurrentLocale === 'function' ? getCurrentLocale() : 'id-ID';
   for (let i = 5; i >= 0; i--) {
     const d = new Date(base.getFullYear(), base.getMonth() - i, 1);
@@ -2828,6 +2831,7 @@ function renderCashflowChart() {
               <stop offset="100%" stop-color="#f43f5e" stop-opacity="0.02"/>
             </linearGradient>
           </defs>
+          ${[0.25, 0.55, 0.85].map((r) => `<line x1="${padX}" y1="${(padTop + plotH * r).toFixed(1)}" x2="${W - padX}" y2="${(padTop + plotH * r).toFixed(1)}" stroke="currentColor" stroke-opacity="0.1" stroke-dasharray="4 4"/>`).join('')}
           <path d="${incArea}" fill="url(#v2WaveIncGrad)"/>
           <path d="${expArea}" fill="url(#v2WaveExpGrad)"/>
           <path d="${incPath}" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round"/>
@@ -8198,6 +8202,7 @@ function syncBetaUiClass() {
     syncLiquidDockGate_();
     applyTheme(localStorage.getItem(THEME_KEY) || 'light');
     if (typeof syncIhsgCards_ === 'function') syncIhsgCards_();
+    if (typeof renderCashflowChart === 'function' && $('cashflow-chart')) renderCashflowChart();
   } catch {}
 }
 
