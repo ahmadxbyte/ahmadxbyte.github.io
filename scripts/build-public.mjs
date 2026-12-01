@@ -109,6 +109,7 @@ buildJs('src/idb-cache.js');
 buildJs('src/ihsg.js');
 buildJs('app.js');
 buildCss('styles.css');
+buildCss('styles-v2.css');
 buildHtml('index.html');
 buildHtml('adminLogin/index.html');
 

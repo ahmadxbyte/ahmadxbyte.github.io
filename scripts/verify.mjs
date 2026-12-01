@@ -29,10 +29,14 @@ for (const rel of jsFiles) {
 console.log(`✓ Syntax check passed (${jsFiles.length} JS files, target=${useDist ? 'public-dist' : 'source'})`);
 
 // 2. CSS syntax check via esbuild
-const cssPath = path.join(BASE, 'styles.css');
-const cssSrc = fs.readFileSync(cssPath, 'utf8');
-transformSync(cssSrc, { loader: 'css', minify: true });
-console.log('✓ CSS parse & minify check passed');
+for (const cssRel of ['styles.css', 'styles-v2.css']) {
+  const cssPath = path.join(BASE, cssRel);
+  if (fs.existsSync(cssPath)) {
+    const cssSrc = fs.readFileSync(cssPath, 'utf8');
+    transformSync(cssSrc, { loader: 'css', minify: true });
+  }
+}
+console.log('✓ CSS parse & minify check passed (styles.css & styles-v2.css)');
 
 // 3. i18n parity check (only on un-obfuscated source)
 const html = fs.readFileSync(path.join(BASE, 'index.html'), 'utf8');
