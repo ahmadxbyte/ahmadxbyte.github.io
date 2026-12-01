@@ -6907,6 +6907,44 @@ html.beta-200-active .panel {
   border-radius: 22px;
 }
 
+/* v2.0.0-beta.1 Aurora Modern Fintech Polish */
+html.beta-200-active[data-ui-style="aurora"]:not([data-theme="light"]) body {
+  background:
+    radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.16), transparent 38%),
+    radial-gradient(circle at 88% 14%, rgba(6, 182, 212, 0.14), transparent 40%),
+    radial-gradient(circle at 50% 90%, rgba(99, 102, 241, 0.12), transparent 45%),
+    #060b14;
+}
+html.beta-200-active[data-ui-style="aurora"][data-theme="light"] body {
+  background:
+    radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.12), transparent 40%),
+    radial-gradient(circle at 88% 14%, rgba(6, 182, 212, 0.1), transparent 42%),
+    #f4f8fb;
+}
+html.beta-200-active[data-ui-style="aurora"] .btn-primary {
+  background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
+  border: none;
+  box-shadow: 0 8px 20px rgba(16, 185, 129, 0.28);
+}
+html.beta-200-active .subtabs {
+  padding: 5px;
+  border-radius: 999px;
+  gap: 4px;
+}
+html.beta-200-active .subtab-btn {
+  border-radius: 999px;
+  font-weight: 600;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+html.beta-200-active .subtab-btn.active {
+  background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28);
+}
+html.beta-200-active .kpi-value {
+  font-variant-numeric: tabular-nums;
+}
+
 #modal-loading {
   opacity: 1;
   transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1);
