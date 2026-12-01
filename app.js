@@ -11705,23 +11705,6 @@ function bindReportsAndMoreEvents() {
       renderMemberSupportMessages(memberSupportMessages);
     } catch (err) {
       memberSupportMessages = memberSupportMessages.filter((m) => m.id !== tempId);
-      if (noteEl && !noteEl.value) noteEl.value = note;
-      renderMemberSupportMessages(memberSupportMessages);
-      showToast(err.message || 'Gagal mengirim pesan.', 'error');
-    }
-  });
-
-  $('rep-period')?.addEventListener('change', () => {
-    const isCustom = $('rep-period').value === 'custom';
-    $('rep-custom-dates')?.classList.toggle('hidden', !isCustom);
-    if (isCustom && !$('rep-start').value) {
-      const now = new Date();
-      $('rep-start').value = toLocalDateKey(new Date(now.getFullYear(), now.getMonth(), 1));
-      $('rep-end').value = toLocalDateKey(now);
-    }
-    renderReportsView();
-  });
-  ['rep-start', 'rep-end', 'rep-inc-summary', 'rep-inc-tx', 'rep-inc-assets', 'rep-inc-budgets'].forEach((id) => {
     $(id)?.addEventListener('change', renderReportsView);
   });
 
