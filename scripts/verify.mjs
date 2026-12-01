@@ -204,13 +204,13 @@ await verifyBoot('v1.0.3', { mm_installed_version: '1.0.3' });
 await verifyBoot('v2.0.0-beta.1', {
   mm_beta_optin: '1',
   mm_installed_beta_version: '2.0.0-beta.1',
-  mm_ui_style: 'galaxy',
+  mm_ui_style: 'aurora',
   mm_theme: 'dark',
 });
 await verifyBoot('v2.0.0-beta.2', {
   mm_beta_optin: '1',
   mm_installed_beta_version: '2.0.0-beta.2',
-  mm_ui_style: 'galaxy',
+  mm_ui_style: 'aurora',
   mm_theme: 'dark',
 });
 process.exit(0);
