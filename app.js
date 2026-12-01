@@ -739,8 +739,8 @@ async function prepareUploadFile(file) {
       // Fallback ke file asli jika browser gagal mengompres
     }
   }
-  if (file.size > 8 * 1024 * 1024) {
-    throw new Error('Ukuran file maksimal 8 MB.');
+  if (file.size > 10 * 1024 * 1024) {
+    throw new Error('Ukuran file maksimal 10 MB.');
   }
   return readFileAsBase64(file);
 }
@@ -2112,6 +2112,9 @@ function applyAllData_(data, persistProfile = true) {
     renderUserProfile();
   }
   renderReferralCard();
+  if (persistProfile && isBeta102Active()) {
+    saveOfflineSnapshot(data);
+  }
   renderAll();
 }
 
@@ -3289,8 +3292,9 @@ function renderWallets() {
   const editSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
   const delSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
 
-  // Render back-to-front so index 0 (Dompet Utama) sits at the front/bottom of the staircase
-  const displayOrder = [...state.wallets].reverse();
+  const sideStack = typeof isBeta200Active === 'function' && isBeta200Active();
+  // Render back-to-front on v1 (vertical staircase), front-to-back on v2 (horizontal side-overlap stack)
+  const displayOrder = sideStack ? [...state.wallets] : [...state.wallets].reverse();
   const count = displayOrder.length;
   const stepPx = 54;
   const cardHeight = 190;
@@ -3298,8 +3302,8 @@ function renderWallets() {
 
   const cardsHtml = displayOrder
     .map((w, stackIdx) => {
-      const isPrimary = stackIdx === count - 1;
-      const distFromFront = count - 1 - stackIdx;
+      const isPrimary = sideStack ? (stackIdx === 0) : (stackIdx === count - 1);
+      const distFromFront = sideStack ? stackIdx : (count - 1 - stackIdx);
       const scale = Math.max(0.7, 1 - distFromFront * 0.032);
       const topOffset = stackIdx * stepPx;
       const bal = balances[w.id] ?? 0;
@@ -3307,11 +3311,15 @@ function renderWallets() {
       const bankSlug = bankRaw.replace(/[^a-z0-9]/gi, '').toLowerCase();
       const bankClass = ['bri', 'bca', 'jago', 'seabank', 'dana', 'gopay', 'ovo', 'cash', 'rdpu', 'rdpupasaruang', 'stockbit', 'cryptocurrency'].includes(bankSlug) ? `bank-${bankSlug}` : '';
       const accNum = w.account_number ? escapeHtml(w.account_number) : '•••• ••••';
+      const cardClass = sideStack ? 'is-side-stacked' : 'is-stacked';
+      const cardStyle = sideStack
+        ? `z-index:${count - stackIdx};transform:scale(${scale});transform-origin:left center;`
+        : `top:${topOffset}px;z-index:${stackIdx + 1};transform:scale(${scale});transform-origin:top center;`;
       return `
-        <article class="atm-card is-stacked ${bankClass}"
+        <article class="atm-card ${cardClass} ${bankClass}"
           data-wallet-card="${escapeHtml(w.id)}"
           data-is-primary="${isPrimary ? '1' : '0'}"
-          style="top:${topOffset}px;z-index:${stackIdx + 1};transform:scale(${scale});transform-origin:top center;">
+          style="${cardStyle}">
           <div class="atm-top">
             <div class="atm-peek-info">
               <span class="atm-bank-badge">${escapeHtml(bankRaw === 'RDPU PASAR UANG' ? 'RDPU' : bankRaw)}</span>
@@ -3343,7 +3351,7 @@ function renderWallets() {
   const nextSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
 
   grid.innerHTML = `
-    <div class="atm-stack" style="height:${stackHeight}px">${cardsHtml}</div>
+    <div class="atm-stack ${sideStack ? 'v2-side-stack' : ''}" style="${sideStack ? '' : `height:${stackHeight}px`}">${cardsHtml}</div>
     ${count > 1 ? `
       <div class="atm-stack-controls">
         <button type="button" class="icon-btn" id="btn-wallet-prev" aria-label="Kartu Sebelumnya">${prevSvg}</button>
@@ -4974,6 +4982,7 @@ function bindEvents() {
     if (icon) icon.classList.add('loading-spinner');
     if (isBeta200Active()) {
       showLoading('Sinkronisasi', 'Menyinkronkan data terbaru...');
+      const loadCap = setTimeout(() => hideLoading(), 900);
       try {
         await loadAllData(true);
         if (typeof syncIhsgCards_ === 'function') syncIhsgCards_(true);
@@ -4982,6 +4991,7 @@ function bindEvents() {
       } catch (err) {
         showToast(err?.message || 'Gagal menyinkronkan data.', 'error');
       } finally {
+        clearTimeout(loadCap);
         hideLoading();
         if (icon) icon.classList.remove('loading-spinner');
         btn.disabled = false;
@@ -9161,7 +9171,7 @@ async function initServiceWorkerNotifications() {
     const hadController = Boolean(navigator.serviceWorker.controller);
     let swAutoReloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (hadController && !pendingAppUpdate && !_isApplyingAppUpdate && !swAutoReloaded) {
+      if (hadController && !pendingAppUpdate && !_isApplyingAppUpdate && !_isEnteringApp && !swAutoReloaded) {
         swAutoReloaded = true;
         window.location.reload();
       }
@@ -11171,8 +11181,8 @@ let pendingSupportAttachment = null;
 function fileToChatAttachment_(file) {
   return new Promise((resolve, reject) => {
     if (!file) return reject(new Error('File tidak valid.'));
-    if (file.size > 5 * 1024 * 1024) {
-      return reject(new Error('Ukuran file maksimal 5 MB.'));
+    if (file.size > 10 * 1024 * 1024) {
+      return reject(new Error('Ukuran file maksimal 10 MB.'));
     }
     const reader = new FileReader();
     reader.onload = () => {
