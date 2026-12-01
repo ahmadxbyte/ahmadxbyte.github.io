@@ -7026,6 +7026,50 @@ html.beta-200-active #view-transactions tbody tr:hover {
   background: rgba(16, 185, 129, 0.08);
 }
 
+/* v2.0.0-beta.1 Soft UI / Neumorphism Mobile-First Design System */
+html.beta-200-active[data-theme="light"] body {
+  background: #EEF2F6 !important;
+  color: #0F172A;
+}
+html.beta-200-active[data-theme="light"] .panel,
+html.beta-200-active[data-theme="light"] .kpi-card:not(.highlight) {
+  background: #EEF2F6;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: -6px -6px 14px rgba(255, 255, 255, 0.85), 6px 6px 16px rgba(15, 23, 42, 0.08);
+  border-radius: 22px;
+}
+html.beta-200-active #view-dashboard .kpi-grid .kpi-card.highlight {
+  background: linear-gradient(135deg, #0F5132 0%, #198754 100%) !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  box-shadow: 0 14px 28px rgba(15, 81, 50, 0.28) !important;
+}
+html.beta-200-active #view-dashboard .kpi-grid .kpi-card.highlight .kpi-label,
+html.beta-200-active #view-dashboard .kpi-grid .kpi-card.highlight .kpi-sub {
+  color: rgba(255, 255, 255, 0.85) !important;
+}
+html.beta-200-active[data-theme="light"] #view-dashboard .kpi-card.status-hemat {
+  background: #EFF6FF !important;
+  border: 1px solid #BFDBFE !important;
+  box-shadow: 0 6px 16px rgba(29, 78, 216, 0.08) !important;
+}
+html.beta-200-active[data-theme="light"] #view-dashboard .kpi-card.status-hemat .kpi-label,
+html.beta-200-active[data-theme="light"] #view-dashboard .kpi-card.status-hemat .kpi-value {
+  color: #1D4ED8 !important;
+}
+html.beta-200-active #view-dashboard .quick-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+html.beta-200-active .main-content {
+  padding-bottom: calc(114px + env(safe-area-inset-bottom, 0px)) !important;
+}
+html.beta-200-active .table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 #modal-loading {
   opacity: 1;
   transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1);
