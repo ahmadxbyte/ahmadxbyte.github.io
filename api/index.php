@@ -136,6 +136,36 @@ $tier = in_array($user['tier'] ?? '', ['small', 'medium', 'extra'], true) ? $use
 $tierRank = ['small' => 1, 'medium' => 2, 'extra' => 3][$tier];
 $maxWallets = ['small' => 3, 'medium' => 5, 'extra' => 10][$tier];
 
+function normalize_col_value(string $col, $val) {
+    $numCols = ['initial_balance', 'amount', 'limit_amount', 'target_amount', 'current_amount', 'paid_amount', 'qty', 'buy_price'];
+    if (in_array($col, $numCols, true)) {
+        return ($val === '' || $val === null || !is_numeric($val)) ? 0 : (float)$val;
+    }
+    return $val === null ? '' : (string)$val;
+}
+
+function compute_lifecycle(array $u): array {
+    $expRaw = trim((string)($u['expires_at'] ?? ''));
+    if ($expRaw === '') {
+        return ['is_expired' => false, 'days_remaining' => 999, 'days_past_expiry' => 0, 'lifecycle_stage' => 'active'];
+    }
+    $expTs = strtotime($expRaw);
+    if ($expTs === false) {
+        return ['is_expired' => false, 'days_remaining' => 999, 'days_past_expiry' => 0, 'lifecycle_stage' => 'active'];
+    }
+    $diffDays = (int)floor(($expTs - time()) / 86400);
+    if ($diffDays >= 0) {
+        return ['is_expired' => false, 'days_remaining' => $diffDays, 'days_past_expiry' => 0, 'lifecycle_stage' => 'active'];
+    }
+    $past = abs($diffDays);
+    return [
+        'is_expired' => true,
+        'days_remaining' => 0,
+        'days_past_expiry' => $past,
+        'lifecycle_stage' => $past > 14 ? 'purged' : ($past > 3 ? 'frozen' : 'grace'),
+    ];
+}
+
 if ($action === 'getAll') {
     $modules = ['wallets', 'transactions', 'budgets', 'goals', 'documents', 'assets'];
     $res = [];
@@ -153,15 +183,68 @@ if ($action === 'getAll') {
         $res[$mod] = $st->fetchAll();
     }
     unset($user['password_hash'], $user['salt']);
-    $res['user'] = $user;
-    $res['plan'] = ['tier' => $tier, 'max_wallets' => $maxWallets];
+    $lc = compute_lifecycle($user);
+    $res['user'] = array_merge($user, ['tier' => $tier], $lc);
+    $res['plan'] = array_merge(['tier' => $tier, 'max_wallets' => $maxWallets, 'expires_at' => $user['expires_at'] ?? ''], $lc);
+
     $res['subscriptions'] = [];
     $res['subscription_payments'] = [];
     $res['subscription_invites'] = [];
     $res['notifications'] = [];
+    if ($tierRank >= 2) {
+        $allSubs = $pdo->query('SELECT * FROM subscriptions')->fetchAll();
+        $mySubs = array_values(array_filter($allSubs, static function ($s) use ($userId) {
+            if (($s['owner_user_id'] ?? '') === $userId) return true;
+            $members = json_decode((string)($s['member_ids'] ?? '[]'), true);
+            return is_array($members) && in_array($userId, $members, true);
+        }));
+        $res['subscriptions'] = $mySubs;
+        $subIds = array_column($mySubs, 'id');
+        if ($subIds) {
+            $ph = implode(',', array_fill(0, count($subIds), '?'));
+            $stPay = $pdo->prepare("SELECT * FROM subscription_payments WHERE subscription_id IN ($ph) ORDER BY paid_at DESC");
+            $stPay->execute($subIds);
+            $res['subscription_payments'] = $stPay->fetchAll();
+        }
+        $ownedIds = array_column(array_filter($mySubs, static fn($s) => ($s['owner_user_id'] ?? '') === $userId), 'id');
+        if ($ownedIds) {
+            $ph2 = implode(',', array_fill(0, count($ownedIds), '?'));
+            $stInv = $pdo->prepare("SELECT * FROM subscription_invites WHERE subscription_id IN ($ph2) AND LOWER(status) = 'unused'");
+            $stInv->execute($ownedIds);
+            $res['subscription_invites'] = $stInv->fetchAll();
+        }
+        $stNotif = $pdo->prepare("SELECT * FROM notifications WHERE user_id = ? AND `read` <> 'true' ORDER BY created_at DESC");
+        $stNotif->execute([$userId]);
+        $res['notifications'] = $stNotif->fetchAll();
+    }
+
     $res['shared_goals'] = [];
     $res['shared_goal_deposits'] = [];
     $res['shared_goal_invites'] = [];
+    if ($tierRank >= 3) {
+        $allSg = $pdo->query('SELECT * FROM shared_goals')->fetchAll();
+        $mySg = array_values(array_filter($allSg, static function ($s) use ($userId) {
+            if (($s['owner_user_id'] ?? '') === $userId) return true;
+            $members = json_decode((string)($s['member_ids'] ?? '[]'), true);
+            return is_array($members) && in_array($userId, $members, true);
+        }));
+        $res['shared_goals'] = $mySg;
+        $sgIds = array_column($mySg, 'id');
+        if ($sgIds) {
+            $ph = implode(',', array_fill(0, count($sgIds), '?'));
+            $stDep = $pdo->prepare("SELECT * FROM shared_goal_deposits WHERE subscription_id IN ($ph) ORDER BY paid_at DESC");
+            $stDep->execute($sgIds);
+            $res['shared_goal_deposits'] = $stDep->fetchAll();
+        }
+        $ownedSgIds = array_column(array_filter($mySg, static fn($s) => ($s['owner_user_id'] ?? '') === $userId), 'id');
+        if ($ownedSgIds) {
+            $ph2 = implode(',', array_fill(0, count($ownedSgIds), '?'));
+            $stInv2 = $pdo->prepare("SELECT * FROM shared_goal_invites WHERE subscription_id IN ($ph2) AND LOWER(status) = 'unused'");
+            $stInv2->execute($ownedSgIds);
+            $res['shared_goal_invites'] = $stInv2->fetchAll();
+        }
+    }
+
     $stSup = $pdo->prepare("SELECT COUNT(*) AS cnt FROM support_messages WHERE user_id = ? AND sender = 'admin' AND read_by_user <> 'true'");
     $stSup->execute([$userId]);
     $res['unread_support_count'] = (int)($stSup->fetch()['cnt'] ?? 0);
@@ -190,7 +273,7 @@ if ($action === 'upsertItem') {
             foreach ($cols as $c) {
                 if ($c === 'id' || !array_key_exists($c, $item)) continue;
                 $sets[] = "`$c` = ?";
-                $vals[] = $item[$c];
+                $vals[] = normalize_col_value($c, $item[$c]);
             }
             if ($sets) {
                 $vals[] = $id;
@@ -222,7 +305,7 @@ if ($action === 'upsertItem') {
     foreach ($cols as $c) {
         if (!array_key_exists($c, $item)) continue;
         $insertCols[] = "`$c`";
-        $insertVals[] = $item[$c];
+        $insertVals[] = normalize_col_value($c, $item[$c]);
     }
     $marks = implode(', ', array_fill(0, count($insertCols), '?'));
     $pdo->prepare("INSERT INTO `$mod` (" . implode(', ', $insertCols) . ") VALUES ($marks)")->execute($insertVals);
