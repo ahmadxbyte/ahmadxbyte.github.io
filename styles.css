@@ -5863,6 +5863,16 @@ html.beta-103-b2-active #modal-support #support-form {
 /* =========================================================
    v2.0.0-beta.1: Galaxy Theme (Extra) & Simplified UX
    ========================================================= */
+.v2-label {
+  display: none !important;
+}
+html.beta-200-active .v1-label {
+  display: none !important;
+}
+html.beta-200-active .v2-label {
+  display: inline !important;
+}
+
 .v2-only-flex,
 .v2-only-grid,
 .v2-only-inline-flex,
@@ -5956,9 +5966,14 @@ html.beta-200-active .v2-only-inline-flex {
   html.beta-200-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn:not(.v2-dock-settings-circle) {
     flex: 1 1 0%;
     min-width: 0;
-    height: 100%;
+    height: calc(100% - 8px);
+    margin: 4px 2px;
+    border-radius: 999px !important;
     position: relative;
     z-index: 1;
+  }
+  html.beta-200-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn.active {
+    border-radius: 999px !important;
   }
   html.beta-200-active .mobile-bottom-nav:not(.admin-bottom-nav) .v2-dock-pill-btn {
     display: flex !important;
@@ -6067,53 +6082,128 @@ html.beta-200-active .v2-only-inline-flex {
   margin-top: 2px;
 }
 
+html.beta-200-active .subtabs {
+  display: grid;
+  background: var(--surface-alt, rgba(148, 163, 184, 0.14)) !important;
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.24)) !important;
+  border-radius: 16px !important;
+  padding: 4px !important;
+  gap: 4px !important;
+  box-shadow: none !important;
+}
+html.beta-200-active .subtab-btn {
+  border-radius: 12px !important;
+  min-height: 40px;
+  font-weight: 700;
+  font-size: 0.82rem;
+  border: none !important;
+  box-shadow: none !important;
+}
+html.beta-200-active .subtab-btn.active {
+  background: var(--primary) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px var(--primary-glow, rgba(139, 92, 246, 0.28)) !important;
+}
+html.beta-200-active #dash-panel-kas {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+html.beta-200-active #dash-panel-kas > .ai-quick-launch { order: 0; margin-bottom: 0; }
+html.beta-200-active #dash-panel-kas > .kpi-grid { order: 1; margin-bottom: 0; }
+html.beta-200-active #dash-panel-kas > #v2-dash-quick-actions { order: 2; margin-bottom: 0; }
+html.beta-200-active #dash-panel-kas > article.panel:last-child { order: 3; }
+html.beta-200-active #dash-panel-kas > .dashboard-grid { order: 4; }
+html.beta-200-active #dash-panel-kas > #dash-insights-row { order: 5; }
+
+html.beta-200-active #wallets-panel-portfolio {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+html.beta-200-active #wallets-panel-portfolio > .asset-kpi-grid { order: 1; margin-bottom: 0 !important; }
+html.beta-200-active #wallets-panel-portfolio > .toolbar { order: 2; margin-bottom: 0; }
+html.beta-200-active #wallets-panel-portfolio > #portfolio-list { order: 3; }
+html.beta-200-active #wallets-panel-portfolio > #portfolio-chart-panel { order: 4; margin-bottom: 0 !important; }
+
+html.beta-200-active #tx-riwayat-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+html.beta-200-active #tx-riwayat-toolbar .toolbar-filters {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  width: 100%;
+  align-items: center;
+}
+html.beta-200-active #tx-riwayat-toolbar .v2-tx-quick-bar {
+  gap: 6px;
+}
+html.beta-200-active #tx-riwayat-toolbar .v2-tx-quick-bar .btn {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 0.8rem;
+}
+html.beta-200-active #tx-riwayat-toolbar:not(.is-filter-open) .toolbar-filters .ss-wrap {
+  display: none !important;
+}
+html.beta-200-active #tx-riwayat-toolbar.is-filter-open .toolbar-filters .ss-wrap {
+  grid-column: 1 / -1;
+}
+html.beta-200-active #tx-riwayat-toolbar .toolbar-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+}
+html.beta-200-active #tx-riwayat-toolbar:not(.is-export-open) #btn-export-excel,
+html.beta-200-active #tx-riwayat-toolbar:not(.is-export-open) #btn-export-pdf {
+  display: none !important;
+}
+html.beta-200-active #tx-riwayat-toolbar .toolbar-actions .btn {
+  width: 100%;
+  min-height: 44px;
+  justify-content: center;
+}
+html.beta-200-active .settings-grid .panel {
+  border-radius: 20px;
+  padding: 16px;
+}
+html.beta-200-active .settings-grid .panel.v2-acc-collapsed > :not(.v2-acc-head) {
+  display: none !important;
+}
+.v2-acc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.v2-acc-head h3 {
+  margin: 0 !important;
+}
+.v2-acc-chevron {
+  transition: transform 0.2s ease;
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+.panel:not(.v2-acc-collapsed) .v2-acc-chevron {
+  transform: rotate(180deg);
+}
+.panel:not(.v2-acc-collapsed) .v2-acc-head {
+  margin-bottom: 12px;
+}
+
 @media (max-width: 768px) {
-  html.beta-200-active .subtabs {
-    border-radius: 16px;
-    padding: 4px;
-    gap: 4px;
-  }
-  html.beta-200-active .subtab-btn {
-    border-radius: 12px;
-    min-height: 40px;
-    font-weight: 700;
-    font-size: 0.82rem;
-  }
-  html.beta-200-active .subtab-btn.active {
-    background: var(--primary) !important;
-    color: #ffffff !important;
-    box-shadow: 0 4px 12px var(--primary-glow, rgba(139, 92, 246, 0.28));
-  }
-  html.beta-200-active #tx-riwayat-toolbar {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  html.beta-200-active #tx-riwayat-toolbar .toolbar-filters {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    width: 100%;
-  }
-  html.beta-200-active #tx-riwayat-toolbar #tx-search,
-  html.beta-200-active #tx-riwayat-toolbar .ss-wrap:last-child {
-    grid-column: 1 / -1;
-  }
-  html.beta-200-active #tx-riwayat-toolbar .toolbar-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    width: 100%;
-  }
-  html.beta-200-active #tx-riwayat-toolbar .toolbar-actions .btn {
-    width: 100%;
-    min-height: 44px;
-    justify-content: center;
-  }
-  html.beta-200-active .settings-grid .panel {
-    border-radius: 20px;
-    padding: 16px;
-  }
   html.beta-200-active #view-dashboard .data-table thead,
   html.beta-200-active #tx-table-panel .data-table thead {
     display: none;

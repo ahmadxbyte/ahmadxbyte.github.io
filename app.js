@@ -11357,6 +11357,27 @@ function mergePendingChatTemps_(serverMsgs, currentMsgs, prefix) {
   return merged;
 }
 
+function initV2SettingsAccordion_() {
+  if (!isBeta200Active()) return;
+  const panels = document.querySelectorAll('#view-settings .settings-grid > article.panel');
+  panels.forEach((panel, idx) => {
+    if (panel.dataset.v2AccInit) return;
+    const h3 = panel.querySelector(':scope > h3');
+    if (!h3) return;
+    panel.dataset.v2AccInit = '1';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'v2-acc-head';
+    h3.replaceWith(btn);
+    btn.appendChild(h3);
+    btn.insertAdjacentHTML('beforeend', '<svg class="v2-acc-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>');
+    if (idx > 1) panel.classList.add('v2-acc-collapsed');
+    btn.addEventListener('click', () => {
+      panel.classList.toggle('v2-acc-collapsed');
+    });
+  });
+}
+
 function renderMemberSupportMessages(msgs) {
   reconcileChatThread_($('support-chat-thread'), msgs, {
     isAdmin: false,
@@ -11456,6 +11477,13 @@ function bindReportsAndMoreEvents() {
       openTxModal();
       $('tx-receipt-camera')?.click();
     });
+    $('btn-v2-tx-filter')?.addEventListener('click', () => {
+      $('tx-riwayat-toolbar')?.classList.toggle('is-filter-open');
+    });
+    $('btn-v2-tx-export')?.addEventListener('click', () => {
+      $('tx-riwayat-toolbar')?.classList.toggle('is-export-open');
+    });
+    initV2SettingsAccordion_();
     document.addEventListener('click', (e) => {
       if (!morePop.classList.contains('hidden') && !morePop.contains(e.target) && e.target !== moreBtn && !moreBtn.contains(e.target)) {
         morePop.classList.add('hidden');
