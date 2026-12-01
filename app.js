@@ -3365,7 +3365,19 @@ function renderWallets() {
   const prevSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>';
   const nextSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
 
+  const totalWalletBal = displayOrder.reduce((sum, w) => sum + Number(balances[w.id] ?? 0), 0);
+  const v2SummaryHtml = sideStack ? `
+    <div class="v2-wallet-summary">
+      <div>
+        <span class="v2-ws-label">Total Saldo Dompet</span>
+        <strong class="v2-ws-val mono">${formatBalanceDisplay(totalWalletBal)}</strong>
+      </div>
+      <span class="v2-ws-count">${count} Dompet</span>
+    </div>
+  ` : '';
+
   grid.innerHTML = `
+    ${v2SummaryHtml}
     <div class="atm-stack ${sideStack ? 'v2-fan-deck' : ''}" style="height:${stackHeight}px">${cardsHtml}</div>
     ${count > 1 ? `
       <div class="atm-stack-controls">

@@ -6856,6 +6856,57 @@ html.beta-200-active .atm-card.v2-wallet-card .atm-primary-pill {
   }
 }
 
+/* v2.0.0-beta.1 Modern Layout, Grouping & Compact Toolbars */
+html.beta-200-active .v2-wallet-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 420px;
+  margin: 0 auto 14px;
+  padding: 12px 18px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  backdrop-filter: blur(12px);
+}
+html.beta-200-active[data-theme="light"] .v2-wallet-summary {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(15, 23, 42, 0.08);
+}
+html.beta-200-active .v2-ws-label {
+  display: block;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.7;
+}
+html.beta-200-active .v2-ws-val {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+html.beta-200-active .v2-ws-count {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+  color: #10b981;
+}
+html.beta-200-active #view-transactions .tx-toolbar,
+html.beta-200-active #view-transactions .subtabs {
+  margin-bottom: 10px;
+}
+html.beta-200-active #view-settings .settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+html.beta-200-active .panel {
+  border-radius: 22px;
+}
+
 #modal-loading {
   opacity: 1;
   transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1);
