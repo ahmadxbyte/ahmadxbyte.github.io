@@ -1399,18 +1399,28 @@ async function apiCall(action, payload = {}) {
     return handleOfflineApiFallback(action, payload);
   }
   let res;
+  const isHeavyAction = action === 'uploadDocument' || action === 'sendReportEmail' || action === 'aiAssist' || action === 'aiAnalyzeReceipt';
+  const timeoutMs = isHeavyAction ? 45000 : 18000;
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timerId = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
   try {
     res = await fetch(state.apiUrl.trim(), {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action, token: state.token, payload }),
+      ...(ctrl ? { signal: ctrl.signal } : {}),
     });
   } catch (err) {
+    if (err && err.name === 'AbortError') {
+      throw new Error('Koneksi ke server terlalu lama (timeout). Silakan coba lagi.');
+    }
     if (isBeta102Active() && getTierRank() >= 2 && state.token && isNetworkOfflineError(err)) {
       updateOfflineUiIndicators();
       return handleOfflineApiFallback(action, payload);
     }
     throw err;
+  } finally {
+    if (timerId) clearTimeout(timerId);
   }
   const json = await res.json();
   if (!json.ok) {
