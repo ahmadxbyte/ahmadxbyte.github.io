@@ -6862,8 +6862,9 @@ html.beta-200-active .v2-wallet-summary {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  max-width: 420px;
-  margin: 0 auto 14px;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 0 14px;
   padding: 12px 18px;
   border-radius: 18px;
   background: rgba(255, 255, 255, 0.06);
@@ -7013,13 +7014,15 @@ html.beta-200-active #view-transactions table {
   border-collapse: separate;
   border-spacing: 0 8px;
 }
+html.beta-200-active #view-transactions .table-wrap,
+html.beta-200-active #view-transactions table,
+html.beta-200-active #view-transactions tbody tr,
+html.beta-200-active #view-transactions td {
+  background: transparent !important;
+}
 html.beta-200-active #view-transactions tbody tr {
-  background: rgba(255, 255, 255, 0.04);
   border-radius: 16px;
   transition: transform 0.2s ease, background 0.2s ease;
-}
-html.beta-200-active[data-theme="light"] #view-transactions tbody tr {
-  background: rgba(255, 255, 255, 0.72);
 }
 html.beta-200-active #view-transactions tbody tr:hover {
   transform: translateY(-1px);

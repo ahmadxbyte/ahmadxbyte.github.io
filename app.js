@@ -9495,7 +9495,7 @@ function renderDashboardInsights() {
   const healthEl = $('financial-health-body');
   if (!monthlyEl) return;
 
-  const curMonth = state.selectedMonth || new Date().toISOString().slice(0, 7);
+  const curMonth = (state.selectedDate ? String(state.selectedDate).slice(0, 7) : '') || state.selectedMonth || new Date().toISOString().slice(0, 7);
   const [yr, mo] = curMonth.split('-').map(Number);
   const prevDate = new Date(yr, (mo || 1) - 2, 1);
   const prevMonth = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}`;
@@ -9537,13 +9537,13 @@ function renderDashboardInsights() {
       <div class="insight-stat">
         <span class="muted">${escapeHtml(t('insight.exp_vs_prev'))}</span>
         <strong class="${expDiffPct === null ? '' : expDiffPct <= 0 ? 'text-emerald' : 'text-rose'}">
-          ${expDiffPct === null ? escapeHtml(t('insight.no_prev')) : `${expDiffPct > 0 ? '+' : ''}${expDiffPct}% (${formatMoney(curExp - prevExp)})`}
+          ${expDiffPct === null ? escapeHtml(t('insight.no_prev')) : `${expDiffPct > 0 ? '+' : ''}${expDiffPct}% (${curExp - prevExp >= 0 ? '+' : '-'}${formatMoney(Math.abs(curExp - prevExp))})`}
         </strong>
       </div>
       <div class="insight-stat">
         <span class="muted">${escapeHtml(t('insight.inc_vs_prev'))}</span>
         <strong class="${incDiffPct === null ? '' : incDiffPct >= 0 ? 'text-emerald' : 'text-rose'}">
-          ${incDiffPct === null ? escapeHtml(t('insight.no_prev')) : `${incDiffPct > 0 ? '+' : ''}${incDiffPct}% (${formatMoney(curInc - prevInc)})`}
+          ${incDiffPct === null ? escapeHtml(t('insight.no_prev')) : `${incDiffPct > 0 ? '+' : ''}${incDiffPct}% (${curInc - prevInc >= 0 ? '+' : '-'}${formatMoney(Math.abs(curInc - prevInc))})`}
         </strong>
       </div>
     </div>
@@ -10040,7 +10040,7 @@ function simulateDemoAiAssist(payload) {
 function buildAiFinanceContext() {
   const balances = computeWalletBalances();
   const totalBalance = Object.values(balances).reduce((s, v) => s + v, 0);
-  const curMonth = state.selectedMonth || new Date().toISOString().slice(0, 7);
+  const curMonth = (state.selectedDate ? String(state.selectedDate).slice(0, 7) : '') || state.selectedMonth || new Date().toISOString().slice(0, 7);
   let inc = 0, exp = 0;
   const cats = Object.create(null);
   state.transactions.forEach((tx) => {
