@@ -1178,19 +1178,32 @@ function saveOfflineSyncQueue(queue) {
 }
 
 function saveOfflineSnapshot(data) {
-  if (!state.user?.id || !data) return;
+  const uid = state.user?.id || state.user?.email || '';
+  if (!uid || !data) return;
+  const key = `${OFFLINE_SNAPSHOT_KEY}_${uid}`;
   try {
-    localStorage.setItem(`${OFFLINE_SNAPSHOT_KEY}_${state.user.id}`, JSON.stringify({
-      savedAt: Date.now(),
-      data,
-    }));
-  } catch {}
+    localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), data }));
+  } catch {
+    try {
+      const compact = {
+        wallets: data.wallets || [],
+        transactions: data.transactions || [],
+        budgets: data.budgets || [],
+        goals: data.goals || [],
+        assets: data.assets || [],
+        subscriptions: data.subscriptions || [],
+        shared_goals: data.shared_goals || [],
+      };
+      localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), data: compact }));
+    } catch {}
+  }
 }
 
 function loadOfflineSnapshot() {
-  if (!state.user?.id) return null;
+  const uid = state.user?.id || state.user?.email || '';
+  if (!uid) return null;
   try {
-    const raw = localStorage.getItem(`${OFFLINE_SNAPSHOT_KEY}_${state.user.id}`);
+    const raw = localStorage.getItem(`${OFFLINE_SNAPSHOT_KEY}_${uid}`);
     const parsed = raw ? JSON.parse(raw) : null;
     return parsed && parsed.data ? parsed.data : null;
   } catch {
@@ -4960,6 +4973,7 @@ function bindEvents() {
     const icon = btn.querySelector('svg');
     if (icon) icon.classList.add('loading-spinner');
     if (isBeta200Active()) {
+      showLoading('Sinkronisasi', 'Menyinkronkan data terbaru...');
       try {
         await loadAllData(true);
         if (typeof syncIhsgCards_ === 'function') syncIhsgCards_(true);
@@ -4968,6 +4982,7 @@ function bindEvents() {
       } catch (err) {
         showToast(err?.message || 'Gagal menyinkronkan data.', 'error');
       } finally {
+        hideLoading();
         if (icon) icon.classList.remove('loading-spinner');
         btn.disabled = false;
         btn.dataset.busy = '0';
@@ -11705,6 +11720,23 @@ function bindReportsAndMoreEvents() {
       renderMemberSupportMessages(memberSupportMessages);
     } catch (err) {
       memberSupportMessages = memberSupportMessages.filter((m) => m.id !== tempId);
+      if (noteEl && !noteEl.value) noteEl.value = note;
+      renderMemberSupportMessages(memberSupportMessages);
+      showToast(err.message || 'Gagal mengirim pesan.', 'error');
+    }
+  });
+
+  $('rep-period')?.addEventListener('change', () => {
+    const isCustom = $('rep-period').value === 'custom';
+    $('rep-custom-dates')?.classList.toggle('hidden', !isCustom);
+    if (isCustom && !$('rep-start').value) {
+      const now = new Date();
+      $('rep-start').value = toLocalDateKey(new Date(now.getFullYear(), now.getMonth(), 1));
+      $('rep-end').value = toLocalDateKey(now);
+    }
+    renderReportsView();
+  });
+  ['rep-start', 'rep-end', 'rep-inc-summary', 'rep-inc-tx', 'rep-inc-assets', 'rep-inc-budgets'].forEach((id) => {
     $(id)?.addEventListener('change', renderReportsView);
   });
 
