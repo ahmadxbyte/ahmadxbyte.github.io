@@ -7305,6 +7305,7 @@ function bindAdminEvents() {
       if (!activeGroup) {
         nameEl.textContent = 'Belum Ada Percakapan';
         metaEl.textContent = 'Pesan dari member akan muncul di sini.';
+        boxEl.dataset.renderedSig = '';
         boxEl.innerHTML = '<div class="muted" style="font-size:0.82rem">Tidak ada pesan.</div>';
       } else {
         nameEl.textContent = activeGroup.user_name;
@@ -7317,77 +7318,11 @@ function bindAdminEvents() {
           ))
           : activeGroup.msgs;
 
-        if (!visibleMsgs.length) {
-          boxEl.dataset.renderedSig = '__empty__';
-          boxEl.innerHTML = '<div class="muted" style="font-size:0.82rem">Tidak ada pesan yang cocok dengan pencarian.</div>';
-        } else {
-          const sig = visibleMsgs.map((m) => `${m.id || ''}:${m.attachment_file_id || ''}:${m.local_thumb ? 1 : 0}:${m.message || ''}`).join('|');
-          if (boxEl.dataset.renderedSig !== sig) {
-            boxEl.dataset.renderedSig = sig;
-            const emptyEl = boxEl.querySelector('.muted');
-            if (emptyEl) emptyEl.remove();
-
-            const existingMap = new Map();
-            Array.from(boxEl.children).forEach((child) => {
-              const id = child.getAttribute('data-msg-id');
-              if (id) existingMap.set(id, child);
-            });
-
-            const validIds = new Set(visibleMsgs.map((m) => m.id));
-            existingMap.forEach((el, id) => {
-              if (!validIds.has(id) && !id.startsWith('temp_')) {
-                el.remove();
-                existingMap.delete(id);
-              }
-            });
-
-            let shouldScroll = false;
-            visibleMsgs.forEach((m) => {
-              const topicText = m.sender !== 'admin' ? String(m.topic || '').trim() : '';
-              const bubbleClass = `chat-bubble ${m.sender === 'admin' ? 'from-user' : 'from-admin'}`;
-              const inner = `
-                ${topicText ? `<div class="chat-bubble-topic"><strong>${escapeHtml(topicText)}</strong></div>` : ''}
-                <div class="chat-bubble-text">${escapeHtml(m.message)}</div>
-                ${renderChatAttachmentHtml_(m)}
-                <span class="chat-bubble-meta">${m.sender === 'admin' ? 'Admin' : escapeHtml(activeGroup.user_name)} • ${escapeHtml(String(m.created_at || '').slice(0, 16).replace('T', ' '))}</span>
-              `;
-
-              let el = existingMap.get(m.id);
-              if (!el && m.sender === 'admin') {
-                const tempEl = boxEl.querySelector('.chat-bubble[data-msg-id^="temp_"]');
-                if (tempEl) {
-                  el = tempEl;
-                  el.setAttribute('data-msg-id', m.id);
-                }
-              }
-
-              if (el) {
-                const contentSig = `${m.message}|${m.attachment_file_id || ''}|${m.local_thumb ? 1 : 0}`;
-                if (el.dataset.contentSig !== contentSig) {
-                  el.className = bubbleClass;
-                  el.innerHTML = inner;
-                  el.dataset.contentSig = contentSig;
-                }
-              } else {
-                el = document.createElement('div');
-                el.className = bubbleClass;
-                el.setAttribute('data-msg-id', m.id);
-                el.dataset.contentSig = `${m.message}|${m.attachment_file_id || ''}|${m.local_thumb ? 1 : 0}`;
-                el.innerHTML = inner;
-                boxEl.appendChild(el);
-                shouldScroll = true;
-              }
-            });
-
-            boxEl.querySelectorAll('.chat-bubble[data-msg-id^="temp_"]').forEach((t) => {
-              if (!validIds.has(t.getAttribute('data-msg-id'))) t.remove();
-            });
-
-            if (shouldScroll || visibleMsgs[visibleMsgs.length - 1]?.sender === 'admin') {
-              boxEl.scrollTop = boxEl.scrollHeight;
-            }
-          }
-        }
+        reconcileChatThread_(boxEl, visibleMsgs, {
+          isAdmin: true,
+          emptyText: 'Tidak ada pesan yang cocok dengan pencarian.',
+          userName: activeGroup.user_name,
+        });
       }
     }
   };
@@ -7492,6 +7427,11 @@ function bindAdminEvents() {
   const clearAdminChatAttachment = () => {
     pendingAdminChatAttachment = null;
     if ($('admin-chat-attach-input')) $('admin-chat-attach-input').value = '';
+    const thumb = $('admin-chat-attach-thumb');
+    if (thumb) {
+      thumb.src = '';
+      thumb.classList.add('hidden');
+    }
     if ($('admin-chat-attach-preview')) $('admin-chat-attach-preview').classList.add('hidden');
   };
 
@@ -7511,8 +7451,8 @@ function bindAdminEvents() {
       if ($('admin-chat-attach-name')) $('admin-chat-attach-name').textContent = file.name;
       const thumb = $('admin-chat-attach-thumb');
       if (thumb) {
-        if (String(pendingSupportAttachment.mimeType || '').startsWith('image/')) {
-          thumb.src = `data:${pendingSupportAttachment.mimeType};base64,${pendingSupportAttachment.base64}`;
+        if (String(pendingAdminChatAttachment.mimeType || '').startsWith('image/')) {
+          thumb.src = `data:${pendingAdminChatAttachment.mimeType};base64,${pendingAdminChatAttachment.base64}`;
           thumb.classList.remove('hidden');
         } else {
           thumb.src = '';
@@ -8102,6 +8042,10 @@ function isBeta103Active() {
   return compareSemver(getEffectiveAppVersion(), '1.0.3-beta.1') >= 0;
 }
 
+function isBeta103b2Active() {
+  return compareSemver(getEffectiveAppVersion(), '1.0.3-beta.2') >= 0;
+}
+
 const LIQUID_DOCK_VERSION = '1.0.3-beta.1';
 const LIQUID_DOCK_THEMES = ['liquidglass', 'glassesbubble'];
 const LIQUID_DOCK_TINT_KEY = 'mm_liquid_dock_tint_v1';
@@ -8112,7 +8056,9 @@ function isLiquidDockTheme_() {
 }
 
 function isLiquidDockActive_() {
-  return getEffectiveAppVersion() === LIQUID_DOCK_VERSION && isLiquidDockTheme_();
+  if (!isLiquidDockTheme_()) return false;
+  if (document.documentElement.classList.contains('admin-panel-active')) return true;
+  return compareSemver(getEffectiveAppVersion(), LIQUID_DOCK_VERSION) >= 0;
 }
 
 function getLiquidDockTint_() {
@@ -8163,6 +8109,7 @@ function syncLiquidDockGate_() {
 function syncBetaUiClass() {
   try {
     document.documentElement.classList.toggle('beta-103-active', isBeta103Active());
+    document.documentElement.classList.toggle('beta-103-b2-active', isBeta103b2Active());
     syncLiquidDockGate_();
   } catch {}
 }
@@ -11101,30 +11048,54 @@ function isImageAttachment_(name, mime) {
 
 window._chatThumbCache = window._chatThumbCache || new Map();
 
-function renderChatAttachmentHtml_(m) {
+window._mmThumbFallback_ = function (img) {
+  if (!img) return;
+  const stage = Number(img.dataset.fbStage || '0');
+  const id = img.dataset.attId || '';
+  if (!id || String(img.src || '').startsWith('data:')) {
+    img.onerror = null;
+    img.classList.add('thumb-failed');
+    return;
+  }
+  if (stage === 0) {
+    img.dataset.fbStage = '1';
+    img.src = `https://lh3.googleusercontent.com/d/${encodeURIComponent(id)}=w400`;
+  } else if (stage === 1) {
+    img.dataset.fbStage = '2';
+    img.src = `https://drive.google.com/uc?export=view&id=${encodeURIComponent(id)}`;
+  } else {
+    img.onerror = null;
+    img.classList.add('thumb-failed');
+  }
+};
+
+function renderChatAttachmentHtml_(m, allowEnhanced = true) {
   if (!m || (!m.attachment_url && !m.attachment_file_id && !m.local_thumb)) return '';
-  const fileId = escapeHtml(extractDriveFileId_(m));
+  const rawId = extractDriveFileId_(m);
+  const fileId = escapeHtml(rawId);
   const url = escapeHtml(String(m.attachment_url || ''));
   const name = escapeHtml(String(m.attachment_name || 'Lampiran File'));
   const mime = escapeHtml(String(m.attachment_mime || ''));
+  if (!allowEnhanced) {
+    if (!url) return '';
+    return `<div class="chat-bubble-attachment"><a class="chat-bubble-att-link" href="${url}" target="_blank" rel="noopener noreferrer"><svg class="icon-paperclip" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 6.5l-7 7c-1.1 1.1-1.1 2.9 0 4 1.1 1.1 2.9 1.1 4 0l7-7c2-2 2-5.2 0-7.2s-5.2-2-7.2 0l-6.5 6.5c-1.5 1.5-1.5 3.9 0 5.4 1.5 1.5 3.9 1.5 5.4 0l6-6"/></svg> ${name}</a></div>`;
+  }
   const isImg = isImageAttachment_(m.attachment_name, m.attachment_mime);
-
   let thumbSrc = '';
   if (isImg) {
     if (m.local_thumb) {
       thumbSrc = m.local_thumb;
-      if (fileId) window._chatThumbCache.set(fileId, thumbSrc);
-    } else if (fileId && window._chatThumbCache.has(fileId)) {
-      thumbSrc = window._chatThumbCache.get(fileId);
-    } else if (fileId) {
-      thumbSrc = `https://drive.google.com/thumbnail?id=${fileId}&sz=w400`;
+      if (rawId) window._chatThumbCache.set(rawId, thumbSrc);
+    } else if (rawId && window._chatThumbCache.has(rawId)) {
+      thumbSrc = window._chatThumbCache.get(rawId);
+    } else if (rawId) {
+      thumbSrc = `https://drive.google.com/thumbnail?id=${encodeURIComponent(rawId)}&sz=w400`;
     }
   }
-
   const thumbHtml = (isImg && thumbSrc)
-    ? `<img class="chat-bubble-thumb-img" src="${thumbSrc}" alt="${name}" loading="lazy" onerror="this.onerror=null;this.classList.add('thumb-failed')">`
+    ? `<img class="chat-bubble-thumb-img" src="${thumbSrc}" alt="${name}" decoding="async" data-att-id="${fileId}" onerror="window._mmThumbFallback_(this)">`
     : '';
-  return `<div class="chat-bubble-attachment"><button type="button" class="chat-bubble-thumb-btn" data-att-id="${fileId}" data-att-url="${url}" data-att-name="${name}" data-att-mime="${mime}" data-has-local="${m.local_thumb ? '1' : ''}">${thumbHtml}<span class="chat-bubble-thumb-name"><svg class="icon-paperclip" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 6.5l-7 7c-1.1 1.1-1.1 2.9 0 4 1.1 1.1 2.9 1.1 4 0l7-7c2-2 2-5.2 0-7.2s-5.2-2-7.2 0l-6.5 6.5c-1.5 1.5-1.5 3.9 0 5.4 1.5 1.5 3.9 1.5 5.4 0l6-6"/></svg> ${name}</span></button></div>`;
+  return `<div class="chat-bubble-attachment"><button type="button" class="chat-bubble-thumb-btn" data-att-id="${fileId}" data-att-url="${url}" data-att-name="${name}" data-att-mime="${mime}">${thumbHtml}<span class="chat-bubble-thumb-name"><svg class="icon-paperclip" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 6.5l-7 7c-1.1 1.1-1.1 2.9 0 4 1.1 1.1 2.9 1.1 4 0l7-7c2-2 2-5.2 0-7.2s-5.2-2-7.2 0l-6.5 6.5c-1.5 1.5-1.5 3.9 0 5.4 1.5 1.5 3.9 1.5 5.4 0l6-6"/></svg> ${name}</span></button></div>`;
 }
 
 function openAttachmentPreviewModal_(fileId, url, name, mime) {
@@ -11136,6 +11107,18 @@ function openAttachmentPreviewModal_(fileId, url, name, mime) {
   bodyEl.innerHTML = '';
   const isImg = isImageAttachment_(name, mime);
   const cachedThumb = (fileId && window._chatThumbCache.has(fileId)) ? window._chatThumbCache.get(fileId) : '';
+  const mountIframeFallback = () => {
+    bodyEl.innerHTML = '';
+    const src = fileId
+      ? `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/preview`
+      : url;
+    if (!src) return;
+    const iframe = document.createElement('iframe');
+    iframe.src = src;
+    iframe.style.cssText = 'width:100%;height:70dvh;border:0;border-radius:8px;background:#fff;';
+    iframe.allow = 'autoplay';
+    bodyEl.appendChild(iframe);
+  };
   if (isImg && cachedThumb) {
     const img = document.createElement('img');
     img.src = cachedThumb;
@@ -11147,18 +11130,15 @@ function openAttachmentPreviewModal_(fileId, url, name, mime) {
     img.src = `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w1600`;
     img.alt = name || 'Lampiran';
     img.style.cssText = 'max-width:100%;max-height:74dvh;object-fit:contain;border-radius:8px;';
+    let stage = 0;
+    img.onerror = () => {
+      stage += 1;
+      if (stage === 1) img.src = `https://lh3.googleusercontent.com/d/${encodeURIComponent(fileId)}=w1600`;
+      else { img.onerror = null; mountIframeFallback(); }
+    };
     bodyEl.appendChild(img);
-  } else if (fileId) {
-    const iframe = document.createElement('iframe');
-    iframe.src = `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/preview`;
-    iframe.style.cssText = 'width:100%;height:70dvh;border:0;border-radius:8px;background:#fff;';
-    iframe.allow = 'autoplay';
-    bodyEl.appendChild(iframe);
-  } else if (url) {
-    const iframe = document.createElement('iframe');
-    iframe.src = url;
-    iframe.style.cssText = 'width:100%;height:70dvh;border:0;border-radius:8px;background:#fff;';
-    bodyEl.appendChild(iframe);
+  } else {
+    mountIframeFallback();
   }
   modal.classList.remove('hidden');
 }
@@ -11203,27 +11183,36 @@ document.addEventListener('click', (e) => {
 function clearPendingSupportAttachment() {
   pendingSupportAttachment = null;
   if ($('support-attach-input')) $('support-attach-input').value = '';
+  const thumb = $('support-attach-thumb');
+  if (thumb) {
+    thumb.src = '';
+    thumb.classList.add('hidden');
+  }
   if ($('support-attach-preview')) $('support-attach-preview').classList.add('hidden');
 }
 
-function renderMemberSupportMessages(msgs) {
-  const threadEl = $('support-chat-thread');
-  if (!threadEl) return;
+function reconcileChatThread_(containerEl, msgs, opts = {}) {
+  if (!containerEl) return;
+  const isAdmin = Boolean(opts.isAdmin);
+  const allowEnhanced = isAdmin || isBeta103b2Active();
+  const emptyText = opts.emptyText || 'Belum ada pesan. Kirim pesan untuk menghubungi Admin.';
   if (!msgs || !msgs.length) {
-    if (threadEl.dataset.renderedSig === '__empty__') return;
-    threadEl.dataset.renderedSig = '__empty__';
-    threadEl.innerHTML = '<div class="muted" style="font-size:0.82rem">Belum ada pesan. Kirim pesan untuk menghubungi Admin.</div>';
+    if (containerEl.dataset.renderedSig === `__empty__:${emptyText}`) return;
+    containerEl.dataset.renderedSig = `__empty__:${emptyText}`;
+    containerEl.innerHTML = `<div class="muted" style="font-size:0.82rem">${escapeHtml(emptyText)}</div>`;
     return;
   }
-  const sig = msgs.map((m) => `${m.id || ''}:${m.attachment_file_id || ''}:${m.local_thumb ? 1 : 0}:${m.message || ''}`).join('|');
-  if (threadEl.dataset.renderedSig === sig) return;
-  threadEl.dataset.renderedSig = sig;
 
-  const emptyEl = threadEl.querySelector('.muted');
+  const sig = `${allowEnhanced ? 1 : 0}|` + msgs.map((m) => `${m.id || ''}:${extractDriveFileId_(m)}:${m.message || ''}`).join('|');
+  if (containerEl.dataset.renderedSig === sig) return;
+  const wasEmpty = containerEl.querySelectorAll('.chat-bubble').length === 0;
+  containerEl.dataset.renderedSig = sig;
+
+  const emptyEl = containerEl.querySelector('.muted');
   if (emptyEl) emptyEl.remove();
 
   const existingMap = new Map();
-  Array.from(threadEl.children).forEach((child) => {
+  Array.from(containerEl.children).forEach((child) => {
     const id = child.getAttribute('data-msg-id');
     if (id) existingMap.set(id, child);
   });
@@ -11236,57 +11225,88 @@ function renderMemberSupportMessages(msgs) {
     }
   });
 
-  let shouldScroll = false;
+  const ownSender = isAdmin ? 'admin' : 'user';
+  let appended = false;
   msgs.forEach((m) => {
+    const rawId = extractDriveFileId_(m);
     const topicText = m.sender !== 'admin' ? String(m.topic || '').trim() : '';
-    const bubbleClass = `chat-bubble ${m.sender === 'user' ? 'from-user' : 'from-admin'}`;
-    const inner = `
-      ${topicText ? `<div class="chat-bubble-topic"><strong>${escapeHtml(topicText)}</strong></div>` : ''}
-      <div class="chat-bubble-text">${escapeHtml(m.message)}</div>
-      ${renderChatAttachmentHtml_(m)}
-      <span class="chat-bubble-meta">${m.sender === 'admin' ? 'Admin' : 'Anda'} • ${escapeHtml(String(m.created_at || '').slice(0, 16).replace('T', ' '))}</span>
-    `;
+    const isSelf = isAdmin ? m.sender === 'admin' : m.sender === 'user';
+    const bubbleClass = `chat-bubble ${isSelf ? 'from-user' : 'from-admin'}`;
+    const senderLabel = m.sender === 'admin' ? 'Admin' : (isAdmin ? escapeHtml(opts.userName || 'Member') : 'Anda');
+    const metaText = `${senderLabel} • ${String(m.created_at || '').slice(0, 16).replace('T', ' ')}`;
+    const contentSig = `${allowEnhanced ? 1 : 0}|${m.message || ''}|${rawId}|${m.attachment_name || ''}`;
 
     let el = existingMap.get(m.id);
-    if (!el && m.sender === 'user') {
-      const tempEl = threadEl.querySelector('.chat-bubble[data-msg-id^="temp_"]');
+    let adopted = false;
+    if (!el && m.sender === ownSender) {
+      const tempEl = containerEl.querySelector('.chat-bubble[data-msg-id^="temp_"]');
       if (tempEl) {
         el = tempEl;
         el.setAttribute('data-msg-id', m.id);
+        adopted = true;
       }
     }
 
     if (el) {
-      const contentSig = `${m.message}|${m.attachment_file_id || ''}|${m.local_thumb ? 1 : 0}`;
-      if (el.dataset.contentSig !== contentSig) {
+      const hasThumbImg = el.querySelector('.chat-bubble-thumb-img');
+      if (adopted && hasThumbImg) {
+        const btn = el.querySelector('.chat-bubble-thumb-btn');
+        if (btn) {
+          btn.setAttribute('data-att-id', rawId);
+          btn.setAttribute('data-att-url', String(m.attachment_url || ''));
+          btn.setAttribute('data-att-mime', String(m.attachment_mime || ''));
+        }
+        hasThumbImg.dataset.attId = rawId;
+        const metaEl = el.querySelector('.chat-bubble-meta');
+        if (metaEl) metaEl.textContent = metaText;
+        el.dataset.contentSig = contentSig;
+      } else if (el.dataset.contentSig !== contentSig) {
         el.className = bubbleClass;
-        el.innerHTML = inner;
+        el.innerHTML = `
+          ${topicText ? `<div class="chat-bubble-topic"><strong>${escapeHtml(topicText)}</strong></div>` : ''}
+          <div class="chat-bubble-text">${escapeHtml(m.message)}</div>
+          ${renderChatAttachmentHtml_(m, allowEnhanced)}
+          <span class="chat-bubble-meta">${escapeHtml(metaText)}</span>
+        `;
         el.dataset.contentSig = contentSig;
       }
     } else {
       el = document.createElement('div');
       el.className = bubbleClass;
       el.setAttribute('data-msg-id', m.id);
-      el.dataset.contentSig = `${m.message}|${m.attachment_file_id || ''}|${m.local_thumb ? 1 : 0}`;
-      el.innerHTML = inner;
-      threadEl.appendChild(el);
-      shouldScroll = true;
+      el.dataset.contentSig = contentSig;
+      el.innerHTML = `
+        ${topicText ? `<div class="chat-bubble-topic"><strong>${escapeHtml(topicText)}</strong></div>` : ''}
+        <div class="chat-bubble-text">${escapeHtml(m.message)}</div>
+        ${renderChatAttachmentHtml_(m, allowEnhanced)}
+        <span class="chat-bubble-meta">${escapeHtml(metaText)}</span>
+      `;
+      containerEl.appendChild(el);
+      appended = true;
     }
   });
 
-  threadEl.querySelectorAll('.chat-bubble[data-msg-id^="temp_"]').forEach((t) => {
+  containerEl.querySelectorAll('.chat-bubble[data-msg-id^="temp_"]').forEach((t) => {
     if (!validIds.has(t.getAttribute('data-msg-id'))) t.remove();
   });
 
-  if (shouldScroll || msgs[msgs.length - 1]?.sender === 'user') {
-    threadEl.scrollTop = threadEl.scrollHeight;
+  if (wasEmpty || appended) {
+    containerEl.scrollTop = containerEl.scrollHeight;
   }
+}
+
+function renderMemberSupportMessages(msgs) {
+  reconcileChatThread_($('support-chat-thread'), msgs, {
+    isAdmin: false,
+    emptyText: 'Belum ada pesan. Kirim pesan untuk menghubungi Admin.',
+  });
 }
 
 async function loadMemberSupportChat() {
   const threadEl = $('support-chat-thread');
   if (!threadEl) return;
   if (!state.token || !isOnlineMode()) {
+    threadEl.dataset.renderedSig = '';
     threadEl.innerHTML = '<div class="muted" style="font-size:0.82rem">Chat Support Admin membutuhkan koneksi internet &amp; akun login.</div>';
     return;
   }
@@ -11300,6 +11320,7 @@ async function loadMemberSupportChat() {
     }
   } catch {}
   if (!hasCache) {
+    threadEl.dataset.renderedSig = '';
     threadEl.innerHTML = '<div class="muted" style="font-size:0.82rem">Memuat riwayat percakapan...</div>';
   }
   try {
@@ -11310,6 +11331,7 @@ async function loadMemberSupportChat() {
     renderMemberSupportMessages(memberSupportMessages);
   } catch (err) {
     if (!hasCache) {
+      threadEl.dataset.renderedSig = '';
       threadEl.innerHTML = `<div class="muted" style="font-size:0.82rem">${escapeHtml(err.message || 'Gagal memuat chat.')}</div>`;
     }
   }
@@ -11330,7 +11352,7 @@ function openSupportModal() {
     `;
   }
   clearPendingSupportAttachment();
-  const canAttachDrive = isBeta103Active() && getTierRank() >= 2;
+  const canAttachDrive = isBeta103b2Active() && getTierRank() >= 2;
   $('support-attach-wrap')?.classList.toggle('hidden', !canAttachDrive);
   syncSearchSelect($('support-topic'));
   if ($('support-note')) $('support-note').value = '';
@@ -11407,7 +11429,7 @@ function bindReportsAndMoreEvents() {
     const topic = $('support-topic')?.value || 'Bantuan Aplikasi';
     const noteEl = $('support-note');
     const note = (noteEl?.value || '').trim();
-    const att = (isBeta103Active() && getTierRank() >= 2) ? pendingSupportAttachment : null;
+    const att = (isBeta103b2Active() && getTierRank() >= 2) ? pendingSupportAttachment : null;
     if (!note && !att) {
       showToast('Tulis pesan atau lampirkan file terlebih dahulu.', 'info');
       return;

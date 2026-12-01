@@ -1410,12 +1410,13 @@
                 <div id="admin-chat-thread-box" class="support-chat-thread" style="min-height:240px;max-height:360px"></div>
                 <form id="admin-chat-reply-form" class="stack-form" style="margin-top:10px">
                   <div id="admin-chat-attach-preview" class="chat-attach-preview hidden">
+                    <img id="admin-chat-attach-thumb" class="chat-attach-preview-thumb hidden" alt="Pratinjau lampiran" title="Klik untuk lihat penuh" style="cursor:pointer"/>
                     <span id="admin-chat-attach-name"></span>
                     <button type="button" id="btn-admin-chat-attach-clear" class="icon-btn" aria-label="Hapus lampiran">✕</button>
                   </div>
                   <div style="display:flex;gap:8px;align-items:flex-end">
                     <input type="file" id="admin-chat-attach-input" class="hidden" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt"/>
-                    <button type="button" id="btn-admin-chat-attach" class="btn btn-outline" title="Lampirkan file ke Drive Admin" aria-label="Lampirkan file"><svg class="icon-paperclip" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em"><path d="M16.5 6.5l-7 7c-1.1 1.1-1.1 2.9 0 4 1.1 1.1 2.9 1.1 4 0l7-7c2-2 2-5.2 0-7.2s-5.2-2-7.2 0l-6.5 6.5c-1.5 1.5-1.5 3.9 0 5.4 1.5 1.5 3.9 1.5 5.4 0l6-6"/></svg></button>
+                    <button type="button" id="btn-admin-chat-attach" class="btn btn-outline" title="Lampirkan file ke Drive Admin" aria-label="Lampirkan file"><svg class="icon-paperclip" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 6.5l-7 7c-1.1 1.1-1.1 2.9 0 4 1.1 1.1 2.9 1.1 4 0l7-7c2-2 2-5.2 0-7.2s-5.2-2-7.2 0l-6.5 6.5c-1.5 1.5-1.5 3.9 0 5.4 1.5 1.5 3.9 1.5 5.4 0l6-6"/></svg></button>
                     <textarea id="admin-chat-reply-input" rows="2" placeholder="Tulis balasan untuk member..." style="flex:1"></textarea>
                     <button type="submit" id="btn-admin-chat-send" class="btn btn-primary">Balas</button>
                   </div>
@@ -2500,6 +2501,7 @@
     <!-- MODAL: SUPPORT CHAT 2 ARAH -->
     <div id="modal-support" class="modal hidden" role="dialog" aria-modal="true">
       <div class="modal-card sm">
+        <div id="support-user-summary" class="kpi-detail-stat" style="padding:8px 12px;border-radius:12px;margin-bottom:8px"></div>
         <div id="support-chat-thread" class="support-chat-thread"></div>
         <form id="support-form" class="stack-form" style="margin-top:10px">
           <div id="support-attach-preview" class="chat-attach-preview hidden">

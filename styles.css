@@ -5776,12 +5776,15 @@ html[data-liquid-dock="on"] .dock-ripple {
   border-radius: 8px;
   flex-shrink: 0;
 }
-#modal-support {
+html.beta-103-b2-active #modal-support {
   padding: 0 !important;
   align-items: stretch !important;
   justify-content: stretch !important;
 }
-#modal-support .modal-card.sm {
+html.beta-103-b2-active #modal-support #support-user-summary {
+  display: none !important;
+}
+html.beta-103-b2-active #modal-support .modal-card.sm {
   width: 100vw !important;
   max-width: 100vw !important;
   height: 100dvh !important;
@@ -5792,13 +5795,13 @@ html[data-liquid-dock="on"] .dock-ripple {
   flex-direction: column;
   padding: calc(14px + env(safe-area-inset-top, 0px)) 14px calc(14px + env(safe-area-inset-bottom, 0px)) !important;
 }
-#modal-support .support-chat-thread {
+html.beta-103-b2-active #modal-support .support-chat-thread {
   flex: 1 1 auto;
   min-height: 0;
   max-height: none !important;
   overflow-y: auto;
 }
-#modal-support #support-form {
+html.beta-103-b2-active #modal-support #support-form {
   flex-shrink: 0;
 }
 .chat-bubble-attachment {
@@ -5839,11 +5842,14 @@ html[data-liquid-dock="on"] .dock-ripple {
   width: 100%;
   max-width: 206px;
   max-height: 160px;
-  min-height: 80px;
+  height: auto;
   object-fit: cover;
   border-radius: 8px;
   display: block;
-  background: rgba(148, 163, 184, 0.15);
+  background: rgba(148, 163, 184, 0.12);
+}
+.chat-bubble-thumb-img.thumb-failed {
+  display: none !important;
 }
 .chat-bubble-thumb-name {
   display: inline-flex;
