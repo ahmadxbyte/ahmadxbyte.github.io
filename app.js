@@ -1400,7 +1400,7 @@ async function apiCall(action, payload = {}) {
   }
   let res;
   const isHeavyAction = action === 'uploadDocument' || action === 'sendReportEmail' || action === 'aiAssist' || action === 'aiAnalyzeReceipt';
-  const timeoutMs = isHeavyAction ? 45000 : 18000;
+  const timeoutMs = isHeavyAction ? 60000 : 45000;
   const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timerId = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
   try {
@@ -1481,6 +1481,7 @@ function logout() {
   state.assets = [];
   localStorage.removeItem(STORAGE_KEYS.token);
   localStorage.removeItem(STORAGE_KEYS.user);
+  document.documentElement.classList.remove('mm-has-session');
   $('app-view').classList.add('hidden');
   $('auth-view').classList.remove('hidden');
   if (typeof applyI18n === 'function') applyI18n();
@@ -1552,7 +1553,7 @@ async function enterApp() {
     _isEnteringApp = false;
     (async () => {
       try {
-        await loadAllData();
+        await loadAllData(false, true);
         renderTrialBanner();
         renderBiometricUi();
         updateOfflineUiIndicators();
@@ -2133,13 +2134,13 @@ function applyAllData_(data, persistProfile = true) {
   renderAll();
 }
 
-async function loadAllData(rethrow = false) {
+async function loadAllData(rethrow = false, silent = false) {
   try {
     const data = await apiCall('getAll');
     applyAllData_(data, true);
   } catch (err) {
     if (rethrow) throw err;
-    showToast(err.message, 'error');
+    if (!silent) showToast(err.message, 'error');
   }
 }
 
