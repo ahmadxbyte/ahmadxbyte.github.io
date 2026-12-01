@@ -6452,47 +6452,6 @@ html.beta-200-active .settings-grid .panel.v2-acc-collapsed > :not(.v2-acc-head)
   margin-bottom: 12px;
 }
 
-@media (max-width: 768px) {
-  html.beta-200-active #view-dashboard .data-table thead,
-  html.beta-200-active #tx-table-panel .data-table thead {
-    display: none;
-  }
-  html.beta-200-active #view-dashboard .data-table,
-  html.beta-200-active #view-dashboard .data-table tbody,
-  html.beta-200-active #tx-table-panel .data-table,
-  html.beta-200-active #tx-table-panel .data-table tbody {
-    display: block;
-    width: 100%;
-  }
-  html.beta-200-active #view-dashboard .data-table tbody tr,
-  html.beta-200-active #tx-table-panel .data-table tbody tr {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px 10px;
-    padding: 12px;
-    margin-bottom: 10px;
-    border-radius: 14px;
-    background: var(--surface-alt, rgba(148, 163, 184, 0.08));
-    border: 1px solid var(--border, rgba(148, 163, 184, 0.18));
-  }
-  html.beta-200-active #view-dashboard .data-table tbody td,
-  html.beta-200-active #tx-table-panel .data-table tbody td {
-    display: inline-flex;
-    align-items: center;
-    padding: 0;
-    border: 0;
-    font-size: 0.84rem;
-  }
-  html.beta-200-active #view-dashboard .data-table tbody td.text-right,
-  html.beta-200-active #tx-table-panel .data-table tbody td.text-right {
-    margin-left: auto;
-    font-weight: 700;
-    font-size: 0.94rem;
-  }
-}
-
 /* =========================================================
    Theme: Galaxy (Cosmic Extra)
    ========================================================= */
