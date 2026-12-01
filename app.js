@@ -1892,9 +1892,14 @@ function applyTierVisibility() {
   const v101On = isV101Active();
   const gtaAllowed = v101On && rank >= 3;
   const auroraAllowed = isBeta200Active() && rank >= 3;
+  const handdrawnAllowed = !isBeta200Active();
   document.querySelectorAll('select option[value="gtavi"]').forEach((opt) => {
     opt.hidden = !gtaAllowed;
     opt.disabled = !gtaAllowed;
+  });
+  document.querySelectorAll('select option[value="handdrawn"]').forEach((opt) => {
+    opt.hidden = !handdrawnAllowed;
+    opt.disabled = !handdrawnAllowed;
   });
   document.querySelectorAll('select option[value="aurora"]').forEach((opt) => {
     opt.hidden = !auroraAllowed;
@@ -1909,7 +1914,7 @@ function applyTierVisibility() {
   if (uiStyleSelect && uiStyleSelect.closest('.field')) {
     uiStyleSelect.closest('.field').classList.toggle('hidden', rank < 2);
     const curUi = localStorage.getItem(UI_STYLE_KEY);
-    if ((rank < 2 && curUi !== 'neumorphism') || (!gtaAllowed && curUi === 'gtavi') || (!auroraAllowed && (curUi === 'aurora' || curUi === 'galaxy'))) {
+    if ((rank < 2 && curUi !== 'neumorphism') || (!gtaAllowed && curUi === 'gtavi') || (!handdrawnAllowed && curUi === 'handdrawn') || (!auroraAllowed && (curUi === 'aurora' || curUi === 'galaxy'))) {
       applyUiStyle('neumorphism');
     }
     syncSearchSelect(uiStyleSelect);
@@ -6688,7 +6693,8 @@ function syncThemeColorMeta() {
 }
 
 function applyUiStyle(style) {
-  const allowed = ['liquidglass', 'glassesbubble', 'handdrawn'];
+  const allowed = ['liquidglass', 'glassesbubble'];
+  if (!isBeta200Active()) allowed.push('handdrawn');
   if (isV101Active()) allowed.push('gtavi');
   if (isBeta200Active()) allowed.push('aurora');
   const normalizedStyle = style === 'galaxy' ? 'aurora' : style;
