@@ -6955,6 +6955,34 @@ html.beta-200-active .v2-settings-subtabs::-webkit-scrollbar {
   display: none;
 }
 
+/* v2.0.0-beta.1 Structural Element & Card Placement */
+html.beta-200-active #view-dashboard .kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+html.beta-200-active #view-dashboard .kpi-grid .kpi-card.highlight {
+  grid-column: 1 / -1;
+}
+html.beta-200-active #view-transactions .tx-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+html.beta-200-active #view-transactions .tx-toolbar input[type="search"],
+html.beta-200-active #view-transactions .tx-toolbar input[type="text"] {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+html.beta-200-active #view-wallets .view-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 #modal-loading {
   opacity: 1;
   transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1);
