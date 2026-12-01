@@ -1847,13 +1847,25 @@ function applyTierVisibility() {
   const uiStyleSelect = $('set-ui-style');
   const v101On = isV101Active();
   const gtaAllowed = v101On && rank >= 3;
+  const galaxyAllowed = isBeta200Active() && rank >= 3;
   document.querySelectorAll('select option[value="gtavi"]').forEach((opt) => {
     opt.hidden = !gtaAllowed;
     opt.disabled = !gtaAllowed;
   });
+  document.querySelectorAll('select option[value="galaxy"]').forEach((opt) => {
+    opt.hidden = !galaxyAllowed;
+    opt.disabled = !galaxyAllowed;
+  });
+  if (isBeta200Active() && !localStorage.getItem('mm_v2_theme_init')) {
+    if (!localStorage.getItem('mm_user_picked_theme')) {
+      applyUiStyle(rank >= 3 ? 'galaxy' : 'neumorphism');
+    }
+    try { localStorage.setItem('mm_v2_theme_init', '1'); } catch {}
+  }
   if (uiStyleSelect && uiStyleSelect.closest('.field')) {
     uiStyleSelect.closest('.field').classList.toggle('hidden', rank < 2);
-    if ((rank < 2 && localStorage.getItem(UI_STYLE_KEY) !== 'neumorphism') || (!gtaAllowed && localStorage.getItem(UI_STYLE_KEY) === 'gtavi')) {
+    const curUi = localStorage.getItem(UI_STYLE_KEY);
+    if ((rank < 2 && curUi !== 'neumorphism') || (!gtaAllowed && curUi === 'gtavi') || (!galaxyAllowed && curUi === 'galaxy')) {
       applyUiStyle('neumorphism');
     }
     syncSearchSelect(uiStyleSelect);
@@ -5928,12 +5940,14 @@ function bindEvents() {
   });
 
   $('set-ui-style').addEventListener('change', (e) => {
+    try { localStorage.setItem('mm_user_picked_theme', '1'); } catch {}
     applyUiStyle(e.target.value);
     const labels = {
       liquidglass: 'Tema Apple Liquid Glass aktif.',
       glassesbubble: 'Tema Glasses Bubble aktif.',
       handdrawn: 'Tema Hand-drawn (Sketchbook) aktif.',
       gtavi: 'Tema GTA VI (Vice Neon) aktif.',
+      galaxy: 'Tema Galaxy (Cosmic Extra) aktif.',
       neumorphism: 'Tema Neumorphism aktif.',
     };
     showToast(labels[e.target.value] || 'Tema diperbarui.', 'success');
@@ -6494,6 +6508,7 @@ function syncThemeColorMeta() {
     neumorphism: { light: '#e6ebf2', dark: '#1e232a' },
     handdrawn: { light: '#fdfbf7', dark: '#1c1917' },
     gtavi: { light: '#fff1f5', dark: '#0c0618' },
+    galaxy: { light: '#eef2ff', dark: '#060714' },
   };
   const color = (map[ui] && map[ui][theme]) || '#059669';
   meta.setAttribute('content', color);
@@ -6508,16 +6523,16 @@ function syncThemeColorMeta() {
 }
 
 function applyUiStyle(style) {
-  const allowed = isV101Active()
-    ? ['liquidglass', 'glassesbubble', 'handdrawn', 'gtavi']
-    : ['liquidglass', 'glassesbubble', 'handdrawn'];
+  const allowed = ['liquidglass', 'glassesbubble', 'handdrawn'];
+  if (isV101Active()) allowed.push('gtavi');
+  if (isBeta200Active()) allowed.push('galaxy');
   const active = allowed.includes(style) ? style : 'neumorphism';
   document.documentElement.setAttribute('data-ui-style', active);
   if (typeof syncLiquidDockGate_ === 'function') {
     requestAnimationFrame(() => syncLiquidDockGate_());
   }
   localStorage.setItem(UI_STYLE_KEY, active);
-  syncLiquidGlassGyro(active === 'liquidglass' || active === 'glassesbubble');
+  syncLiquidGlassGyro(active === 'liquidglass' || active === 'glassesbubble' || active === 'galaxy');
   syncThemeColorMeta();
 }
 
@@ -8048,12 +8063,17 @@ function isBeta103b2Active() {
   return compareSemver(getEffectiveAppVersion(), '1.0.3-beta.2') >= 0;
 }
 
+function isBeta200Active() {
+  return compareSemver(getEffectiveAppVersion(), '2.0.0-beta.1') >= 0;
+}
+
 const LIQUID_DOCK_VERSION = '1.0.3-beta.1';
 const LIQUID_DOCK_THEMES = ['liquidglass', 'glassesbubble'];
 const LIQUID_DOCK_TINT_KEY = 'mm_liquid_dock_tint_v1';
 
 function isLiquidDockTheme_() {
   const s = document.documentElement.getAttribute('data-ui-style') || '';
+  if (s === 'galaxy') return isBeta200Active() || document.documentElement.classList.contains('admin-panel-active');
   return LIQUID_DOCK_THEMES.includes(s);
 }
 
@@ -8112,6 +8132,7 @@ function syncBetaUiClass() {
   try {
     document.documentElement.classList.toggle('beta-103-active', isBeta103Active());
     document.documentElement.classList.toggle('beta-103-b2-active', isBeta103b2Active());
+    document.documentElement.classList.toggle('beta-200-active', isBeta200Active());
     syncLiquidDockGate_();
   } catch {}
 }
@@ -10994,7 +11015,7 @@ async function sendReportByEmail(btn) {
 
 function updateSupportUnreadBadges(count) {
   const n = Math.max(0, Number(count || 0));
-  ['nav-support-badge-more', 'nav-support-badge-item'].forEach((id) => {
+  ['nav-support-badge-more', 'nav-support-badge-item', 'nav-support-badge-v2', 'nav-support-badge-topbar', 'nav-support-badge-settings'].forEach((id) => {
     const el = $(id);
     if (!el) return;
     el.textContent = n > 99 ? '99+' : String(n);
@@ -11420,6 +11441,11 @@ function bindReportsAndMoreEvents() {
       moreBtn.setAttribute('aria-expanded', 'false');
       openSupportModal();
     });
+    $('btn-topbar-support')?.addEventListener('click', openSupportModal);
+    $('btn-v2-settings-support')?.addEventListener('click', openSupportModal);
+    $('btn-v2-dash-add-tx')?.addEventListener('click', () => $('btn-add-tx')?.click());
+    $('btn-v2-dash-scan')?.addEventListener('click', () => $('btn-mobile-fab-tx')?.click());
+    $('btn-tx-scan-v2')?.addEventListener('click', () => $('btn-mobile-fab-tx')?.click());
     document.addEventListener('click', (e) => {
       if (!morePop.classList.contains('hidden') && !morePop.contains(e.target) && e.target !== moreBtn && !moreBtn.contains(e.target)) {
         morePop.classList.add('hidden');
@@ -12299,6 +12325,11 @@ function maybeShowBiometricLockOnStartup() {
     const v101On = isV101Active();
     opt.hidden = !v101On;
     opt.disabled = !v101On;
+  });
+  document.querySelectorAll('select option[value="galaxy"]').forEach((opt) => {
+    const v2On = isBeta200Active();
+    opt.hidden = !v2On;
+    opt.disabled = !v2On;
   });
   applyUiStyle(savedUiStyle);
   applyFontSize(savedFontSize);

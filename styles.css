@@ -5859,3 +5859,281 @@ html.beta-103-b2-active #modal-support #support-form {
   font-weight: 600;
   word-break: break-word;
 }
+
+/* =========================================================
+   v2.0.0-beta.1: Galaxy Theme (Extra) & Simplified UX
+   ========================================================= */
+.v2-only-flex,
+.v2-only-grid,
+.v2-only-inline-flex,
+.v2-dock-pill-btn,
+.v2-dock-settings-circle {
+  display: none !important;
+}
+
+html.beta-200-active .v2-only-flex {
+  display: inline-flex !important;
+}
+html.beta-200-active .v2-only-grid {
+  display: grid !important;
+}
+html.beta-200-active .v2-only-inline-flex {
+  display: inline-flex !important;
+}
+
+@media (max-width: 819px) {
+  html.beta-200-active .topbar-gear-btn {
+    display: none !important;
+  }
+  html.beta-200-active .mobile-bottom-nav:not(.admin-bottom-nav) {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 0 !important;
+    height: 60px !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    overflow: visible !important;
+  }
+  html.beta-200-active .mobile-bottom-nav:not(.admin-bottom-nav)::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: calc(100% - 68px);
+    border-radius: 999px;
+    background: var(--surface, rgba(255, 255, 255, 0.88));
+    border: 1px solid var(--border, rgba(148, 163, 184, 0.3));
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+    z-index: 0;
+    pointer-events: none;
+  }
+  html.beta-200-active[data-liquid-dock="on"] .mobile-bottom-nav:not(.admin-bottom-nav)::before {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, calc(0.14 + var(--glass-tint, 0.35) * 0.24)) 0%,
+      rgba(255, 255, 255, calc(0.06 + var(--glass-tint, 0.35) * 0.16)) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, calc(0.28 + var(--glass-tint, 0.35) * 0.34));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, calc(0.45 + var(--glass-tint, 0.35) * 0.3)),
+      0 12px 32px rgba(15, 23, 42, 0.2);
+    -webkit-backdrop-filter: blur(calc(6px + var(--glass-tint, 0.35) * 24px)) saturate(calc(140% + var(--glass-tint, 0.35) * 60%));
+    backdrop-filter: blur(calc(6px + var(--glass-tint, 0.35) * 24px)) saturate(calc(140% + var(--glass-tint, 0.35) * 60%));
+  }
+  html.beta-200-active .mobile-bottom-nav:not(.admin-bottom-nav) #btn-mobile-fab-tx,
+  html.beta-200-active .mobile-bottom-nav:not(.admin-bottom-nav) #dock-app-version,
+  html.beta-200-active .mobile-bottom-nav:not(.admin-bottom-nav) #btn-mobile-more {
+    display: none !important;
+  }
+  html.beta-200-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn:not(.v2-dock-settings-circle) {
+    flex: 1 1 0%;
+    min-width: 0;
+    height: 100%;
+    position: relative;
+    z-index: 1;
+  }
+  html.beta-200-active .mobile-bottom-nav:not(.admin-bottom-nav) .v2-dock-pill-btn {
+    display: flex !important;
+  }
+  html.beta-200-active .mobile-bottom-nav:not(.admin-bottom-nav) .v2-dock-settings-circle {
+    display: flex !important;
+    flex: 0 0 60px !important;
+    width: 60px !important;
+    height: 60px !important;
+    margin-left: 4px;
+    border-radius: 999px !important;
+    background: var(--surface, rgba(255, 255, 255, 0.88));
+    border: 1px solid var(--border, rgba(148, 163, 184, 0.3));
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+    position: relative;
+    z-index: 1;
+  }
+  html.beta-200-active[data-liquid-dock="on"] .mobile-bottom-nav:not(.admin-bottom-nav) .v2-dock-settings-circle {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, calc(0.14 + var(--glass-tint, 0.35) * 0.24)) 0%,
+      rgba(255, 255, 255, calc(0.06 + var(--glass-tint, 0.35) * 0.16)) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, calc(0.28 + var(--glass-tint, 0.35) * 0.34));
+    -webkit-backdrop-filter: blur(calc(6px + var(--glass-tint, 0.35) * 24px)) saturate(calc(140% + var(--glass-tint, 0.35) * 60%));
+    backdrop-filter: blur(calc(6px + var(--glass-tint, 0.35) * 24px)) saturate(calc(140% + var(--glass-tint, 0.35) * 60%));
+  }
+}
+
+.v2-quick-actions {
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.v2-quick-btn {
+  min-height: 48px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  border-radius: 16px;
+  gap: 8px;
+}
+
+.v2-settings-hub {
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+@media (max-width: 560px) {
+  .v2-settings-hub {
+    grid-template-columns: 1fr;
+  }
+}
+.v2-hub-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  padding: 14px 16px !important;
+  color: inherit;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.v2-hub-card:active {
+  transform: scale(0.98);
+}
+.v2-hub-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary-soft, rgba(16, 185, 129, 0.14));
+  color: var(--primary);
+  flex-shrink: 0;
+}
+.v2-hub-text {
+  flex: 1;
+  min-width: 0;
+}
+.v2-hub-text strong {
+  display: block;
+  font-size: 0.94rem;
+}
+.v2-hub-text span {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+@media (max-width: 768px) {
+  html.beta-200-active #kpi-daily-card {
+    display: none;
+  }
+  html.beta-200-active #view-dashboard .data-table thead,
+  html.beta-200-active #tx-table-panel .data-table thead {
+    display: none;
+  }
+  html.beta-200-active #view-dashboard .data-table,
+  html.beta-200-active #view-dashboard .data-table tbody,
+  html.beta-200-active #tx-table-panel .data-table,
+  html.beta-200-active #tx-table-panel .data-table tbody {
+    display: block;
+    width: 100%;
+  }
+  html.beta-200-active #view-dashboard .data-table tbody tr,
+  html.beta-200-active #tx-table-panel .data-table tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+    padding: 12px;
+    margin-bottom: 10px;
+    border-radius: 14px;
+    background: var(--surface-alt, rgba(148, 163, 184, 0.08));
+    border: 1px solid var(--border, rgba(148, 163, 184, 0.18));
+  }
+  html.beta-200-active #view-dashboard .data-table tbody td,
+  html.beta-200-active #tx-table-panel .data-table tbody td {
+    display: inline-flex;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    font-size: 0.84rem;
+  }
+  html.beta-200-active #view-dashboard .data-table tbody td.text-right,
+  html.beta-200-active #tx-table-panel .data-table tbody td.text-right {
+    margin-left: auto;
+    font-weight: 700;
+    font-size: 0.94rem;
+  }
+}
+
+/* =========================================================
+   Theme: Galaxy (Cosmic Extra)
+   ========================================================= */
+[data-ui-style="galaxy"] {
+  --primary: #8b5cf6;
+  --primary-soft: rgba(139, 92, 246, 0.18);
+  --primary-glow: rgba(139, 92, 246, 0.28);
+  --surface: rgba(16, 18, 42, 0.78);
+  --surface-alt: rgba(27, 30, 66, 0.72);
+  --border: rgba(167, 139, 250, 0.28);
+  --text: #f8fafc;
+  --muted: #cbd5e1;
+}
+
+[data-ui-style="galaxy"] body {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(139, 92, 246, 0.28), transparent 44%),
+    radial-gradient(circle at 82% 24%, rgba(56, 189, 248, 0.2), transparent 42%),
+    radial-gradient(circle at 50% 88%, rgba(236, 72, 153, 0.16), transparent 46%),
+    radial-gradient(1.5px 1.5px at 20% 30%, rgba(255, 255, 255, 0.55) 50%, transparent 100%),
+    radial-gradient(1px 1px at 72% 18%, rgba(255, 255, 255, 0.45) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 45% 65%, rgba(196, 181, 253, 0.5) 50%, transparent 100%),
+    radial-gradient(1px 1px at 85% 75%, rgba(125, 211, 252, 0.45) 50%, transparent 100%),
+    linear-gradient(160deg, #060714 0%, #120e2e 52%, #080c20 100%);
+  background-attachment: fixed;
+  color: var(--text);
+}
+
+[data-ui-style="galaxy"][data-theme="light"] {
+  --primary: #7c3aed;
+  --primary-soft: rgba(124, 58, 237, 0.14);
+  --primary-glow: rgba(124, 58, 237, 0.22);
+  --surface: rgba(255, 255, 255, 0.86);
+  --surface-alt: rgba(238, 242, 255, 0.9);
+  --border: rgba(124, 58, 237, 0.22);
+  --text: #0f172a;
+  --muted: #475569;
+}
+
+[data-ui-style="galaxy"][data-theme="light"] body {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(167, 139, 250, 0.28), transparent 46%),
+    radial-gradient(circle at 82% 24%, rgba(56, 189, 248, 0.22), transparent 44%),
+    linear-gradient(160deg, #eef2ff 0%, #f5f3ff 52%, #e0f2fe 100%);
+  background-attachment: fixed;
+  color: var(--text);
+}
+
+[data-ui-style="galaxy"] .panel,
+[data-ui-style="galaxy"] .kpi-card,
+[data-ui-style="galaxy"] .modal-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 30px rgba(8, 10, 30, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+[data-ui-style="galaxy"] .kpi-card.highlight {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.34), rgba(56, 189, 248, 0.22));
+  border-color: rgba(167, 139, 250, 0.45);
+}
