@@ -1526,6 +1526,7 @@ let _isEnteringApp = false;
 async function enterApp() {
   _isEnteringApp = true;
   if (typeof syncBetaUiClass === 'function') syncBetaUiClass();
+  if (typeof initV2LayoutGrouping_ === 'function' && isBeta200Active()) initV2LayoutGrouping_();
   $('auth-view').classList.add('hidden');
   $('app-view').classList.remove('hidden');
   const hashView = String(window.location.hash || '').replace(/^#/, '').trim();
@@ -6192,6 +6193,7 @@ function bindEvents() {
         activeTxSubtab = 'riwayat';
       }
       if (typeof syncBetaUiClass === 'function') syncBetaUiClass();
+  if (typeof initV2LayoutGrouping_ === 'function' && isBeta200Active()) initV2LayoutGrouping_();
       renderAppVersionUi();
       renderTransactions();
       showToast(
@@ -12461,6 +12463,47 @@ function maybeShowBiometricLockOnStartup() {
         overlay.classList.add('hidden');
       }).catch(() => {});
     }, 250);
+  }
+}
+
+function initV2LayoutGrouping_() {
+  const settingsView = $('view-settings');
+  if (settingsView && !settingsView.dataset.v2Grouped) {
+    settingsView.dataset.v2Grouped = '1';
+    const panels = Array.from(settingsView.querySelectorAll('.panel'));
+    if (panels.length >= 3) {
+      const tabs = [
+        { id: 'all', label: 'Semua' },
+        { id: 'profile', label: 'Profil & Paket' },
+        { id: 'display', label: 'Tampilan' },
+        { id: 'security', label: 'Keamanan & Sync' },
+      ];
+      const bar = document.createElement('div');
+      bar.className = 'subtabs v2-settings-subtabs';
+      bar.innerHTML = tabs.map((tb, i) => `<button type="button" class="subtab-btn${i === 0 ? ' active' : ''}" data-v2-settab="${tb.id}">${tb.label}</button>`).join('');
+      const header = settingsView.querySelector('.view-header');
+      if (header && header.parentNode === settingsView) {
+        header.insertAdjacentElement('afterend', bar);
+      } else {
+        settingsView.prepend(bar);
+      }
+      panels.forEach((p) => {
+        const txt = (p.textContent || '').toLowerCase();
+        let grp = 'profile';
+        if (txt.includes('tema') || txt.includes('bahasa') || txt.includes('font') || txt.includes('tampilan')) grp = 'display';
+        else if (txt.includes('sandi') || txt.includes('biometrik') || txt.includes('reset') || txt.includes('hapus') || txt.includes('sync')) grp = 'security';
+        p.dataset.v2SetGroup = grp;
+      });
+      bar.addEventListener('click', (ev) => {
+        const btn = ev.target.closest('[data-v2-settab]');
+        if (!btn) return;
+        const target = btn.dataset.v2Settab;
+        bar.querySelectorAll('[data-v2-settab]').forEach((b) => b.classList.toggle('active', b === btn));
+        panels.forEach((p) => {
+          p.classList.toggle('hidden', target !== 'all' && p.dataset.v2SetGroup !== target);
+        });
+      });
+    }
   }
 }
 
