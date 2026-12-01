@@ -6908,22 +6908,32 @@ html.beta-200-active .panel {
   border-radius: 22px;
 }
 
-/* v2.0.0-beta.1 Aurora Modern Fintech Polish (Instant Zero-Lag, Vivid Aurora) */
+/* v2.0.0-beta.1 Aurora Modern Fintech Polish (Fixed-Scroll, Crisp Animated Curtains) */
 html.beta-200-active[data-ui-style="aurora"]:not([data-theme="light"]),
 html.beta-200-active[data-ui-style="aurora"]:not([data-theme="light"]) body {
-  background:
-    radial-gradient(ellipse 85% 55% at 15% 8%, rgba(16, 185, 129, 0.58), transparent 58%),
-    radial-gradient(ellipse 75% 50% at 85% 18%, rgba(6, 182, 212, 0.48), transparent 58%),
-    radial-gradient(ellipse 90% 55% at 50% 92%, rgba(99, 102, 241, 0.45), transparent 62%),
-    #060914 !important;
+  background-color: #060914 !important;
+  background-image:
+    linear-gradient(125deg, transparent 15%, rgba(16, 185, 129, 0.34) 32%, rgba(6, 182, 212, 0.28) 48%, rgba(99, 102, 241, 0.26) 64%, transparent 82%),
+    radial-gradient(ellipse 90% 55% at 20% 15%, rgba(16, 185, 129, 0.38), transparent 60%),
+    radial-gradient(ellipse 80% 50% at 85% 80%, rgba(99, 102, 241, 0.32), transparent 62%) !important;
+  background-size: 200% 200%, 100% 100%, 100% 100% !important;
+  background-attachment: fixed !important;
+  animation: auroraCurtainMove 20s ease-in-out infinite alternate;
 }
 html.beta-200-active[data-ui-style="aurora"][data-theme="light"],
 html.beta-200-active[data-ui-style="aurora"][data-theme="light"] body {
-  background:
-    radial-gradient(ellipse 85% 55% at 15% 8%, rgba(16, 185, 129, 0.38), transparent 58%),
-    radial-gradient(ellipse 75% 50% at 85% 18%, rgba(56, 189, 248, 0.34), transparent 58%),
-    radial-gradient(ellipse 90% 55% at 50% 92%, rgba(129, 140, 248, 0.28), transparent 62%),
-    #F3F7FA !important;
+  background-color: #F3F7FA !important;
+  background-image:
+    linear-gradient(125deg, transparent 15%, rgba(16, 185, 129, 0.22) 32%, rgba(56, 189, 248, 0.22) 48%, rgba(129, 140, 248, 0.18) 64%, transparent 82%),
+    radial-gradient(ellipse 90% 55% at 20% 15%, rgba(16, 185, 129, 0.24), transparent 60%),
+    radial-gradient(ellipse 80% 50% at 85% 80%, rgba(129, 140, 248, 0.20), transparent 62%) !important;
+  background-size: 200% 200%, 100% 100%, 100% 100% !important;
+  background-attachment: fixed !important;
+  animation: auroraCurtainMove 20s ease-in-out infinite alternate;
+}
+@keyframes auroraCurtainMove {
+  0% { background-position: 0% 20%, 0% 0%, 0% 0%; }
+  100% { background-position: 100% 80%, 0% 0%, 0% 0%; }
 }
 html.beta-200-active[data-ui-style="aurora"] .btn-primary {
   background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
