@@ -8488,13 +8488,10 @@ function initLiquidGyroRefraction_(enable) {
 
   let reqOnce = null;
   if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-    reqOnce = () => {
-      if (!isLiquidDockActive_()) return;
-      DeviceOrientationEvent.requestPermission()
-        .then((res) => { if (res === 'granted' && isLiquidDockActive_()) attachGyro(); })
-        .catch(() => {});
-    };
-    document.addEventListener('touchend', reqOnce, { once: true, passive: true });
+    const savedGyroPerm = localStorage.getItem('mm_perm_gyro');
+    if (savedGyroPerm === 'granted') {
+      attachGyro();
+    }
   } else if (typeof DeviceOrientationEvent !== 'undefined') {
     attachGyro();
   }

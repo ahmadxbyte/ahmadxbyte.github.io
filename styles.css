@@ -6287,6 +6287,8 @@ html.beta-200-active #view-transactions {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-height: calc(100dvh - 180px);
+  padding-bottom: 110px;
 }
 html.beta-200-active #view-transactions.hidden {
   display: none !important;
@@ -6818,4 +6820,15 @@ html.beta-200-active .atm-card.is-side-stacked[data-is-primary="1"] {
 html.beta-200-active .atm-card.is-side-stacked.is-dragging {
   transition: none;
   cursor: grabbing;
+}
+
+html, body {
+  background-color: var(--bg, #0b1120);
+}
+html[data-ui-style="galaxy"]:not([data-theme="light"]) {
+  background-color: #090d24;
+}
+.loading-spinner {
+  transform-origin: center center;
+  will-change: transform;
 }
