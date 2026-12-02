@@ -13,11 +13,30 @@
     "version": "2.0.0-beta.2",
     "releasedAt": "2026-12-02",
     "notes": [
-      "[Semua Paket] Optimalisasi perpindahan data: sinkronisasi batch offline (batchUpsertItems), request coalescing, dan delta skip agar muat ulang jauh lebih cepat",
-      "[Semua Paket] Security patch: sanitasi URL lampiran/avatar, proteksi prototype pollution pada payload data, validasi integritas token sesi, dan netralisasi formula cell",
-      "[Semua Paket] Isolasi stylesheet v2 (styles-v2.css) agar tampilan v1.0.x & tema lainnya bebas konflik"
+      "[Semua Paket] Perpindahan & sinkronisasi data dibuat jauh lebih cepat agar aplikasi terasa lebih ringan saat dibuka atau diperbarui",
+      "[Semua Paket] Pembaruan keamanan tambahan untuk menjaga file lampiran, profil, dan sesi login tetap aman"
     ]
   },
+  "beta_changelogs": [
+    {
+      "version": "2.0.0-beta.2",
+      "releasedAt": "2026-12-02",
+      "notes": [
+        "[Semua Paket] Perpindahan & sinkronisasi data dibuat jauh lebih cepat agar aplikasi terasa lebih ringan saat dibuka atau diperbarui",
+        "[Semua Paket] Pembaruan keamanan tambahan untuk menjaga file lampiran, profil, dan sesi login tetap aman"
+      ]
+    },
+    {
+      "version": "2.0.0-beta.1",
+      "releasedAt": "2026-12-01",
+      "notes": [
+        "[Semua Paket] Tampilan baru lebih modern & rapi untuk Beranda, Catatan, Dompet, serta menu Pengaturan",
+        "[Semua Paket] Tombol cepat Catat Transaksi & Scan Struk langsung dari Beranda",
+        "[Semua Paket] Grafik arus kas & saham mendukung tampilan Garis maupun Lilin",
+        "[Khusus Extra] Tema baru Aurora dengan mode Terang dan Gelap"
+      ]
+    }
+  ],
   "history": [
     {
       "version": "1.0.3",
