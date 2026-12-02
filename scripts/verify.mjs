@@ -217,4 +217,9 @@ await verifyBoot('v2.0.0-beta.2', {
   mm_ui_style: 'aurora',
   mm_theme: 'dark',
 });
+await verifyBoot('v2.0.0', {
+  mm_installed_version: '2.0.0',
+  mm_ui_style: 'aurora',
+  mm_theme: 'dark',
+});
 process.exit(0);
