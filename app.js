@@ -1277,6 +1277,36 @@ async function flushOfflineSyncQueue() {
   let synced = 0;
   const remaining = all.filter((q) => q.userId && q.userId !== state.user?.id);
   try {
+    if (isBeta202Active() && mine.length >= 2) {
+      const batchable = mine.filter((q) => q.action === 'upsertItem' && q.payload);
+      const others = mine.filter((q) => q.action !== 'upsertItem' || !q.payload);
+      if (batchable.length >= 2) {
+        try {
+          for (let start = 0; start < batchable.length; start += 50) {
+            const chunk = batchable.slice(start, start + 50);
+            const bRes = await fetch(state.apiUrl.trim(), {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'batchUpsertItems',
+                token: state.token,
+                payload: { items: chunk.map((q) => q.payload) },
+              }),
+            });
+            const bJson = await bRes.json();
+            if (bJson && bJson.ok) {
+              synced += chunk.length;
+            } else {
+              throw new Error((bJson && bJson.error) || 'Batch fallback');
+            }
+          }
+          mine.length = 0;
+          mine.push(...others);
+        } catch {
+          // Fallback ke pengiriman satu per satu jika backend belum mendukung batchUpsertItems
+        }
+      }
+    }
     for (let i = 0; i < mine.length; i++) {
       const entry = mine[i];
       try {
@@ -1396,6 +1426,10 @@ async function apiCall(action, payload = {}) {
   }
   if (!isOnlineMode()) {
     return localDemoApi(action, payload);
+  }
+  if (isBeta202Active() && state.token && (typeof state.token !== 'string' || /[\s<>'"]/.test(state.token))) {
+    logout();
+    throw new Error('Token sesi tidak valid. Silakan login kembali.');
   }
   if (isBeta102Active() && getTierRank() >= 2 && !navigator.onLine && state.token) {
     updateOfflineUiIndicators();
@@ -2114,6 +2148,20 @@ function promoteWalletToPrimary(walletId) {
 
 function applyAllData_(data, persistProfile = true) {
   if (!data || typeof data !== 'object') return;
+  if (isBeta202Active()) {
+    data = stripDangerousKeys_(data);
+    if (data.user && data.user.avatar_url) data.user.avatar_url = sanitizeSafeUrl_(data.user.avatar_url);
+    if (Array.isArray(data.transactions)) {
+      data.transactions.forEach((tx) => {
+        if (tx && tx.receipt_url) tx.receipt_url = sanitizeSafeUrl_(tx.receipt_url);
+      });
+    }
+    if (Array.isArray(data.documents)) {
+      data.documents.forEach((doc) => {
+        if (doc && doc.drive_url) doc.drive_url = sanitizeSafeUrl_(doc.drive_url);
+      });
+    }
+  }
   state.wallets = data.wallets || [];
   applyWalletOrder();
   state.transactions = data.transactions || [];
@@ -2149,25 +2197,45 @@ function applyAllData_(data, persistProfile = true) {
 
 const V2_SYNC_COOLDOWN_MS = 5 * 60 * 1000;
 const V2_LAST_SYNC_KEY = 'mm_v2_last_sync_at';
+let _inflightGetAllPromise = null;
+let _lastGetAllDigest = '';
 
 async function loadAllData(rethrow = false, silent = false, force = false) {
-  try {
-    if (isBeta200Active() && silent && !force) {
-      const lastSyncAt = Number(localStorage.getItem(V2_LAST_SYNC_KEY) || 0);
-      const hasData = (state.wallets && state.wallets.length > 0)
-        || (state.transactions && state.transactions.length > 0)
-        || (state.assets && state.assets.length > 0);
-      if (hasData && lastSyncAt > 0 && (Date.now() - lastSyncAt) < V2_SYNC_COOLDOWN_MS) {
-        return;
-      }
-    }
-    const data = await apiCall('getAll');
-    applyAllData_(data, true);
-    try { localStorage.setItem(V2_LAST_SYNC_KEY, String(Date.now())); } catch {}
-  } catch (err) {
-    if (rethrow) throw err;
-    if (!silent) showToast(err.message, 'error');
+  if (isBeta202Active() && _inflightGetAllPromise) {
+    return _inflightGetAllPromise;
   }
+  const run = async () => {
+    try {
+      if (isBeta200Active() && silent && !force) {
+        const lastSyncAt = Number(localStorage.getItem(V2_LAST_SYNC_KEY) || 0);
+        const hasData = (state.wallets && state.wallets.length > 0)
+          || (state.transactions && state.transactions.length > 0)
+          || (state.assets && state.assets.length > 0);
+        if (hasData && lastSyncAt > 0 && (Date.now() - lastSyncAt) < V2_SYNC_COOLDOWN_MS) {
+          return;
+        }
+      }
+      const data = await apiCall('getAll');
+      if (isBeta202Active()) {
+        const digest = JSON.stringify(data || {});
+        if (digest === _lastGetAllDigest && (state.wallets.length || state.transactions.length || state.assets.length)) {
+          try { localStorage.setItem(V2_LAST_SYNC_KEY, String(Date.now())); } catch {}
+          return;
+        }
+        _lastGetAllDigest = digest;
+      }
+      applyAllData_(data, true);
+      try { localStorage.setItem(V2_LAST_SYNC_KEY, String(Date.now())); } catch {}
+    } catch (err) {
+      if (rethrow) throw err;
+      if (!silent) showToast(err.message, 'error');
+    }
+  };
+  if (isBeta202Active()) {
+    _inflightGetAllPromise = run().finally(() => { _inflightGetAllPromise = null; });
+    return _inflightGetAllPromise;
+  }
+  return run();
 }
 
 // --- Calculations ---
@@ -8315,6 +8383,28 @@ function isBeta103b2Active() {
 
 function isBeta200Active() {
   return compareSemver(getEffectiveAppVersion(), '2.0.0-beta.1') >= 0;
+}
+
+function isBeta202Active() {
+  return compareSemver(getEffectiveAppVersion(), '2.0.0-beta.2') >= 0;
+}
+
+function sanitizeSafeUrl_(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (/^(https?:\/\/|blob:|data:image\/(png|jpeg|jpg|webp|gif);base64,)/i.test(s)) return s;
+  return '';
+}
+
+function stripDangerousKeys_(val) {
+  if (!val || typeof val !== 'object') return val;
+  if (Array.isArray(val)) return val.map(stripDangerousKeys_);
+  const out = {};
+  for (const k of Object.keys(val)) {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+    out[k] = stripDangerousKeys_(val[k]);
+  }
+  return out;
 }
 
 const LIQUID_DOCK_VERSION = '1.0.3-beta.1';
