@@ -8900,7 +8900,8 @@ function renderAppVersionUi() {
       const items = [];
       changelogs.forEach((entry) => {
         (entry.notes || []).forEach((n) => {
-          items.push(`<li><strong>v${escapeHtml(entry.version)}:</strong> ${escapeHtml(n)}</li>`);
+          const noteHtml = typeof formatChangelogNote === 'function' ? formatChangelogNote(n) : escapeHtml(n);
+          items.push(`<li><strong>v${escapeHtml(entry.version)}:</strong> ${noteHtml}</li>`);
         });
       });
       resultBox.className = 'version-result-box has-update';
