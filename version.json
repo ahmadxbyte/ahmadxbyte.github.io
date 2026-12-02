@@ -1,43 +1,33 @@
 {
-  "version": "1.0.3",
-  "releasedAt": "2026-12-01",
+  "version": "2.0.0",
+  "releasedAt": "2026-12-02",
   "notes": [
-    "[Semua Paket] Buka aplikasi jauh lebih cepat karena catatan langsung muncul sambil diperbarui otomatis di latar belakang",
-    "[Semua Paket] Keamanan akun lebih terjaga dengan pembaruan sesi login berkala dan perlindungan akses tambahan",
-    "[Semua Paket] Tampilan menunggu (loading) kini layar penuh dengan animasi grafik bertumbuh & ikon mata uang",
-    "[Semua Paket] Perpindahan menu di bagian bawah bergaya Liquid Glass ala iOS dan bisa digeser (swipe) dengan animasi air + refleksi cahaya gyro pada tema Apple Liquid Glass & Glasses Bubble (dilengkapi pengaturan Clear ↔ Tinted)",
-    "[Semua Paket] Tampilan chat bantuan kini layar penuh dengan tata letak pesan yang lebih rapi & notifikasi balasan tepat sasaran",
-    "[Medium & Extra] Kirim lampiran file atau gambar langsung di dalam chat bantuan dengan thumbnail stabil & pratinjau penuh di dalam aplikasi (tersimpan di Google Drive Anda)"
+    "[Semua Paket] Tampilan baru lebih modern & rapi untuk Beranda, Catatan, Dompet, serta menu Pengaturan",
+    "[Semua Paket] Tombol cepat Catat Transaksi & Scan Struk langsung dari Beranda",
+    "[Semua Paket] Grafik arus kas & saham mendukung tampilan Garis maupun Lilin",
+    "[Semua Paket] Perpindahan & sinkronisasi data dibuat jauh lebih cepat agar aplikasi terasa lebih ringan saat dibuka atau diperbarui",
+    "[Semua Paket] Pembaruan keamanan tambahan untuk menjaga file lampiran, profil, dan sesi login tetap aman",
+    "[Khusus Extra] Tema baru Aurora dengan mode Terang dan Gelap"
   ],
   "beta": {
-    "version": "2.0.0-beta.2",
+    "version": "2.0.0",
     "releasedAt": "2026-12-02",
-    "notes": [
-      "[Semua Paket] Perpindahan & sinkronisasi data dibuat jauh lebih cepat agar aplikasi terasa lebih ringan saat dibuka atau diperbarui",
-      "[Semua Paket] Pembaruan keamanan tambahan untuk menjaga file lampiran, profil, dan sesi login tetap aman"
-    ]
+    "notes": []
   },
-  "beta_changelogs": [
+  "beta_changelogs": [],
+  "history": [
     {
-      "version": "2.0.0-beta.2",
+      "version": "2.0.0",
       "releasedAt": "2026-12-02",
-      "notes": [
-        "[Semua Paket] Perpindahan & sinkronisasi data dibuat jauh lebih cepat agar aplikasi terasa lebih ringan saat dibuka atau diperbarui",
-        "[Semua Paket] Pembaruan keamanan tambahan untuk menjaga file lampiran, profil, dan sesi login tetap aman"
-      ]
-    },
-    {
-      "version": "2.0.0-beta.1",
-      "releasedAt": "2026-12-01",
       "notes": [
         "[Semua Paket] Tampilan baru lebih modern & rapi untuk Beranda, Catatan, Dompet, serta menu Pengaturan",
         "[Semua Paket] Tombol cepat Catat Transaksi & Scan Struk langsung dari Beranda",
         "[Semua Paket] Grafik arus kas & saham mendukung tampilan Garis maupun Lilin",
+        "[Semua Paket] Perpindahan & sinkronisasi data dibuat jauh lebih cepat agar aplikasi terasa lebih ringan saat dibuka atau diperbarui",
+        "[Semua Paket] Pembaruan keamanan tambahan untuk menjaga file lampiran, profil, dan sesi login tetap aman",
         "[Khusus Extra] Tema baru Aurora dengan mode Terang dan Gelap"
       ]
-    }
-  ],
-  "history": [
+    },
     {
       "version": "1.0.3",
       "releasedAt": "2026-12-01",
