@@ -10,13 +10,12 @@
     "[Medium & Extra] Kirim lampiran file atau gambar langsung di dalam chat bantuan dengan thumbnail stabil & pratinjau penuh di dalam aplikasi (tersimpan di Google Drive Anda)"
   ],
   "beta": {
-    "version": "2.0.0-beta.1",
-    "releasedAt": "2026-12-01",
+    "version": "2.0.0-beta.2",
+    "releasedAt": "2026-12-02",
     "notes": [
-      "[Semua Paket] Perombakan dock bawah bergaya huruf i: 4 menu utama (Beranda, Catatan, Dompet, Rencana) dalam 1 pill + tombol Pengaturan terpisah di circle kanan",
-      "[Semua Paket] Tombol besar Catat Transaksi & Scan Struk langsung di Beranda dan Catatan agar mudah dipakai semua usia",
-      "[Semua Paket] Daftar transaksi di HP tampil sebagai kartu rapi tanpa perlu geser kanan-kiri, serta jalan pintas Aduan/Bantuan Admin & Laporan di Pengaturan dan Header Atas",
-      "[Khusus Extra] Tema baru Galaxy (Cosmic Extra) dengan nuansa ruang angkasa & efek Liquid Glass Dock"
+      "[Semua Paket] Optimalisasi perpindahan data: sinkronisasi batch offline (batchUpsertItems), request coalescing, dan delta skip agar muat ulang jauh lebih cepat",
+      "[Semua Paket] Security patch: sanitasi URL lampiran/avatar, proteksi prototype pollution pada payload data, validasi integritas token sesi, dan netralisasi formula cell",
+      "[Semua Paket] Isolasi stylesheet v2 (styles-v2.css) agar tampilan v1.0.x & tema lainnya bebas konflik"
     ]
   },
   "history": [
