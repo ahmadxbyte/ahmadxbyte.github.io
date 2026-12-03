@@ -1935,6 +1935,11 @@ function applyTierVisibility() {
     promoSlot.hidden = !hasPromos;
     promoSlot.classList.toggle('hidden', !hasPromos);
   }
+  const claimPromoCard = $('set-claim-promo-card');
+  if (claimPromoCard) {
+    claimPromoCard.hidden = !v210On;
+    claimPromoCard.classList.toggle('hidden', !v210On);
+  }
   [
     'networth-history-panel',
     'btn-backup-json',
@@ -12880,7 +12885,7 @@ function renderPromoBanner_() {
         </div>
         <div class="promo-card-foot">
           ${code ? `<button type="button" class="promo-code-chip" data-copy-promo="${escapeHtml(code)}" title="Klik untuk salin kode" style="display:inline-flex;align-items:center;gap:5px"><span>Kode: ${escapeHtml(code)}</span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>` : '<span></span>'}
-          <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="promo-cta-btn" style="display:inline-flex;align-items:center;gap:5px"><span>${escapeHtml(p.cta_text || 'Klaim Promo')}</span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><polyline points="12 5 19 12 12 19"/></svg></a>
+          <button type="button" class="promo-cta-btn" data-claim-promo="${escapeHtml(code || p.id)}" style="display:inline-flex;align-items:center;gap:5px"><span>${escapeHtml(p.cta_text || 'Klaim Promo')}</span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><polyline points="12 5 19 12 12 19"/></svg></button>
         </div>
       </article>
     `;
@@ -13655,6 +13660,46 @@ function initV210Features_() {
       renderPinLockUi_();
       loadFeatureRequests_();
     });
+  });
+
+  // Promo CTA -> go to Settings & auto-fill Klaim Promo card
+  function renderClaimPromoResult_(rawKey) {
+    const box = $('set-claim-promo-result');
+    if (!box) return;
+    const key = String(rawKey || '').trim().toUpperCase();
+    const promos = Array.isArray(state.promos) ? state.promos : [];
+    const found = promos.find((p) => String(p.promo_code || '').trim().toUpperCase() === key || String(p.id || '').trim().toUpperCase() === key);
+    if (!key) { box.innerHTML = ''; return; }
+    if (!found) {
+      box.innerHTML = '<div class="muted" style="font-size:0.82rem;color:#ef4444">Kode promo tidak ditemukan atau sudah berakhir.</div>';
+      return;
+    }
+    const disc = Number(found.discount_pct || 0);
+    const code = String(found.promo_code || '').trim().toUpperCase();
+    const tgUrl = `https://t.me/managemoney_support_bot${code ? `?start=promo_${encodeURIComponent(code)}` : ''}`;
+    const safeUrl = sanitizeSafeUrl_(found.cta_url) || tgUrl;
+    box.innerHTML = `
+      <div class="fr-item-card" style="flex-direction:column;align-items:stretch;gap:8px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <strong>${escapeHtml(found.title)}</strong>
+          ${disc > 0 ? `<span class="badge income">Hemat ${disc}%</span>` : '<span class="badge transfer">Aktif</span>'}
+        </div>
+        ${found.subtitle ? `<p class="muted" style="font-size:0.8rem;margin:0">${escapeHtml(found.subtitle)}</p>` : ''}
+        <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="text-align:center">Lanjut Klaim via Telegram</a>
+      </div>
+    `;
+  }
+  $('promo-banner-slot')?.addEventListener('click', (e) => {
+    const claimBtn = e.target.closest('[data-claim-promo]');
+    if (!claimBtn) return;
+    const key = claimBtn.dataset.claimPromo || '';
+    document.querySelector('[data-view="settings"]')?.click();
+    if ($('set-claim-promo-input')) $('set-claim-promo-input').value = key;
+    renderClaimPromoResult_(key);
+    setTimeout(() => $('set-claim-promo-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
+  });
+  $('btn-claim-promo-check')?.addEventListener('click', () => {
+    renderClaimPromoResult_($('set-claim-promo-input')?.value || '');
   });
 
   applyV210FreshIcons_();

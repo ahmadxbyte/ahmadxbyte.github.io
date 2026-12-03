@@ -1022,6 +1022,19 @@
               </div>
             </article>
 
+            <!-- 5d. Klaim Promo (v2.1.0-beta.1, Semua Paket) -->
+            <article id="set-claim-promo-card" class="panel v21-only hidden" hidden>
+              <div class="v21-head-row">
+                <h3 style="margin:0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg><span>Klaim Kode Promo</span></h3>
+              </div>
+              <p class="muted" style="font-size:0.82rem;margin:6px 0 10px">Masukkan kode promo aktif untuk melihat potongan harga atau mengklaim penawaran.</p>
+              <div style="display:flex;gap:8px;align-items:center">
+                <input id="set-claim-promo-input" type="text" maxlength="32" placeholder="Masukkan kode promo (mis: HEMAT25)" style="flex:1;text-transform:uppercase;padding:10px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-alt);color:var(--text)"/>
+                <button type="button" id="btn-claim-promo-check" class="btn btn-primary btn-sm" style="white-space:nowrap">Klaim</button>
+              </div>
+              <div id="set-claim-promo-result" style="margin-top:10px"></div>
+            </article>
+
             <!-- 5d. Papan Saran & Voting Fitur (v2.1.0-beta.1, Medium & Extra) -->
             <article id="set-feature-requests-card" class="panel v21-only hidden" hidden>
               <div class="v21-head-row">
