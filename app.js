@@ -7198,6 +7198,8 @@ function applyAdminDashboardData_(data) {
     payments: data.payments || [],
     pricing: data.pricing || currentPricing,
     admin_drive_folder_id: data.admin_drive_folder_id || adminData.admin_drive_folder_id || '',
+    promos: Array.isArray(data.promos) ? data.promos : (adminData.promos || []),
+    feature_requests: Array.isArray(data.feature_requests) ? data.feature_requests : (adminData.feature_requests || []),
   };
   if ($('admin-drive-folder-input')) {
     $('admin-drive-folder-input').value = adminData.admin_drive_folder_id || '';
