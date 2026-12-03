@@ -1546,3 +1546,9 @@ html.beta-210-active #view-settings .panel {
 html.beta-210-active #view-settings .settings-grid {
   gap: 14px;
 }
+html.beta-210-active #promo-banner-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+}

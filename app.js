@@ -13443,11 +13443,13 @@ function initV210Features_() {
     }
     const delPromo = e.target.closest('[data-adm-del-promo]');
     if (delPromo && (await confirmAction('Hapus Promo?', 'Kartu promo ini akan dihapus dari Beranda user.'))) {
-      try {
-        await apiCall('adminDeletePromo', { admin_key: adminKeySession, id: delPromo.dataset.admDelPromo });
-        await loadAdminDashboard(false);
-        showToast('Promo dihapus.', 'success');
-      } catch (err) { showToast(err.message, 'error'); }
+      await withSubmitLock(delPromo, 'Menghapus...', async () => {
+        try {
+          await apiCall('adminDeletePromo', { admin_key: adminKeySession, id: delPromo.dataset.admDelPromo });
+          await loadAdminDashboard(false);
+          showToast('Promo dihapus.', 'success');
+        } catch (err) { showToast(err.message, 'error'); }
+      });
       return;
     }
     const saveFr = e.target.closest('[data-adm-fr-save]');
@@ -13687,6 +13689,13 @@ function applyV210FreshIcons_() {
             if (reg.waiting) {
               reg.waiting.postMessage({ type: 'SKIP_WAITING' });
               window.location.reload();
+            } else if (reg.installing) {
+              reg.installing.addEventListener('statechange', (ev) => {
+                if (ev.target && ev.target.state === 'installed' && navigator.serviceWorker.controller) {
+                  ev.target.postMessage({ type: 'SKIP_WAITING' });
+                  window.location.reload();
+                }
+              });
             }
           }).catch(() => {});
         }).catch(() => {});
