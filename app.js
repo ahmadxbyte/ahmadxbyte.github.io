@@ -7564,12 +7564,28 @@ function bindAdminEvents() {
     const icon = btn.querySelector('svg');
     if (icon) icon.classList.add('loading-spinner');
     showLoading('Sinkronisasi', 'Memuat ulang halaman dan menyinkronkan data...');
-    if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
-      navigator.serviceWorker.getRegistration().then((reg) => { if (reg) reg.update().catch(() => {}); }).catch(() => {});
-    }
-    setTimeout(() => {
-      window.location.reload();
-    }, 450);
+    Promise.all([
+      (navigator.serviceWorker && navigator.serviceWorker.getRegistration)
+        ? navigator.serviceWorker.getRegistration().then((reg) => {
+            if (!reg) return;
+            return reg.update().then(() => {
+              if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+            });
+          }).catch(() => {})
+        : Promise.resolve(),
+      (typeof caches !== 'undefined' && caches.keys)
+        ? caches.keys().then((ks) => Promise.all(ks.map((k) => caches.delete(k)))).catch(() => {})
+        : Promise.resolve(),
+    ]).finally(() => {
+      setTimeout(() => {
+        try {
+          if (window.top && window.top !== window) window.top.location.reload();
+          else window.location.reload();
+        } catch {
+          window.location.reload();
+        }
+      }, 250);
+    });
   });
 
   const syncAdminUiStyle = (val) => {
