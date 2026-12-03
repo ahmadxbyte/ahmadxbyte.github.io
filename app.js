@@ -2002,14 +2002,20 @@ function applyTierVisibility() {
   const basePrice = (Number(cfg.promo_price) > 0 && Number(cfg.promo_price) < Number(cfg.price))
     ? Number(cfg.promo_price)
     : Number(cfg.price);
+  const claimedCode = v210On ? String(state.user?.claimed_promo_code || '').trim().toUpperCase() : '';
+  const claimedDisc = v210On ? Math.max(0, Math.min(100, Number(state.user?.claimed_promo_discount_pct || 0))) : 0;
+  const usePromo = Boolean(claimedCode && claimedDisc > 0);
   const showRefRow = isBeta102b2Active() && !isDemoPreview() && !!state.user;
   const qCount = Math.min(10, Number(state.referral?.qualified_count || 0));
-  const discPct = showRefRow ? Math.min(30, Number(state.referral?.discount_pct ?? (qCount * 3))) : 0;
+  const refDiscPct = showRefRow ? Math.min(30, Number(state.referral?.discount_pct ?? (qCount * 3))) : 0;
+  const discPct = usePromo ? claimedDisc : refDiscPct;
   const nextPrice = discPct > 0 ? Math.max(0, Math.round(basePrice * (100 - discPct) / 100)) : basePrice;
   if ($('set-plan-next-price')) {
-    $('set-plan-next-price').textContent = discPct > 0
-      ? `${formatMoney(nextPrice)} (hemat ${discPct}%)`
-      : formatMoney(nextPrice);
+    $('set-plan-next-price').textContent = usePromo
+      ? `${formatMoney(nextPrice)} (Promo ${claimedCode} -${claimedDisc}%)`
+      : discPct > 0
+        ? `${formatMoney(nextPrice)} (hemat ${discPct}%)`
+        : formatMoney(nextPrice);
   }
   if ($('set-plan-used-code')) {
     $('set-plan-used-code').textContent = String(state.user?.license_code || '').trim() || (isDemoPreview() ? 'DEMO' : '-');
@@ -11606,9 +11612,6 @@ document.addEventListener('click', (e) => {
       bodyEl.innerHTML = '';
       const img = document.createElement('img');
       img.src = thumb.src;
-      img.alt = 'Pratinjau';
-      img.style.cssText = 'max-width:100%;max-height:74dvh;object-fit:contain;border-radius:8px;';
-      bodyEl.appendChild(img);
       modal.classList.remove('hidden');
     }
     return;
@@ -13675,9 +13678,8 @@ function initV210Features_() {
       return;
     }
     const disc = Number(found.discount_pct || 0);
-    const code = String(found.promo_code || '').trim().toUpperCase();
-    const tgUrl = `https://t.me/managemoney_support_bot${code ? `?start=promo_${encodeURIComponent(code)}` : ''}`;
-    const safeUrl = sanitizeSafeUrl_(found.cta_url) || tgUrl;
+    const code = String(found.promo_code || found.id || '').trim().toUpperCase();
+    const alreadyClaimed = String(state.user?.claimed_promo_code || '').trim().toUpperCase() === code;
     box.innerHTML = `
       <div class="fr-item-card" style="flex-direction:column;align-items:stretch;gap:8px">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
@@ -13685,9 +13687,24 @@ function initV210Features_() {
           ${disc > 0 ? `<span class="badge income">Hemat ${disc}%</span>` : '<span class="badge transfer">Aktif</span>'}
         </div>
         ${found.subtitle ? `<p class="muted" style="font-size:0.8rem;margin:0">${escapeHtml(found.subtitle)}</p>` : ''}
-        <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="text-align:center">Lanjut Klaim via Telegram</a>
+        <button type="button" id="btn-apply-claim-promo" class="btn btn-primary btn-sm" data-apply-promo="${escapeHtml(code)}" ${alreadyClaimed ? 'disabled' : ''}>${alreadyClaimed ? 'Sudah Diklaim untuk Tagihan Berikutnya' : 'Klaim &amp; Potong Tagihan Berikutnya'}</button>
       </div>
     `;
+    $('btn-apply-claim-promo')?.addEventListener('click', async (ev) => {
+      const btn = ev.currentTarget;
+      await withSubmitLock(btn, 'Mengklaim...', async () => {
+        try {
+          const res = await apiCall('claimPromo', { promo_code: code });
+          if (state.user && res) {
+            state.user.claimed_promo_code = res.claimed_promo_code || code;
+            state.user.claimed_promo_discount_pct = Number(res.claimed_promo_discount_pct || disc);
+          }
+          applyPackageAccess();
+          renderClaimPromoResult_(code);
+          showToast(`Promo ${code} diklaim! Tagihan berikutnya terpotong ${disc}%.`, 'success');
+        } catch (err) { showToast(err.message, 'error'); }
+      });
+    });
   }
   $('promo-banner-slot')?.addEventListener('click', (e) => {
     const claimBtn = e.target.closest('[data-claim-promo]');

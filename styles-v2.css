@@ -1504,7 +1504,7 @@ html.beta-210-active svg.mm-icon-pop {
 /* v2.1.0-beta.1 Wallet Card Top Bar & Settings Page Polish */
 html.beta-210-active .atm-top {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
   flex-wrap: nowrap;
@@ -1524,12 +1524,10 @@ html.beta-210-active .atm-primary-pill {
   font-size: 0.62rem;
   padding: 3px 8px;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 112px;
 }
 html.beta-210-active .atm-actions {
   display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 5px;
   flex-shrink: 0;
@@ -1551,4 +1549,11 @@ html.beta-210-active #promo-banner-slot {
   flex-direction: column;
   gap: 10px;
   margin-bottom: 12px;
+  background: transparent;
+  box-shadow: none;
+}
+html.beta-210-active #promo-banner-slot .promo-card {
+  box-shadow: 0 10px 24px -10px rgba(15, 23, 42, 0.16);
+  border: none;
+  overflow: hidden;
 }
