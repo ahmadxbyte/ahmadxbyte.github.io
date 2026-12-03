@@ -1500,3 +1500,49 @@ html.beta-210-active .atm-icon-btn:active svg {
 html.beta-210-active svg.mm-icon-pop {
   animation: mmIconPop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
+
+/* v2.1.0-beta.1 Wallet Card Top Bar & Settings Page Polish */
+html.beta-210-active .atm-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+html.beta-210-active .atm-peek-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+html.beta-210-active .atm-bank-badge {
+  flex-shrink: 0;
+}
+html.beta-210-active .atm-primary-pill {
+  font-size: 0.62rem;
+  padding: 3px 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 112px;
+}
+html.beta-210-active .atm-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+html.beta-210-active .atm-actions .atm-icon-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+}
+html.beta-210-active #view-settings .panel {
+  padding: 16px;
+  border-radius: 18px;
+}
+html.beta-210-active #view-settings .settings-grid {
+  gap: 14px;
+}
