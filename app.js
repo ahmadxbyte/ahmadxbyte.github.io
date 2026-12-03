@@ -12849,6 +12849,15 @@ function renderPromoBanner_() {
     slot.hidden = true;
     slot.classList.add('hidden');
     slot.innerHTML = '';
+    if (active && !window.__mmPromosFetched && typeof apiCall === 'function') {
+      window.__mmPromosFetched = true;
+      apiCall('publicPromos', {}).then((res) => {
+        if (res && Array.isArray(res.promos) && res.promos.length) {
+          state.promos = res.promos;
+          renderPromoBanner_();
+        }
+      }).catch(() => {});
+    }
     return;
   }
   slot.hidden = false;
