@@ -7548,6 +7548,9 @@ function bindAdminEvents() {
     const icon = btn.querySelector('svg');
     if (icon) icon.classList.add('loading-spinner');
     showLoading('Sinkronisasi', 'Memuat ulang halaman dan menyinkronkan data...');
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+      navigator.serviceWorker.getRegistration().then((reg) => { if (reg) reg.update().catch(() => {}); }).catch(() => {});
+    }
     setTimeout(() => {
       window.location.reload();
     }, 450);
@@ -13677,6 +13680,19 @@ function applyV210FreshIcons_() {
   });
   if (!window.__mmV21IconAnimBound) {
     window.__mmV21IconAnimBound = true;
+    $('btn-refresh')?.addEventListener('click', () => {
+      if (typeof isBeta210Active === 'function' && isBeta210Active() && navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+        navigator.serviceWorker.getRegistration().then((reg) => {
+          if (!reg) return;
+          reg.update().then(() => {
+            if (reg.waiting) {
+              reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+              window.location.reload();
+            }
+          }).catch(() => {});
+        }).catch(() => {});
+      }
+    });
     document.addEventListener('click', (e) => {
       if (typeof isBeta210Active !== 'function' || !isBeta210Active()) return;
       const target = e.target.closest('button, a, .nav-item, .bottom-nav-btn');
