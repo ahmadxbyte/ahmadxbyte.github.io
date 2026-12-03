@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'mm-v2.1.0-b1-r60';
+const CACHE_VERSION = 'mm-v2.1.0-b1-r61';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -49,6 +49,9 @@ self.addEventListener('fetch', (event) => {
       if (req.mode === 'navigate') {
         try {
           const fresh = await fetch(new Request(req.url, { cache: 'reload' }));
+          if (fresh && fresh.redirected) {
+            return Response.redirect(fresh.url, 302);
+          }
           if (fresh && fresh.ok && fresh.type === 'basic') {
             cache.put(req, fresh.clone()).catch(() => {});
           }
