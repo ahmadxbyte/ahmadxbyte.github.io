@@ -1171,9 +1171,13 @@ function getOfflineSyncQueue() {
 }
 
 function saveOfflineSyncQueue(queue) {
+  const arr = Array.isArray(queue) ? queue : [];
   try {
-    localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(Array.isArray(queue) ? queue : []));
+    localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(arr));
   } catch {}
+  if (typeof window.mmSaveIdbQueue === 'function') {
+    window.mmSaveIdbQueue(arr);
+  }
   updateOfflineUiIndicators();
 }
 
@@ -1922,6 +1926,30 @@ function applyTierVisibility() {
     if (el) el.classList.toggle('hidden', !aiAllowed);
   });
 
+  // v2.1.0-beta.1: Promo Banner (Semua Paket), fitur lainnya khusus Medium & Extra (rank >= 2)
+  const v210On = typeof isBeta210Active === 'function' && isBeta210Active();
+  const v210MedExtra = v210On && rank >= 2;
+  const promoSlot = $('promo-banner-slot');
+  if (promoSlot) {
+    const hasPromos = v210On && Array.isArray(state.promos) && state.promos.length > 0;
+    promoSlot.hidden = !hasPromos;
+    promoSlot.classList.toggle('hidden', !hasPromos);
+  }
+  [
+    'networth-history-panel',
+    'btn-backup-json',
+    'btn-restore-json',
+    'set-pin-lock-row',
+    'set-feature-requests-card',
+    'ai-quickadd-wrap',
+    'budget-rollover-wrap',
+  ].forEach((id) => {
+    const el = $(id);
+    if (!el) return;
+    el.hidden = !v210MedExtra;
+    el.classList.toggle('hidden', !v210MedExtra);
+  });
+
   const uiStyleSelect = $('set-ui-style');
   const v101On = isV101Active();
   const gtaAllowed = v101On && rank >= 3;
@@ -2176,6 +2204,7 @@ function applyAllData_(data, persistProfile = true) {
   state.sharedGoalDeposits = data.shared_goal_deposits || [];
   state.sharedGoalInvites = data.shared_goal_invites || [];
   state.notifications = data.notifications || [];
+  state.promos = Array.isArray(data.promos) ? data.promos : (state.promos || []);
   updateSupportUnreadBadges(Number(data.unread_support_count || 0));
   state.referral = data.referral || state.referral || null;
   if (persistProfile && data.user) {
@@ -2661,6 +2690,8 @@ function openKpiDetailModal(kind) {
 }
 
 function renderDashboard() {
+  if (typeof renderPromoBanner_ === 'function') renderPromoBanner_();
+  if (typeof renderNetWorthHistory_ === 'function') renderNetWorthHistory_();
   const balances = computeWalletBalances();
   const isRdpuWallet = (w) => ['RDPU', 'RDPU PASAR UANG'].includes(String(w?.bank_name || '').toUpperCase());
   const activeCashWallets = state.wallets.filter((w) => !isRdpuWallet(w));
@@ -3474,6 +3505,7 @@ function renderWallets() {
               ${isPrimary ? `<span class="atm-primary-pill">${escapeHtml(t('wallet.primary_pill'))}</span>` : `<span class="atm-peek-label mono">${formatBalanceDisplay(bal)}</span>`}
             </div>
             <div class="atm-actions">
+              ${(typeof isBeta210Active === 'function' && isBeta210Active() && getTierRank() >= 2) ? `<button type="button" class="atm-icon-btn" data-reconcile-wallet="${escapeHtml(w.id)}" title="Cocokkan Saldo" aria-label="Cocokkan Saldo"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>` : ''}
               <button type="button" class="atm-icon-btn" data-edit-wallet="${escapeHtml(w.id)}" aria-label="${escapeHtml(t('common.edit'))}">${editSvg}</button>
               <button type="button" class="atm-icon-btn" data-del-wallet="${escapeHtml(w.id)}" aria-label="${escapeHtml(t('common.delete'))}">${delSvg}</button>
             </div>
@@ -3598,12 +3630,18 @@ function renderBudgets() {
           return t.type === 'expense' && getPersonalExpenseAmount(t) > 0 && d >= start && d <= end && effCat.toLowerCase() === (b.category || '').toLowerCase();
         })
         .reduce((s, t) => s + getPersonalExpenseAmount(t), 0);
-      const limit = Number(b.limit_amount || 0);
+      const baseLimit = Number(b.limit_amount || 0);
+      let rolloverBonus = 0;
+      const rolloverOn = typeof isBeta210Active === 'function' && isBeta210Active() && getTierRank() >= 2 && (b.rollover === true || String(b.rollover) === 'true');
+      if (rolloverOn && typeof computeBudgetRolloverBonus_ === 'function') {
+        rolloverBonus = computeBudgetRolloverBonus_(b);
+      }
+      const limit = baseLimit + rolloverBonus;
       const inPeriod = (b.start_date && b.end_date)
         ? (state.selectedDate >= b.start_date && state.selectedDate <= b.end_date)
         : (!b.month || b.month === state.selectedMonth);
       const isUnpaid = spent < limit;
-      return { b, spent, limit, visible: inPeriod || isUnpaid };
+      return { b, spent, limit, rolloverBonus, visible: inPeriod || isUnpaid };
     })
     .filter((entry) => entry.visible);
 
@@ -3612,17 +3650,18 @@ function renderBudgets() {
     return;
   }
   grid.innerHTML = budgetEntries
-    .map(({ b, spent, limit }) => {
+    .map(({ b, spent, limit, rolloverBonus }) => {
       const pct = limit > 0 ? Math.min(100, Math.round((spent / limit) * 100)) : 0;
       const fillCls = spent > limit ? 'danger' : pct >= 80 ? 'warn' : '';
       const periodLabel = (b.start_date && b.end_date)
         ? `${formatDate(b.start_date)} – ${formatDate(b.end_date)}`
         : (b.month || state.selectedMonth);
+      const rolloverBadge = rolloverBonus > 0 ? ` <span class="badge income" style="font-size:0.68rem">+Rollover ${formatMoney(rolloverBonus)}</span>` : '';
       return `
         <article class="entity-card">
           <div class="entity-head">
             <div>
-              <span class="badge neutral">${escapeHtml(periodLabel)}</span>
+              <span class="badge neutral">${escapeHtml(periodLabel)}</span>${rolloverBadge}
               <h4 style="margin-top:6px">${escapeHtml(b.category)}</h4>
             </div>
             <div class="btn-row">
@@ -5316,6 +5355,7 @@ function bindEvents() {
         const idx = state.transactions.findIndex((t) => t.id === res.item.id);
         if (idx !== -1) state.transactions[idx] = res.item;
         else state.transactions.push(res.item);
+        if (typeof learnMerchantMemory_ === 'function') learnMerchantMemory_(res.item);
 
         closeModal('modal-tx');
         renderAll();
@@ -5446,6 +5486,7 @@ function bindEvents() {
   $('btn-add-budget').addEventListener('click', () => {
     $('budget-form').reset();
     $('budget-id').value = '';
+    if ($('budget-rollover')) $('budget-rollover').checked = false;
     $('budget-start').value = `${state.selectedMonth}-01`;
     $('budget-end').value = new Date(Number(state.selectedMonth.slice(0, 4)), Number(state.selectedMonth.slice(5, 7)), 0).toISOString().slice(0, 10);
     $('budget-category').value = 'Makan & Minum';
@@ -5472,6 +5513,7 @@ function bindEvents() {
           start_date: startDate,
           end_date: endDate,
           limit_amount: parseRupiah($('budget-limit').value),
+          rollover: (typeof isBeta210Active === 'function' && isBeta210Active() && getTierRank() >= 2 && $('budget-rollover')) ? $('budget-rollover').checked : undefined,
           notes: $('budget-notes').value.trim(),
         };
         const res = await apiCall('upsertItem', { module: 'budgets', item });
@@ -6550,6 +6592,7 @@ function bindEvents() {
         $('budget-end').value = b.end_date || new Date(Number((b.month || state.selectedMonth).slice(0, 4)), Number((b.month || state.selectedMonth).slice(5, 7)), 0).toISOString().slice(0, 10);
         $('budget-limit').value = formatRupiahDigits(b.limit_amount || 0);
         $('budget-notes').value = b.notes || '';
+        if ($('budget-rollover')) $('budget-rollover').checked = b.rollover === true || String(b.rollover) === 'true';
         syncSearchSelect($('budget-category'));
         $('modal-budget-title').textContent = 'Edit Anggaran';
         openModal('modal-budget');
@@ -7205,6 +7248,7 @@ function renderAdminDashboard() {
   const users = adminData.users || [];
   const licenses = adminData.licenses || [];
   const payments = adminData.payments || [];
+  if (typeof renderAdminPromosAndRequests_ === 'function') renderAdminPromosAndRequests_();
 
   const activeUsers = users.filter((u) => String(u.status || 'active').toLowerCase() === 'active').length;
   const smlCnt = users.filter((u) => String(u.tier || 'extra').toLowerCase() === 'small').length;
@@ -7344,6 +7388,7 @@ function bindAdminEvents() {
     licenses: 'Kode Lisensi',
     chat: 'Chat Support Member',
     payments: 'Konfirmasi Bayar',
+    promos: 'Promo & Saran Fitur',
     settings: 'Pengaturan Admin',
   };
 
@@ -8389,6 +8434,10 @@ function isBeta202Active() {
   return compareSemver(getEffectiveAppVersion(), '2.0.0-beta.2') >= 0;
 }
 
+function isBeta210Active() {
+  return compareSemver(getEffectiveAppVersion(), '2.1.0-beta.1') >= 0;
+}
+
 function sanitizeSafeUrl_(raw) {
   const s = String(raw || '').trim();
   if (!s) return '';
@@ -8473,6 +8522,7 @@ function syncBetaUiClass() {
     document.documentElement.classList.toggle('beta-103-active', isBeta103Active());
     document.documentElement.classList.toggle('beta-103-b2-active', isBeta103b2Active());
     document.documentElement.classList.toggle('beta-200-active', isBeta200Active());
+    document.documentElement.classList.toggle('beta-210-active', isBeta210Active());
     syncLiquidDockGate_();
     applyTheme(localStorage.getItem(THEME_KEY) || 'light');
     if (typeof syncIhsgCards_ === 'function') syncIhsgCards_();
@@ -12735,6 +12785,7 @@ document.addEventListener('click', (ev) => {
   $('talangan-search')?.addEventListener('input', () => renderTalanganHistoryTable());
   initPwaInstallPrompt();
   bindAdminEvents();
+  initV210Features_();
   initReferralCapture();
   $('btn-copy-ref-code')?.addEventListener('click', async () => {
     const code = $('set-ref-code')?.textContent?.trim() || '';
@@ -12765,6 +12816,7 @@ document.addEventListener('click', (ev) => {
     showAdminView();
   } else if (state.token && state.user) {
     maybeShowBiometricLockOnStartup();
+    maybePromptPinLock_('startup');
     enterApp().then(() => {
       pollNotifications();
       clearStaleAiDailyAnalysis();
@@ -12773,3 +12825,822 @@ document.addEventListener('click', (ev) => {
     });
   }
 })();
+
+// ============================================================================
+// v2.1.0-beta.1 & Admin Flex Features
+// - User features gated strictly to isBeta210Active() (+ rank >= 2 for Medium/Extra)
+// - Promo Banner gated strictly to isBeta210Active() (ALL packages)
+// - Admin Promo & Feature Request management ungated for Admin
+// ============================================================================
+
+function isV210MedExtra_() {
+  return typeof isBeta210Active === 'function' && isBeta210Active() && getTierRank() >= 2;
+}
+
+// 1. Shopee-Style Promo Banner (Semua Paket di v2.1.0-beta.1)
+function renderPromoBanner_() {
+  const slot = $('promo-banner-slot');
+  if (!slot) return;
+  const active = typeof isBeta210Active === 'function' && isBeta210Active();
+  const promos = Array.isArray(state.promos) ? state.promos : [];
+  if (!active || !promos.length) {
+    slot.hidden = true;
+    slot.classList.add('hidden');
+    slot.innerHTML = '';
+    return;
+  }
+  slot.hidden = false;
+  slot.classList.remove('hidden');
+  slot.innerHTML = promos.map((p) => {
+    const bgCls = ['violet', 'sunset', 'emerald', 'ocean'].includes(p.bg_style) ? `bg-${p.bg_style}` : 'bg-violet';
+    const code = String(p.promo_code || '').trim().toUpperCase();
+    const defaultTg = `https://t.me/managemoney_support_bot${code ? `?start=promo_${encodeURIComponent(code)}` : ''}`;
+    const safeUrl = sanitizeSafeUrl_(p.cta_url) || defaultTg;
+    const discLabel = Number(p.discount_pct || 0) > 0 ? ` • Hemat ${Number(p.discount_pct)}%` : '';
+    return `
+      <article class="promo-card ${bgCls}">
+        <div>
+          <div class="promo-card-top">
+            <span class="promo-badge-pill">${escapeHtml(p.badge_text || 'PROMO')}${escapeHtml(discLabel)}</span>
+            ${p.expires_at ? `<span style="font-size:0.7rem;opacity:0.86">s/d ${escapeHtml(formatDate(String(p.expires_at).slice(0, 10)))}</span>` : ''}
+          </div>
+          <h4 class="promo-title" style="margin-top:6px">${escapeHtml(p.title)}</h4>
+          ${p.subtitle ? `<p class="promo-subtitle">${escapeHtml(p.subtitle)}</p>` : ''}
+        </div>
+        <div class="promo-card-foot">
+          ${code ? `<button type="button" class="promo-code-chip" data-copy-promo="${escapeHtml(code)}" title="Klik untuk salin kode">Kode: ${escapeHtml(code)} 📋</button>` : '<span></span>'}
+          <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="promo-cta-btn">${escapeHtml(p.cta_text || 'Klaim Promo')}</a>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+// 2. Rekonsiliasi Saldo per Dompet (Medium & Extra)
+function openReconcileModal_(walletId) {
+  if (!isV210MedExtra_()) return;
+  const w = state.wallets.find((x) => x.id === walletId);
+  if (!w) return;
+  const balances = computeWalletBalances();
+  const appBal = Number(balances[w.id] || 0);
+  $('rec-wallet-id').value = w.id;
+  $('rec-wallet-name').textContent = `${w.name} (${w.bank_name || w.type})`;
+  $('rec-app-balance').textContent = formatMoney(appBal);
+  $('rec-real-balance').value = formatRupiahDigits(Math.round(appBal));
+  $('rec-diff-preview').textContent = 'Selisih: Rp 0 (Saldo cocok)';
+  $('rec-diff-preview').dataset.appBal = String(appBal);
+  openModal('modal-reconcile');
+}
+
+function updateReconcileDiffPreview_() {
+  const appBal = Number($('rec-diff-preview')?.dataset.appBal || 0);
+  const realBal = parseRupiah($('rec-real-balance')?.value || '0');
+  const diff = realBal - appBal;
+  const el = $('rec-diff-preview');
+  if (!el) return;
+  if (diff === 0) {
+    el.textContent = 'Selisih: Rp 0 (Saldo sudah cocok)';
+    el.className = 'muted';
+  } else if (diff > 0) {
+    el.textContent = `Selisih: +${formatMoney(diff)} (akan dibuat Pemasukan Penyesuaian)`;
+    el.className = 'text-emerald';
+  } else {
+    el.textContent = `Selisih: -${formatMoney(Math.abs(diff))} (akan dibuat Pengeluaran Penyesuaian)`;
+    el.className = 'text-rose';
+  }
+}
+
+// 3. Grafik Tren Kekayaan Bersih 6 Bulan (Medium & Extra)
+function renderNetWorthHistory_() {
+  const panel = $('networth-history-panel');
+  const chart = $('networth-history-chart');
+  const badge = $('networth-latest-badge');
+  if (!panel || !chart) return;
+  if (!isV210MedExtra_()) {
+    panel.hidden = true;
+    panel.classList.add('hidden');
+    return;
+  }
+  panel.hidden = false;
+  panel.classList.remove('hidden');
+
+  const now = new Date();
+  const months = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const label = d.toLocaleDateString('id-ID', { month: 'short' });
+    months.push({ ym, label });
+  }
+  const initTotal = state.wallets.reduce((s, w) => s + Number(w.initial_balance || 0), 0);
+  const assetTotal = (state.assets || []).reduce((s, a) => s + (Number(a.qty || 0) * Number(a.buy_price || 0)), 0);
+
+  const series = months.map((m) => {
+    const endYm = `${m.ym}-31`;
+    let txNet = 0;
+    state.transactions.forEach((t) => {
+      const dk = String(t.date || '').slice(0, 10);
+      if (!dk || dk > endYm) return;
+      const amt = Number(t.amount || 0);
+      if (t.type === 'income') txNet += amt;
+      else if (t.type === 'expense') txNet -= amt;
+    });
+    return { ...m, value: initTotal + txNet + assetTotal };
+  });
+
+  const latest = series[series.length - 1]?.value || 0;
+  if (badge) badge.textContent = formatMoney(latest);
+
+  const vals = series.map((s) => s.value);
+  const minV = Math.min(...vals);
+  const maxV = Math.max(...vals);
+  const span = Math.max(1, maxV - minV);
+  const w = 320;
+  const h = 110;
+  const padX = 16;
+  const padY = 14;
+  const pts = series.map((s, idx) => {
+    const x = padX + (idx * (w - padX * 2)) / Math.max(1, series.length - 1);
+    const y = h - padY - ((s.value - minV) / span) * (h - padY * 2);
+    return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)), ...s };
+  });
+  const lineD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x},${p.y}`).join(' ');
+  const areaD = `${lineD} L${pts[pts.length - 1].x},${h - padY} L${pts[0].x},${h - padY} Z`;
+
+  chart.innerHTML = `
+    <svg viewBox="0 0 ${w} ${h + 20}" width="100%" height="150" preserveAspectRatio="none" style="overflow:visible">
+      <defs>
+        <linearGradient id="nwGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="var(--primary)" stop-opacity="0.32"/>
+          <stop offset="100%" stop-color="var(--primary)" stop-opacity="0.02"/>
+        </linearGradient>
+      </defs>
+      <path d="${areaD}" fill="url(#nwGrad)"/>
+      <path d="${lineD}" fill="none" stroke="var(--primary)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      ${pts.map((p) => `
+        <circle cx="${p.x}" cy="${p.y}" r="3.5" fill="var(--primary)"/>
+        <text x="${p.x}" y="${h + 14}" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.7">${escapeHtml(p.label)}</text>
+      `).join('')}
+    </svg>
+  `;
+}
+
+// 4. Budget Rollover Helper (Medium & Extra)
+function computeBudgetRolloverBonus_(budget) {
+  if (!budget || !budget.category) return 0;
+  const curMonth = String(budget.month || (budget.start_date || state.selectedMonth).slice(0, 7));
+  if (!/^\d{4}-\d{2}$/.test(curMonth)) return 0;
+  const [yr, mo] = curMonth.split('-').map(Number);
+  const prevDate = new Date(yr, mo - 2, 1);
+  const prevMonth = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}`;
+  const prevBudget = state.budgets.find((b) =>
+    b.id !== budget.id
+    && String(b.category || '').toLowerCase() === String(budget.category || '').toLowerCase()
+    && String(b.month || (b.start_date || '').slice(0, 7)) === prevMonth
+  );
+  if (!prevBudget) return 0;
+  const pStart = prevBudget.start_date || `${prevMonth}-01`;
+  const pEnd = prevBudget.end_date || `${prevMonth}-31`;
+  const prevSpent = state.transactions
+    .filter((t) => {
+      const d = String(t.date || '');
+      const effCat = t.category === 'Talangan' && getTalanganForgivenAmount(t) > 0 ? 'Sosial / Hibah' : (t.category || '');
+      return t.type === 'expense' && getPersonalExpenseAmount(t) > 0 && d >= pStart && d <= pEnd && effCat.toLowerCase() === String(prevBudget.category || '').toLowerCase();
+    })
+    .reduce((s, t) => s + getPersonalExpenseAmount(t), 0);
+  return Math.max(0, Number(prevBudget.limit_amount || 0) - prevSpent);
+}
+
+// 5. Smart Merchant Memory (Lokal, Medium & Extra)
+const MERCHANT_MEM_KEY = 'mm_merchant_mem_v1';
+function loadMerchantMemory_() {
+  try {
+    const raw = localStorage.getItem(MERCHANT_MEM_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch { return {}; }
+}
+
+function learnMerchantMemory_(tx) {
+  if (!isV210MedExtra_() || !tx || !tx.title) return;
+  const key = String(tx.title).trim().toLowerCase().slice(0, 40);
+  if (key.length < 3) return;
+  const mem = loadMerchantMemory_();
+  mem[key] = {
+    category: tx.category || '',
+    wallet_id: tx.wallet_id || '',
+    payment_method: tx.payment_method || '',
+    type: tx.type || 'expense',
+    updatedAt: Date.now(),
+  };
+  try { localStorage.setItem(MERCHANT_MEM_KEY, JSON.stringify(mem)); } catch {}
+}
+
+function applyMerchantMemoryHint_(titleRaw) {
+  if (!isV210MedExtra_() || $('tx-id')?.value) return;
+  const q = String(titleRaw || '').trim().toLowerCase();
+  if (q.length < 3) return;
+  const mem = loadMerchantMemory_();
+  const hitKey = mem[q] ? q : Object.keys(mem).find((k) => q.includes(k) || k.includes(q));
+  if (!hitKey) return;
+  const hit = mem[hitKey];
+  if (hit.category && $('tx-category')) {
+    $('tx-category').value = hit.category;
+    syncSearchSelect($('tx-category'));
+  }
+  if (hit.wallet_id && $('tx-wallet') && state.wallets.some((w) => w.id === hit.wallet_id)) {
+    $('tx-wallet').value = hit.wallet_id;
+    syncSearchSelect($('tx-wallet'));
+  }
+  if (hit.payment_method && $('tx-payment-method')) {
+    $('tx-payment-method').value = hit.payment_method;
+    syncSearchSelect($('tx-payment-method'));
+  }
+}
+
+// 6. Quick-Add Bahasa Natural di Tanya The Hawa (Medium & Extra)
+let _pendingAiQuickTx = null;
+async function runAiQuickAddParse_() {
+  if (!isV210MedExtra_()) return;
+  const input = $('ai-chat-input');
+  const preview = $('ai-quickadd-preview');
+  const text = (input?.value || '').trim();
+  if (!text) {
+    showToast('Ketik kalimat transaksi terlebih dahulu (mis: "beli kopi 25rb bca").', 'info');
+    return;
+  }
+  const btn = $('btn-ai-quickadd');
+  await withSubmitLock(btn, 'Memproses...', async () => {
+    try {
+      const categories = (MASTER_CATEGORIES || []).join(', ');
+      const wallets = state.wallets.map((w) => w.name);
+      const res = await apiCall('aiAssist', {
+        mode: 'parse_tx',
+        text,
+        categories: Array.isArray(MASTER_CATEGORIES) ? MASTER_CATEGORIES : [],
+        wallets,
+        lang: localStorage.getItem('mm_lang') || 'id',
+      });
+      const parsed = typeof res.reply === 'string' ? JSON.parse(res.reply) : (res.parsed || res);
+      const walletObj = state.wallets.find((w) => String(w.name || '').toLowerCase() === String(parsed.wallet_name || '').toLowerCase()) || state.wallets[0];
+      _pendingAiQuickTx = {
+        type: ['income', 'expense', 'transfer'].includes(parsed.type) ? parsed.type : 'expense',
+        date: state.selectedDate || new Date().toISOString().slice(0, 10),
+        title: String(parsed.title || text).slice(0, 80),
+        amount: Math.max(0, Number(parsed.amount || 0)),
+        category: parsed.category || 'Lainnya',
+        wallet_id: walletObj ? walletObj.id : '',
+        payment_method: parsed.payment_method || 'QRIS',
+        status: 'Lunas',
+        notes: `Quick-Add AI: ${text}`,
+      };
+      if (preview) {
+        preview.classList.remove('hidden');
+        preview.innerHTML = `
+          <div class="plan-detail-box" style="margin-bottom:8px">
+            <div class="plan-detail-row"><span class="muted">Judul</span><strong>${escapeHtml(_pendingAiQuickTx.title)}</strong></div>
+            <div class="plan-detail-row"><span class="muted">Nominal</span><strong class="mono">${formatMoney(_pendingAiQuickTx.amount)}</strong></div>
+            <div class="plan-detail-row"><span class="muted">Kategori</span><strong>${escapeHtml(_pendingAiQuickTx.category)}</strong></div>
+            <div class="plan-detail-row"><span class="muted">Dompet</span><strong>${escapeHtml(walletObj?.name || '-')}</strong></div>
+          </div>
+          <button type="button" id="btn-ai-quickadd-save" class="btn btn-primary btn-block btn-sm">Simpan Transaksi Sekarang</button>
+        `;
+      }
+    } catch (err) {
+      showToast(err.message || 'Gagal membaca teks transaksi.', 'error');
+    }
+  });
+}
+
+// 7. App Lock PIN 4 Digit (Lokal, Medium & Extra)
+let _pinBuffer = '';
+let _pinMode = 'unlock'; // 'unlock' | 'setup'
+let _pinSetupFirst = '';
+let _lastHiddenAt = 0;
+
+async function hashPinLocal_(pin) {
+  const uid = state.user?.id || state.user?.email || 'local';
+  const msg = new TextEncoder().encode(`${uid}:${pin}`);
+  if (window.crypto?.subtle) {
+    const buf = await crypto.subtle.digest('SHA-256', msg);
+    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  return btoa(`${uid}:${pin}`);
+}
+
+function getPinStorageKey_() {
+  const uid = state.user?.id || state.user?.email || '';
+  return uid ? `mm_pin_hash_${uid}` : '';
+}
+
+function isPinLockEnabled_() {
+  const k = getPinStorageKey_();
+  return Boolean(k && localStorage.getItem(k));
+}
+
+function renderPinLockUi_() {
+  const status = $('set-pin-lock-status');
+  const btnDisable = $('btn-disable-pin-lock');
+  const btnSetup = $('btn-setup-pin-lock');
+  const enabled = isPinLockEnabled_();
+  if (status) status.textContent = enabled ? 'Aktif (4 Digit PIN Terpasang)' : 'Belum aktif di perangkat ini';
+  if (btnDisable) {
+    btnDisable.hidden = !enabled;
+    btnDisable.classList.toggle('hidden', !enabled);
+  }
+  if (btnSetup) btnSetup.textContent = enabled ? 'Ganti PIN' : 'Atur PIN';
+}
+
+function openPinModal_(mode) {
+  _pinMode = mode;
+  _pinBuffer = '';
+  _pinSetupFirst = '';
+  if ($('pin-lock-title')) {
+    $('pin-lock-title').textContent = mode === 'setup' ? 'Buat PIN 4 Digit' : 'Masukkan PIN Keamanan';
+  }
+  if ($('pin-lock-sub')) {
+    $('pin-lock-sub').textContent = mode === 'setup'
+      ? 'Masukkan 4 digit PIN baru untuk mengunci aplikasi.'
+      : 'Masukkan 4 digit PIN Anda untuk membuka aplikasi.';
+  }
+  if ($('pin-lock-error')) {
+    $('pin-lock-error').hidden = true;
+    $('pin-lock-error').classList.add('hidden');
+  }
+  if ($('btn-pin-cancel')) {
+    $('btn-pin-cancel').style.visibility = mode === 'setup' ? 'visible' : 'hidden';
+  }
+  if ($('btn-pin-forgot')) {
+    $('btn-pin-forgot').style.display = mode === 'unlock' ? 'inline-block' : 'none';
+  }
+  updatePinDots_();
+  openModal('modal-pin-lock');
+}
+
+function updatePinDots_() {
+  const dots = document.querySelectorAll('#pin-lock-dots .pin-dot');
+  dots.forEach((d, i) => d.classList.toggle('filled', i < _pinBuffer.length));
+}
+
+async function handlePinDigit_(key) {
+  if (key === 'back') {
+    _pinBuffer = _pinBuffer.slice(0, -1);
+    updatePinDots_();
+    return;
+  }
+  if (_pinBuffer.length >= 4 || !/^\d$/.test(key)) return;
+  _pinBuffer += key;
+  updatePinDots_();
+  if (_pinBuffer.length < 4) return;
+
+  const entered = _pinBuffer;
+  _pinBuffer = '';
+  if (_pinMode === 'setup') {
+    if (!_pinSetupFirst) {
+      _pinSetupFirst = entered;
+      $('pin-lock-title').textContent = 'Konfirmasi PIN';
+      $('pin-lock-sub').textContent = 'Masukkan ulang 4 digit PIN yang sama.';
+      updatePinDots_();
+      return;
+    }
+    if (entered !== _pinSetupFirst) {
+      _pinSetupFirst = '';
+      $('pin-lock-title').textContent = 'Buat PIN 4 Digit';
+      $('pin-lock-error').textContent = 'PIN konfirmasi tidak cocok. Ulangi.';
+      $('pin-lock-error').hidden = false;
+      $('pin-lock-error').classList.remove('hidden');
+      updatePinDots_();
+      return;
+    }
+    const h = await hashPinLocal_(entered);
+    localStorage.setItem(getPinStorageKey_(), h);
+    closeModal('modal-pin-lock');
+    renderPinLockUi_();
+    showToast('PIN keamanan 4 digit aktif.', 'success');
+    return;
+  }
+
+  // Unlock mode
+  const h = await hashPinLocal_(entered);
+  const stored = localStorage.getItem(getPinStorageKey_()) || '';
+  if (h === stored) {
+    closeModal('modal-pin-lock');
+  } else {
+    $('pin-lock-error').textContent = 'PIN salah. Coba lagi.';
+    $('pin-lock-error').hidden = false;
+    $('pin-lock-error').classList.remove('hidden');
+    updatePinDots_();
+  }
+}
+
+function maybePromptPinLock_(reason) {
+  if (!state.token || !state.user || !isV210MedExtra_() || !isPinLockEnabled_()) return;
+  if (reason === 'resume' && (!_lastHiddenAt || Date.now() - _lastHiddenAt < 60000)) return;
+  openPinModal_('unlock');
+}
+
+// 8. Backup Mandiri JSON (Export & Restore Merge/Replace, Medium & Extra)
+let _pendingRestorePayload = null;
+function exportBackupJson_() {
+  if (!isV210MedExtra_()) return;
+  const payload = {
+    app: 'ManageMoney',
+    version: getEffectiveAppVersion(),
+    exportedAt: new Date().toISOString(),
+    wallets: state.wallets,
+    transactions: state.transactions,
+    budgets: state.budgets,
+    goals: state.goals,
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `managemoney-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast('File backup JSON berhasil diunduh.', 'success');
+}
+
+async function executeRestoreBackup_(mode) {
+  if (!_pendingRestorePayload || !isV210MedExtra_()) return;
+  closeModal('modal-restore-backup');
+  showLoading(mode === 'replace' ? 'Menimpa data backup...' : 'Menggabungkan data backup...');
+  try {
+    await apiCall('restoreBackup', { mode, data: _pendingRestorePayload });
+    await syncAllData(true);
+    _pendingRestorePayload = null;
+    showToast(`Backup berhasil dipulihkan (${mode === 'replace' ? 'Replace' : 'Merge'}).`, 'success');
+  } catch (err) {
+    showToast(err.message || 'Gagal memulihkan backup.', 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+// 9. Papan Saran & Voting Fitur (Medium & Extra)
+async function loadFeatureRequests_() {
+  if (!isV210MedExtra_() || !state.token || !isOnlineMode()) return;
+  try {
+    const res = await apiCall('getFeatureRequests', {});
+    renderFeatureRequestsList_(res.items || []);
+  } catch {}
+}
+
+function renderFeatureRequestsList_(items) {
+  const list = $('feature-requests-list');
+  if (!list) return;
+  if (!items.length) {
+    list.innerHTML = '<p class="muted" style="font-size:0.82rem">Belum ada saran fitur. Jadilah yang pertama mengusulkan!</p>';
+    return;
+  }
+  list.innerHTML = items.map((it) => `
+    <div class="fr-item-card">
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <strong style="font-size:0.86rem">${escapeHtml(it.title)}</strong>
+          <span class="badge neutral" style="font-size:0.68rem">${escapeHtml(it.status || 'submitted')}</span>
+        </div>
+        ${it.description ? `<p class="muted" style="font-size:0.76rem;margin:3px 0 0">${escapeHtml(it.description)}</p>` : ''}
+        ${it.admin_note ? `<p style="font-size:0.74rem;color:var(--primary);margin:4px 0 0">Admin: ${escapeHtml(it.admin_note)}</p>` : ''}
+      </div>
+      <button type="button" class="fr-vote-btn ${it.voted_by_me ? 'voted' : ''}" data-vote-fr="${escapeHtml(it.id)}">
+        <span>▲</span>
+        <span>${Number(it.votes || 0)}</span>
+      </button>
+    </div>
+  `).join('');
+}
+
+// 10. Admin Panel: Promo & Feature Requests (Ungated)
+function renderAdminPromosAndRequests_() {
+  const promosList = $('admin-promos-list');
+  if (promosList) {
+    const promos = adminData.promos || [];
+    promosList.innerHTML = promos.length
+      ? promos.map((p) => `
+          <div class="fr-item-card">
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <strong>${escapeHtml(p.title)}</strong>
+                <span class="badge ${String(p.active) === 'true' || p.active === true ? 'income' : 'neutral'}" style="font-size:0.68rem">${String(p.active) === 'true' || p.active === true ? 'Aktif' : 'Nonaktif'}</span>
+                ${p.promo_code ? `<span class="badge transfer mono" style="font-size:0.68rem">${escapeHtml(p.promo_code)}</span>` : ''}
+              </div>
+              <p class="muted" style="font-size:0.76rem;margin:2px 0 0">${escapeHtml(p.subtitle || '-')} ${p.expires_at ? `• s/d ${escapeHtml(String(p.expires_at).slice(0, 10))}` : ''}</p>
+            </div>
+            <div class="btn-row" style="gap:6px">
+              <button type="button" class="btn btn-sm btn-outline" data-adm-edit-promo="${escapeHtml(p.id)}">Edit</button>
+              <button type="button" class="btn btn-sm btn-danger-outline" data-adm-del-promo="${escapeHtml(p.id)}">Hapus</button>
+            </div>
+          </div>
+        `).join('')
+      : '<p class="muted" style="font-size:0.82rem">Belum ada promo tersimpan.</p>';
+  }
+
+  const frList = $('admin-feature-requests-list');
+  if (frList) {
+    const reqs = adminData.feature_requests || [];
+    frList.innerHTML = reqs.length
+      ? reqs.map((r) => `
+          <div class="fr-item-card">
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <strong>${escapeHtml(r.title)}</strong>
+                <span class="badge transfer" style="font-size:0.68rem">${Number(r.votes || 0)} Vote</span>
+                <span class="muted" style="font-size:0.72rem">oleh ${escapeHtml(r.user_name || r.user_email || '-')}</span>
+              </div>
+              ${r.description ? `<p class="muted" style="font-size:0.76rem;margin:3px 0 0">${escapeHtml(r.description)}</p>` : ''}
+              <div class="btn-row" style="gap:6px;margin-top:8px;flex-wrap:wrap">
+                <select data-adm-fr-status="${escapeHtml(r.id)}" style="padding:4px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:0.76rem">
+                  ${['submitted', 'planned', 'in_progress', 'done', 'declined'].map((st) => `<option value="${st}" ${r.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                </select>
+                <input type="text" data-adm-fr-note="${escapeHtml(r.id)}" value="${escapeHtml(r.admin_note || '')}" placeholder="Catatan admin..." style="flex:1;min-width:140px;padding:4px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:0.76rem"/>
+                <button type="button" class="btn btn-sm btn-primary" data-adm-fr-save="${escapeHtml(r.id)}">Simpan</button>
+                <button type="button" class="btn btn-sm btn-danger-outline" data-adm-fr-del="${escapeHtml(r.id)}">Hapus</button>
+              </div>
+            </div>
+          </div>
+        `).join('')
+      : '<p class="muted" style="font-size:0.82rem">Belum ada saran fitur dari member.</p>';
+  }
+}
+
+function initV210Features_() {
+  // Hydrate offline queue from IndexedDB if localStorage was cleared
+  if (typeof window.mmLoadIdbQueue === 'function' && getOfflineSyncQueue().length === 0) {
+    window.mmLoadIdbQueue().then((idbQ) => {
+      if (Array.isArray(idbQ) && idbQ.length > 0) {
+        saveOfflineSyncQueue(idbQ);
+        if (navigator.onLine && state.token) flushOfflineSyncQueue();
+      }
+    }).catch(() => {});
+  }
+
+  // Promo code copy click
+  document.addEventListener('click', async (e) => {
+    const copyPromo = e.target.closest('[data-copy-promo]');
+    if (copyPromo) {
+      const code = copyPromo.dataset.copyPromo;
+      try { await navigator.clipboard.writeText(code); } catch {}
+      showToast(`Kode promo ${code} disalin.`, 'success');
+      return;
+    }
+    const recBtn = e.target.closest('[data-reconcile-wallet]');
+    if (recBtn) {
+      openReconcileModal_(recBtn.dataset.reconcileWallet);
+      return;
+    }
+    const saveQuickBtn = e.target.closest('#btn-ai-quickadd-save');
+    if (saveQuickBtn && _pendingAiQuickTx) {
+      await withSubmitLock(saveQuickBtn, 'Menyimpan...', async () => {
+        try {
+          const res = await apiCall('upsertItem', { module: 'transactions', item: _pendingAiQuickTx });
+          state.transactions.push(res.item);
+          learnMerchantMemory_(res.item);
+          _pendingAiQuickTx = null;
+          if ($('ai-quickadd-preview')) $('ai-quickadd-preview').classList.add('hidden');
+          if ($('ai-chat-input')) $('ai-chat-input').value = '';
+          closeModal('modal-ai-finance');
+          renderAll();
+          showToast('Transaksi Quick-Add disimpan.', 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+      return;
+    }
+    const voteBtn = e.target.closest('[data-vote-fr]');
+    if (voteBtn) {
+      try {
+        await apiCall('voteFeatureRequest', { id: voteBtn.dataset.voteFr });
+        await loadFeatureRequests_();
+      } catch (err) { showToast(err.message, 'error'); }
+      return;
+    }
+    // Admin promo edit/delete & feature request save/delete
+    const editPromo = e.target.closest('[data-adm-edit-promo]');
+    if (editPromo) {
+      const p = (adminData.promos || []).find((x) => x.id === editPromo.dataset.admEditPromo);
+      if (p) {
+        $('adm-promo-id').value = p.id;
+        $('adm-promo-title').value = p.title || '';
+        $('adm-promo-subtitle').value = p.subtitle || '';
+        $('adm-promo-badge').value = p.badge_text || 'PROMO';
+        $('adm-promo-code').value = p.promo_code || '';
+        $('adm-promo-discount').value = Number(p.discount_pct || 0);
+        $('adm-promo-expires').value = String(p.expires_at || '').slice(0, 10);
+        $('adm-promo-cta').value = p.cta_text || 'Klaim Promo';
+        $('adm-promo-style').value = p.bg_style || 'violet';
+        $('adm-promo-url').value = p.cta_url || '';
+        $('adm-promo-active').checked = String(p.active) === 'true' || p.active === true;
+        $('adm-promo-form-title').textContent = 'Edit Kartu Promo';
+        $('btn-adm-promo-cancel')?.classList.remove('hidden');
+      }
+      return;
+    }
+    const delPromo = e.target.closest('[data-adm-del-promo]');
+    if (delPromo && (await confirmAction('Hapus Promo?', 'Kartu promo ini akan dihapus dari Beranda user.'))) {
+      try {
+        await apiCall('adminDeletePromo', { admin_key: adminKeySession, id: delPromo.dataset.admDelPromo });
+        await loadAdminDashboard(false);
+        showToast('Promo dihapus.', 'success');
+      } catch (err) { showToast(err.message, 'error'); }
+      return;
+    }
+    const saveFr = e.target.closest('[data-adm-fr-save]');
+    if (saveFr) {
+      const id = saveFr.dataset.admFrSave;
+      const statusEl = document.querySelector(`[data-adm-fr-status="${id}"]`);
+      const noteEl = document.querySelector(`[data-adm-fr-note="${id}"]`);
+      try {
+        await apiCall('adminUpdateFeatureRequest', {
+          admin_key: adminKeySession,
+          id,
+          status: statusEl ? statusEl.value : 'submitted',
+          admin_note: noteEl ? noteEl.value : '',
+        });
+        await loadAdminDashboard(false);
+        showToast('Saran fitur diperbarui.', 'success');
+      } catch (err) { showToast(err.message, 'error'); }
+      return;
+    }
+    const delFr = e.target.closest('[data-adm-fr-del]');
+    if (delFr && (await confirmAction('Hapus Saran?', 'Saran fitur ini akan dihapus permanen.'))) {
+      try {
+        await apiCall('adminDeleteFeatureRequest', { admin_key: adminKeySession, id: delFr.dataset.admFrDel });
+        await loadAdminDashboard(false);
+        showToast('Saran dihapus.', 'success');
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+  });
+
+  // Reconcile live diff & submit
+  $('rec-real-balance')?.addEventListener('input', updateReconcileDiffPreview_);
+  $('reconcile-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!isV210MedExtra_()) return;
+    const wId = $('rec-wallet-id').value;
+    const w = state.wallets.find((x) => x.id === wId);
+    if (!w) return;
+    const appBal = Number($('rec-diff-preview')?.dataset.appBal || 0);
+    const realBal = parseRupiah($('rec-real-balance').value);
+    const diff = realBal - appBal;
+    if (diff === 0) {
+      closeModal('modal-reconcile');
+      showToast('Saldo sudah sesuai, tidak perlu penyesuaian.', 'info');
+      return;
+    }
+    const btn = e.target.querySelector('button[type="submit"]');
+    await withSubmitLock(btn, 'Menyimpan...', async () => {
+      try {
+        const item = {
+          type: diff > 0 ? 'income' : 'expense',
+          date: state.selectedDate || new Date().toISOString().slice(0, 10),
+          title: `Penyesuaian Saldo ${w.name}`,
+          amount: Math.abs(diff),
+          category: 'Penyesuaian Saldo',
+          wallet_id: w.id,
+          payment_method: 'Transfer',
+          status: 'Lunas',
+          notes: `Rekonsiliasi saldo: ${formatMoney(appBal)} → ${formatMoney(realBal)}`,
+        };
+        const res = await apiCall('upsertItem', { module: 'transactions', item });
+        state.transactions.push(res.item);
+        closeModal('modal-reconcile');
+        renderAll();
+        showToast('Saldo dompet berhasil disesuaikan.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  });
+
+  // Merchant memory auto-fill on tx-title input
+  $('tx-title')?.addEventListener('change', (e) => applyMerchantMemoryHint_(e.target.value));
+
+  // Quick-add natural language button
+  $('btn-ai-quickadd')?.addEventListener('click', runAiQuickAddParse_);
+
+  // PIN Lock UI & events
+  renderPinLockUi_();
+  $('btn-setup-pin-lock')?.addEventListener('click', () => openPinModal_('setup'));
+  $('btn-disable-pin-lock')?.addEventListener('click', () => {
+    const k = getPinStorageKey_();
+    if (k) localStorage.removeItem(k);
+    renderPinLockUi_();
+    showToast('Kunci PIN 4 digit dimatikan.', 'info');
+  });
+  $('btn-pin-cancel')?.addEventListener('click', () => closeModal('modal-pin-lock'));
+  $('btn-pin-forgot')?.addEventListener('click', async () => {
+    if (await confirmAction('Reset PIN via Logout?', 'Anda akan keluar dari akun untuk menghapus PIN lokal ini.')) {
+      const k = getPinStorageKey_();
+      if (k) localStorage.removeItem(k);
+      closeModal('modal-pin-lock');
+      logout();
+    }
+  });
+  document.querySelectorAll('[data-pin-key]').forEach((btn) => {
+    btn.addEventListener('click', () => handlePinDigit_(btn.dataset.pinKey));
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') _lastHiddenAt = Date.now();
+    else if (document.visibilityState === 'visible') maybePromptPinLock_('resume');
+  });
+
+  // Backup JSON & Restore (Merge / Replace)
+  $('btn-backup-json')?.addEventListener('click', exportBackupJson_);
+  $('btn-restore-json')?.addEventListener('click', () => $('restore-json-file')?.click());
+  $('restore-json-file')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (!parsed || typeof parsed !== 'object' || (!Array.isArray(parsed.transactions) && !Array.isArray(parsed.wallets))) {
+        throw new Error('Format file backup JSON tidak valid.');
+      }
+      _pendingRestorePayload = parsed;
+      const sumEl = $('restore-backup-summary');
+      if (sumEl) {
+        sumEl.innerHTML = `
+          <div class="plan-detail-row"><span class="muted">Dompet</span><strong>${(parsed.wallets || []).length}</strong></div>
+          <div class="plan-detail-row"><span class="muted">Transaksi</span><strong>${(parsed.transactions || []).length}</strong></div>
+          <div class="plan-detail-row"><span class="muted">Anggaran</span><strong>${(parsed.budgets || []).length}</strong></div>
+          <div class="plan-detail-row"><span class="muted">Target Tabungan</span><strong>${(parsed.goals || []).length}</strong></div>
+        `;
+      }
+      openModal('modal-restore-backup');
+    } catch (err) {
+      showToast(err.message || 'Gagal membaca file backup.', 'error');
+    }
+  });
+  $('btn-restore-merge')?.addEventListener('click', () => executeRestoreBackup_('merge'));
+  $('btn-restore-replace')?.addEventListener('click', () => executeRestoreBackup_('replace'));
+
+  // Feature requests user board
+  $('btn-refresh-feature-req')?.addEventListener('click', loadFeatureRequests_);
+  $('feature-request-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!isV210MedExtra_()) return;
+    const title = ($('fr-title')?.value || '').trim();
+    const description = ($('fr-desc')?.value || '').trim();
+    if (!title) return;
+    const btn = e.target.querySelector('button[type="submit"]');
+    await withSubmitLock(btn, 'Mengirim...', async () => {
+      try {
+        await apiCall('submitFeatureRequest', { title, description });
+        $('feature-request-form').reset();
+        await loadFeatureRequests_();
+        showToast('Saran fitur dikirim!', 'success');
+      } catch (err) { showToast(err.message, 'error'); }
+    });
+  });
+
+  // Admin promo form submit & cancel
+  $('btn-adm-promo-cancel')?.addEventListener('click', () => {
+    $('admin-promo-form')?.reset();
+    $('adm-promo-id').value = '';
+    $('adm-promo-form-title').textContent = 'Buat Kartu Promo / Iklan Beranda';
+    $('btn-adm-promo-cancel')?.classList.add('hidden');
+  });
+  $('admin-promo-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type="submit"]');
+    await withSubmitLock(btn, 'Menyimpan...', async () => {
+      try {
+        await apiCall('adminSavePromo', {
+          admin_key: adminKeySession,
+          promo: {
+            id: $('adm-promo-id').value.trim(),
+            title: $('adm-promo-title').value.trim(),
+            subtitle: $('adm-promo-subtitle').value.trim(),
+            badge_text: $('adm-promo-badge').value.trim(),
+            promo_code: $('adm-promo-code').value.trim().toUpperCase(),
+            discount_pct: Number($('adm-promo-discount').value || 0),
+            expires_at: $('adm-promo-expires').value,
+            cta_text: $('adm-promo-cta').value.trim(),
+            bg_style: $('adm-promo-style').value,
+            cta_url: $('adm-promo-url').value.trim(),
+            active: $('adm-promo-active').checked,
+          },
+        });
+        $('admin-promo-form').reset();
+        $('adm-promo-id').value = '';
+        $('adm-promo-form-title').textContent = 'Buat Kartu Promo / Iklan Beranda';
+        $('btn-adm-promo-cancel')?.classList.add('hidden');
+        await loadAdminDashboard(false);
+        showToast('Kartu promo disimpan.', 'success');
+      } catch (err) { showToast(err.message, 'error'); }
+    });
+  });
+
+  // Load feature requests when opening settings
+  document.querySelectorAll('[data-view="settings"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      renderPinLockUi_();
+      loadFeatureRequests_();
+    });
+  });
+}

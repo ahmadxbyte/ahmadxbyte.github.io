@@ -1268,3 +1268,124 @@ html[data-ui-style="aurora"]:not([data-theme="light"]) {
   transform-origin: center center;
   will-change: transform;
 }
+
+
+/* --- v2.1.0-beta.1: Promo Banner (Shopee-style), Net Worth, PIN Pad & Feature Board --- */
+.promo-banner-slot {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 2px 2px 10px;
+  margin-bottom: 12px;
+  scrollbar-width: none;
+}
+.promo-banner-slot::-webkit-scrollbar { display: none; }
+.promo-card {
+  flex: 0 0 min(88%, 360px);
+  scroll-snap-align: start;
+  border-radius: 18px;
+  padding: 14px 16px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+  position: relative;
+  overflow: hidden;
+}
+.promo-card.bg-violet { background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); }
+.promo-card.bg-sunset { background: linear-gradient(135deg, #f97316 0%, #ef4444 100%); }
+.promo-card.bg-emerald { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+.promo-card.bg-ocean { background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%); }
+.promo-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.promo-badge-pill {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(6px);
+}
+.promo-title { font-size: 0.96rem; font-weight: 700; margin: 0; line-height: 1.25; }
+.promo-subtitle { font-size: 0.78rem; opacity: 0.92; margin: 2px 0 0; line-height: 1.35; }
+.promo-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.promo-code-chip {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px dashed rgba(255, 255, 255, 0.6);
+  background: rgba(15, 23, 42, 0.18);
+  color: #fff;
+  cursor: pointer;
+}
+.promo-cta-btn {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: #fff;
+  color: #0f172a;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+}
+.networth-chart-wrap { width: 100%; min-height: 150px; }
+.pin-dots-row { display: flex; justify-content: center; gap: 14px; margin: 10px 0 14px; }
+.pin-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--primary);
+  background: transparent;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+.pin-dot.filled { background: var(--primary); transform: scale(1.1); }
+.pin-pad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  max-width: 240px;
+  margin: 0 auto;
+}
+.pin-key {
+  height: 48px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pin-key:active { transform: scale(0.95); }
+.fr-item-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
+.fr-vote-btn {
+  min-width: 52px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 0.78rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.fr-vote-btn.voted { border-color: var(--primary); background: rgba(99, 102, 241, 0.14); color: var(--primary); }

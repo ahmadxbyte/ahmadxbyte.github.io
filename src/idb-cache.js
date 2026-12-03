@@ -48,4 +48,13 @@
       return null;
     }
   };
+
+  window.mmSaveIdbQueue = async function mmSaveIdbQueue(queue) {
+    return window.mmSaveIdbSnapshot('mm_pending_queue_v1', Array.isArray(queue) ? queue : []);
+  };
+
+  window.mmLoadIdbQueue = async function mmLoadIdbQueue() {
+    const data = await window.mmLoadIdbSnapshot('mm_pending_queue_v1');
+    return Array.isArray(data) ? data : [];
+  };
 })();
