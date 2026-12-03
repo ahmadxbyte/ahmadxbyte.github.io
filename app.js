@@ -7540,6 +7540,9 @@ function bindAdminEvents() {
   $('btn-admin-back').addEventListener('click', exitAdminView);
   $('btn-admin-exit').addEventListener('click', handleAdminExitClick);
   $('btn-admin-exit-mobile')?.addEventListener('click', handleAdminExitClick);
+  $('btn-admin-open-promos')?.addEventListener('click', () => {
+    document.querySelector('[data-admin-tab="promos"]')?.click();
+  });
   $('btn-admin-refresh').addEventListener('click', () => {
     const btn = $('btn-admin-refresh');
     if (btn.dataset.busy === '1') return;
