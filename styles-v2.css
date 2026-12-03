@@ -1472,3 +1472,31 @@ html.beta-210-active[data-ui-style="galaxy"] .promo-banner-card {
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
+
+/* v2.1.0-beta.1 Fresh SVG Icon Click Animations */
+@keyframes mmIconPop {
+  0% { transform: scale(1) rotate(0deg); }
+  35% { transform: scale(0.82) rotate(-8deg); }
+  70% { transform: scale(1.18) rotate(5deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+html.beta-210-active button svg,
+html.beta-210-active a svg,
+html.beta-210-active .nav-item svg,
+html.beta-210-active .bottom-nav-btn svg,
+html.beta-210-active .icon-btn svg,
+html.beta-210-active .atm-icon-btn svg {
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform-origin: center;
+}
+html.beta-210-active button:active svg,
+html.beta-210-active a:active svg,
+html.beta-210-active .nav-item:active svg,
+html.beta-210-active .bottom-nav-btn:active svg,
+html.beta-210-active .icon-btn:active svg,
+html.beta-210-active .atm-icon-btn:active svg {
+  transform: scale(0.84) rotate(-6deg);
+}
+html.beta-210-active svg.mm-icon-pop {
+  animation: mmIconPop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
