@@ -1516,6 +1516,7 @@ html.beta-210-active .atm-peek-info {
   min-width: 0;
   flex: 1;
   overflow: hidden;
+  padding-right: 36px;
 }
 html.beta-210-active .atm-bank-badge {
   flex-shrink: 0;
@@ -1526,11 +1527,15 @@ html.beta-210-active .atm-primary-pill {
   white-space: nowrap;
 }
 html.beta-210-active .atm-actions {
+  position: absolute;
+  top: 14px;
+  right: 14px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 5px;
   flex-shrink: 0;
+  z-index: 3;
 }
 html.beta-210-active .atm-actions .atm-icon-btn {
   width: 28px;

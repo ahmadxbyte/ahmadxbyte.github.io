@@ -13699,7 +13699,7 @@ function initV210Features_() {
             state.user.claimed_promo_code = res.claimed_promo_code || code;
             state.user.claimed_promo_discount_pct = Number(res.claimed_promo_discount_pct || disc);
           }
-          applyPackageAccess();
+          applyTierVisibility();
           renderClaimPromoResult_(code);
           showToast(`Promo ${code} diklaim! Tagihan berikutnya terpotong ${disc}%.`, 'success');
         } catch (err) { showToast(err.message, 'error'); }
