@@ -11612,12 +11612,6 @@ document.addEventListener('click', (e) => {
       btn.getAttribute('data-att-name') || 'Lampiran',
       btn.getAttribute('data-att-mime') || ''
     );
-    return;
-  }
-  if (e.target.closest?.('#btn-att-preview-close') || e.target === $('modal-attachment-preview')) {
-    const m = $('modal-attachment-preview');
-    if (m) m.classList.add('hidden');
-    if ($('att-preview-body')) $('att-preview-body').innerHTML = '';
   }
 });
 
