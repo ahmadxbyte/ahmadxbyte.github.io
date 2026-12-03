@@ -12879,8 +12879,8 @@ function renderPromoBanner_() {
           ${p.subtitle ? `<p class="promo-subtitle">${escapeHtml(p.subtitle)}</p>` : ''}
         </div>
         <div class="promo-card-foot">
-          ${code ? `<button type="button" class="promo-code-chip" data-copy-promo="${escapeHtml(code)}" title="Klik untuk salin kode">Kode: ${escapeHtml(code)} 📋</button>` : '<span></span>'}
-          <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="promo-cta-btn">${escapeHtml(p.cta_text || 'Klaim Promo')}</a>
+          ${code ? `<button type="button" class="promo-code-chip" data-copy-promo="${escapeHtml(code)}" title="Klik untuk salin kode" style="display:inline-flex;align-items:center;gap:5px"><span>Kode: ${escapeHtml(code)}</span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>` : '<span></span>'}
+          <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="promo-cta-btn" style="display:inline-flex;align-items:center;gap:5px"><span>${escapeHtml(p.cta_text || 'Klaim Promo')}</span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><polyline points="12 5 19 12 12 19"/></svg></a>
         </div>
       </article>
     `;
