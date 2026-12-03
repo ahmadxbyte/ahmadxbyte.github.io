@@ -8427,6 +8427,9 @@ function isBetaOptIn() {
 
 function getEffectiveAppVersion() {
   try {
+    if (document.documentElement.classList.contains('admin-panel-active') || (typeof window !== 'undefined' && window.location && window.location.search && window.location.search.includes('admin=1'))) {
+      return '2.1.0-beta.1';
+    }
     if (isBetaOptIn()) {
       const installedBeta = localStorage.getItem('mm_installed_beta_version') || '';
       if (installedBeta && compareSemver(installedBeta, APP_VERSION) > 0) {
