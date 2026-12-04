@@ -2255,7 +2255,7 @@ async function loadAllData(rethrow = false, silent = false, force = false) {
           return;
         }
       }
-      const data = await apiCall('getAll', { force: Boolean(showOverlay) });
+      const data = await apiCall('getAll', { force: Boolean(force || !silent) });
       if (isBeta202Active()) {
         const digest = JSON.stringify(data || {});
         if (digest === _lastGetAllDigest && (state.wallets.length || state.transactions.length || state.assets.length)) {
