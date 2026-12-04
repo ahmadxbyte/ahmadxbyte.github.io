@@ -39,9 +39,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="styles.css?v=20261203b1"/>
-    <link rel="stylesheet" href="styles-v2.css?v=20261203r74"/>
-    <style>html:not(.beta-200-active) .v2-label,html:not(.beta-200-active) .v2-only-flex,html:not(.beta-200-active) .v2-only-grid,html:not(.beta-200-active) .v2-only-inline-flex,html:not(.beta-200-active) .v2-dock-pill-btn,html:not(.beta-200-active) .v2-dock-settings-circle,html:not(.beta-210-active) .v21-only,html.mm-has-session #auth-view{display:none!important}</style>
+    <link rel="stylesheet" href="styles.css?v=20261204r79"/>
+    <link rel="stylesheet" href="styles-v2.css?v=20261204r79"/>
+    <style>html:not(.beta-200-active) .v2-label,html:not(.beta-200-active) .v2-only-flex,html:not(.beta-200-active) .v2-only-grid,html:not(.beta-200-active) .v2-only-inline-flex,html:not(.beta-200-active) .v2-dock-pill-btn,html:not(.beta-200-active) .v2-dock-settings-circle,html.mm-has-session #auth-view{display:none!important}</style>
     <script>try{if(localStorage.getItem('mm_auth_token')&&localStorage.getItem('mm_auth_user')&&location.search.indexOf('adminLogin')===-1){document.documentElement.classList.add('mm-has-session');}}catch(e){}</script>
   </head>
   <body>
@@ -275,8 +275,6 @@
         <!-- VIEW: DASHBOARD -->
         <section id="view-dashboard" class="view-section">
           <div id="dash-panel-kas">
-            <!-- Promo Banner Slot (v2.1.0-beta.1, Semua Paket) -->
-            <div id="promo-banner-slot" class="promo-banner-slot v21-only hidden" hidden></div>
             <div id="ai-finance-panel" class="ai-quick-launch hidden">
               <button type="button" id="btn-open-ai-modal" class="ai-launch-btn">
                 <span class="ai-launch-left">
@@ -361,15 +359,6 @@
                 <div id="financial-health-body" class="insight-body"></div>
               </article>
             </div>
-
-            <!-- Net Worth History (v2.1.0-beta.1, Medium & Extra) -->
-            <article id="networth-history-panel" class="panel v21-only hidden" style="margin-top:14px" hidden>
-              <div class="panel-header">
-                <h3>Tren Kekayaan Bersih (Net Worth)</h3>
-                <span id="networth-latest-badge" class="badge income mono">Rp 0</span>
-              </div>
-              <div id="networth-history-chart" class="networth-chart-wrap"></div>
-            </article>
 
             <article class="panel">
               <div class="panel-header">
@@ -958,12 +947,9 @@
             <article id="settings-backup-wrap" class="panel">
               <h3 data-i18n="set.backup_title">Backup &amp; Laporan</h3>
               <p class="muted" data-i18n="set.backup_desc">Unduh backup seluruh data (Transaksi, Dompet, Anggaran) ke Excel atau laporan ringkas ke PDF.</p>
-              <div class="btn-row" style="margin-top:10px;flex-wrap:wrap">
+              <div class="btn-row" style="margin-top:10px">
                 <button type="button" id="btn-backup-excel" class="btn btn-outline" data-i18n="set.backup_xlsx">Backup Excel (.xlsx)</button>
                 <button type="button" id="btn-backup-pdf" class="btn btn-outline" data-i18n="set.backup_pdf">Laporan PDF (.pdf)</button>
-                <button type="button" id="btn-backup-json" class="btn btn-outline v21-only hidden" hidden><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Ekspor Backup JSON</span></button>
-                <button type="button" id="btn-restore-json" class="btn btn-outline v21-only hidden" hidden><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Pulihkan Backup JSON</span></button>
-                <input type="file" id="restore-json-file" accept=".json,application/json" class="hidden" hidden/>
               </div>
             </article>
 
@@ -1008,46 +994,6 @@
                 </div>
                 <input type="checkbox" id="set-biometric-toggle" style="width:18px;height:18px;accent-color:var(--primary);flex-shrink:0"/>
               </label>
-              <div id="set-pin-lock-row" class="v21-only hidden" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--surface-alt)" hidden>
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-                  <div>
-                    <strong style="font-size:0.86rem;display:block">Kunci Aplikasi PIN 4 Digit (Lokal)</strong>
-                    <span id="set-pin-lock-status" class="muted" style="font-size:0.76rem">Belum aktif di perangkat ini</span>
-                  </div>
-                  <div class="btn-row" style="gap:6px">
-                    <button type="button" id="btn-setup-pin-lock" class="btn btn-sm btn-outline">Atur PIN</button>
-                    <button type="button" id="btn-disable-pin-lock" class="btn btn-sm btn-danger-outline hidden" hidden>Matikan</button>
-                  </div>
-                </div>
-              </div>
-            </article>
-
-            <!-- 5d. Klaim Promo (v2.1.0-beta.1, Semua Paket) -->
-            <article id="set-claim-promo-card" class="panel v21-only hidden" hidden>
-              <div class="v21-head-row">
-                <h3 style="margin:0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg><span>Klaim Kode Promo</span></h3>
-              </div>
-              <p class="muted" style="font-size:0.82rem;margin:6px 0 10px">Masukkan kode promo aktif untuk melihat potongan harga atau mengklaim penawaran.</p>
-              <div style="display:flex;gap:8px;align-items:center">
-                <input id="set-claim-promo-input" type="text" maxlength="32" placeholder="Masukkan kode promo (mis: HEMAT25)" style="flex:1;text-transform:uppercase;padding:10px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-alt);color:var(--text)"/>
-                <button type="button" id="btn-claim-promo-check" class="btn btn-primary btn-sm" style="white-space:nowrap">Cek</button>
-              </div>
-              <div id="set-claim-promo-result" style="margin-top:10px"></div>
-            </article>
-
-            <!-- 5d. Papan Saran & Voting Fitur (v2.1.0-beta.1, Medium & Extra) -->
-            <article id="set-feature-requests-card" class="panel v21-only hidden" hidden>
-              <div class="v21-head-row">
-                <h3 style="margin:0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg><span>Papan Saran &amp; Voting Fitur</span></h3>
-                <button type="button" id="btn-refresh-feature-req" class="btn btn-sm btn-outline"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg><span>Muat Ulang</span></button>
-              </div>
-              <p class="muted" style="font-size:0.82rem;margin:6px 0 10px">Kirim ide pengembangan atau dukung saran fitur lain untuk diprioritaskan di update berikutnya.</p>
-              <form id="feature-request-form" class="stack-form" style="gap:8px">
-                <input id="fr-title" type="text" maxlength="100" required placeholder="Judul ide fitur (mis: Impor mutasi CSV BCA)"/>
-                <textarea id="fr-desc" rows="2" maxlength="400" placeholder="Deskripsi singkat manfaat fitur (opsional)..."></textarea>
-                <button type="submit" class="btn btn-primary btn-sm">Kirim Saran Fitur</button>
-              </form>
-              <div id="feature-requests-list" class="stack-list" style="margin-top:12px"></div>
             </article>
 
             <!-- 5c. Program Referral (Beta 1.0.2-beta.2) -->
@@ -1277,10 +1223,6 @@
             <button type="button" class="nav-item" data-admin-tab="payments">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
               <span>Konfirmasi Bayar</span>
-            </button>
-            <button type="button" class="nav-item" data-admin-tab="promos">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-              <span>Promo &amp; Saran</span>
             </button>
             <button type="button" class="nav-item" data-admin-tab="settings">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -1660,13 +1602,6 @@
 
                 <button type="submit" class="btn btn-primary">Simpan Harga &amp; Paket</button>
               </form>
-              <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-                <div>
-                  <strong style="display:block;font-size:0.9rem">Promo / Iklan Beranda &amp; Saran Member</strong>
-                  <span class="muted" style="font-size:0.78rem">Kelola kartu iklan Shopee-style &amp; moderasi papan saran.</span>
-                </div>
-                <button type="button" id="btn-admin-open-promos" class="btn btn-outline btn-sm">Buka Kelola Promo &amp; Saran</button>
-              </div>
 
               <div class="stack-form" style="gap:16px">
                 <article class="panel">
@@ -1724,83 +1659,6 @@
                 <button type="button" id="btn-admin-exit-mobile" class="btn btn-danger-outline btn-block">Keluar Admin</button>
               </div>
             </div>
-          </section>
-
-          <section id="admin-tab-promos" class="admin-tab-panel hidden">
-            <div class="dashboard-grid">
-              <article class="panel">
-                <h3 id="adm-promo-form-title">Buat Kartu Promo / Iklan Beranda</h3>
-                <p class="muted" style="font-size:0.8rem">Ditampilkan di bawah header Beranda user v2.1.0+ untuk semua paket (ala Shopee).</p>
-                <form id="admin-promo-form" class="stack-form" style="margin-top:10px">
-                  <input type="hidden" id="adm-promo-id" value=""/>
-                  <div class="field">
-                    <label for="adm-promo-title">Judul Promo</label>
-                    <input id="adm-promo-title" type="text" required placeholder="Contoh: Diskon Akhir Tahun 25%"/>
-                  </div>
-                  <div class="field">
-                    <label for="adm-promo-subtitle">Deskripsi Singkat</label>
-                    <input id="adm-promo-subtitle" type="text" placeholder="Upgrade ke Medium/Extra lebih hemat!"/>
-                  </div>
-                  <div class="field-row">
-                    <div class="field">
-                      <label for="adm-promo-badge">Label Badge</label>
-                      <input id="adm-promo-badge" type="text" value="PROMO" placeholder="FLASH SALE"/>
-                    </div>
-                    <div class="field">
-                      <label for="adm-promo-code">Kode Promo</label>
-                      <input id="adm-promo-code" type="text" placeholder="HEMAT25" style="text-transform:uppercase"/>
-                    </div>
-                  </div>
-                  <div class="field-row">
-                    <div class="field">
-                      <label for="adm-promo-discount">Diskon (%)</label>
-                      <input id="adm-promo-discount" type="number" min="0" max="100" value="0"/>
-                    </div>
-                    <div class="field">
-                      <label for="adm-promo-expires">Berlaku Sampai</label>
-                      <input id="adm-promo-expires" type="date"/>
-                    </div>
-                  </div>
-                  <div class="field-row">
-                    <div class="field">
-                      <label for="adm-promo-cta">Teks Tombol</label>
-                      <input id="adm-promo-cta" type="text" value="Klaim Promo"/>
-                    </div>
-                    <div class="field">
-                      <label for="adm-promo-style">Warna Kartu</label>
-                      <select id="adm-promo-style">
-                        <option value="violet">Ungu Modern</option>
-                        <option value="sunset">Oranye Shopee</option>
-                        <option value="emerald">Hijau Emerald</option>
-                        <option value="ocean">Biru Ocean</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div class="field">
-                    <label for="adm-promo-url">Link Tujuan (Opsional, kosongkan = Telegram Bot)</label>
-                    <input id="adm-promo-url" type="url" placeholder="https://t.me/managemoney_support_bot"/>
-                  </div>
-                  <label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;cursor:pointer">
-                    <input type="checkbox" id="adm-promo-active" checked/>
-                    <span>Aktifkan Promo Sekarang</span>
-                  </label>
-                  <div class="btn-row">
-                    <button type="submit" class="btn btn-primary" style="flex:1">Simpan Promo</button>
-                    <button type="button" id="btn-adm-promo-cancel" class="btn btn-outline hidden">Batal</button>
-                  </div>
-                </form>
-              </article>
-
-              <article class="panel">
-                <h3>Daftar Promo Aktif</h3>
-                <div id="admin-promos-list" class="stack-list" style="margin-top:10px"></div>
-              </article>
-            </div>
-
-            <article class="panel" style="margin-top:16px">
-              <h3>Papan Saran Fitur dari Member</h3>
-              <div id="admin-feature-requests-list" class="stack-list" style="margin-top:10px"></div>
-            </article>
           </section>
         </main>
 
@@ -2072,11 +1930,6 @@
           <input id="ai-chat-input" type="text" data-i18n-placeholder="ai.finance.ph" placeholder="Tanya AI soal keuangan Anda..."/>
           <button type="button" id="btn-ai-chat-send" class="btn btn-primary" data-i18n="ai.send">Tanya AI</button>
         </div>
-        <div id="ai-quickadd-wrap" class="v21-only hidden" style="margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap" hidden>
-          <span class="muted" style="font-size:0.74rem">Tips: Ketik kalimat transaksi (mis: <em>"beli kopi 25rb qris bca"</em>) lalu klik Catat Cepat.</span>
-          <button type="button" id="btn-ai-quickadd" class="btn btn-sm btn-outline">Catat Cepat dari Teks</button>
-        </div>
-        <div id="ai-quickadd-preview" class="hidden" style="margin-top:10px"></div>
         <div id="ai-chat-output" class="ai-output hidden"></div>
       </div>
     </div>
@@ -2135,32 +1988,6 @@
           <div class="modal-footer">
             <button type="button" class="btn btn-outline" data-close-modal="modal-wallet">Batal</button>
             <button type="submit" class="btn btn-primary">Simpan Dompet</button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- MODAL: RECONCILE WALLET BALANCE (v2.1.0-beta.1, Medium & Extra) -->
-    <div id="modal-reconcile" class="modal hidden" role="dialog" aria-modal="true">
-      <div class="modal-card sm">
-        <div class="modal-header">
-          <h3>Cocokkan Saldo Dompet</h3>
-          <button type="button" class="icon-btn" data-close-modal="modal-reconcile" aria-label="Tutup"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-        </div>
-        <form id="reconcile-form" class="stack-form">
-          <input type="hidden" id="rec-wallet-id"/>
-          <div class="plan-detail-box">
-            <div class="plan-detail-row"><span class="muted">Dompet</span><strong id="rec-wallet-name">-</strong></div>
-            <div class="plan-detail-row"><span class="muted">Saldo di Aplikasi</span><strong id="rec-app-balance" class="mono">Rp 0</strong></div>
-          </div>
-          <div class="field">
-            <label for="rec-real-balance">Saldo Riil Saat Ini</label>
-            <input id="rec-real-balance" type="text" inputmode="numeric" data-rupiah-input required placeholder="Masukkan saldo asli rekening/dompet"/>
-          </div>
-          <div id="rec-diff-preview" class="muted" style="font-size:0.84rem;padding:8px 10px;border-radius:10px;background:var(--surface-alt)">Selisih: Rp 0</div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-outline" data-close-modal="modal-reconcile">Batal</button>
-            <button type="submit" class="btn btn-primary">Buat Penyesuaian</button>
           </div>
         </form>
       </div>
@@ -2274,13 +2101,6 @@
             <label for="budget-notes">Catatan</label>
             <input id="budget-notes" type="text" placeholder="Target maksimal bulan ini"/>
           </div>
-          <label id="budget-rollover-wrap" class="v21-only hidden" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface-alt);cursor:pointer" hidden>
-            <div>
-              <strong style="font-size:0.84rem;display:block">Budget Rollover</strong>
-              <span class="muted" style="font-size:0.74rem">Teruskan sisa anggaran bulan lalu ke periode ini</span>
-            </div>
-            <input type="checkbox" id="budget-rollover" style="width:18px;height:18px;accent-color:var(--primary);flex-shrink:0"/>
-          </label>
           <div class="modal-footer">
             <button type="button" class="btn btn-outline" data-close-modal="modal-budget">Batal</button>
             <button type="submit" class="btn btn-primary">Simpan Anggaran</button>
@@ -2967,50 +2787,10 @@
     <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-    <script src="i18n.js?v=20261203b1"></script>
-    <script src="src/idb-cache.js?v=20261203b1"></script>
-    <script src="src/ihsg.js?v=20261203b1"></script>
-    <script src="app.js?v=20261203r74"></script>
-    <!-- MODAL: PIN LOCK (v2.1.0-beta.1, Medium & Extra) -->
-    <div id="modal-pin-lock" class="modal hidden" role="dialog" aria-modal="true" style="z-index:9998">
-      <div class="modal-card sm" style="max-width:340px;text-align:center">
-        <h3 id="pin-lock-title" style="margin-bottom:4px">Masukkan PIN 4 Digit</h3>
-        <p id="pin-lock-sub" class="muted" style="font-size:0.8rem;margin-bottom:14px">Kunci keamanan lokal perangkat</p>
-        <div id="pin-dots" class="pin-dots"><span></span><span></span><span></span><span></span></div>
-        <div id="pin-pad-grid" class="pin-pad-grid">
-          <button type="button" class="pin-key" data-pin-digit="1">1</button>
-          <button type="button" class="pin-key" data-pin-digit="2">2</button>
-          <button type="button" class="pin-key" data-pin-digit="3">3</button>
-          <button type="button" class="pin-key" data-pin-digit="4">4</button>
-          <button type="button" class="pin-key" data-pin-digit="5">5</button>
-          <button type="button" class="pin-key" data-pin-digit="6">6</button>
-          <button type="button" class="pin-key" data-pin-digit="7">7</button>
-          <button type="button" class="pin-key" data-pin-digit="8">8</button>
-          <button type="button" class="pin-key" data-pin-digit="9">9</button>
-          <button type="button" class="pin-key pin-key-alt" id="btn-pin-cancel">Batal</button>
-          <button type="button" class="pin-key" data-pin-digit="0">0</button>
-          <button type="button" class="pin-key pin-key-alt" id="btn-pin-back">⌫</button>
-        </div>
-        <button type="button" id="btn-pin-forgot" class="btn-link text-rose" style="margin-top:12px;font-size:0.78rem">Lupa PIN? Keluar Akun</button>
-      </div>
-    </div>
-
-    <!-- MODAL: RESTORE BACKUP CHOICE (v2.1.0-beta.1, Medium & Extra) -->
-    <div id="modal-restore-backup" class="modal hidden" role="dialog" aria-modal="true">
-      <div class="modal-card sm">
-        <div class="modal-header">
-          <h3>Pulihkan Backup JSON</h3>
-          <button type="button" class="icon-btn" data-close-modal="modal-restore-backup" aria-label="Tutup"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-        </div>
-        <p class="muted" style="font-size:0.84rem">Ringkasan file backup yang siap dipulihkan:</p>
-        <div id="restore-backup-summary" class="plan-detail-box" style="margin:10px 0"></div>
-        <div class="stack-form" style="gap:8px">
-          <button type="button" id="btn-restore-merge" class="btn btn-primary btn-block">Gabung dengan Data Sekarang (Merge)</button>
-          <button type="button" id="btn-restore-replace" class="btn btn-danger-outline btn-block">Timpa Seluruh Data Lama (Replace)</button>
-          <button type="button" class="btn btn-outline btn-block" data-close-modal="modal-restore-backup">Batal</button>
-        </div>
-      </div>
-    </div>
+    <script src="i18n.js?v=20261204r79"></script>
+    <script src="src/idb-cache.js?v=20261204r79"></script>
+    <script src="src/ihsg.js?v=20261204r79"></script>
+    <script src="app.js?v=20261204r79"></script>
     <div id="modal-attachment-preview" class="modal hidden" role="dialog" aria-modal="true" aria-label="Pratinjau Lampiran" style="z-index:9999">
     <div class="modal-card" style="max-width:min(94vw,760px);width:100%;max-height:90dvh;display:flex;flex-direction:column;gap:10px;padding:14px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">

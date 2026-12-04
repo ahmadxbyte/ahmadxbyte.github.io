@@ -10,31 +10,11 @@
     "[Khusus Extra] Tema baru Aurora dengan mode Terang dan Gelap"
   ],
   "beta": {
-    "version": "2.1.0-beta.1",
-    "releasedAt": "2026-12-03",
-    "notes": [
-      "[Semua Paket] Kartu promo & diskon aktif langsung di bawah header Beranda (bisa salin kode atau langsung klaim via Telegram)",
-      "[Medium & Extra] Cocokkan saldo dompet dengan cepat lewat penyesuaian otomatis per dompet",
-      "[Medium & Extra] Grafik tren kekayaan bersih (Net Worth) & opsi sisa anggaran bulan lalu diteruskan (Rollover)",
-      "[Medium & Extra] Catat transaksi cukup ketik kalimat biasa di Tanya The Hawa + tebak kategori & dompet otomatis dari riwayat",
-      "[Medium & Extra] Kunci aplikasi pakai PIN 4 digit lokal, antrian simpan otomatis saat offline, & backup/pulihkan data JSON (pilih gabung atau timpa)",
-      "[Medium & Extra] Papan saran & voting fitur langsung dari menu Pengaturan"
-    ]
+    "version": "2.0.0",
+    "releasedAt": "2026-12-02",
+    "notes": []
   },
-  "beta_changelogs": [
-    {
-      "version": "2.1.0-beta.1",
-      "releasedAt": "2026-12-03",
-      "notes": [
-        "[Semua Paket] Kartu promo & diskon aktif langsung di bawah header Beranda (bisa salin kode atau langsung klaim via Telegram)",
-        "[Medium & Extra] Cocokkan saldo dompet dengan cepat lewat penyesuaian otomatis per dompet",
-        "[Medium & Extra] Grafik tren kekayaan bersih (Net Worth) & opsi sisa anggaran bulan lalu diteruskan (Rollover)",
-        "[Medium & Extra] Catat transaksi cukup ketik kalimat biasa di Tanya The Hawa + tebak kategori & dompet otomatis dari riwayat",
-        "[Medium & Extra] Kunci aplikasi pakai PIN 4 digit lokal, antrian simpan otomatis saat offline, & backup/pulihkan data JSON (pilih gabung atau timpa)",
-        "[Medium & Extra] Papan saran & voting fitur langsung dari menu Pengaturan"
-      ]
-    }
-  ],
+  "beta_changelogs": [],
   "history": [
     {
       "version": "2.0.0",

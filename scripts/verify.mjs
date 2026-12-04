@@ -222,10 +222,4 @@ await verifyBoot('v2.0.0', {
   mm_ui_style: 'aurora',
   mm_theme: 'dark',
 });
-await verifyBoot('v2.1.0-beta.1', {
-  mm_beta_optin: '1',
-  mm_installed_beta_version: '2.1.0-beta.1',
-  mm_ui_style: 'aurora',
-  mm_theme: 'dark',
-});
 process.exit(0);
