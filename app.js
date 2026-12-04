@@ -1440,8 +1440,8 @@ async function apiCall(action, payload = {}) {
     return handleOfflineApiFallback(action, payload);
   }
   let res;
-  const isHeavyAction = action === 'uploadDocument' || action === 'sendReportEmail' || action === 'aiAssist' || action === 'aiAnalyzeReceipt';
-  const timeoutMs = isHeavyAction ? 60000 : 45000;
+  const isHeavyAction = action === 'uploadDocument' || action === 'sendReportEmail' || action === 'aiAssist' || action === 'aiAnalyzeReceipt' || action === 'getAll' || action === 'upsertItem' || action === 'batchUpsertItems';
+  const timeoutMs = isHeavyAction ? 65000 : 45000;
   const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timerId = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
   try {
