@@ -6823,9 +6823,11 @@ function syncThemeColorMeta() {
     handdrawn: { light: '#fdfbf7', dark: '#1c1917' },
     gtavi: { light: '#fff1f5', dark: '#0c0618' },
     aurora: { light: '#f4f8fb', dark: '#070b14' },
+    galaxy: { light: '#f4f8fb', dark: '#090d24' },
   };
   const color = (map[ui] && map[ui][theme]) || '#059669';
   meta.setAttribute('content', color);
+  document.documentElement.style.backgroundColor = color;
   try {
     if (window.parent && window.parent !== window && window.parent.document) {
       const pMeta = window.parent.document.querySelector('meta[name="theme-color"]');
