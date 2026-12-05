@@ -12778,27 +12778,24 @@ document.addEventListener('click', (ev) => {
     });
   }
 
-  // Floating Another Apps FAB toggle
-  const otherAppsWrap = $('other-apps-fab');
-  const otherAppsBtn = $('btn-other-apps-fab');
-  const otherAppsMenu = $('other-apps-menu');
-  if (otherAppsWrap && otherAppsBtn && otherAppsMenu) {
-    const closeOtherApps = () => {
-      otherAppsMenu.classList.add('hidden');
-      otherAppsMenu.setAttribute('aria-hidden', 'true');
-      otherAppsBtn.setAttribute('aria-expanded', 'false');
-    };
-    otherAppsBtn.addEventListener('click', (e) => {
+  // Floating Another Apps FAB toggle (delegated so DOM order never blocks)
+  document.addEventListener('click', (e) => {
+    const otherAppsWrap = $('other-apps-fab');
+    const otherAppsBtn = $('btn-other-apps-fab');
+    const otherAppsMenu = $('other-apps-menu');
+    if (!otherAppsWrap || !otherAppsBtn || !otherAppsMenu) return;
+    if (e.target.closest('#btn-other-apps-fab')) {
       e.stopPropagation();
       const willOpen = otherAppsMenu.classList.contains('hidden');
       otherAppsMenu.classList.toggle('hidden', !willOpen);
       otherAppsMenu.setAttribute('aria-hidden', String(!willOpen));
       otherAppsBtn.setAttribute('aria-expanded', String(willOpen));
-    });
-    document.addEventListener('click', (e) => {
-      if (!otherAppsMenu.classList.contains('hidden') && !otherAppsWrap.contains(e.target)) {
-        closeOtherApps();
-      }
-    });
-  }
+      return;
+    }
+    if (!otherAppsMenu.classList.contains('hidden') && !otherAppsWrap.contains(e.target)) {
+      otherAppsMenu.classList.add('hidden');
+      otherAppsMenu.setAttribute('aria-hidden', 'true');
+      otherAppsBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
 })();
