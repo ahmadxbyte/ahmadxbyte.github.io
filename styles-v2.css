@@ -1268,3 +1268,106 @@ html[data-ui-style="aurora"]:not([data-theme="light"]) {
   transform-origin: center center;
   will-change: transform;
 }
+
+/* v2.0.0 Desktop Layout Refinement (Mobile <= 900px untouched) */
+@media (min-width: 901px) {
+  html.beta-200-active .main-content {
+    max-width: 1240px;
+    width: 100%;
+    padding: 28px 34px 40px !important;
+  }
+  html.beta-200-active #app-view:not(.hidden) > .app-layout > .main-content > .topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  html.beta-200-active #app-view:not(.hidden) > .app-layout > .main-content > .topbar .topbar-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+  }
+  html.beta-200-active #app-view:not(.hidden) > .app-layout > .main-content > .topbar .topbar-title-wrap {
+    order: -1;
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+    margin-right: auto;
+  }
+  html.beta-200-active #app-view:not(.hidden) > .app-layout > .main-content > .topbar h2 {
+    font-size: 1.55rem;
+    line-height: 1.25;
+    margin-bottom: 3px;
+  }
+  html.beta-200-active #app-view:not(.hidden) > .app-layout > .main-content > .topbar .page-subtitle {
+    display: block;
+    font-size: 0.84rem;
+    opacity: 0.78;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  html.beta-200-active #app-view:not(.hidden) > .app-layout > .main-content > .topbar .topbar-left,
+  html.beta-200-active #app-view:not(.hidden) > .app-layout > .main-content > .topbar .topbar-right {
+    flex-shrink: 0;
+  }
+  html.beta-200-active #app-view:not(.hidden) > .app-layout > .main-content > .topbar .topbar-actions {
+    width: 100%;
+    justify-content: flex-end;
+    gap: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(148, 163, 184, 0.14);
+  }
+  html.beta-200-active #wallets-subtabs,
+  html.beta-200-active #view-budgets .subtabs,
+  html.beta-200-active #view-transactions .subtabs {
+    max-width: 480px;
+  }
+  html.beta-200-active #wallets-grid.atm-stack-wrap {
+    display: grid;
+    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+    gap: 28px;
+    align-items: center;
+    padding: 26px 28px;
+    border-radius: 24px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+  }
+  html.beta-200-active[data-theme="light"] #wallets-grid.atm-stack-wrap {
+    background: rgba(255, 255, 255, 0.78);
+    border-color: rgba(15, 23, 42, 0.08);
+  }
+  html.beta-200-active #wallets-grid.atm-stack-wrap .v2-wallet-summary {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 20px;
+  }
+  html.beta-200-active #wallets-grid.atm-stack-wrap .v2-ws-val {
+    font-size: 1.55rem;
+  }
+  html.beta-200-active #wallets-grid.atm-stack-wrap .atm-stack-controls {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+    margin-top: 4px;
+  }
+  html.beta-200-active #wallets-grid.atm-stack-wrap .atm-stack {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    max-width: 440px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  html.beta-200-active #v2-dash-quick-actions {
+    max-width: 460px;
+  }
+  html.beta-200-active #view-dashboard .kpi-grid .kpi-card.highlight {
+    padding: 20px 22px;
+  }
+}
