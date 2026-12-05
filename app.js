@@ -6814,23 +6814,16 @@ const UI_STYLE_KEY = 'mm_ui_style';
 function syncThemeColorMeta() {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) return;
-  const ui = document.documentElement.getAttribute('data-ui-style') || 'neumorphism';
-  const theme = document.documentElement.getAttribute('data-theme') || 'light';
-  const map = {
-    liquidglass: { light: '#9ec5ff', dark: '#071122' },
-    glassesbubble: { light: '#dce8ff', dark: '#0b0e14' },
-    neumorphism: { light: '#e6ebf2', dark: '#1e232a' },
-    handdrawn: { light: '#fdfbf7', dark: '#1c1917' },
-    gtavi: { light: '#fff1f5', dark: '#0c0618' },
-    aurora: { light: '#f4f8fb', dark: '#070b14' },
-    galaxy: { light: '#f4f8fb', dark: '#090d24' },
-  };
-  const color = (map[ui] && map[ui][theme]) || '#059669';
+  const rootStyle = getComputedStyle(document.documentElement);
+  const bodyBg = getComputedStyle(document.body).backgroundColor;
+  const cssBg = rootStyle.getPropertyValue('--bg').trim();
+  const color = cssBg || (bodyBg && bodyBg !== 'rgba(0, 0, 0, 0)' && bodyBg !== 'transparent' ? bodyBg : '');
+  if (!color) return;
   const freshMeta = document.createElement('meta');
   freshMeta.name = 'theme-color';
   freshMeta.content = color;
   meta.replaceWith(freshMeta);
-  document.documentElement.style.setProperty('background-color', color, 'important');
+  document.documentElement.style.removeProperty('background-color');
   try {
     if (window.parent && window.parent !== window && window.parent.document) {
       const pMeta = window.parent.document.querySelector('meta[name="theme-color"]');

@@ -1044,13 +1044,26 @@ html.beta-200-active .panel {
   border-radius: 22px;
 }
 
-/* v2.0.0-beta.1 Aurora Modern Fintech Polish (Fixed iOS/Android, Zero Blur Lag) */
-html[data-ui-style="gtavi"] {
-  background: transparent !important;
-}
+/* Theme-driven root & iOS safe-area background (no hardcoded color) */
 html.beta-200-active[data-ui-style="aurora"],
+html.beta-200-active[data-ui-style="aurora"][data-theme="light"] {
+  --bg: #F3F7FA;
+}
+html.beta-200-active[data-ui-style="aurora"][data-theme="dark"] {
+  --bg: #060914;
+}
+[data-ui-style="handdrawn"] {
+  --bg: var(--hd-paper);
+}
+html[data-ui-style="gtavi"],
+html.beta-200-active[data-ui-style="aurora"] {
+  background-color: var(--bg) !important;
+}
 html.beta-200-active[data-ui-style="aurora"] body {
   background: transparent !important;
+}
+body {
+  isolation: isolate;
 }
 html.beta-200-active[data-ui-style="aurora"] body::before {
   content: '';
@@ -1259,10 +1272,7 @@ html.beta-200-active .stock-card .v2-stock-actions .btn {
 }
 
 html, body {
-  background-color: var(--bg, #0b1120);
-}
-html[data-ui-style="aurora"]:not([data-theme="light"]) {
-  background-color: #090d24;
+  background-color: var(--bg);
 }
 .loading-spinner {
   transform-origin: center center;
