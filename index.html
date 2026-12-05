@@ -2828,7 +2828,7 @@
         </span>
       </a>
     </div>
-    <button type="button" id="btn-other-apps-fab" class="other-apps-trigger" aria-expanded="false" aria-controls="other-apps-menu" title="Aplikasi Lainnya" aria-label="Aplikasi Lainnya">
+    <button type="button" id="btn-other-apps-fab" class="other-apps-trigger" aria-expanded="false" aria-controls="other-apps-menu" title="Aplikasi Lainnya" aria-label="Aplikasi Lainnya" onclick="event.stopPropagation();var m=document.getElementById('other-apps-menu');if(!m)return;var o=m.classList.contains('hidden');m.classList.toggle('hidden',!o);m.setAttribute('aria-hidden',String(!o));this.setAttribute('aria-expanded',String(o));">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
     </button>
   </div>
