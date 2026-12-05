@@ -5873,7 +5873,7 @@ html.beta-103-b2-active #modal-support #support-form {
   position: fixed;
   right: 22px;
   bottom: 22px;
-  z-index: 950;
+  z-index: 2500;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
