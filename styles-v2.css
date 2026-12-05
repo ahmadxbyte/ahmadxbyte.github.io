@@ -1272,36 +1272,39 @@ html[data-ui-style="aurora"]:not([data-theme="light"]) {
 /* v2.0.0 Desktop Layout Refinement (Mobile <= 900px untouched) */
 @media (min-width: 901px) {
   html.beta-200-active .main-content {
-    max-width: 1240px;
-    width: 100%;
+    max-width: none !important;
+    margin: 0 !important;
+    flex: 1;
+    min-width: 0;
+    width: auto;
     padding: 28px 34px 40px !important;
   }
-  html.beta-200-active #app-view:not(.hidden) > .app-layout > .main-content > .topbar {
+  html.beta-200-active #app-view:not(.hidden) > .main-content > .topbar {
     flex-direction: column;
     align-items: stretch;
     gap: 14px;
     margin-bottom: 24px;
   }
-  html.beta-200-active #app-view:not(.hidden) > .app-layout > .main-content > .topbar .topbar-row {
+  html.beta-200-active #app-view:not(.hidden) > .main-content > .topbar .topbar-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
     width: 100%;
   }
-  html.beta-200-active #app-view:not(.hidden) > .app-layout > .main-content > .topbar .topbar-title-wrap {
+  html.beta-200-active #app-view:not(.hidden) > .main-content > .topbar .topbar-title-wrap {
     order: -1;
     flex: 1;
     min-width: 0;
     text-align: left;
     margin-right: auto;
   }
-  html.beta-200-active #app-view:not(.hidden) > .app-layout > .main-content > .topbar h2 {
+  html.beta-200-active #app-view:not(.hidden) > .main-content > .topbar h2 {
     font-size: 1.55rem;
     line-height: 1.25;
     margin-bottom: 3px;
   }
-  html.beta-200-active #app-view:not(.hidden) > .app-layout > .main-content > .topbar .page-subtitle {
+  html.beta-200-active #app-view:not(.hidden) > .main-content > .topbar .page-subtitle {
     display: block;
     font-size: 0.84rem;
     opacity: 0.78;
@@ -1309,11 +1312,11 @@ html[data-ui-style="aurora"]:not([data-theme="light"]) {
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  html.beta-200-active #app-view:not(.hidden) > .app-layout > .main-content > .topbar .topbar-left,
-  html.beta-200-active #app-view:not(.hidden) > .app-layout > .main-content > .topbar .topbar-right {
+  html.beta-200-active #app-view:not(.hidden) > .main-content > .topbar .topbar-left,
+  html.beta-200-active #app-view:not(.hidden) > .main-content > .topbar .topbar-right {
     flex-shrink: 0;
   }
-  html.beta-200-active #app-view:not(.hidden) > .app-layout > .main-content > .topbar .topbar-actions {
+  html.beta-200-active #app-view:not(.hidden) > .main-content > .topbar .topbar-actions {
     width: 100%;
     justify-content: flex-end;
     gap: 10px;
