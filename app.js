@@ -6819,10 +6819,7 @@ function syncThemeColorMeta() {
   const cssBg = rootStyle.getPropertyValue('--bg').trim();
   const color = cssBg || (bodyBg && bodyBg !== 'rgba(0, 0, 0, 0)' && bodyBg !== 'transparent' ? bodyBg : '');
   if (!color) return;
-  const freshMeta = document.createElement('meta');
-  freshMeta.name = 'theme-color';
-  freshMeta.content = color;
-  meta.replaceWith(freshMeta);
+  meta.setAttribute('content', color);
   document.documentElement.style.removeProperty('background-color');
   try {
     if (window.parent && window.parent !== window && window.parent.document) {
