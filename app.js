@@ -6826,7 +6826,10 @@ function syncThemeColorMeta() {
     galaxy: { light: '#f4f8fb', dark: '#090d24' },
   };
   const color = (map[ui] && map[ui][theme]) || '#059669';
-  meta.setAttribute('content', color);
+  const freshMeta = document.createElement('meta');
+  freshMeta.name = 'theme-color';
+  freshMeta.content = color;
+  meta.replaceWith(freshMeta);
   document.documentElement.style.backgroundColor = color;
   try {
     if (window.parent && window.parent !== window && window.parent.document) {
