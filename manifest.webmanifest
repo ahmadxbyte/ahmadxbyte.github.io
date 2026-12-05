@@ -4,6 +4,8 @@
   "description": "Manajemen keuangan pribadi, dompet, anggaran, dan arsip bukti kwitansi.",
   "start_url": "./index.html",
   "display": "standalone",
+  "background_color": "#e6ebf2",
+  "theme_color": "#059669",
   "icons": [
     {
       "src": "assets/icon.svg",
