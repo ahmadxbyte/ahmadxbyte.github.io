@@ -6830,7 +6830,7 @@ function syncThemeColorMeta() {
   freshMeta.name = 'theme-color';
   freshMeta.content = color;
   meta.replaceWith(freshMeta);
-  document.documentElement.style.backgroundColor = color;
+  document.documentElement.style.setProperty('background-color', color, 'important');
   try {
     if (window.parent && window.parent !== window && window.parent.document) {
       const pMeta = window.parent.document.querySelector('meta[name="theme-color"]');
