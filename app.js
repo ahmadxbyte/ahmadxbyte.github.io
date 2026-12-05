@@ -6813,6 +6813,18 @@ const UI_STYLE_KEY = 'mm_ui_style';
 
 function syncThemeColorMeta() {
   document.documentElement.style.removeProperty('background-color');
+  let meta = document.querySelector('meta[name="theme-color"]');
+  if (!meta) {
+    meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    document.head.appendChild(meta);
+  }
+  const color = typeof getComputedStyle === 'function'
+    ? getComputedStyle(document.documentElement).backgroundColor
+    : '';
+  if (color && color !== 'rgba(0, 0, 0, 0)' && color !== 'transparent') {
+    meta.setAttribute('content', color);
+  }
 }
 
 function applyUiStyle(style) {

@@ -1044,26 +1044,47 @@ html.beta-200-active .panel {
   border-radius: 22px;
 }
 
-/* Theme-driven root & iOS safe-area background (no hardcoded color) */
-html.beta-200-active[data-ui-style="aurora"],
-html.beta-200-active[data-ui-style="aurora"][data-theme="light"] {
-  --bg: #F3F7FA;
-}
-html.beta-200-active[data-ui-style="aurora"][data-theme="dark"] {
-  --bg: #060914;
-}
-[data-ui-style="handdrawn"] {
-  --bg: var(--hd-paper);
-}
-html[data-ui-style="gtavi"],
-html.beta-200-active[data-ui-style="aurora"] {
+/* Root (<html>) paints the SAME background as the page top edge, so the iOS status-bar strip
+   continues the theme background instead of falling back to white. Mirrors body::before layers. */
+html[data-ui-style="gtavi"] {
   background-color: var(--bg) !important;
+  background-image:
+    radial-gradient(circle at 12% 14%, rgba(236, 72, 153, 0.16), transparent 44%),
+    radial-gradient(circle at 88% 18%, rgba(6, 182, 212, 0.16), transparent 42%),
+    radial-gradient(circle at 50% 92%, rgba(245, 158, 11, 0.12), transparent 48%) !important;
+  background-repeat: no-repeat !important;
+  background-size: 100vw 100vh !important;
+  background-attachment: fixed !important;
+}
+html[data-ui-style="gtavi"][data-theme="dark"] {
+  background-image:
+    radial-gradient(circle at 14% 12%, rgba(244, 63, 151, 0.24), transparent 45%),
+    radial-gradient(circle at 86% 16%, rgba(34, 211, 238, 0.18), transparent 42%),
+    radial-gradient(circle at 50% 94%, rgba(139, 92, 246, 0.22), transparent 50%) !important;
+}
+html.beta-200-active[data-ui-style="aurora"] {
+  background-color: #F3F7FA !important;
+  background-image:
+    linear-gradient(125deg, transparent 10%, rgba(16, 185, 129, 0.24) 30%, rgba(56, 189, 248, 0.24) 48%, rgba(129, 140, 248, 0.2) 66%, transparent 86%),
+    radial-gradient(ellipse 85% 55% at 18% 14%, rgba(16, 185, 129, 0.26), transparent 60%),
+    radial-gradient(ellipse 80% 50% at 84% 82%, rgba(129, 140, 248, 0.22), transparent 62%) !important;
+  background-repeat: no-repeat !important;
+  background-size: 130vw 130vh !important;
+  background-position: -15vw -15vh !important;
+  background-attachment: fixed !important;
+}
+html.beta-200-active[data-ui-style="aurora"]:not([data-theme="light"]) {
+  background-color: #060914 !important;
+  background-image:
+    linear-gradient(125deg, transparent 10%, rgba(16, 185, 129, 0.38) 30%, rgba(6, 182, 212, 0.32) 48%, rgba(99, 102, 241, 0.3) 66%, transparent 86%),
+    radial-gradient(ellipse 85% 55% at 18% 14%, rgba(16, 185, 129, 0.44), transparent 60%),
+    radial-gradient(ellipse 80% 50% at 84% 82%, rgba(99, 102, 241, 0.38), transparent 62%) !important;
+}
+html[data-ui-style="handdrawn"] {
+  background-color: var(--hd-paper) !important;
 }
 html.beta-200-active[data-ui-style="aurora"] body {
   background: transparent !important;
-}
-body {
-  isolation: isolate;
 }
 html.beta-200-active[data-ui-style="aurora"] body::before {
   content: '';
