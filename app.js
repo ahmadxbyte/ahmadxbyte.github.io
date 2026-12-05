@@ -6812,23 +6812,7 @@ const THEME_KEY = 'mm_theme';
 const UI_STYLE_KEY = 'mm_ui_style';
 
 function syncThemeColorMeta() {
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (!meta) return;
-  const rootStyle = getComputedStyle(document.documentElement);
-  const bodyBg = getComputedStyle(document.body).backgroundColor;
-  const cssBg = rootStyle.getPropertyValue('--bg').trim();
-  const color = cssBg || (bodyBg && bodyBg !== 'rgba(0, 0, 0, 0)' && bodyBg !== 'transparent' ? bodyBg : '');
-  if (!color) return;
-  meta.setAttribute('content', color);
   document.documentElement.style.removeProperty('background-color');
-  try {
-    if (window.parent && window.parent !== window && window.parent.document) {
-      const pMeta = window.parent.document.querySelector('meta[name="theme-color"]');
-      if (pMeta) pMeta.setAttribute('content', color);
-      window.parent.document.documentElement.style.backgroundColor = color;
-      if (window.parent.document.body) window.parent.document.body.style.backgroundColor = color;
-    }
-  } catch {}
 }
 
 function applyUiStyle(style) {
