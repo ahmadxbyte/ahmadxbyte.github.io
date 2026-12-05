@@ -5867,3 +5867,114 @@ html.beta-103-b2-active #modal-support #support-form {
   font-weight: 600;
   word-break: break-word;
 }
+
+/* Floating Another Apps Launcher (Circle FAB) */
+.other-apps-fab {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 950;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+.other-apps-trigger {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.28));
+  background: var(--surface, rgba(15, 23, 42, 0.88));
+  color: var(--text, #f8fafc);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.28);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease, border-color 0.2s ease;
+}
+.other-apps-trigger:hover {
+  transform: scale(1.06);
+  border-color: var(--primary, #10b981);
+}
+.other-apps-trigger[aria-expanded="true"] {
+  background: var(--primary, #10b981);
+  color: #ffffff;
+  border-color: transparent;
+  transform: rotate(45deg);
+}
+.other-apps-menu {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  animation: otherAppsFadeUp 0.18s ease-out;
+}
+.other-apps-menu.hidden {
+  display: none !important;
+}
+.other-apps-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--text, #f8fafc);
+}
+.other-apps-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface, rgba(15, 23, 42, 0.9));
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.24));
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.22);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  white-space: nowrap;
+}
+.other-apps-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--surface, rgba(15, 23, 42, 0.92));
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.28));
+  color: var(--primary, #10b981);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.24);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+.other-apps-item:hover .other-apps-circle {
+  transform: scale(1.08);
+  background: var(--primary, #10b981);
+  color: #ffffff;
+  border-color: transparent;
+}
+@keyframes otherAppsFadeUp {
+  from { opacity: 0; transform: translateY(8px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (max-width: 819px) {
+  .other-apps-fab {
+    right: 14px;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+  html.mm-has-session .other-apps-fab {
+    bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+  }
+  .other-apps-trigger {
+    width: 44px;
+    height: 44px;
+  }
+  .other-apps-circle {
+    width: 40px;
+    height: 40px;
+  }
+  .other-apps-label {
+    font-size: 0.74rem;
+    padding: 5px 10px;
+  }
+}

@@ -12777,4 +12777,28 @@ document.addEventListener('click', (ev) => {
       setTimeout(() => startAppTour(false), 1100);
     });
   }
+
+  // Floating Another Apps FAB toggle
+  const otherAppsWrap = $('other-apps-fab');
+  const otherAppsBtn = $('btn-other-apps-fab');
+  const otherAppsMenu = $('other-apps-menu');
+  if (otherAppsWrap && otherAppsBtn && otherAppsMenu) {
+    const closeOtherApps = () => {
+      otherAppsMenu.classList.add('hidden');
+      otherAppsMenu.setAttribute('aria-hidden', 'true');
+      otherAppsBtn.setAttribute('aria-expanded', 'false');
+    };
+    otherAppsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = otherAppsMenu.classList.contains('hidden');
+      otherAppsMenu.classList.toggle('hidden', !willOpen);
+      otherAppsMenu.setAttribute('aria-hidden', String(!willOpen));
+      otherAppsBtn.setAttribute('aria-expanded', String(willOpen));
+    });
+    document.addEventListener('click', (e) => {
+      if (!otherAppsMenu.classList.contains('hidden') && !otherAppsWrap.contains(e.target)) {
+        closeOtherApps();
+      }
+    });
+  }
 })();
