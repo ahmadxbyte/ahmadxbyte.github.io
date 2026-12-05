@@ -5879,6 +5879,11 @@ html.beta-103-b2-active #modal-support #support-form {
   align-items: flex-end;
   gap: 10px;
 }
+html.mm-has-session .other-apps-fab,
+html.admin-panel-active .other-apps-fab,
+body:has(#auth-view.hidden) .other-apps-fab {
+  display: none !important;
+}
 .other-apps-trigger {
   width: 50px;
   height: 50px;
