@@ -616,12 +616,20 @@ html.beta-300-active #dash-panel-kas [data-kpi-detail="expense"] {
   border-radius: 18px !important;
 }
 html.beta-300-active #dash-panel-kas [data-kpi-detail="income"] .kpi-label,
-html.beta-300-active #dash-panel-kas [data-kpi-detail="income"] .kpi-value,
 html.beta-300-active #dash-panel-kas [data-kpi-detail="income"] .kpi-sub,
 html.beta-300-active #dash-panel-kas [data-kpi-detail="expense"] .kpi-label,
-html.beta-300-active #dash-panel-kas [data-kpi-detail="expense"] .kpi-value,
 html.beta-300-active #dash-panel-kas [data-kpi-detail="expense"] .kpi-sub {
   color: #ffffff !important;
+}
+html.beta-300-active #dash-panel-kas [data-kpi-detail="income"] .kpi-value {
+  color: #4ade80 !important;
+  font-weight: 800 !important;
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
+}
+html.beta-300-active #dash-panel-kas [data-kpi-detail="expense"] .kpi-value {
+  color: #f87171 !important;
+  font-weight: 800 !important;
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
 }
 
 html.beta-300-active #dash-panel-kas [data-kpi-detail="net"],
@@ -1141,11 +1149,16 @@ html.beta-300-active .v3-budgets-topbar {
   margin-bottom: 12px;
 }
 
+html.beta-300-active #goals-subtabs:not(.hidden) {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+}
+
 /* Mobile Expanding 5-Item Bottom Nav: Beranda, Transaksi, Dompet, Laporan, Pengaturan */
 @media (max-width: 899px) {
   html.beta-300-active .main-content {
     padding-top: 0 !important;
-    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: calc(74px + max(0px, env(safe-area-inset-bottom, 0px) - 20px)) !important;
   }
 
   html.beta-300-active .mobile-bottom-nav:not(.admin-bottom-nav) {
@@ -1157,7 +1170,7 @@ html.beta-300-active .v3-budgets-topbar {
     padding: 6px !important;
     left: 12px !important;
     right: 12px !important;
-    bottom: calc(2px + env(safe-area-inset-bottom, 0px)) !important;
+    bottom: max(2px, calc(env(safe-area-inset-bottom, 0px) - 20px)) !important;
     border-radius: 999px !important;
     background: var(--v3-surface) !important;
     border: 1px solid var(--v3-border) !important;

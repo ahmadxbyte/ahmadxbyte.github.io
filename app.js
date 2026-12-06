@@ -3225,7 +3225,7 @@ function renderRecentTransactions() {
     : state.transactions;
   const recent = [...baseList]
     .sort(compareTxDesc)
-    .slice(0, 5);
+    .slice(0, typeof isBeta300Active === 'function' && isBeta300Active() ? 10 : 5);
   if (!recent.length) {
     body.innerHTML = `<tr><td colspan="7" class="muted">${escapeHtml(t('common.no_tx'))}</td></tr>`;
     return;
@@ -13467,6 +13467,16 @@ function bindV3Events_() {
         }
       }
     });
+  });
+
+  $('btn-v3-tile-savings')?.addEventListener('click', () => {
+    if (typeof switchView === 'function') switchView('budgets');
+    document.querySelector('[data-budget-tab="goals"]')?.click();
+  });
+
+  $('btn-v3-tile-plans')?.addEventListener('click', () => {
+    if (typeof switchView === 'function') switchView('budgets');
+    document.querySelector('[data-budget-tab="limit"]')?.click();
   });
 
   $('btn-v3-clown-chat')?.addEventListener('click', () => {
