@@ -4323,8 +4323,11 @@ function renderStocks() {
             </div>
           ` : ''}
           <div class="v2-stock-actions" style="display:flex;gap:8px;margin-top:10px">
-            <button type="button" class="btn btn-sm btn-primary" style="flex:1" data-buy-watch="${escapeHtml(a.id)}">${typeof isBeta300Active === 'function' && isBeta300Active() ? 'Beli' : 'Beli / Pindah ke Aset'}</button>
-            <button type="button" class="btn btn-sm btn-danger-outline" data-del-asset="${escapeHtml(a.id)}">Hapus</button>
+            ${typeof isBeta300Active === 'function' && isBeta300Active()
+              ? `<button type="button" class="btn btn-sm btn-primary" style="flex:1;justify-content:center" data-buy-watch="${escapeHtml(a.id)}" aria-label="Beli / Pindah ke Aset" title="Beli / Pindah ke Aset"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></button>
+            <button type="button" class="btn btn-sm btn-danger-outline" style="min-width:42px;justify-content:center" data-del-asset="${escapeHtml(a.id)}" aria-label="Hapus Pantauan" title="Hapus"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>`
+              : `<button type="button" class="btn btn-sm btn-primary" style="flex:1" data-buy-watch="${escapeHtml(a.id)}">Beli / Pindah ke Aset</button>
+            <button type="button" class="btn btn-sm btn-danger-outline" data-del-asset="${escapeHtml(a.id)}">Hapus</button>`}
           </div>
         </article>
       `;
@@ -13397,11 +13400,21 @@ function bindV3Events_() {
     const cachedClown = JSON.parse(localStorage.getItem('mm_v3_clown_cache') || 'null');
     if (cachedClown && cachedClown.reply && cachedClown.month === (state.selectedMonth || '').slice(0, 7)) {
       renderV3ClownLines_(cachedClown.reply);
+      $('v3-clown-card')?.classList.remove('hidden');
+      $('btn-v3-clown-clear')?.classList.remove('hidden');
       if ($('v3-clown-status-tag') && cachedClown.timeLabel) {
         $('v3-clown-status-tag').textContent = `Analisa terakhir • ${cachedClown.timeLabel}`;
       }
     }
   } catch {}
+
+  $('btn-v3-clown-clear')?.addEventListener('click', () => {
+    try { localStorage.removeItem('mm_v3_clown_cache'); } catch {}
+    $('v3-clown-card')?.classList.add('hidden');
+    $('btn-v3-clown-clear')?.classList.add('hidden');
+    if ($('v3-clown-result')) $('v3-clown-result').textContent = '';
+    if ($('v3-clown-status-tag')) $('v3-clown-status-tag').textContent = 'Audit jujur & pedas oleh AI';
+  });
 
   $('btn-v3-clown-analyze')?.addEventListener('click', async () => {
     if (getTierRank() < 3 && !isDemoPreview()) {
@@ -13409,11 +13422,20 @@ function bindV3Events_() {
       return;
     }
     const btn = $('btn-v3-clown-analyze');
+    const cardEl = $('v3-clown-card');
+    const clearBtn = $('btn-v3-clown-clear');
     const animEl = $('v3-clown-anim');
     const resEl = $('v3-clown-result');
     const tagEl = $('v3-clown-status-tag');
+    if (cardEl) cardEl.classList.remove('hidden');
+    if (clearBtn) clearBtn.classList.add('hidden');
     if (animEl) animEl.classList.remove('hidden');
     if (resEl) resEl.classList.add('hidden');
+    let hasAnalysis = false;
+    try {
+      const prev = JSON.parse(localStorage.getItem('mm_v3_clown_cache') || 'null');
+      hasAnalysis = Boolean(prev && prev.reply && prev.month === (state.selectedMonth || '').slice(0, 7));
+    } catch {}
     await withSubmitLock(btn, 'Menganalisa...', async () => {
       try {
         const res = await apiCall('aiAssist', {
@@ -13432,11 +13454,17 @@ function bindV3Events_() {
         } catch {}
         renderV3ClownLines_(replyText);
         if (tagEl) tagEl.textContent = `Analisa terbaru • ${timeLbl}`;
+        hasAnalysis = true;
       } catch (err) {
         showToast(err?.message || 'Gagal menjalankan analisa Clown.', 'error');
       } finally {
         if (animEl) animEl.classList.add('hidden');
-        if (resEl) resEl.classList.remove('hidden');
+        if (hasAnalysis) {
+          if (resEl) resEl.classList.remove('hidden');
+          if (clearBtn) clearBtn.classList.remove('hidden');
+        } else if (cardEl) {
+          cardEl.classList.add('hidden');
+        }
       }
     });
   });

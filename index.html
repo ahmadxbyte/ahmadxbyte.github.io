@@ -4,7 +4,7 @@
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
     <title>E-Management Money — Manajemen Keuangan Pribadi</title>
-    <link rel="icon" type="image/svg+xml" href="assets/icon.svg?v=20261206r111"/>
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg?v=20261206r112"/>
     <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=5"/>
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=5"/>
     <link rel="manifest" href="manifest.webmanifest"/>
@@ -40,9 +40,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="styles.css?v=20261206r111"/>
-    <link rel="stylesheet" href="styles-v2.css?v=20261206r111"/>
-    <link rel="stylesheet" href="styles-v3.css?v=20261206r111"/>
+    <link rel="stylesheet" href="styles.css?v=20261206r112"/>
+    <link rel="stylesheet" href="styles-v2.css?v=20261206r112"/>
+    <link rel="stylesheet" href="styles-v3.css?v=20261206r112"/>
     <style>html:not(.beta-200-active) .v2-label,html:not(.beta-200-active) .v2-only-flex,html:not(.beta-200-active) .v2-only-grid,html:not(.beta-200-active) .v2-only-inline-flex,html:not(.beta-200-active) .v2-dock-pill-btn,html:not(.beta-200-active) .v2-dock-settings-circle,html:not(.beta-300-active) .v3-only-grid,html:not(.beta-300-active) .v3-only-block,html:not(.beta-300-active) .v3-only-flex,html:not(.beta-300-active) .v3-only-inline-flex,html:not(.beta-300-active) .v3-label,html.mm-has-session #auth-view{display:none!important}html:not(.beta-300-active) .v3-modal-date-wrap,html:not(.beta-300-active) .v3-modal-date-pill,html:not(.beta-300-active) .v3-modal-time-pill,html:not(.beta-300-active) .v3-hero-controls{display:contents}</style>
     <script>try{var rt=document.documentElement;var th=localStorage.getItem('mm_theme');if(th==='dark'||th==='light')rt.setAttribute('data-theme',th);var ui=localStorage.getItem('mm_ui_style');if(ui)rt.setAttribute('data-ui-style',ui);if(localStorage.getItem('mm_auth_token')&&localStorage.getItem('mm_auth_user')&&location.search.indexOf('adminLogin')===-1){rt.classList.add('mm-has-session');}}catch(e){}</script>
   </head>
@@ -368,7 +368,7 @@
                   <span>Tanya</span>
                 </button>
               </div>
-              <article id="v3-clown-card" class="panel v3-clown-card v3-only-block">
+              <article id="v3-clown-card" class="panel v3-clown-card v3-only-block hidden">
                 <div class="v3-clown-card-head">
                   <div class="v3-clown-brand">
                     <span class="v3-clown-icon" aria-hidden="true">
@@ -379,6 +379,9 @@
                       <span id="v3-clown-status-tag" class="v3-clown-sub">Audit jujur &amp; pedas oleh AI</span>
                     </div>
                   </div>
+                  <button type="button" id="btn-v3-clown-clear" class="icon-btn v3-clown-clear-btn hidden" aria-label="Hapus Analisa Clown" title="Hapus Analisa Clown">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                  </button>
                 </div>
                 <div id="v3-clown-anim" class="v3-clown-anim hidden" aria-hidden="true">
                   <div class="v3-clown-anim-visual">
@@ -2979,10 +2982,10 @@
     <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-    <script src="i18n.js?v=20261206r111"></script>
-    <script src="src/idb-cache.js?v=20261206r111"></script>
-    <script src="src/ihsg.js?v=20261206r111"></script>
-    <script src="app.js?v=20261206r111"></script>
+    <script src="i18n.js?v=20261206r112"></script>
+    <script src="src/idb-cache.js?v=20261206r112"></script>
+    <script src="src/ihsg.js?v=20261206r112"></script>
+    <script src="app.js?v=20261206r112"></script>
     <div id="modal-attachment-preview" class="modal hidden" role="dialog" aria-modal="true" aria-label="Pratinjau Lampiran" style="z-index:9999">
     <div class="modal-card" style="max-width:min(94vw,760px);width:100%;max-height:90dvh;display:flex;flex-direction:column;gap:10px;padding:14px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">

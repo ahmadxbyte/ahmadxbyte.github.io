@@ -391,13 +391,14 @@ html.beta-300-active .topbar .topbar-profile-pill {
 }
 
 html.beta-300-active #btn-topbar-support {
-  width: auto !important;
-  min-width: 0 !important;
+  width: 100px !important;
+  min-width: 100px !important;
   height: 38px !important;
   min-height: 38px !important;
-  padding: 0 14px !important;
+  padding: 0 10px !important;
   margin: 0 !important;
   gap: 6px !important;
+  justify-content: center !important;
   border-radius: 999px !important;
   background: rgba(255, 255, 255, 0.22) !important;
   border: 1px solid rgba(255, 255, 255, 0.34) !important;
@@ -637,7 +638,13 @@ html.beta-300-active #v3-dash-chart-grid {
   gap: 10px;
 }
 
-html.beta-300-active .v3-clown-action-row {
+html.beta-300-active #v3-dash-chart-grid > *,
+html.beta-300-active #v3-chart-switcher {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+html.beta-300-active .v3-clown-action-row:not(.hidden) {
   display: grid !important;
   grid-template-columns: 1fr auto !important;
   gap: 8px !important;
@@ -666,6 +673,30 @@ html.beta-300-active .v3-clown-chat-btn {
 
 html.beta-300-active .v3-clown-card {
   padding: 14px 16px !important;
+}
+
+html.beta-300-active #v3-clown-card.hidden,
+html.beta-300-active .v3-clown-clear-btn.hidden,
+html.beta-300-active .v3-clown-anim.hidden,
+html.beta-300-active .v3-clown-result.hidden {
+  display: none !important;
+}
+
+html.beta-300-active .v3-clown-clear-btn {
+  width: 34px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  border-radius: 10px !important;
+  color: var(--v3-muted) !important;
+  border: 1px solid var(--v3-border) !important;
+  background: var(--v3-surface-soft) !important;
+  flex-shrink: 0;
+}
+
+html.beta-300-active .v3-clown-clear-btn:hover {
+  color: #ef4444 !important;
+  border-color: rgba(239, 68, 68, 0.35) !important;
 }
 
 html.beta-300-active .v3-clown-card-head {
@@ -706,7 +737,7 @@ html.beta-300-active .v3-clown-sub {
   color: var(--v3-muted);
 }
 
-html.beta-300-active .v3-clown-anim {
+html.beta-300-active .v3-clown-anim:not(.hidden) {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -946,13 +977,29 @@ html.beta-300-active #view-dashboard table.data-table tbody tr td:nth-child(7) {
 }
 
 /* Transaksi & Kwitansi Filter Layout (< Tanggal > Semua Refresh + Full Width Select) */
-html.beta-300-active #tx-riwayat-toolbar,
-html.beta-300-active #doc-panel-archive .toolbar {
+html.beta-300-active #tx-riwayat-toolbar.hidden,
+html.beta-300-active #doc-panel-archive.hidden,
+html.beta-300-active #tx-table-panel.hidden {
+  display: none !important;
+}
+
+html.beta-300-active #tx-riwayat-toolbar:not(.hidden),
+html.beta-300-active #doc-panel-archive:not(.hidden) .toolbar {
   display: flex !important;
   flex-direction: column !important;
   align-items: stretch !important;
   gap: 10px !important;
   width: 100% !important;
+}
+
+html.beta-300-active #tx-riwayat-toolbar #btn-export-excel,
+html.beta-300-active #tx-riwayat-toolbar #btn-export-pdf {
+  display: none !important;
+}
+
+html.beta-300-active #doc-panel-archive .toolbar-filters .ss-wrap,
+html.beta-300-active #doc-panel-archive #doc-filter-type {
+  display: none !important;
 }
 
 html.beta-300-active #tx-riwayat-toolbar .toolbar-filters,
@@ -1281,7 +1328,7 @@ html.beta-300-active .v3-budgets-topbar {
     justify-content: flex-end !important;
     gap: 8px !important;
   }
-  html.beta-300-active #doc-panel-archive .toolbar {
+  html.beta-300-active #doc-panel-archive:not(.hidden) .toolbar {
     flex-direction: row !important;
     align-items: center !important;
     justify-content: space-between !important;
@@ -1301,8 +1348,7 @@ html.beta-300-active .v3-budgets-topbar {
     width: auto !important;
   }
   html.beta-300-active #doc-panel-archive .toolbar-filters .ss-wrap {
-    width: 190px !important;
-    flex: 0 0 190px !important;
+    display: none !important;
   }
 
   /* Desktop Wallets 4-Column Card Grid */
