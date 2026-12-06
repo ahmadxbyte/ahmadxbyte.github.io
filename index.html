@@ -4,7 +4,7 @@
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
     <title>E-Management Money — Manajemen Keuangan Pribadi</title>
-    <link rel="icon" type="image/svg+xml" href="assets/icon.svg?v=20261206r118"/>
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg?v=20261206r119"/>
     <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=5"/>
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=5"/>
     <link rel="manifest" href="manifest.webmanifest"/>
@@ -40,9 +40,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="styles.css?v=20261206r118"/>
-    <link rel="stylesheet" href="styles-v2.css?v=20261206r118"/>
-    <link rel="stylesheet" href="styles-v3.css?v=20261206r118"/>
+    <link rel="stylesheet" href="styles.css?v=20261206r119"/>
+    <link rel="stylesheet" href="styles-v2.css?v=20261206r119"/>
+    <link rel="stylesheet" href="styles-v3.css?v=20261206r119"/>
     <style>html:not(.beta-200-active) .v2-label,html:not(.beta-200-active) .v2-only-flex,html:not(.beta-200-active) .v2-only-grid,html:not(.beta-200-active) .v2-only-inline-flex,html:not(.beta-200-active) .v2-dock-pill-btn,html:not(.beta-200-active) .v2-dock-settings-circle,html:not(.beta-300-active) .v3-only-grid,html:not(.beta-300-active) .v3-only-block,html:not(.beta-300-active) .v3-only-flex,html:not(.beta-300-active) .v3-only-inline-flex,html:not(.beta-300-active) .v3-label,html.mm-has-session #auth-view{display:none!important}html:not(.beta-300-active) .v3-modal-date-wrap,html:not(.beta-300-active) .v3-modal-date-pill,html:not(.beta-300-active) .v3-modal-time-pill,html:not(.beta-300-active) .v3-hero-controls,html:not(.beta-300-active) .v3-hero-info,html:not(.beta-300-active) .v3-tx-search-row{display:contents}</style>
     <script>try{var rt=document.documentElement;var th=localStorage.getItem('mm_theme');if(th==='dark'||th==='light')rt.setAttribute('data-theme',th);var ui=localStorage.getItem('mm_ui_style');if(ui)rt.setAttribute('data-ui-style',ui);if(localStorage.getItem('mm_auth_token')&&localStorage.getItem('mm_auth_user')&&location.search.indexOf('adminLogin')===-1){rt.classList.add('mm-has-session');}}catch(e){}</script>
   </head>
@@ -491,7 +491,7 @@
                 <input type="search" id="tx-search" data-i18n-placeholder="tx.search" placeholder="Cari transaksi / catatan..."/>
                 <button type="button" id="btn-v3-tx-add-inline" class="btn btn-primary v3-only-inline-flex" onclick="document.getElementById('btn-add-tx')?.click()">
                   <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                  <span>Tambah Catatan</span>
+                  <span>Catatan</span>
                 </button>
               </div>
               <div class="v3-date-row v3-only-flex">
@@ -1078,24 +1078,6 @@
                       <option value="MYR">MYR (RM)</option>
                       <option value="JPY">JPY (¥)</option>
                     </select>
-                  </div>
-                </div>
-                <div id="v3-theme-color-wrap" class="field v3-only-block">
-                  <label for="set-v3-accent-color">Warna Tema Aplikasi</label>
-                  <div class="v3-color-picker-row">
-                    <div id="v3-color-presets" class="v3-color-presets">
-                      <button type="button" class="v3-color-swatch active" data-v3-color="#1e3a8a" style="--swatch:#1e3a8a" title="Midnight Blue" aria-label="Midnight Blue"></button>
-                      <button type="button" class="v3-color-swatch" data-v3-color="#6c6ee6" style="--swatch:#6c6ee6" title="Violet" aria-label="Violet"></button>
-                      <button type="button" class="v3-color-swatch" data-v3-color="#059669" style="--swatch:#059669" title="Emerald" aria-label="Emerald"></button>
-                      <button type="button" class="v3-color-swatch" data-v3-color="#0891b2" style="--swatch:#0891b2" title="Ocean Teal" aria-label="Ocean Teal"></button>
-                      <button type="button" class="v3-color-swatch" data-v3-color="#e11d48" style="--swatch:#e11d48" title="Rose" aria-label="Rose"></button>
-                      <button type="button" class="v3-color-swatch" data-v3-color="#d97706" style="--swatch:#d97706" title="Amber" aria-label="Amber"></button>
-                      <button type="button" class="v3-color-swatch" data-v3-color="#334155" style="--swatch:#334155" title="Slate" aria-label="Slate"></button>
-                    </div>
-                    <label class="v3-color-custom-pill" title="Pilih warna bebas">
-                      <input type="color" id="set-v3-accent-color" value="#1e3a8a" aria-label="Pilih Warna Tema Bebas"/>
-                      <span>Custom</span>
-                    </label>
                   </div>
                 </div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%">
@@ -3027,10 +3009,10 @@
     <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-    <script src="i18n.js?v=20261206r118"></script>
-    <script src="src/idb-cache.js?v=20261206r118"></script>
-    <script src="src/ihsg.js?v=20261206r118"></script>
-    <script src="app.js?v=20261206r118"></script>
+    <script src="i18n.js?v=20261206r119"></script>
+    <script src="src/idb-cache.js?v=20261206r119"></script>
+    <script src="src/ihsg.js?v=20261206r119"></script>
+    <script src="app.js?v=20261206r119"></script>
     <div id="modal-attachment-preview" class="modal hidden" role="dialog" aria-modal="true" aria-label="Pratinjau Lampiran" style="z-index:9999">
     <div class="modal-card" style="max-width:min(94vw,760px);width:100%;max-height:90dvh;display:flex;flex-direction:column;gap:10px;padding:14px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">

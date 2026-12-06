@@ -1073,6 +1073,8 @@ html.beta-300-active .v3-tx-search-row {
 }
 
 html.beta-300-active #btn-v3-tx-add-inline {
+  width: auto !important;
+  flex-shrink: 0 !important;
   min-height: 42px !important;
   padding: 0 14px !important;
   border-radius: 14px !important;
@@ -1082,7 +1084,13 @@ html.beta-300-active #btn-v3-tx-add-inline {
   white-space: nowrap !important;
 }
 
-html.beta-300-active #tx-search,
+html.beta-300-active #tx-search {
+  grid-column: auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+
 html.beta-300-active #doc-search,
 html.beta-300-active .v3-date-row,
 html.beta-300-active #doc-panel-archive .toolbar-filters .ss-wrap,
@@ -1179,6 +1187,49 @@ html.beta-300-active .v3-wallet-summary {
 
 html.beta-300-active #wallets-panel-list > .toolbar {
   display: none !important;
+}
+
+/* Unique Wallet Card Motifs / Textures (v3) */
+html.beta-300-active #wallets-grid .atm-card {
+  overflow: hidden;
+}
+html.beta-300-active #wallets-grid .atm-card > * {
+  position: relative;
+  z-index: 2;
+}
+html.beta-300-active #wallets-grid .atm-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.22;
+}
+html.beta-300-active #wallets-grid .atm-card:nth-child(8n+1)::after {
+  background-image: repeating-linear-gradient(135deg, rgba(255,255,255,0.45) 0 1.5px, transparent 1.5px 12px);
+}
+html.beta-300-active #wallets-grid .atm-card:nth-child(8n+2)::after {
+  background-image: radial-gradient(rgba(255,255,255,0.6) 1.4px, transparent 1.4px);
+  background-size: 14px 14px;
+}
+html.beta-300-active #wallets-grid .atm-card:nth-child(8n+3)::after {
+  background-image: repeating-radial-gradient(circle at 86% 22%, transparent 0 10px, rgba(255,255,255,0.42) 10px 11.5px, transparent 11.5px 22px);
+}
+html.beta-300-active #wallets-grid .atm-card:nth-child(8n+4)::after {
+  background-image: linear-gradient(rgba(255,255,255,0.38) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.38) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+html.beta-300-active #wallets-grid .atm-card:nth-child(8n+5)::after {
+  background-image: repeating-linear-gradient(45deg, rgba(255,255,255,0.36) 0 1.5px, transparent 1.5px 14px), repeating-linear-gradient(-45deg, rgba(255,255,255,0.36) 0 1.5px, transparent 1.5px 14px);
+}
+html.beta-300-active #wallets-grid .atm-card:nth-child(8n+6)::after {
+  background-image: repeating-linear-gradient(90deg, rgba(255,255,255,0.42) 0 2px, transparent 2px 10px);
+}
+html.beta-300-active #wallets-grid .atm-card:nth-child(8n+7)::after {
+  background-image: repeating-conic-gradient(from 12deg at 88% 18%, rgba(255,255,255,0.32) 0deg 8deg, transparent 8deg 22deg);
+}
+html.beta-300-active #wallets-grid .atm-card:nth-child(8n+8)::after {
+  background-image: repeating-linear-gradient(60deg, rgba(255,255,255,0.38) 0 1.5px, transparent 1.5px 16px), repeating-linear-gradient(-60deg, rgba(255,255,255,0.38) 0 1.5px, transparent 1.5px 16px);
 }
 
 html.beta-300-active .v3-ws-label {
