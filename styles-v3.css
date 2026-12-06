@@ -446,22 +446,17 @@ html.beta-300-active #dash-panel-kas .kpi-grid {
 html.beta-300-active #dash-panel-kas .kpi-card.highlight {
   grid-column: 1 / -1 !important;
   order: 1;
-  position: relative;
-  z-index: 2;
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  -webkit-backdrop-filter: none;
-html.beta-300-active #dash-panel-kas .kpi-card.highlight {
   display: flex !important;
   flex-direction: row !important;
   align-items: center !important;
   gap: 12px !important;
   position: relative;
+  z-index: 2;
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
   backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   color: #ffffff !important;
   border-radius: 0 !important;
   padding: 4px 2px 16px !important;
