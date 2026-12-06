@@ -3454,6 +3454,51 @@ function renderWallets() {
   const editSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
   const delSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
 
+  if (typeof isBeta300Active === 'function' && isBeta300Active()) {
+    grid.className = 'v3-wallets-wrap';
+    const totalWalletBal = state.wallets.reduce((sum, w) => sum + Number(balances[w.id] ?? 0), 0);
+    const v3Cards = state.wallets.map((w, idx) => {
+      const bal = balances[w.id] ?? 0;
+      const bankRaw = String(w.bank_name || (w.type === 'cash' ? 'CASH' : 'BANK')).toUpperCase();
+      const bankSlug = bankRaw.replace(/[^a-z0-9]/gi, '').toLowerCase();
+      const bankClass = ['bri', 'bca', 'jago', 'seabank', 'dana', 'gopay', 'ovo', 'cash', 'rdpu', 'rdpupasaruang', 'stockbit', 'cryptocurrency'].includes(bankSlug) ? `bank-${bankSlug}` : '';
+      const accNum = w.account_number ? escapeHtml(w.account_number) : '•••• ••••';
+      return `
+        <article class="atm-card v3-wallet-card ${bankClass}" data-wallet-card="${escapeHtml(w.id)}">
+          <div class="atm-top">
+            <div class="atm-peek-info">
+              <span class="atm-bank-badge">${escapeHtml(bankRaw === 'RDPU PASAR UANG' ? 'RDPU' : bankRaw)}</span>
+              ${idx === 0 ? `<span class="atm-primary-pill">${escapeHtml(t('wallet.primary_pill'))}</span>` : ''}
+            </div>
+            <div class="atm-actions">
+              <button type="button" class="atm-icon-btn" data-edit-wallet="${escapeHtml(w.id)}" aria-label="${escapeHtml(t('common.edit'))}">${editSvg}</button>
+              <button type="button" class="atm-icon-btn" data-del-wallet="${escapeHtml(w.id)}" aria-label="${escapeHtml(t('common.delete'))}">${delSvg}</button>
+            </div>
+          </div>
+          <div class="atm-balance mono">${formatBalanceDisplay(bal)}</div>
+          <div class="atm-bottom">
+            <div>
+              <div class="atm-name">${escapeHtml(w.name)}</div>
+              <div class="mono" style="font-size:0.74rem;opacity:0.85">${accNum}</div>
+            </div>
+            <div style="font-size:0.72rem;opacity:0.8;text-align:right">${w.notes ? escapeHtml(w.notes) : escapeHtml(w.type === 'cash' ? t('wallet.cash_label') : t('wallet.account_label'))}</div>
+          </div>
+        </article>
+      `;
+    }).join('');
+    grid.innerHTML = `
+      <div class="v3-wallet-summary">
+        <div>
+          <span class="v3-ws-label">Total Saldo Dompet</span>
+          <strong class="v3-ws-val mono">${formatBalanceDisplay(totalWalletBal)}</strong>
+        </div>
+        <span class="v3-ws-count">${state.wallets.length} Dompet</span>
+      </div>
+      <div class="v3-wallets-grid">${v3Cards}</div>
+    `;
+    return;
+  }
+
   const sideStack = typeof isBeta200Active === 'function' && isBeta200Active();
   // Render back-to-front on v1 (vertical staircase), 3D angled fan deck on v2
   const displayOrder = sideStack ? [...state.wallets] : [...state.wallets].reverse();
@@ -8359,7 +8404,7 @@ function getEffectiveAppVersion() {
     }
     if (isBetaOptIn()) {
       const installedBeta = localStorage.getItem('mm_installed_beta_version') || '';
-      if (installedBeta && compareSemver(installedBeta, '2.1.0-beta.1') >= 0) {
+      if (installedBeta && compareSemver(installedBeta, '4.0.0-beta.1') >= 0) {
         try { localStorage.removeItem('mm_installed_beta_version'); } catch {}
       } else if (installedBeta && compareSemver(installedBeta, APP_VERSION) > 0) {
         return installedBeta;
