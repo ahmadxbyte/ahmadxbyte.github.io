@@ -287,11 +287,17 @@ function showToast(message, type = 'info', options = {}) {
   }
 
   if (notifyTimer) clearTimeout(notifyTimer);
+  const isSuccessV3 = kind === 'success' && !options.sticky && typeof isBeta300Active === 'function' && isBeta300Active();
+  modal.classList.toggle('v3-notify-success-full', isSuccessV3);
+  okBtn.classList.toggle('hidden', isSuccessV3);
   modal.classList.remove('hidden');
   okBtn.textContent = options.sticky ? 'Tutup' : 'OK';
-  okBtn.onclick = () => modal.classList.add('hidden');
+  okBtn.onclick = () => {
+    modal.classList.remove('hidden');
+    modal.classList.add('hidden');
+  };
   if (kind !== 'error' && !options.sticky) {
-    notifyTimer = setTimeout(() => modal.classList.add('hidden'), 2200);
+    notifyTimer = setTimeout(() => modal.classList.add('hidden'), isSuccessV3 ? 3000 : 2200);
   }
 }
 
@@ -2118,7 +2124,7 @@ function syncAiProviderLabels() {
   const aiTitle = document.querySelector('#modal-ai-finance .modal-header h3');
   if (aiTitle) {
     if (v3) {
-      aiTitle.innerHTML = '<span style="display:inline-flex;align-items:center;gap:8px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--v3-primary, #6c6ee6)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M5 8.5 7.5 3 12 6l4.5-3L19 8.5"/><circle cx="9.2" cy="12" r="1" fill="currentColor"/><circle cx="14.8" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="14" r="1.4" fill="#f43f5e" stroke="none"/><path d="M9 17c.9 1 2 1.4 3 1.4s2.1-.4 3-1.4"/></svg><span>Clown — Asisten Keuangan Julid</span></span>';
+      aiTitle.innerHTML = '<span style="display:inline-flex;align-items:center;gap:8px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--v3-primary, #6c6ee6)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3l.7 1.8L21.5 5.5l-1.8.7L19 8l-.7-1.8L16.5 5.5l1.8-.7L19 3z"/><path d="M5 16l.6 1.4L7 18l-1.4.6L5 20l-.6-1.4L3 18l1.4-.6L5 16z"/></svg><span>Asisten Keuangan</span></span>';
     } else {
       aiTitle.textContent = typeof t === 'function' ? t('ai.finance.title') : 'Asisten Keuangan Pintar';
     }
@@ -3631,7 +3637,7 @@ function renderWallets() {
         <span class="v3-ws-label">Total Saldo Dompet</span>
         <strong class="v3-ws-val mono">${formatBalanceDisplay(totalWalletBal)}</strong>
       </div>
-      <span class="v3-ws-count">${count} Dompet</span>
+      <button type="button" class="btn btn-sm v3-ws-add-btn" onclick="document.getElementById('btn-add-wallet')?.click()">+ Tambah Dompet</button>
     </div>
   ` : (sideStack ? `
     <div class="v2-wallet-summary">
@@ -6495,6 +6501,7 @@ function bindEvents() {
       showToast('Konfirmasi password baru tidak cocok.', 'error');
       return;
     }
+    if (!(await confirmAction('Perbarui Password?', 'Anda yakin ingin mengubah password akun Anda?'))) return;
     const btn = e.target.querySelector('button[type="submit"]');
     await withSubmitLock(btn, 'Memperbarui...', async () => {
       try {
@@ -10716,7 +10723,7 @@ function bindSmartFeatureHandlers() {
   });
   $('btn-ai-chat-send')?.addEventListener('click', () => runAiFinanceChat());
   $('ai-chat-input')?.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || !(typeof isBeta300Active === 'function' && isBeta300Active()))) {
       e.preventDefault();
       runAiFinanceChat();
     }
@@ -11955,31 +11962,39 @@ function reconcileChatThread_(containerEl, msgs, opts = {}) {
     const contentSig = `${allowEnhanced ? 1 : 0}|${m.message || ''}|${rawId}|${m.attachment_name || ''}`;
 
     let el = existingMap.get(m.id);
-    let adopted = false;
     if (!el && m.sender === ownSender) {
       const tempEl = containerEl.querySelector('.chat-bubble[data-msg-id^="temp_"]');
       if (tempEl) {
         el = tempEl;
-        if (textEl) textEl.textContent = m.message || '';
-        const btn = el.querySelector('.chat-bubble-thumb-btn');
-        if (btn) {
-          btn.setAttribute('data-att-id', rawId);
-          btn.setAttribute('data-att-url', String(m.attachment_url || ''));
-          btn.setAttribute('data-att-mime', String(m.attachment_mime || ''));
+        el.setAttribute('data-msg-id', m.id);
+        existingMap.set(m.id, el);
+      }
+    }
+    if (el) {
+      if (el.dataset.contentSig !== contentSig) {
+        const textEl = el.querySelector('.chat-bubble-text');
+        const hasThumbImg = el.querySelector('img.chat-bubble-thumb-img');
+        if (textEl && hasThumbImg && rawId && hasThumbImg.dataset.attId === rawId) {
+          textEl.textContent = m.message || '';
+          const btn = el.querySelector('.chat-bubble-thumb-btn');
+          if (btn) {
+            btn.setAttribute('data-att-id', rawId);
+            btn.setAttribute('data-att-url', String(m.attachment_url || ''));
+            btn.setAttribute('data-att-mime', String(m.attachment_mime || ''));
+          }
+          const metaEl = el.querySelector('.chat-bubble-meta');
+          if (metaEl) metaEl.textContent = metaText;
+          el.dataset.contentSig = contentSig;
+        } else {
+          el.className = bubbleClass;
+          el.innerHTML = `
+            ${topicText ? `<div class="chat-bubble-topic"><strong>${escapeHtml(topicText)}</strong></div>` : ''}
+            <div class="chat-bubble-text">${escapeHtml(m.message)}</div>
+            ${renderChatAttachmentHtml_(m, allowEnhanced)}
+            <span class="chat-bubble-meta">${escapeHtml(metaText)}</span>
+          `;
+          el.dataset.contentSig = contentSig;
         }
-        hasThumbImg.dataset.attId = rawId;
-        const metaEl = el.querySelector('.chat-bubble-meta');
-        if (metaEl) metaEl.textContent = metaText;
-        el.dataset.contentSig = contentSig;
-      } else if (el.dataset.contentSig !== contentSig) {
-        el.className = bubbleClass;
-        el.innerHTML = `
-          ${topicText ? `<div class="chat-bubble-topic"><strong>${escapeHtml(topicText)}</strong></div>` : ''}
-          <div class="chat-bubble-text">${escapeHtml(m.message)}</div>
-          ${renderChatAttachmentHtml_(m, allowEnhanced)}
-          <span class="chat-bubble-meta">${escapeHtml(metaText)}</span>
-        `;
-        el.dataset.contentSig = contentSig;
       }
     } else {
       el = document.createElement('div');
