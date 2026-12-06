@@ -39,10 +39,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="styles.css?v=20261206r104"/>
-    <link rel="stylesheet" href="styles-v2.css?v=20261206r104"/>
-    <link rel="stylesheet" href="styles-v3.css?v=20261206r104"/>
-    <style>html:not(.beta-200-active) .v2-label,html:not(.beta-200-active) .v2-only-flex,html:not(.beta-200-active) .v2-only-grid,html:not(.beta-200-active) .v2-only-inline-flex,html:not(.beta-200-active) .v2-dock-pill-btn,html:not(.beta-200-active) .v2-dock-settings-circle,html:not(.beta-300-active) .v3-only-grid,html:not(.beta-300-active) .v3-only-block,html:not(.beta-300-active) .v3-only-flex,html:not(.beta-300-active) .v3-only-inline-flex,html:not(.beta-300-active) .v3-label,html.mm-has-session #auth-view{display:none!important}</style>
+    <link rel="stylesheet" href="styles.css?v=20261206r105"/>
+    <link rel="stylesheet" href="styles-v2.css?v=20261206r105"/>
+    <link rel="stylesheet" href="styles-v3.css?v=20261206r105"/>
+    <style>html:not(.beta-200-active) .v2-label,html:not(.beta-200-active) .v2-only-flex,html:not(.beta-200-active) .v2-only-grid,html:not(.beta-200-active) .v2-only-inline-flex,html:not(.beta-200-active) .v2-dock-pill-btn,html:not(.beta-200-active) .v2-dock-settings-circle,html:not(.beta-300-active) .v3-only-grid,html:not(.beta-300-active) .v3-only-block,html:not(.beta-300-active) .v3-only-flex,html:not(.beta-300-active) .v3-only-inline-flex,html:not(.beta-300-active) .v3-label,html.mm-has-session #auth-view{display:none!important}html:not(.beta-300-active) .v3-modal-date-wrap,html:not(.beta-300-active) .v3-modal-date-pill{display:contents}</style>
     <script>try{var rt=document.documentElement;var th=localStorage.getItem('mm_theme');if(th==='dark'||th==='light')rt.setAttribute('data-theme',th);var ui=localStorage.getItem('mm_ui_style');if(ui)rt.setAttribute('data-ui-style',ui);if(localStorage.getItem('mm_auth_token')&&localStorage.getItem('mm_auth_user')&&location.search.indexOf('adminLogin')===-1){rt.classList.add('mm-has-session');}}catch(e){}</script>
   </head>
   <body>
@@ -1911,7 +1911,12 @@
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
                 <span>Scan AI dari Foto</span>
               </button>
+              <button type="button" id="btn-tx-voice-ai" class="btn btn-outline v3-only-inline-flex" aria-label="Catat transaksi lewat suara AI">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10v4"/><path d="M6 6v12"/><path d="M10 3v18"/><path d="M14 8v8"/><path d="M18 5v14"/><path d="M22 10v4"/></svg>
+                <span>Voice</span>
+              </button>
             </div>
+            <div id="tx-voice-status" class="tx-voice-status hidden"></div>
           </div>
           <div id="tx-presets-bar" class="tx-presets-bar">
             <div class="tx-presets-head">
@@ -1936,7 +1941,19 @@
           <div class="field-row">
             <div class="field">
               <label for="tx-date">Tanggal</label>
-              <input id="tx-date" type="date" required/>
+              <div class="v3-modal-date-wrap">
+                <button type="button" id="btn-tx-date-prev" class="btn btn-outline v3-date-step-btn v3-only-inline-flex" aria-label="Tanggal Sebelumnya (H-1)" title="H-1">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                </button>
+                <div class="v3-date-pill-wrap v3-modal-date-pill">
+                  <svg class="v3-only-inline-flex" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                  <span id="v3-tx-modal-date-label" class="v3-only-inline-flex">Hari Ini</span>
+                  <input id="tx-date" type="date" required/>
+                </div>
+                <button type="button" id="btn-tx-date-next" class="btn btn-outline v3-date-step-btn v3-only-inline-flex" aria-label="Tanggal Berikutnya (H+1)" title="H+1">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
+              </div>
             </div>
             <div class="field">
               <label for="tx-time">Waktu</label>
@@ -1974,15 +1991,15 @@
               <label for="tx-wallet">Bank / Dompet</label>
               <select id="tx-wallet" data-searchable="true" required></select>
             </div>
-            <div class="field" id="tx-payment-method-wrap">
-              <label for="tx-payment-method">Cara Bayar</label>
-              <select id="tx-payment-method" data-searchable="true" required></select>
-            </div>
-          </div>
-          <div class="field-row">
             <div class="field hidden" id="tx-target-wallet-wrap">
               <label for="tx-target-wallet">Dompet Tujuan</label>
               <select id="tx-target-wallet" data-searchable="true"></select>
+            </div>
+          </div>
+          <div class="field-row v3-pay-status-row">
+            <div class="field" id="tx-payment-method-wrap">
+              <label for="tx-payment-method">Cara Bayar</label>
+              <select id="tx-payment-method" data-searchable="true" required></select>
             </div>
             <div class="field" id="tx-status-wrap">
               <label for="tx-status">Status Pembayaran</label>
@@ -2878,10 +2895,10 @@
     <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-    <script src="i18n.js?v=20261206r104"></script>
-    <script src="src/idb-cache.js?v=20261206r104"></script>
-    <script src="src/ihsg.js?v=20261206r104"></script>
-    <script src="app.js?v=20261206r104"></script>
+    <script src="i18n.js?v=20261206r105"></script>
+    <script src="src/idb-cache.js?v=20261206r105"></script>
+    <script src="src/ihsg.js?v=20261206r105"></script>
+    <script src="app.js?v=20261206r105"></script>
     <div id="modal-attachment-preview" class="modal hidden" role="dialog" aria-modal="true" aria-label="Pratinjau Lampiran" style="z-index:9999">
     <div class="modal-card" style="max-width:min(94vw,760px);width:100%;max-height:90dvh;display:flex;flex-direction:column;gap:10px;padding:14px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">

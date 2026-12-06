@@ -451,7 +451,10 @@ function applyDynamicMasters() {
     syncSearchSelect(bankSel);
   }
 
-  const visibleCategories = categories.filter((c) => !['talangan', 'pengembalian talangan'].includes(String(c || '').trim().toLowerCase()));
+  const visibleCategories = categories.filter((c) => {
+    const low = String(c || '').trim().toLowerCase();
+    return low && !low.includes('talang');
+  });
   if (!visibleCategories.some((c) => c.toLowerCase() === 'sosial / hibah')) {
     visibleCategories.splice(Math.max(0, visibleCategories.length - 1), 0, 'Sosial / Hibah');
   }
@@ -2956,11 +2959,14 @@ function renderCashflowChart() {
   const maxVal = Math.max(1, ...months.flatMap((m) => [m.inc, m.exp]));
   if (isBeta200Active()) {
     const cfMode = localStorage.getItem('mm_cashflow_chart_mode') === 'candle' ? 'candle' : 'wave';
-    const W = 360;
-    const H = 156;
-    const padX = 14;
-    const padTop = 14;
-    const padBot = 10;
+    const isV3 = typeof isBeta300Active === 'function' && isBeta300Active();
+    const measuredW = Number(container.clientWidth || 0);
+    const fallbackW = (typeof window !== 'undefined' && window.innerWidth >= 900) ? 720 : 340;
+    const W = isV3 ? Math.max(300, Math.min(920, Math.round((measuredW || fallbackW) - 24))) : 360;
+    const H = isV3 ? (W >= 480 ? 250 : 185) : 156;
+    const padX = isV3 ? 18 : 14;
+    const padTop = isV3 ? 18 : 14;
+    const padBot = isV3 ? 14 : 10;
     const plotW = W - padX * 2;
     const plotH = H - padTop - padBot;
     const stepX = plotW / Math.max(1, months.length - 1);
@@ -2997,7 +3003,7 @@ function renderCashflowChart() {
       container.innerHTML = `
         <div class="v2-wave-chart-wrap">
           ${modeSwitchHtml}
-          <svg class="v2-wave-svg" width="100%" height="165" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Grafik Lilin Tren Arus Kas">
+          <svg class="v2-wave-svg" width="100%" height="${H}" viewBox="0 0 ${W} ${H}" ${isV3 ? '' : 'preserveAspectRatio="none"'} aria-label="Grafik Lilin Tren Arus Kas">
             ${gridLines}
             ${sticksHtml}
           </svg>
@@ -3033,7 +3039,7 @@ function renderCashflowChart() {
     container.innerHTML = `
       <div class="v2-wave-chart-wrap">
         ${modeSwitchHtml}
-        <svg class="v2-wave-svg" width="100%" height="165" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Grafik Gelombang Tren Arus Kas">
+        <svg class="v2-wave-svg" width="100%" height="${H}" viewBox="0 0 ${W} ${H}" ${isV3 ? '' : 'preserveAspectRatio="none"'} aria-label="Grafik Gelombang Tren Arus Kas">
           <defs>
             <linearGradient id="v2WaveIncGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stop-color="#10b981" stop-opacity="0.34"/>
@@ -4458,7 +4464,10 @@ function renderDocuments() {
 function openModal(id) { $(id).classList.remove('hidden'); }
 function closeModal(id) {
   $(id).classList.add('hidden');
-  if (id === 'modal-tx') stopTxCamera();
+  if (id === 'modal-tx') {
+    stopTxCamera();
+    if (typeof stopTxVoiceRecording_ === 'function') stopTxVoiceRecording_(true);
+  }
 }
 
 let _txCameraStream = null;
@@ -4636,6 +4645,9 @@ function switchView(viewName) {
   document.querySelectorAll('.view-section').forEach((sec) => {
     sec.classList.toggle('hidden', sec.id !== `view-${viewName}`);
   });
+  if (v3On && viewName === 'dashboard' && typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => { if (typeof renderCashflowChart === 'function') renderCashflowChart(); });
+  }
   const titleKey = `view.${viewName}.title`;
   const subKey = `view.${viewName}.sub`;
   $('page-title').textContent = typeof t === 'function' ? t(titleKey) : viewName;
@@ -4665,13 +4677,48 @@ function switchView(viewName) {
   }
 }
 
+function formatV3IndoDate_(dateStr) {
+  if (!dateStr) return 'Semua Tanggal';
+  const parts = String(dateStr).split('-');
+  if (parts.length !== 3) return dateStr;
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const y = parts[0];
+  const mIdx = Math.max(0, Math.min(11, (parseInt(parts[1], 10) || 1) - 1));
+  const d = parseInt(parts[2], 10) || 1;
+  return `${d} ${months[mIdx]} ${y}`;
+}
+
+function syncV3DateLabels_() {
+  const txInput = $('v3-tx-date-filter');
+  const txLbl = $('v3-tx-date-label');
+  if (txInput && txLbl) txLbl.textContent = formatV3IndoDate_(txInput.value);
+  const docInput = $('v3-doc-date-filter');
+  const docLbl = $('v3-doc-date-label');
+  if (docInput && docLbl) docLbl.textContent = formatV3IndoDate_(docInput.value);
+}
+
+function syncV3TxModalDateLabel_() {
+  const inp = $('tx-date');
+  const lbl = $('v3-tx-modal-date-label');
+  if (!inp || !lbl) return;
+  const val = inp.value || toLocalDateKey(new Date());
+  const todayStr = toLocalDateKey(new Date());
+  lbl.textContent = val === todayStr ? `Hari Ini · ${formatV3IndoDate_(val)}` : formatV3IndoDate_(val);
+}
+
 function openTxModal(existing = null) {
   $('tx-form').reset();
   state.pendingTxFile = null;
+  if (typeof stopTxVoiceRecording_ === 'function') stopTxVoiceRecording_(true);
+  const voiceStatus = $('tx-voice-status');
+  if (voiceStatus) {
+    voiceStatus.classList.add('hidden');
+    voiceStatus.textContent = '';
+  }
   $('tx-id').value = existing ? existing.id : '';
   $('modal-tx-title').textContent = existing ? 'Edit Transaksi' : 'Catat Transaksi';
   const isExistingTalangan = Boolean(existing && existing.type === 'expense' && existing.category === 'Talangan');
-  const betaModal = isBeta102Active();
+  const betaModal = isBeta102Active() || (typeof isBeta300Active === 'function' && isBeta300Active());
   const canTalangan = getTierRank() >= 2;
   const typeSel = $('tx-type');
   if (typeSel) {
@@ -4690,6 +4737,7 @@ function openTxModal(existing = null) {
     $('tx-talangan-friend').value = existing ? extractTalanganFriend(existing) : '';
   }
   $('tx-date').value = existing ? toLocalDateKey(existing.date) : toLocalDateKey(new Date());
+  syncV3TxModalDateLabel_();
   if ($('tx-time')) $('tx-time').value = existing ? (toLocalTimeKey(existing.date) || '00:00') : toLocalTimeKey(new Date());
   $('tx-title').value = existing ? existing.title : '';
   $('tx-amount').value = existing ? formatRupiahDigits(existing.amount) : '';
@@ -4774,6 +4822,15 @@ function setTxModalTab(tab = 'transaksi') {
     if (saveBtn) saveBtn.textContent = 'Simpan Talangan';
   } else {
     if (!isEditing && $('modal-tx-title')) $('modal-tx-title').textContent = 'Catat Transaksi';
+    if (catEl) {
+      Array.from(catEl.options).forEach((opt) => {
+        if (String(opt.value || '').toLowerCase().includes('talang')) opt.remove();
+      });
+      if (!catEl.value || String(catEl.value).toLowerCase().includes('talang')) {
+        catEl.value = catEl.options[0]?.value || 'Makan & Minum';
+      }
+      syncSearchSelect(catEl);
+    }
     if (saveBtn) saveBtn.textContent = 'Simpan Transaksi';
     toggleTransferFields();
   }
@@ -10350,8 +10407,8 @@ function renderRecurringReminders() {
 
 function simulateDemoAiAssist(payload) {
   const mode = payload.mode || 'finance_chat';
-  if (mode === 'parse_tx') {
-    const txt = String(payload.text || '').trim();
+  if (mode === 'parse_tx' || mode === 'parse_voice') {
+    const txt = String(payload.text || (mode === 'parse_voice' ? 'Beli kopi 25rb qris' : '')).trim();
     const numMatch = txt.match(/(\d+(?:[.,]\d+)?)\s*(rb|ribu|k|jt|juta)?/i);
     let amount = 25000;
     if (numMatch) {
@@ -10759,6 +10816,7 @@ function bindSmartFeatureHandlers() {
     if (p.type && ['expense', 'income', 'transfer'].includes(p.type)) $('tx-type').value = p.type;
     if (p.date && /^\d{4}-\d{2}-\d{2}$/.test(String(p.date).trim()) && $('tx-date')) {
       $('tx-date').value = String(p.date).trim();
+      if (typeof syncV3TxModalDateLabel_ === 'function') syncV3TxModalDateLabel_();
     }
     $('tx-title').value = title;
     if (amt > 0) $('tx-amount').value = formatRupiahDigits(Math.round(amt));
@@ -10928,17 +10986,23 @@ function bindSmartFeatureHandlers() {
 
   $('tx-form')?.addEventListener('click', async (ev) => {
     const scanBtn = ev.target.closest('#btn-tx-scan-ai');
-    if (!scanBtn) return;
-    const file = state.pendingTxFile || ($('tx-receipt-file')?.files && $('tx-receipt-file').files[0]);
-    if (!file) {
-      showToast('Ambil foto atau pilih file struk terlebih dahulu.', 'info');
+    if (scanBtn) {
+      const file = state.pendingTxFile || ($('tx-receipt-file')?.files && $('tx-receipt-file').files[0]);
+      if (!file) {
+        showToast('Ambil foto atau pilih file struk terlebih dahulu.', 'info');
+        return;
+      }
+      if (file.type && !file.type.startsWith('image/')) {
+        showToast('Scan AI hanya mendukung file gambar/foto struk.', 'error');
+        return;
+      }
+      await processReceiptFile(file, scanBtn);
       return;
     }
-    if (file.type && !file.type.startsWith('image/')) {
-      showToast('Scan AI hanya mendukung file gambar/foto struk.', 'error');
-      return;
+    const voiceBtn = ev.target.closest('#btn-tx-voice-ai');
+    if (voiceBtn && typeof toggleTxVoiceRecording_ === 'function') {
+      await toggleTxVoiceRecording_(voiceBtn, parseAndFillTxFromText, applyParsedTxToForm);
     }
-    await processReceiptFile(file, scanBtn);
   });
 
   const presetBox = $('tx-preset-chips');
@@ -12914,6 +12978,241 @@ document.addEventListener('click', (ev) => {
   bindEvents();
   bindReportsAndMoreEvents();
   bindTourEvents();
+let _txVoiceState = null;
+
+function restoreTxVoiceBtn_(btn) {
+  if (!btn) return;
+  btn.classList.remove('is-recording');
+  btn.disabled = false;
+  btn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10v4"/><path d="M6 6v12"/><path d="M10 3v18"/><path d="M14 8v8"/><path d="M18 5v14"/><path d="M22 10v4"/></svg><span>Voice</span>';
+}
+
+function stopTxVoiceRecording_(cancelOnly = false) {
+  const st = _txVoiceState;
+  if (!st) return;
+  if (st.timerId) {
+    clearTimeout(st.timerId);
+    st.timerId = null;
+  }
+  if (cancelOnly) st.cancelled = true;
+  if (st.speech) {
+    try { st.speech.onresult = null; st.speech.onerror = null; st.speech.stop(); } catch {}
+    st.speech = null;
+  }
+  if (st.recorder && st.recorder.state !== 'inactive') {
+    try { st.recorder.stop(); } catch {}
+  } else if (st.stream) {
+    try { st.stream.getTracks().forEach((tr) => tr.stop()); } catch {}
+    st.stream = null;
+  }
+  if (cancelOnly) {
+    restoreTxVoiceBtn_(st.btn);
+    _txVoiceState = null;
+  } else if (!st.recorder && st._speechFinalize) {
+    st._speechFinalize();
+  }
+}
+
+async function toggleTxVoiceRecording_(btn, parseTextFn, applyParsedFn) {
+  if (_txVoiceState && _txVoiceState.active) {
+    stopTxVoiceRecording_(false);
+    return;
+  }
+  const hasMedia = Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof MediaRecorder !== 'undefined');
+  const SpeechCtor = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
+  if (!hasMedia && !SpeechCtor) {
+    showToast('Browser Anda tidak mendukung fitur rekam suara.', 'error');
+    return;
+  }
+
+  const statusEl = $('tx-voice-status');
+  const setStatus = (msg, visible = true) => {
+    if (!statusEl) return;
+    statusEl.textContent = msg;
+    statusEl.classList.toggle('hidden', !visible);
+  };
+
+  const st = {
+    active: true,
+    cancelled: false,
+    btn,
+    stream: null,
+    recorder: null,
+    speech: null,
+    chunks: [],
+    transcript: '',
+    mimeType: 'audio/webm',
+    timerId: null,
+    finishPromise: null,
+  };
+  _txVoiceState = st;
+
+  if (SpeechCtor) {
+    try {
+      const rec = new SpeechCtor();
+      rec.lang = 'id-ID';
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.onresult = (ev) => {
+        let txt = '';
+        for (let i = 0; i < ev.results.length; i++) {
+          txt += (ev.results[i][0]?.transcript || '') + ' ';
+        }
+        st.transcript = txt.replace(/\s+/g, ' ').trim();
+        if (st.transcript && st.active) {
+          setStatus(`Terdengar: "${st.transcript}" (tekan Stop jika selesai)`);
+        }
+      };
+      rec.onerror = () => {};
+      rec.start();
+      st.speech = rec;
+    } catch {}
+  }
+
+  if (hasMedia) {
+    try {
+      st.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const preferredTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+      let recOpts = {};
+      if (typeof MediaRecorder.isTypeSupported === 'function') {
+        const picked = preferredTypes.find((mt) => MediaRecorder.isTypeSupported(mt));
+        if (picked) recOpts.mimeType = picked;
+      }
+      recOpts.audioBitsPerSecond = 32000;
+      let recorder;
+      try {
+        recorder = new MediaRecorder(st.stream, recOpts);
+      } catch {
+        recorder = new MediaRecorder(st.stream);
+      }
+      st.mimeType = String(recorder.mimeType || recOpts.mimeType || 'audio/webm').split(';')[0].trim() || 'audio/webm';
+      st.recorder = recorder;
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) st.chunks.push(ev.data);
+      };
+      st.finishPromise = new Promise((resolve) => {
+        recorder.onstop = () => {
+          if (st.stream) {
+            try { st.stream.getTracks().forEach((tr) => tr.stop()); } catch {}
+            st.stream = null;
+          }
+          resolve();
+        };
+      });
+      recorder.start(250);
+    } catch (micErr) {
+      if (st.stream) {
+        try { st.stream.getTracks().forEach((tr) => tr.stop()); } catch {}
+        st.stream = null;
+      }
+      if (!st.speech) {
+        _txVoiceState = null;
+        restoreTxVoiceBtn_(btn);
+        showToast('Izin mikrofon ditolak atau tidak tersedia.', 'error');
+        return;
+      }
+    }
+  }
+
+  btn.classList.add('is-recording');
+  btn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span>Stop</span>';
+  setStatus('Merekam suara... Sebut transaksi (cth: "Bakso 25 ribu QRIS Jago"), tekan Stop bila selesai.');
+
+  const finalizeVoice = async () => {
+    st.active = false;
+    if (st.finishPromise) await st.finishPromise;
+    if (st.cancelled) {
+      _txVoiceState = null;
+      restoreTxVoiceBtn_(btn);
+      setStatus('', false);
+      return;
+    }
+    btn.classList.remove('is-recording');
+    let audioBase64 = '';
+    if (st.chunks.length && typeof FileReader !== 'undefined') {
+      try {
+        const blob = new Blob(st.chunks, { type: st.mimeType });
+        audioBase64 = await new Promise((resolve) => {
+          const fr = new FileReader();
+          fr.onloadend = () => {
+            const out = String(fr.result || '');
+            const idx = out.indexOf('base64,');
+            resolve(idx >= 0 ? out.slice(idx + 7) : '');
+          };
+          fr.onerror = () => resolve('');
+          fr.readAsDataURL(blob);
+        });
+      } catch {}
+    }
+    const capturedText = String(st.transcript || '').trim();
+    _txVoiceState = null;
+    if (!audioBase64 && !capturedText) {
+      restoreTxVoiceBtn_(btn);
+      setStatus('', false);
+      showToast('Suara tidak terdengar. Ulangi lebih dekat ke mikrofon.', 'info');
+      return;
+    }
+    setStatus(capturedText ? `Menganalisa AI: "${capturedText}"` : 'Menerjemahkan suara transaksi dengan AI...');
+    try {
+      await withSubmitLock(btn, 'Proses AI...', async () => {
+        if (audioBase64) {
+          const res = await apiCall('aiAssist', {
+            provider: 'gemini',
+            mode: 'parse_voice',
+            audio_base64: audioBase64,
+            mime_type: st.mimeType,
+            text: capturedText,
+            categories: getMasterList('categories'),
+            wallets: getAiWalletsList(),
+          });
+          if (res && res.parsed) {
+            applyParsedFn(res.parsed, capturedText || 'Rekaman Suara', 'Transaksi diisi dari Voice AI. Cek lalu Simpan.');
+            setStatus(capturedText ? `Terisi dari suara: "${capturedText}"` : 'Form berhasil diisi dari Voice AI.');
+            return;
+          }
+          if (capturedText) {
+            await parseTextFn(capturedText, btn, false);
+            setStatus(`Terisi dari suara: "${capturedText}"`);
+            return;
+          }
+          throw new Error('Deploy versi terbaru Code.gs di Google Apps Script untuk parsing audio langsung.');
+        }
+        await parseTextFn(capturedText, btn, false);
+        setStatus(`Terisi dari suara: "${capturedText}"`);
+      });
+    } catch (err) {
+      if (capturedText && typeof parseTextFn === 'function') {
+        try {
+          await parseTextFn(capturedText, btn, false);
+          setStatus(`Terisi dari suara: "${capturedText}"`);
+          restoreTxVoiceBtn_(btn);
+          return;
+        } catch {}
+      }
+      showToast(err?.message || 'Gagal memproses suara transaksi.', 'error');
+      setStatus('', false);
+    } finally {
+      restoreTxVoiceBtn_(btn);
+    }
+  };
+
+  if (st.recorder) {
+    const origStop = st.recorder.onstop;
+    st.recorder.onstop = () => {
+      if (typeof origStop === 'function') origStop();
+      finalizeVoice();
+    };
+  } else {
+    st._speechFinalize = finalizeVoice;
+  }
+
+  st.timerId = setTimeout(() => {
+    if (_txVoiceState === st && st.active) {
+      stopTxVoiceRecording_(false);
+    }
+  }, 20000);
+}
+
 function bindV3Events_() {
   $('v3-chart-switcher')?.addEventListener('click', (ev) => {
     const btn = ev.target.closest('[data-v3-dash-chart]');
@@ -12924,7 +13223,24 @@ function bindV3Events_() {
     $('v3-chart-switcher')?.querySelectorAll('[data-v3-dash-chart]').forEach((b) => {
       b.classList.toggle('active', b === btn);
     });
+    if (mode === 'cashflow' && typeof renderCashflowChart === 'function') {
+      renderCashflowChart();
+    }
   });
+
+  if (typeof window !== 'undefined' && !window._v3ChartResizeBound) {
+    window._v3ChartResizeBound = true;
+    let resizeT = null;
+    window.addEventListener('resize', () => {
+      if (typeof isBeta300Active !== 'function' || !isBeta300Active()) return;
+      clearTimeout(resizeT);
+      resizeT = setTimeout(() => {
+        if (state.currentView === 'dashboard' && typeof renderCashflowChart === 'function') {
+          renderCashflowChart();
+        }
+      }, 150);
+    });
+  }
 
   $('v3-settings-tabs')?.addEventListener('click', (ev) => {
     const btn = ev.target.closest('[data-v3-settab]');
@@ -12942,26 +13258,6 @@ function bindV3Events_() {
       if (typeof loadReportPrefs === 'function') loadReportPrefs();
     }
   });
-
-function formatV3IndoDate_(dateStr) {
-  if (!dateStr) return 'Semua Tanggal';
-  const parts = String(dateStr).split('-');
-  if (parts.length !== 3) return dateStr;
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-  const y = parts[0];
-  const mIdx = Math.max(0, Math.min(11, (parseInt(parts[1], 10) || 1) - 1));
-  const d = parseInt(parts[2], 10) || 1;
-  return `${d} ${months[mIdx]} ${y}`;
-}
-
-function syncV3DateLabels_() {
-  const txInput = $('v3-tx-date-filter');
-  const txLbl = $('v3-tx-date-label');
-  if (txInput && txLbl) txLbl.textContent = formatV3IndoDate_(txInput.value);
-  const docInput = $('v3-doc-date-filter');
-  const docLbl = $('v3-doc-date-label');
-  if (docInput && docLbl) docLbl.textContent = formatV3IndoDate_(docInput.value);
-}
 
   const todayStr = toLocalDateKey(new Date());
   if ($('v3-tx-date-filter') && !$('v3-tx-date-filter').value) {
@@ -13004,6 +13300,20 @@ function syncV3DateLabels_() {
   $('btn-v3-tx-date-next')?.addEventListener('click', () => stepV3Date_('v3-tx-date-filter', 1, renderTransactions));
   $('btn-v3-doc-date-prev')?.addEventListener('click', () => stepV3Date_('v3-doc-date-filter', -1, renderDocuments));
   $('btn-v3-doc-date-next')?.addEventListener('click', () => stepV3Date_('v3-doc-date-filter', 1, renderDocuments));
+
+  const stepTxModalDate_ = (deltaDays) => {
+    const inp = $('tx-date');
+    if (!inp) return;
+    const baseStr = inp.value || toLocalDateKey(new Date());
+    const [yy, mm, dd] = baseStr.split('-').map((n) => parseInt(n, 10));
+    const dt = (yy && mm && dd) ? new Date(yy, mm - 1, dd) : new Date();
+    dt.setDate(dt.getDate() + deltaDays);
+    inp.value = toLocalDateKey(dt);
+    syncV3TxModalDateLabel_();
+  };
+  $('btn-tx-date-prev')?.addEventListener('click', () => stepTxModalDate_(-1));
+  $('btn-tx-date-next')?.addEventListener('click', () => stepTxModalDate_(1));
+  $('tx-date')?.addEventListener('change', () => syncV3TxModalDateLabel_());
 
   $('btn-v3-tx-date-clear')?.addEventListener('click', () => {
     const inp = $('v3-tx-date-filter');
