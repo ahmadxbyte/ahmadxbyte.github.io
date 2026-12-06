@@ -124,7 +124,7 @@ const state = {
   sharedGoalDeposits: [],
   sharedGoalInvites: [],
   familyGroup: null,
-  familyData: { group: null, wallets: [], transactions: [], bills: [] },
+  familyData: (() => { try { const c = JSON.parse(localStorage.getItem('mm_v4_family_cache_v1') || 'null'); return (c && typeof c === 'object') ? c : { group: null, wallets: [], transactions: [], bills: [] }; } catch { return { group: null, wallets: [], transactions: [], bills: [] }; } })(),
   v4Mode: localStorage.getItem('mm_v4_mode') || 'personal',
   notifications: [],
   assets: [],
@@ -2235,6 +2235,13 @@ function applyAllData_(data, persistProfile = true) {
   state.sharedGoalDeposits = data.shared_goal_deposits || [];
   state.sharedGoalInvites = data.shared_goal_invites || [];
   state.familyGroup = data.family_group || null;
+  if (data.family_data && typeof data.family_data === 'object') {
+    state.familyData = data.family_data;
+    try { localStorage.setItem('mm_v4_family_cache_v1', JSON.stringify(state.familyData)); } catch {}
+  } else if (!state.familyGroup) {
+    state.familyData = { group: null, wallets: [], transactions: [], bills: [] };
+    try { localStorage.removeItem('mm_v4_family_cache_v1'); } catch {}
+  }
   state.notifications = data.notifications || [];
   if (typeof syncV4ModeSwitcher_ === 'function') syncV4ModeSwitcher_();
   updateSupportUnreadBadges(Number(data.unread_support_count || 0));
@@ -13546,6 +13553,7 @@ async function loadV4FamilyData_(silent = false) {
       transactions: res.transactions || [],
       bills: res.bills || [],
     };
+    try { localStorage.setItem('mm_v4_family_cache_v1', JSON.stringify(state.familyData)); } catch {}
     renderV4FamilyWorkspace_();
   } catch (err) {
     if (!silent) showToast(err?.message || 'Gagal memuat data Family.', 'error');
@@ -13740,6 +13748,7 @@ function renderV4FamilyWorkspace_() {
   if (txEl) {
     txEl.innerHTML = txs.length ? txs.slice(0, 20).map((tx) => {
       const dateStr = typeof formatDate === 'function' ? formatDate(toLocalDateKey(tx.date || tx.created_at)) : String(tx.date || '').slice(0, 10);
+      const timeStr = typeof getTxEffectiveTimeKey === 'function' ? getTxEffectiveTimeKey(tx) : '';
       return `
       <div class="v4-fam-item">
         <div class="v4-fam-item-top">
@@ -13750,7 +13759,7 @@ function renderV4FamilyWorkspace_() {
           </div>
         </div>
         <div class="v4-fam-item-meta">
-          <span>${escapeHtml(dateStr)}</span>
+          <span>${escapeHtml(dateStr)}${timeStr ? ` • ${escapeHtml(timeStr)}` : ''}</span>
           ${tx.category ? `<span class="badge neutral">${escapeHtml(tx.category)}</span>` : ''}
           <span class="badge neutral">Oleh: ${escapeHtml(tx.paid_by_name || 'Anggota')}</span>
         </div>
@@ -13836,7 +13845,36 @@ function initBeta400FamilyFeatures_() {
     });
   });
 
-  $('btn-v4-fam-add-tx')?.addEventListener('click', () => $('v4-fam-tx-form-wrap')?.classList.toggle('hidden'));
+  const syncV4FamTxDateTime_ = () => {
+    const dEl = $('v4-fam-tx-date');
+    const dLbl = $('v4-fam-tx-date-label');
+    const tEl = $('v4-fam-tx-time');
+    const tLbl = $('v4-fam-tx-time-label');
+    if (dEl && !dEl.value) dEl.value = toLocalDateKey(new Date());
+    if (dEl && dLbl) dLbl.textContent = typeof formatDate === 'function' ? formatDate(dEl.value) : dEl.value;
+    if (tEl && !tEl.value) tEl.value = toLocalTimeKey(new Date()) || '00:00';
+    if (tEl && tLbl) tLbl.textContent = tEl.value || '00:00';
+  };
+  const stepV4FamTxDate_ = (delta) => {
+    const dEl = $('v4-fam-tx-date');
+    if (!dEl) return;
+    const base = dEl.value || toLocalDateKey(new Date());
+    const dt = new Date(base + 'T00:00:00');
+    dt.setDate(dt.getDate() + delta);
+    dEl.value = toLocalDateKey(dt);
+    syncV4FamTxDateTime_();
+  };
+  $('btn-v4-fam-tx-date-prev')?.addEventListener('click', () => stepV4FamTxDate_(-1));
+  $('btn-v4-fam-tx-date-next')?.addEventListener('click', () => stepV4FamTxDate_(1));
+  $('v4-fam-tx-date')?.addEventListener('change', syncV4FamTxDateTime_);
+  $('v4-fam-tx-time')?.addEventListener('change', syncV4FamTxDateTime_);
+  $('v4-fam-tx-time')?.addEventListener('input', syncV4FamTxDateTime_);
+  $('btn-v4-fam-add-tx')?.addEventListener('click', () => {
+    $('v4-fam-tx-form-wrap')?.classList.toggle('hidden');
+    if ($('v4-fam-tx-date')) $('v4-fam-tx-date').value = toLocalDateKey(new Date());
+    if ($('v4-fam-tx-time')) $('v4-fam-tx-time').value = toLocalTimeKey(new Date()) || '00:00';
+    syncV4FamTxDateTime_();
+  });
   $('btn-v4-fam-tx-cancel')?.addEventListener('click', () => $('v4-fam-tx-form-wrap')?.classList.add('hidden'));
   $('btn-v4-fam-tx-save')?.addEventListener('click', async (ev) => {
     const btn = ev.currentTarget;
@@ -13845,13 +13883,16 @@ function initBeta400FamilyFeatures_() {
     const category = $('v4-fam-tx-category')?.value || 'Lainnya';
     const title = ($('v4-fam-tx-title')?.value || '').trim();
     const amount = parseRupiah($('v4-fam-tx-amount')?.value || 0);
+    const txDate = $('v4-fam-tx-date')?.value || toLocalDateKey(new Date());
+    const txTime = $('v4-fam-tx-time')?.value || toLocalTimeKey(new Date()) || '00:00';
+    const txDateTime = `${txDate}T${txTime}:00`;
     if (!title || amount <= 0) return showToast('Keterangan dan nominal wajib diisi.', 'error');
     await withSubmitLock(btn, 'Menyimpan...', async () => {
       try {
         if (isDemoPreview()) {
-          state.familyData.transactions.unshift({ id: 'ft_' + Date.now(), type, wallet_id, category, title, amount, date: toLocalDateKey(new Date()), paid_by_name: state.user?.name || 'Host' });
+          state.familyData.transactions.unshift({ id: 'ft_' + Date.now(), type, wallet_id, category, title, amount, date: txDateTime, paid_by_name: state.user?.name || 'Host' });
         } else {
-          await apiCall('upsertFamilyTx', { type, wallet_id, category, title, amount, date: toLocalDateKey(new Date()) });
+          await apiCall('upsertFamilyTx', { type, wallet_id, category, title, amount, date: txDate, time: txTime });
           await loadV4FamilyData_(true);
         }
         $('v4-fam-tx-form-wrap')?.classList.add('hidden');
@@ -13946,6 +13987,9 @@ function initBeta400FamilyFeatures_() {
     }
   });
   syncV4ModeSwitcher_();
+  if (typeof isBeta400Active === 'function' && isBeta400Active() && state.v4Mode === 'family' && state.token && !isDemoPreview() && navigator.onLine) {
+    loadV4FamilyData_(true);
+  }
 }
 
 (function init() {
