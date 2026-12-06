@@ -2589,6 +2589,41 @@ function openKpiDetailModal(kind) {
   }
 
   let list = [];
+  if (kind === 'daily') {
+    const targetDay = selDate || toLocalDateKey(new Date());
+    const dailyExps = state.transactions
+      .filter((tx) => tx.type === 'expense' && toLocalDateKey(tx.date) === targetDay)
+      .sort(compareTxDesc);
+    const totalDay = dailyExps.reduce((s, tx) => s + Number(tx.amount || 0), 0);
+    const statusText = $('kpi-daily-status')?.textContent || 'Hemat';
+    const subText = $('kpi-daily-status-sub')?.textContent || '';
+    titleEl.textContent = `Analisa Harian (${typeof formatV3IndoDate_ === 'function' ? formatV3IndoDate_(targetDay) : targetDay})`;
+    bodyEl.innerHTML = `
+      <div class="kpi-detail-summary">
+        <div class="kpi-detail-stat"><span>Status</span><strong>${escapeHtml(statusText)}</strong></div>
+        <div class="kpi-detail-stat"><span>Total Keluar Hari Ini</span><strong class="mono text-rose">${formatTxAmountDisplay(totalDay)}</strong></div>
+        <div class="kpi-detail-stat"><span>Catatan AI</span><strong style="font-size:0.82rem">${escapeHtml(subText)}</strong></div>
+      </div>
+      ${dailyExps.length ? `
+        <div class="kpi-detail-section">
+          <h4>Pengeluaran Hari Ini (${dailyExps.length})</h4>
+          <div class="kpi-detail-tx-list">
+            ${dailyExps.slice(0, 20).map((tx) => `
+              <div class="kpi-detail-tx-item">
+                <div>
+                  <strong>${escapeHtml(tx.title || tx.category || 'Transaksi')}</strong>
+                  <div class="muted" style="font-size:0.74rem">${escapeHtml(tx.category || 'Lainnya')} • ${escapeHtml(getWalletName(tx.wallet_id))}</div>
+                </div>
+                <strong class="mono text-rose">-${formatTxAmountDisplay(tx.amount)}</strong>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : '<p class="muted" style="font-size:0.84rem">Belum ada pengeluaran tercatat hari ini.</p>'}
+    `;
+    openModal('modal-kpi-detail');
+    return;
+  }
   if (kind === 'income') {
     titleEl.textContent = `Rincian Pemasukan (${selMonth})`;
     list = [...incomes].sort(compareTxDesc);
@@ -2784,6 +2819,15 @@ function renderDashboard() {
       : (todayExpense === 0
         ? (typeof t === 'function' ? t('dash.status.no_exp') : '0 pengeluaran')
         : (typeof t === 'function' ? t('dash.status.vs_avg', { avg: formatMoney(Math.round(dailyRef)) }) : `Rata-rata ${formatMoney(Math.round(dailyRef))}/hr`));
+    const v3Pill = $('v3-daily-ai-pill');
+    const v3PillLbl = $('v3-daily-ai-label');
+    if (v3Pill) {
+      v3Pill.className = `v3-daily-ai-pill v3-only-inline-flex ${cardCls}`;
+      v3Pill.title = `${statusEl.textContent}: ${statusSubEl.textContent}`;
+    }
+    if (v3PillLbl) {
+      v3PillLbl.textContent = statusEl.textContent;
+    }
   }
 
   renderCashflowChart();
@@ -13306,6 +13350,77 @@ function bindV3Events_() {
       ev.preventDefault();
       openProfileSettings();
     }
+  });
+
+  const renderV3ClownLines_ = (rawText) => {
+    const out = $('v3-clown-result');
+    if (!out) return;
+    const lines = String(rawText || '-')
+      .replace(/\r\n/g, '\n')
+      .split('\n')
+      .map((s) => s.trim().replace(/^#{1,6}\s+/, '').replace(/\*\*\*(.+?)\*\*\*/g, '$1').replace(/\*\*(.+?)\*\*/g, '$1').replace(/\*/g, ''))
+      .filter(Boolean);
+    if (!lines.length) {
+      out.textContent = '-';
+      return;
+    }
+    out.innerHTML = lines.map((line) => {
+      const isBullet = /^[-•]\s+/.test(line);
+      const clean = isBullet ? line.replace(/^[-•]\s+/, '') : line;
+      return `<div class="ai-line">${isBullet ? '<span>•</span>' : ''}<span>${escapeHtml(clean)}</span></div>`;
+    }).join('');
+  };
+
+  try {
+    const cachedClown = JSON.parse(localStorage.getItem('mm_v3_clown_cache') || 'null');
+    if (cachedClown && cachedClown.reply && cachedClown.month === (state.selectedMonth || '').slice(0, 7)) {
+      renderV3ClownLines_(cachedClown.reply);
+      if ($('v3-clown-status-tag') && cachedClown.timeLabel) {
+        $('v3-clown-status-tag').textContent = `Analisa terakhir • ${cachedClown.timeLabel}`;
+      }
+    }
+  } catch {}
+
+  $('btn-v3-clown-analyze')?.addEventListener('click', async () => {
+    if (getTierRank() < 3 && !isDemoPreview()) {
+      showToast('Fitur Analisa AI Clown tersedia khusus Paket Extra.', 'info');
+      return;
+    }
+    const btn = $('btn-v3-clown-analyze');
+    const animEl = $('v3-clown-anim');
+    const resEl = $('v3-clown-result');
+    const tagEl = $('v3-clown-status-tag');
+    if (animEl) animEl.classList.remove('hidden');
+    if (resEl) resEl.classList.add('hidden');
+    await withSubmitLock(btn, 'Menganalisa...', async () => {
+      try {
+        const res = await apiCall('aiAssist', {
+          provider: getAiProvider(),
+          persona: 'clown',
+          mode: 'finance_chat',
+          lang: typeof getEffectiveLang === 'function' ? getEffectiveLang() : 'id',
+          question: 'Analisa menyeluruh kondisi keuangan saya bulan ini berdasarkan pemasukan, pengeluaran, saving rate, dana darurat, dan kategori terboros. Berikan 3-5 poin ringkas yang jujur dan actionable.',
+          context: buildAiFinanceContext(),
+        });
+        const replyText = String(res?.reply || '-');
+        const curMonthKey = (state.selectedMonth || '').slice(0, 7) || new Date().toISOString().slice(0, 7);
+        const timeLbl = toLocalTimeKey(new Date()) || 'Baru saja';
+        try {
+          localStorage.setItem('mm_v3_clown_cache', JSON.stringify({ month: curMonthKey, reply: replyText, timeLabel: timeLbl }));
+        } catch {}
+        renderV3ClownLines_(replyText);
+        if (tagEl) tagEl.textContent = `Analisa terbaru • ${timeLbl}`;
+      } catch (err) {
+        showToast(err?.message || 'Gagal menjalankan analisa Clown.', 'error');
+      } finally {
+        if (animEl) animEl.classList.add('hidden');
+        if (resEl) resEl.classList.remove('hidden');
+      }
+    });
+  });
+
+  $('btn-v3-clown-chat')?.addEventListener('click', () => {
+    $('btn-open-ai-modal')?.click();
   });
 
   const todayStr = toLocalDateKey(new Date());
