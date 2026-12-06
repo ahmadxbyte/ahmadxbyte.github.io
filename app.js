@@ -8578,18 +8578,20 @@ function getEffectiveAppVersion() {
     if (document.documentElement.classList.contains('admin-panel-active') || (typeof window !== 'undefined' && window.location && window.location.search && window.location.search.includes('admin=1'))) {
       return '2.0.0';
     }
+    let best = APP_VERSION;
+    const installedStable = localStorage.getItem('mm_installed_version') || '';
+    if (installedStable && compareSemver(installedStable, best) > 0) {
+      best = installedStable;
+    }
     if (isBetaOptIn()) {
       const installedBeta = localStorage.getItem('mm_installed_beta_version') || '';
       if (installedBeta && compareSemver(installedBeta, '4.0.0-beta.1') >= 0) {
         try { localStorage.removeItem('mm_installed_beta_version'); } catch {}
-      } else if (installedBeta && compareSemver(installedBeta, APP_VERSION) > 0) {
-        return installedBeta;
+      } else if (installedBeta && compareSemver(installedBeta, best) > 0) {
+        best = installedBeta;
       }
     }
-    const installedStable = localStorage.getItem('mm_installed_version') || '';
-    if (installedStable && compareSemver(installedStable, APP_VERSION) > 0) {
-      return installedStable;
-    }
+    return best;
   } catch {}
   return APP_VERSION;
 }

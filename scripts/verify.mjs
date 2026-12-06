@@ -227,15 +227,13 @@ await verifyBoot('v2.0.0', {
   mm_ui_style: 'aurora',
   mm_theme: 'dark',
 });
-await verifyBoot('v3.0.0-beta.1', {
-  mm_beta_optin: '1',
-  mm_installed_beta_version: '3.0.0-beta.1',
+await verifyBoot('v3.0.0', {
+  mm_installed_version: '3.0.0',
   mm_theme: 'light',
 });
-await verifyBoot('v3.0.0-beta.1 (mobile)', {
-  mm_beta_optin: '1',
-  mm_installed_beta_version: '3.0.0-beta.1',
-  mm_theme: 'light',
+await verifyBoot('v3.0.0 (mobile)', {
+  mm_installed_version: '3.0.0',
+  mm_theme: 'dark',
 }, {
   innerWidth: 390,
   innerHeight: 844,

@@ -1,26 +1,33 @@
 {
-  "version": "2.0.0",
-  "releasedAt": "2026-12-02",
+  "version": "3.0.0",
+  "releasedAt": "2026-12-06",
   "notes": [
-    "[Semua Paket] Tampilan baru lebih modern & rapi untuk Beranda, Catatan, Dompet, serta menu Pengaturan",
-    "[Semua Paket] Tombol cepat Catat Transaksi & Scan Struk langsung dari Beranda",
-    "[Semua Paket] Grafik arus kas & saham mendukung tampilan Garis maupun Lilin",
-    "[Semua Paket] Perpindahan & sinkronisasi data dibuat jauh lebih cepat agar aplikasi terasa lebih ringan saat dibuka atau diperbarui",
-    "[Semua Paket] Pembaruan keamanan tambahan untuk menjaga file lampiran, profil, dan sesi login tetap aman",
-    "[Khusus Extra] Tema baru Aurora dengan mode Terang dan Gelap"
+    "[Semua Paket] Desain ulang v3.0.0: Tampilan modern bersih tanpa neumorphism dengan Mode Terang & Gelap adaptif pada header, sidebar gelombang, dan dock navigasi",
+    "[Semua Paket] Beranda lebih ringkas: Header melengkung menyatu dengan Total Saldo Aktif, tombol aksi cepat (Catat, Dompet, Rencana), dan grafik Arus Kas/Kategori proporsional (Garis & Lilin)",
+    "[Semua Paket] Menu utama baru (Beranda, Transaksi, Dompet, Laporan, Pengaturan), filter tanggal format Indonesia dengan tombol H-1 / H+1, dan foto profil di sidebar",
+    "[Semua Paket] Modal Catat Transaksi layar penuh di mobile dengan tombol tipe 3 kolom, tanggal & waktu terpadu, dan animasi loading baru",
+    "[Khusus Extra] Fitur Voice AI di Catat Transaksi (rekam suara menjadi data transaksi otomatis), Asisten AI Clown di analisa, serta laporan email otomatis dengan tanggal pilihan"
   ],
   "beta": {
-    "version": "3.0.0-beta.9",
+    "version": "3.0.0",
     "releasedAt": "2026-12-06",
     "notes": [
-      "[Semua Paket] Tampilan baru v3.0.0 Beta: Curved Header menyatu dengan Total Saldo, 4 Menu Utama Ekspansif, dan Layout Beranda/Transaksi/Pengaturan ringkas",
-      "[Semua Paket] Fokus Mode Terang & Gelap yang bersih tanpa neumorphism",
-      "[Semua Paket] Laporan otomatis dengan tanggal kirim pilihan user + AI Clown",
-      "[Semua Paket] Sinkronisasi latar belakang otomatis setiap pindah halaman"
+      "[Semua Paket] Versi resmi v3.0.0 telah dirilis untuk seluruh pengguna."
     ]
   },
   "beta_changelogs": [],
   "history": [
+    {
+      "version": "3.0.0",
+      "releasedAt": "2026-12-06",
+      "notes": [
+        "[Semua Paket] Desain ulang v3.0.0: Tampilan modern bersih tanpa neumorphism dengan Mode Terang & Gelap adaptif pada header, sidebar gelombang, dan dock navigasi",
+        "[Semua Paket] Beranda lebih ringkas: Header melengkung menyatu dengan Total Saldo Aktif, tombol aksi cepat (Catat, Dompet, Rencana), dan grafik Arus Kas/Kategori proporsional (Garis & Lilin)",
+        "[Semua Paket] Menu utama baru (Beranda, Transaksi, Dompet, Laporan, Pengaturan), filter tanggal format Indonesia dengan tombol H-1 / H+1, dan foto profil di sidebar",
+        "[Semua Paket] Modal Catat Transaksi layar penuh di mobile dengan tombol tipe 3 kolom, tanggal & waktu terpadu, dan animasi loading baru",
+        "[Khusus Extra] Fitur Voice AI di Catat Transaksi (rekam suara menjadi data transaksi otomatis), Asisten AI Clown di analisa, serta laporan email otomatis dengan tanggal pilihan"
+      ]
+    },
     {
       "version": "2.0.0",
       "releasedAt": "2026-12-02",
