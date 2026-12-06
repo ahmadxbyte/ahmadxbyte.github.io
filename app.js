@@ -13510,6 +13510,7 @@ function syncV4ModeSwitcher_() {
   if (!sw || !famWrap || !kasPanel) return;
   const v4On = typeof isBeta400Active === 'function' && isBeta400Active();
   const mode = v4On && state.v4Mode === 'family' ? 'family' : 'personal';
+  document.body?.classList?.toggle('v4-in-family', v4On && mode === 'family');
   sw.querySelectorAll('[data-v4-mode]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.v4Mode === mode);
   });
