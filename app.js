@@ -5186,7 +5186,9 @@ function hideLoading() {
 
 async function withSubmitLock(btn, loadingText, fn) {
   if (btn && (btn.dataset.busy === '1' || btn.disabled)) return;
+  const origHtml = btn ? btn.innerHTML : '';
   const origText = btn ? btn.textContent : '';
+  const hasChildren = btn && btn.children && btn.children.length > 0;
   if (btn) {
     btn.dataset.busy = '1';
     btn.disabled = true;
@@ -5200,7 +5202,8 @@ async function withSubmitLock(btn, loadingText, fn) {
     if (btn) {
       delete btn.dataset.busy;
       btn.disabled = false;
-      btn.textContent = origText;
+      if (hasChildren) btn.innerHTML = origHtml;
+      else btn.textContent = origText;
     }
   }
 }
@@ -13648,17 +13651,20 @@ function renderV4FamilyWorkspace_() {
         showToast(`Kode Family: ${group.invite_code}`, 'info');
       }
     });
-    $('btn-v4-fam-refresh')?.addEventListener('click', () => loadV4FamilyData_());
-    $('btn-v4-fam-leave')?.addEventListener('click', async () => {
+    $('btn-v4-fam-refresh')?.addEventListener('click', (ev) => withSubmitLock(ev.currentTarget, 'Sync...', () => loadV4FamilyData_()));
+    $('btn-v4-fam-leave')?.addEventListener('click', async (ev) => {
+      const btn = ev.currentTarget;
       const ok = await confirmAction(isHost ? 'Bubarkan Grup Keluarga?' : 'Keluar dari Grup?', isHost ? 'Semua anggota akan terputus dari sinkronisasi grup ini.' : 'Anda dapat bergabung lagi menggunakan kode baru.');
       if (!ok) return;
-      try {
-        if (!isDemoPreview()) await apiCall('leaveFamilyGroup', {});
-        state.familyGroup = null;
-        state.familyData = { group: null, wallets: [], transactions: [], bills: [] };
-        renderV4FamilyWorkspace_();
-        showToast(isHost ? 'Grup keluarga dibubarkan.' : 'Keluar dari grup keluarga.', 'success');
-      } catch (err) { showToast(err?.message || 'Gagal memproses.', 'error'); }
+      await withSubmitLock(btn, 'Memproses...', async () => {
+        try {
+          if (!isDemoPreview()) await apiCall('leaveFamilyGroup', {});
+          state.familyGroup = null;
+          state.familyData = { group: null, wallets: [], transactions: [], bills: [] };
+          renderV4FamilyWorkspace_();
+          showToast(isHost ? 'Grup keluarga dibubarkan.' : 'Keluar dari grup keluarga.', 'success');
+        } catch (err) { showToast(err?.message || 'Gagal memproses.', 'error'); }
+      });
     });
   }
 
@@ -13702,7 +13708,10 @@ function renderV4FamilyWorkspace_() {
   if (walletsEl) {
     walletsEl.innerHTML = wallets.length ? wallets.map((w) => `
       <div class="v4-fam-wallet-card">
-        <span style="font-size:0.74rem;opacity:0.85">${escapeHtml(w.name)}</span>
+        <div class="v4-fam-wallet-head">
+          <span style="font-size:0.74rem;opacity:0.85">${escapeHtml(w.name)}</span>
+          ${isHost ? `<button type="button" class="v4-fam-wallet-del" data-v4-del-wallet="${escapeHtml(w.id)}" aria-label="Hapus Dompet Bersama" title="Hapus Dompet Bersama"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>` : ''}
+        </div>
         <strong class="mono" style="display:block;font-size:1.15rem;margin-top:4px">${formatBalanceDisplay(walletBalMap[w.id] ?? 0)}</strong>
         <span style="font-size:0.7rem;opacity:0.78">Dibuat oleh ${escapeHtml(w.created_by_name || 'Host')}</span>
       </div>
@@ -13764,67 +13773,76 @@ function initBeta400FamilyFeatures_() {
 
   $('btn-v4-fam-add-bill')?.addEventListener('click', () => $('v4-fam-bill-form-wrap')?.classList.toggle('hidden'));
   $('btn-v4-fam-bill-cancel')?.addEventListener('click', () => $('v4-fam-bill-form-wrap')?.classList.add('hidden'));
-  $('btn-v4-fam-bill-save')?.addEventListener('click', async () => {
+  $('btn-v4-fam-bill-save')?.addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget;
     const title = ($('v4-fam-bill-title')?.value || '').trim();
     const amount = Number($('v4-fam-bill-amount')?.value || 0);
     const due_day = Number($('v4-fam-bill-due')?.value || 10);
     if (!title || amount <= 0) return showToast('Nama tagihan dan nominal wajib diisi.', 'error');
-    try {
-      if (isDemoPreview()) {
-        state.familyData.bills.push({ id: 'fb_' + Date.now(), title, amount, due_day, last_paid_month: '' });
-      } else {
-        await apiCall('upsertFamilyBill', { title, amount, due_day });
-        await loadV4FamilyData_(true);
-      }
-      $('v4-fam-bill-form-wrap')?.classList.add('hidden');
-      if ($('v4-fam-bill-title')) $('v4-fam-bill-title').value = '';
-      if ($('v4-fam-bill-amount')) $('v4-fam-bill-amount').value = '';
-      renderV4FamilyWorkspace_();
-      showToast('Tagihan keluarga ditambahkan.', 'success');
-    } catch (err) { showToast(err?.message || 'Gagal menambah tagihan.', 'error'); }
+    await withSubmitLock(btn, 'Menyimpan...', async () => {
+      try {
+        if (isDemoPreview()) {
+          state.familyData.bills.push({ id: 'fb_' + Date.now(), title, amount, due_day, last_paid_month: '' });
+        } else {
+          await apiCall('upsertFamilyBill', { title, amount, due_day });
+          await loadV4FamilyData_(true);
+        }
+        $('v4-fam-bill-form-wrap')?.classList.add('hidden');
+        if ($('v4-fam-bill-title')) $('v4-fam-bill-title').value = '';
+        if ($('v4-fam-bill-amount')) $('v4-fam-bill-amount').value = '';
+        renderV4FamilyWorkspace_();
+        showToast('Tagihan keluarga ditambahkan.', 'success');
+      } catch (err) { showToast(err?.message || 'Gagal menambah tagihan.', 'error'); }
+    });
   });
 
   $('btn-v4-fam-add-wallet')?.addEventListener('click', () => $('v4-fam-wallet-form-wrap')?.classList.toggle('hidden'));
   $('btn-v4-fam-wallet-cancel')?.addEventListener('click', () => $('v4-fam-wallet-form-wrap')?.classList.add('hidden'));
-  $('btn-v4-fam-wallet-save')?.addEventListener('click', async () => {
+  $('btn-v4-fam-wallet-save')?.addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget;
     const name = ($('v4-fam-wallet-name')?.value || '').trim();
     const initial_balance = Number($('v4-fam-wallet-bal')?.value || 0);
     if (!name) return showToast('Nama dompet bersama wajib diisi.', 'error');
-    try {
-      if (isDemoPreview()) {
-        state.familyData.wallets.push({ id: 'fw_' + Date.now(), name, initial_balance, created_by_name: state.user?.name || 'Host' });
-      } else {
-        await apiCall('upsertFamilyWallet', { name, initial_balance });
-        await loadV4FamilyData_(true);
-      }
-      $('v4-fam-wallet-form-wrap')?.classList.add('hidden');
-      if ($('v4-fam-wallet-name')) $('v4-fam-wallet-name').value = '';
-      renderV4FamilyWorkspace_();
-      showToast('Dompet bersama ditambahkan.', 'success');
-    } catch (err) { showToast(err?.message || 'Gagal menambah dompet.', 'error'); }
+    await withSubmitLock(btn, 'Menyimpan...', async () => {
+      try {
+        if (isDemoPreview()) {
+          state.familyData.wallets.push({ id: 'fw_' + Date.now(), name, initial_balance, created_by_name: state.user?.name || 'Host' });
+        } else {
+          await apiCall('upsertFamilyWallet', { name, initial_balance });
+          await loadV4FamilyData_(true);
+        }
+        $('v4-fam-wallet-form-wrap')?.classList.add('hidden');
+        if ($('v4-fam-wallet-name')) $('v4-fam-wallet-name').value = '';
+        renderV4FamilyWorkspace_();
+        showToast('Dompet bersama ditambahkan.', 'success');
+      } catch (err) { showToast(err?.message || 'Gagal menambah dompet.', 'error'); }
+    });
   });
 
   $('btn-v4-fam-add-tx')?.addEventListener('click', () => $('v4-fam-tx-form-wrap')?.classList.toggle('hidden'));
   $('btn-v4-fam-tx-cancel')?.addEventListener('click', () => $('v4-fam-tx-form-wrap')?.classList.add('hidden'));
-  $('btn-v4-fam-tx-save')?.addEventListener('click', async () => {
+  $('btn-v4-fam-tx-save')?.addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget;
     const type = $('v4-fam-tx-type')?.value || 'expense';
     const wallet_id = $('v4-fam-tx-wallet')?.value || '';
     const title = ($('v4-fam-tx-title')?.value || '').trim();
     const amount = Number($('v4-fam-tx-amount')?.value || 0);
     if (!title || amount <= 0) return showToast('Keterangan dan nominal wajib diisi.', 'error');
-    try {
-      if (isDemoPreview()) {
-        state.familyData.transactions.unshift({ id: 'ft_' + Date.now(), type, wallet_id, title, amount, date: toLocalDateKey(new Date()), paid_by_name: state.user?.name || 'Host' });
-      } else {
-        await apiCall('upsertFamilyTx', { type, wallet_id, title, amount, date: toLocalDateKey(new Date()) });
-        await loadV4FamilyData_(true);
-      }
-      $('v4-fam-tx-form-wrap')?.classList.add('hidden');
-      if ($('v4-fam-tx-title')) $('v4-fam-tx-title').value = '';
-      if ($('v4-fam-tx-amount')) $('v4-fam-tx-amount').value = '';
-      renderV4FamilyWorkspace_();
-      showToast('Transaksi keluarga dicatat.', 'success');
-    } catch (err) { showToast(err?.message || 'Gagal mencatat transaksi.', 'error'); }
+    await withSubmitLock(btn, 'Menyimpan...', async () => {
+      try {
+        if (isDemoPreview()) {
+          state.familyData.transactions.unshift({ id: 'ft_' + Date.now(), type, wallet_id, title, amount, date: toLocalDateKey(new Date()), paid_by_name: state.user?.name || 'Host' });
+        } else {
+          await apiCall('upsertFamilyTx', { type, wallet_id, title, amount, date: toLocalDateKey(new Date()) });
+          await loadV4FamilyData_(true);
+        }
+        $('v4-fam-tx-form-wrap')?.classList.add('hidden');
+        if ($('v4-fam-tx-title')) $('v4-fam-tx-title').value = '';
+        if ($('v4-fam-tx-amount')) $('v4-fam-tx-amount').value = '';
+        renderV4FamilyWorkspace_();
+        showToast('Transaksi keluarga dicatat.', 'success');
+      } catch (err) { showToast(err?.message || 'Gagal mencatat transaksi.', 'error'); }
+    });
   });
 
   $('v4-family-workspace')?.addEventListener('click', async (e) => {
@@ -13833,51 +13851,80 @@ function initBeta400FamilyFeatures_() {
       const billId = payBillBtn.dataset.v4PayBill;
       const curMonth = (state.selectedMonth || new Date().toISOString().slice(0, 7)).slice(0, 7);
       const walletId = state.familyData?.wallets?.[0]?.id || '';
-      try {
-        if (isDemoPreview()) {
-          const b = state.familyData.bills.find((x) => x.id === billId);
-          if (b) {
-            b.last_paid_month = curMonth;
-            b.last_paid_by_name = state.user?.name || 'Host';
-            state.familyData.transactions.unshift({ id: 'ft_' + Date.now(), type: 'expense', wallet_id: walletId, title: 'Bayar ' + b.title, amount: b.amount, date: toLocalDateKey(new Date()), paid_by_name: state.user?.name || 'Host' });
+      await withSubmitLock(payBillBtn, 'Membayar...', async () => {
+        try {
+          if (isDemoPreview()) {
+            const b = state.familyData.bills.find((x) => x.id === billId);
+            if (b) {
+              b.last_paid_month = curMonth;
+              b.last_paid_by_name = state.user?.name || 'Host';
+              state.familyData.transactions.unshift({ id: 'ft_' + Date.now(), type: 'expense', wallet_id: walletId, title: 'Bayar ' + b.title, amount: b.amount, date: toLocalDateKey(new Date()), paid_by_name: state.user?.name || 'Host' });
+            }
+          } else {
+            await apiCall('payFamilyBill', { bill_id: billId, month: curMonth, wallet_id: walletId });
+            await loadV4FamilyData_(true);
           }
-        } else {
-          await apiCall('payFamilyBill', { bill_id: billId, month: curMonth, wallet_id: walletId });
-          await loadV4FamilyData_(true);
-        }
-        renderV4FamilyWorkspace_();
-        showToast('Tagihan ditandai lunas & notifikasi dikirim ke anggota keluarga.', 'success');
-      } catch (err) { showToast(err?.message || 'Gagal membayar tagihan.', 'error'); }
+          renderV4FamilyWorkspace_();
+          showToast('Tagihan ditandai lunas & notifikasi dikirim ke anggota keluarga.', 'success');
+        } catch (err) { showToast(err?.message || 'Gagal membayar tagihan.', 'error'); }
+      });
+      return;
+    }
+
+    const delWalletBtn = e.target.closest('[data-v4-del-wallet]');
+    if (delWalletBtn) {
+      const id = delWalletBtn.dataset.v4DelWallet;
+      if (!(await confirmAction('Hapus Dompet Bersama?', 'Dompet bersama ini akan dihapus permanen.'))) return;
+      await withSubmitLock(delWalletBtn, 'Menghapus...', async () => {
+        try {
+          if (isDemoPreview()) {
+            state.familyData.wallets = state.familyData.wallets.filter((x) => x.id !== id);
+          } else {
+            await apiCall('deleteFamilyWallet', { id });
+            await loadV4FamilyData_(true);
+          }
+          renderV4FamilyWorkspace_();
+          showToast('Dompet bersama dihapus.', 'success');
+        } catch (err) { showToast(err?.message || 'Gagal menghapus dompet.', 'error'); }
+      });
       return;
     }
 
     const delBillBtn = e.target.closest('[data-v4-del-bill]');
     if (delBillBtn) {
       const id = delBillBtn.dataset.v4DelBill;
-      try {
-        if (isDemoPreview()) {
-          state.familyData.bills = state.familyData.bills.filter((x) => x.id !== id);
-        } else {
-          await apiCall('deleteFamilyBill', { id });
-          await loadV4FamilyData_(true);
-        }
-        renderV4FamilyWorkspace_();
-      } catch (err) { showToast(err?.message || 'Gagal menghapus tagihan.', 'error'); }
+      if (!(await confirmAction('Hapus Tagihan Keluarga?', 'Tagihan rutin keluarga ini akan dihapus.'))) return;
+      await withSubmitLock(delBillBtn, 'Menghapus...', async () => {
+        try {
+          if (isDemoPreview()) {
+            state.familyData.bills = state.familyData.bills.filter((x) => x.id !== id);
+          } else {
+            await apiCall('deleteFamilyBill', { id });
+            await loadV4FamilyData_(true);
+          }
+          renderV4FamilyWorkspace_();
+          showToast('Tagihan keluarga dihapus.', 'success');
+        } catch (err) { showToast(err?.message || 'Gagal menghapus tagihan.', 'error'); }
+      });
       return;
     }
 
     const delTxBtn = e.target.closest('[data-v4-del-tx]');
     if (delTxBtn) {
       const id = delTxBtn.dataset.v4DelTx;
-      try {
-        if (isDemoPreview()) {
-          state.familyData.transactions = state.familyData.transactions.filter((x) => x.id !== id);
-        } else {
-          await apiCall('deleteFamilyTx', { id });
-          await loadV4FamilyData_(true);
-        }
-        renderV4FamilyWorkspace_();
-      } catch (err) { showToast(err?.message || 'Gagal menghapus transaksi.', 'error'); }
+      if (!(await confirmAction('Hapus Transaksi Keluarga?', 'Catatan transaksi keluarga ini akan dihapus.'))) return;
+      await withSubmitLock(delTxBtn, 'Menghapus...', async () => {
+        try {
+          if (isDemoPreview()) {
+            state.familyData.transactions = state.familyData.transactions.filter((x) => x.id !== id);
+          } else {
+            await apiCall('deleteFamilyTx', { id });
+            await loadV4FamilyData_(true);
+          }
+          renderV4FamilyWorkspace_();
+          showToast('Transaksi keluarga dihapus.', 'success');
+        } catch (err) { showToast(err?.message || 'Gagal menghapus transaksi.', 'error'); }
+      });
     }
   });
   syncV4ModeSwitcher_();

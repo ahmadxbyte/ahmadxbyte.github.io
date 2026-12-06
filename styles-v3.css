@@ -2010,17 +2010,32 @@ html.beta-300-active .v3-loader-bars span:nth-child(5) { animation-delay: 0.48s;
 
 /* v4.0.0-beta.1 Paket Family Workspace */
 @media (max-width: 899px) {
-  html.beta-400-active .mobile-bottom-nav:not(.admin-bottom-nav) {
-    left: calc(50% + 28px) !important;
-    max-width: calc(100vw - 74px) !important;
-  }
-  html.beta-400-active #btn-v4-mobile-family {
+  html.beta-400-active .v4-mobile-dock-shell {
     position: fixed;
-    left: 10px;
+    left: 50%;
+    transform: translateX(-50%);
     bottom: max(2px, calc(env(safe-area-inset-bottom, 0px) - 20px));
     z-index: 42;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    max-width: calc(100vw - 12px);
+  }
+  html.beta-400-active .mobile-bottom-nav:not(.admin-bottom-nav) {
+    position: static !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    max-width: none !important;
+  }
+  html.beta-400-active #btn-v4-mobile-family {
+    position: static;
+    flex: 0 0 auto;
     width: 52px;
-    height: 52px;
+    height: 54px;
+    padding: 0;
     border-radius: 999px;
     align-items: center;
     justify-content: center;
@@ -2033,20 +2048,52 @@ html.beta-300-active .v3-loader-bars span:nth-child(5) { animation-delay: 0.48s;
     cursor: pointer;
     transition: all 0.2s ease;
   }
+  html.beta-400-active #btn-v4-mobile-family .v4-fam-dock-label {
+    display: none;
+    font-size: 0.76rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
   html.beta-400-active[data-theme="dark"] #btn-v4-mobile-family {
     background: rgba(23, 27, 46, 0.68);
     border-color: rgba(139, 141, 248, 0.24);
   }
   html.beta-400-active #btn-v4-mobile-family.active {
+    width: auto;
+    padding: 0 14px;
+    gap: 6px;
     background: var(--v3-primary) !important;
     color: #ffffff !important;
     border-color: transparent !important;
+  }
+  html.beta-400-active #btn-v4-mobile-family.active .v4-fam-dock-label {
+    display: inline;
   }
 }
 @media (min-width: 900px) {
   html.beta-400-active #btn-v4-mobile-family {
     display: none !important;
   }
+}
+html.beta-400-active .v4-fam-wallet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+html.beta-400-active .v4-fam-wallet-del {
+  width: 28px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 !important;
+  border-radius: 8px !important;
+  background: rgba(239, 68, 68, 0.22) !important;
+  border: 1px solid rgba(252, 165, 165, 0.45) !important;
+  color: #ffffff !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 html.beta-400-active .v4-fam-hero-controls {
   display: flex;
