@@ -39,9 +39,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="styles.css?v=20261206r105"/>
-    <link rel="stylesheet" href="styles-v2.css?v=20261206r105"/>
-    <link rel="stylesheet" href="styles-v3.css?v=20261206r105"/>
+    <link rel="stylesheet" href="styles.css?v=20261206r106"/>
+    <link rel="stylesheet" href="styles-v2.css?v=20261206r106"/>
+    <link rel="stylesheet" href="styles-v3.css?v=20261206r106"/>
     <style>html:not(.beta-200-active) .v2-label,html:not(.beta-200-active) .v2-only-flex,html:not(.beta-200-active) .v2-only-grid,html:not(.beta-200-active) .v2-only-inline-flex,html:not(.beta-200-active) .v2-dock-pill-btn,html:not(.beta-200-active) .v2-dock-settings-circle,html:not(.beta-300-active) .v3-only-grid,html:not(.beta-300-active) .v3-only-block,html:not(.beta-300-active) .v3-only-flex,html:not(.beta-300-active) .v3-only-inline-flex,html:not(.beta-300-active) .v3-label,html.mm-has-session #auth-view{display:none!important}html:not(.beta-300-active) .v3-modal-date-wrap,html:not(.beta-300-active) .v3-modal-date-pill{display:contents}</style>
     <script>try{var rt=document.documentElement;var th=localStorage.getItem('mm_theme');if(th==='dark'||th==='light')rt.setAttribute('data-theme',th);var ui=localStorage.getItem('mm_ui_style');if(ui)rt.setAttribute('data-ui-style',ui);if(localStorage.getItem('mm_auth_token')&&localStorage.getItem('mm_auth_user')&&location.search.indexOf('adminLogin')===-1){rt.classList.add('mm-has-session');}}catch(e){}</script>
   </head>
@@ -175,6 +175,9 @@
           <button type="button" id="btn-close-sidebar" class="icon-btn mobile-only" aria-label="Tutup menu">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
           </button>
+          <div class="v3-sidebar-wave v3-only-block" aria-hidden="true">
+            <svg viewBox="0 0 268 32" preserveAspectRatio="none"><path d="M0,18 C52,32 108,2 168,18 C210,29 244,24 268,12 L268,32 L0,32 Z" fill="currentColor"/></svg>
+          </div>
         </div>
 
         <nav class="sidebar-nav" aria-label="Menu Utama">
@@ -211,7 +214,7 @@
 
         <div class="sidebar-footer">
           <div id="sync-badge" class="sync-badge">Mode Lokal</div>
-          <div class="user-chip">
+          <div id="sidebar-user-chip" class="user-chip" role="button" tabindex="0" title="Buka Pengaturan Profil" aria-label="Buka Pengaturan Profil">
             <div id="user-avatar" class="avatar">U</div>
             <div class="user-meta">
               <strong id="user-display-name">User</strong>
@@ -1224,6 +1227,10 @@
           <span data-i18n="dock.more">Lainnya</span>
           <span id="nav-support-badge-more" class="nav-count-badge dock hidden" hidden>0</span>
         </button>
+        <button type="button" id="btn-mobile-reports-v3" class="bottom-nav-btn v3-only-flex" data-view="reports" aria-label="Laporan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 16v-3"/><path d="M12 16v-5"/><path d="M16 16v-1"/></svg>
+          <span class="v3-label">Laporan</span>
+        </button>
         <button type="button" id="btn-mobile-settings-v2" class="bottom-nav-btn v2-dock-settings-circle" data-view="settings" aria-label="Pengaturan">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           <span class="v2-label v1-label" data-i18n="dock.settings">Atur</span><span class="v3-label">Pengaturan</span>
@@ -1927,6 +1934,11 @@
           </div>
           <div class="field" id="tx-type-wrap">
             <label for="tx-type">Tipe Transaksi</label>
+            <div id="v3-tx-type-buttons" class="v3-tx-type-grid v3-only-grid" role="group" aria-label="Tipe Transaksi">
+              <button type="button" class="v3-tx-type-btn active" data-v3-tx-type="expense">Pengeluaran</button>
+              <button type="button" class="v3-tx-type-btn" data-v3-tx-type="income">Pemasukan</button>
+              <button type="button" class="v3-tx-type-btn" data-v3-tx-type="transfer">Transfer</button>
+            </div>
             <select id="tx-type" data-searchable="true" required>
               <option value="expense">Pengeluaran</option>
               <option value="income">Pemasukan</option>
@@ -1938,16 +1950,16 @@
             <label for="tx-talangan-friend">Nama Teman (Yang Ditalangi)</label>
             <input id="tx-talangan-friend" type="text" placeholder="Contoh: Budi"/>
           </div>
-          <div class="field-row">
+          <div class="field-row v3-datetime-row">
             <div class="field">
-              <label for="tx-date">Tanggal</label>
+              <label for="tx-date">Tanggal <span id="v3-tx-date-today-tag" class="v3-only-inline-flex muted" style="font-weight:600;font-size:0.72rem">(Hari Ini)</span></label>
               <div class="v3-modal-date-wrap">
                 <button type="button" id="btn-tx-date-prev" class="btn btn-outline v3-date-step-btn v3-only-inline-flex" aria-label="Tanggal Sebelumnya (H-1)" title="H-1">
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
                 </button>
                 <div class="v3-date-pill-wrap v3-modal-date-pill">
                   <svg class="v3-only-inline-flex" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                  <span id="v3-tx-modal-date-label" class="v3-only-inline-flex">Hari Ini</span>
+                  <span id="v3-tx-modal-date-label" class="v3-only-inline-flex">6 Des 2026</span>
                   <input id="tx-date" type="date" required/>
                 </div>
                 <button type="button" id="btn-tx-date-next" class="btn btn-outline v3-date-step-btn v3-only-inline-flex" aria-label="Tanggal Berikutnya (H+1)" title="H+1">
@@ -2886,6 +2898,25 @@
               </g>
             </svg>
           </div>
+          <div class="v3-loading-scene v3-only-flex" aria-hidden="true">
+            <div class="v3-loader-orb">
+              <span class="v3-loader-halo"></span>
+              <svg class="v3-loader-ring v3-loader-ring-outer" viewBox="0 0 100 100" fill="none">
+                <circle cx="50" cy="50" r="42" stroke="currentColor" stroke-opacity="0.16" stroke-width="4.5"/>
+                <path d="M50 8 A42 42 0 0 1 92 50" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+              </svg>
+              <svg class="v3-loader-ring v3-loader-ring-inner" viewBox="0 0 100 100" fill="none">
+                <circle cx="50" cy="50" r="28" stroke="currentColor" stroke-opacity="0.22" stroke-width="4"/>
+                <path d="M50 78 A28 28 0 0 1 22 50" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
+              </svg>
+              <div class="v3-loader-center">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
+              </div>
+            </div>
+            <div class="v3-loader-bars">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </div>
           <h3 id="loading-title" data-i18n="common.processing">Memproses...</h3>
           <p id="loading-message" class="muted" data-i18n="common.wait">Mohon tunggu sebentar, jangan tutup halaman ini.</p>
         </div>
@@ -2895,10 +2926,10 @@
     <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-    <script src="i18n.js?v=20261206r105"></script>
-    <script src="src/idb-cache.js?v=20261206r105"></script>
-    <script src="src/ihsg.js?v=20261206r105"></script>
-    <script src="app.js?v=20261206r105"></script>
+    <script src="i18n.js?v=20261206r106"></script>
+    <script src="src/idb-cache.js?v=20261206r106"></script>
+    <script src="src/ihsg.js?v=20261206r106"></script>
+    <script src="app.js?v=20261206r106"></script>
     <div id="modal-attachment-preview" class="modal hidden" role="dialog" aria-modal="true" aria-label="Pratinjau Lampiran" style="z-index:9999">
     <div class="modal-card" style="max-width:min(94vw,760px);width:100%;max-height:90dvh;display:flex;flex-direction:column;gap:10px;padding:14px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">

@@ -2059,7 +2059,11 @@ function renderUserProfile() {
   if (!state.user) return;
   $('user-display-name').textContent = state.user.name || 'User';
   $('user-display-email').textContent = state.user.email || '';
-  $('user-avatar').textContent = (state.user.name || 'U').charAt(0).toUpperCase();
+  if (getAvatarUrl()) {
+    renderAvatarInto($('user-avatar'), 22);
+  } else {
+    $('user-avatar').textContent = (state.user.name || 'U').charAt(0).toUpperCase();
+  }
   $('sidebar-business').textContent = 'Keuangan Pribadi';
 
   const canAvatar = getTierRank() >= 2 && !isDemoPreview();
@@ -4572,9 +4576,6 @@ function syncV3LayoutBindings_() {
   const archPanel = $('doc-panel-archive');
   if (hostTx && subsPanel && subsPanel.parentNode !== hostTx) hostTx.appendChild(subsPanel);
   if (hostTx && archPanel && archPanel.parentNode !== hostTx) hostTx.appendChild(archPanel);
-  const hostRep = $('v3-settings-reports-host');
-  const repGrid = document.querySelector?.('#view-reports > .rep-grid');
-  if (hostRep && repGrid && repGrid.parentNode !== hostRep) hostRep.appendChild(repGrid);
 }
 
 function switchView(viewName) {
@@ -4609,14 +4610,8 @@ function switchView(viewName) {
       if (typeof setTxSubtab === 'function') setTxSubtab(activeSub);
       if (typeof renderTransactions === 'function') renderTransactions();
     } else if (viewName === 'settings') {
-      const activeSetTab = document.querySelector('#v3-settings-tabs [data-v3-settab].active')?.dataset.v3Settab || 'profile';
-      const isRep = activeSetTab === 'reports';
-      document.querySelector('#view-settings > .settings-grid')?.classList.toggle('hidden', isRep);
-      $('v3-settings-reports-host')?.classList.toggle('hidden', !isRep);
-      if (isRep) {
-        if (typeof renderReportsView === 'function') renderReportsView();
-        if (typeof loadReportPrefs === 'function') loadReportPrefs();
-      }
+      document.querySelector('#view-settings > .settings-grid')?.classList.remove('hidden');
+      $('v3-settings-reports-host')?.classList.add('hidden');
     }
     if (!_isEnteringApp && !isDemoPreview() && state.token && navigator.onLine) {
       const nowTs = Date.now();
@@ -4700,10 +4695,25 @@ function syncV3DateLabels_() {
 function syncV3TxModalDateLabel_() {
   const inp = $('tx-date');
   const lbl = $('v3-tx-modal-date-label');
+  const todayTag = $('v3-tx-date-today-tag');
   if (!inp || !lbl) return;
   const val = inp.value || toLocalDateKey(new Date());
   const todayStr = toLocalDateKey(new Date());
-  lbl.textContent = val === todayStr ? `Hari Ini · ${formatV3IndoDate_(val)}` : formatV3IndoDate_(val);
+  lbl.textContent = formatV3IndoDate_(val);
+  if (todayTag) {
+    todayTag.textContent = val === todayStr ? '(Hari Ini)' : '';
+    todayTag.classList.toggle('hidden', val !== todayStr);
+  }
+}
+
+function syncV3TxTypeButtons_() {
+  const sel = $('tx-type');
+  const wrap = $('v3-tx-type-buttons');
+  if (!sel || !wrap) return;
+  const cur = sel.value || 'expense';
+  wrap.querySelectorAll('[data-v3-tx-type]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.v3TxType === cur);
+  });
 }
 
 function openTxModal(existing = null) {
@@ -4837,6 +4847,7 @@ function setTxModalTab(tab = 'transaksi') {
 }
 
 function toggleTransferFields() {
+  if (typeof syncV3TxTypeButtons_ === 'function') syncV3TxTypeButtons_();
   const val = $('tx-type').value;
   const isTransfer = val === 'transfer';
   const isTalangan = val === 'talangan';
@@ -13242,20 +13253,25 @@ function bindV3Events_() {
     });
   }
 
-  $('v3-settings-tabs')?.addEventListener('click', (ev) => {
-    const btn = ev.target.closest('[data-v3-settab]');
+  $('v3-tx-type-buttons')?.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('[data-v3-tx-type]');
     if (!btn) return;
-    const tab = btn.dataset.v3Settab === 'reports' ? 'reports' : 'profile';
-    $('v3-settings-tabs')?.querySelectorAll('[data-v3-settab]').forEach((b) => {
-      b.classList.toggle('active', b === btn);
-    });
-    const isRep = tab === 'reports';
-    document.querySelector('#view-settings > .settings-grid')?.classList.toggle('hidden', isRep);
-    $('v3-settings-reports-host')?.classList.toggle('hidden', !isRep);
-    if (isRep) {
-      if (typeof syncV3LayoutBindings_ === 'function') syncV3LayoutBindings_();
-      if (typeof renderReportsView === 'function') renderReportsView();
-      if (typeof loadReportPrefs === 'function') loadReportPrefs();
+    const sel = $('tx-type');
+    if (!sel) return;
+    sel.value = btn.dataset.v3TxType || 'expense';
+    syncSearchSelect(sel);
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    syncV3TxTypeButtons_();
+  });
+
+  const openProfileSettings = () => {
+    if (typeof switchView === 'function') switchView('settings');
+  };
+  $('sidebar-user-chip')?.addEventListener('click', openProfileSettings);
+  $('sidebar-user-chip')?.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' || ev.key === ' ') {
+      ev.preventDefault();
+      openProfileSettings();
     }
   });
 
