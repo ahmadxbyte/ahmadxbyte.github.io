@@ -273,8 +273,12 @@ html.beta-300-active .topbar .theme-toggle:not(.topbar-profile-pill) {
   background: rgba(255, 255, 255, 0.22) !important;
   border: 1px solid rgba(255, 255, 255, 0.3) !important;
   color: #ffffff !important;
+  width: auto !important;
+  min-width: 0 !important;
   min-height: 36px !important;
+  height: 36px !important;
   padding: 0 12px !important;
+  gap: 8px !important;
 }
 
 html.beta-300-active .topbar .topbar-profile-pill {
@@ -283,15 +287,19 @@ html.beta-300-active .topbar .topbar-profile-pill {
   padding: 0 !important;
   margin: 0 !important;
   min-height: 0 !important;
+  height: auto !important;
+  min-width: 0 !important;
   width: auto !important;
   gap: 0 !important;
 }
 
 html.beta-300-active #btn-topbar-support {
   width: auto !important;
-  height: auto !important;
+  min-width: 0 !important;
+  height: 36px !important;
   min-height: 36px !important;
   padding: 0 12px !important;
+  margin: 0 !important;
   gap: 6px !important;
   border-radius: 999px !important;
   background: #ffffff !important;
@@ -319,6 +327,7 @@ html.beta-300-active #dash-panel-kas {
 
 html.beta-300-active .v3-dash-col-left,
 html.beta-300-active .v3-dash-col-right,
+html.beta-300-active .v3-kpi-pair-row,
 html.beta-300-active #dash-panel-kas .kpi-grid {
   display: contents !important;
 }
@@ -369,52 +378,57 @@ html.beta-300-active #goals-summary .kpi-card.highlight .kpi-sub {
   color: #ffffff !important;
 }
 
-/* 3 Quick Action Tiles (With clear breathing gap below purple header) */
+/* 3 Quick Action Tiles (Compact Horizontal Pills: Icon + Label on Right) */
 html.beta-300-active #v3-quick-tiles {
   grid-column: 1 / -1;
   order: 2;
   position: relative;
   z-index: 3;
   display: grid !important;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  margin: 14px 0 4px !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0 2px !important;
 }
 
 html.beta-300-active .v3-quick-tile {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
+  justify-content: center;
   gap: 7px;
-  background: transparent;
-  border: none;
-  padding: 4px 0;
-  color: var(--v3-text);
-  cursor: pointer;
-}
-
-html.beta-300-active .v3-quick-tile-box {
-  width: 58px;
-  height: 58px;
-  border-radius: 18px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 14px;
   background: var(--v3-surface);
   border: 1px solid var(--v3-border);
   box-shadow: var(--v3-elev);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--v3-primary);
+  color: var(--v3-text);
+  cursor: pointer;
   transition: transform 0.16s ease;
 }
 
-html.beta-300-active .v3-quick-tile:active .v3-quick-tile-box {
-  transform: scale(0.95);
+html.beta-300-active .v3-quick-tile:active {
+  transform: scale(0.96);
+}
+
+html.beta-300-active .v3-quick-tile-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--v3-primary);
+  flex-shrink: 0;
+}
+
+html.beta-300-active .v3-quick-tile-box svg {
+  width: 18px;
+  height: 18px;
 }
 
 html.beta-300-active .v3-quick-tile span {
   font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--v3-muted);
+  font-weight: 700;
+  color: var(--v3-text);
+  white-space: nowrap;
 }
 
 /* 2 Summary Cards (Pemasukan & Pengeluaran) */
@@ -472,7 +486,8 @@ html.beta-300-active #cashflow-chart {
   padding: 12px !important;
   overflow: hidden !important;
 }
-html.beta-300-active #cashflow-chart svg {
+html.beta-300-active #cashflow-chart > svg,
+html.beta-300-active #cashflow-chart .v2-ihsg-chart-box > svg {
   display: block !important;
   width: 100% !important;
   max-width: 100% !important;
@@ -482,10 +497,10 @@ html.beta-300-active #cashflow-chart svg {
 html.beta-300-active .v2-ihsg-mode-switch {
   display: inline-flex !important;
   align-items: center !important;
-  gap: 4px !important;
+  gap: 3px !important;
   padding: 3px !important;
   border-radius: 999px !important;
-  background: var(--v3-surface) !important;
+  background: var(--v3-surface-soft) !important;
   border: 1px solid var(--v3-border) !important;
   margin-bottom: 8px !important;
 }
@@ -498,16 +513,20 @@ html.beta-300-active .v2-ihsg-mode-btn {
   border: 0 !important;
   background: transparent !important;
   color: var(--v3-muted) !important;
-  font-size: 0.74rem !important;
+  font-size: 0.72rem !important;
   font-weight: 700 !important;
-  padding: 5px 12px !important;
+  padding: 4px 10px !important;
+  min-height: 28px !important;
+  height: 28px !important;
   border-radius: 999px !important;
   cursor: pointer !important;
   white-space: nowrap !important;
 }
 
 html.beta-300-active .v2-ihsg-mode-btn svg {
-  flex-shrink: 0;
+  width: 13px !important;
+  height: 13px !important;
+  flex-shrink: 0 !important;
 }
 
 html.beta-300-active .v2-ihsg-mode-btn.active {
@@ -516,6 +535,7 @@ html.beta-300-active .v2-ihsg-mode-btn.active {
 }
 
 /* Recent Transactions Card Rows */
+html.beta-300-active .v3-dash-col-left > article.panel:last-child,
 html.beta-300-active .v3-dash-col-right > article.panel:last-child,
 html.beta-300-active #dash-panel-kas > article.panel:last-child {
   grid-column: 1 / -1;
@@ -526,6 +546,7 @@ html.beta-300-active #dash-panel-kas > article.panel:last-child {
   padding: 0 !important;
 }
 
+html.beta-300-active .v3-dash-col-left > article.panel:last-child .panel-header,
 html.beta-300-active .v3-dash-col-right > article.panel:last-child .panel-header,
 html.beta-300-active #dash-panel-kas > article.panel:last-child .panel-header {
   padding: 0 2px;
@@ -595,12 +616,32 @@ html.beta-300-active #view-dashboard table.data-table tbody tr td:nth-child(7) {
 }
 
 /* Transaksi & Kwitansi Filter Layout (< Tanggal > Semua Refresh + Full Width Select) */
+html.beta-300-active #tx-riwayat-toolbar,
+html.beta-300-active #doc-panel-archive .toolbar {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 10px !important;
+  width: 100% !important;
+}
+
 html.beta-300-active #tx-riwayat-toolbar .toolbar-filters,
 html.beta-300-active #doc-panel-archive .toolbar-filters {
   display: grid !important;
   grid-template-columns: 1fr 1fr !important;
   gap: 8px !important;
   width: 100% !important;
+}
+
+html.beta-300-active #tx-riwayat-toolbar .toolbar-actions {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+
+html.beta-300-active #tx-riwayat-toolbar .toolbar-actions #btn-add-tx {
+  grid-column: 1 / -1 !important;
 }
 
 html.beta-300-active #tx-search,
@@ -733,14 +774,14 @@ html.beta-300-active .v3-budgets-topbar {
   html.beta-300-active .mobile-bottom-nav:not(.admin-bottom-nav) {
     display: flex !important;
     align-items: center !important;
-    justify-content: space-around !important;
-    gap: 6px !important;
-    height: 62px !important;
-    padding: 8px 12px !important;
+    justify-content: space-between !important;
+    gap: 4px !important;
+    height: 56px !important;
+    padding: 6px !important;
     left: 12px !important;
     right: 12px !important;
     bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
-    border-radius: 22px !important;
+    border-radius: 999px !important;
     background: var(--v3-surface) !important;
     border: 1px solid var(--v3-border) !important;
     box-shadow: var(--v3-elev) !important;
@@ -829,42 +870,32 @@ html.beta-300-active .v3-budgets-topbar {
   }
 
   html.beta-300-active .v3-dash-col-left {
-    display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
+    display: flex !important;
+    flex-direction: column !important;
     gap: 14px !important;
-    flex: 0 0 380px !important;
-    width: 380px !important;
-    align-items: start !important;
+    flex: 0 0 400px !important;
+    width: 400px !important;
   }
 
   html.beta-300-active .v3-dash-col-left > .kpi-grid {
-    display: contents !important;
+    display: block !important;
   }
 
   html.beta-300-active #dash-panel-kas .kpi-card.highlight {
-    grid-column: 1 / -1 !important;
-    order: 1 !important;
     background: var(--v3-header-grad) !important;
     border: none !important;
     border-radius: 22px !important;
     padding: 18px 20px !important;
     box-shadow: var(--v3-header-shadow) !important;
+    margin: 0 !important;
   }
 
   html.beta-300-active #dash-panel-kas #v3-quick-tiles {
-    grid-column: 1 / -1 !important;
-    order: 2 !important;
-    margin: 4px 0 !important;
+    margin: 0 !important;
   }
 
-  html.beta-300-active #dash-panel-kas [data-kpi-detail="income"] {
-    grid-column: 1 !important;
-    order: 3 !important;
-  }
-
-  html.beta-300-active #dash-panel-kas [data-kpi-detail="expense"] {
-    grid-column: 2 !important;
-    order: 3 !important;
+  html.beta-300-active .v3-dash-col-left > article.panel:last-child {
+    margin: 0 !important;
   }
 
   html.beta-300-active .v3-dash-col-right {
@@ -875,11 +906,84 @@ html.beta-300-active .v3-budgets-topbar {
     min-width: 0 !important;
   }
 
-  html.beta-300-active .v3-dash-col-right > #v3-dash-chart-grid {
-    order: 1 !important;
+  html.beta-300-active .v3-kpi-pair-row {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 14px !important;
+    width: 100% !important;
   }
 
-  html.beta-300-active .v3-dash-col-right > article.panel:last-child {
-    order: 2 !important;
+  /* Desktop Tidy Filters (Riwayat & Kwitansi) */
+  html.beta-300-active #tx-riwayat-toolbar .toolbar-filters {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 10px !important;
+  }
+  html.beta-300-active #tx-search {
+    flex: 1 1 320px !important;
+    width: auto !important;
+  }
+  html.beta-300-active #tx-riwayat-toolbar .v3-date-row {
+    flex: 0 0 auto !important;
+    width: auto !important;
+  }
+  html.beta-300-active #tx-riwayat-toolbar .toolbar-filters .ss-wrap,
+  html.beta-300-active #tx-riwayat-toolbar .toolbar-filters .ss-wrap:last-child {
+    flex: 1 1 180px !important;
+    width: auto !important;
+    max-width: none !important;
+  }
+  html.beta-300-active #tx-riwayat-toolbar .toolbar-actions {
+    display: flex !important;
+    justify-content: flex-end !important;
+    gap: 8px !important;
+  }
+  html.beta-300-active #doc-panel-archive .toolbar {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+  }
+  html.beta-300-active #doc-panel-archive .toolbar-filters {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    flex: 1 1 auto !important;
+    gap: 10px !important;
+  }
+  html.beta-300-active #doc-search {
+    width: auto !important;
+    flex: 1 1 200px !important;
+  }
+  html.beta-300-active #doc-panel-archive .v3-date-row {
+    width: auto !important;
+  }
+  html.beta-300-active #doc-panel-archive .toolbar-filters .ss-wrap {
+    width: 190px !important;
+    flex: 0 0 190px !important;
+  }
+
+  /* Desktop Wallets 4-Column Card Grid */
+  html.beta-300-active #wallets-grid .atm-stack {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+    height: auto !important;
+    max-width: none !important;
+    width: 100% !important;
+  }
+  html.beta-300-active #wallets-grid .atm-card.is-stacked {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    transform: none !important;
+    z-index: 1 !important;
+    margin: 0 !important;
+    min-height: 170px !important;
+    cursor: pointer !important;
+  }
+  html.beta-300-active #wallets-grid .atm-stack-controls {
+    display: none !important;
   }
 }

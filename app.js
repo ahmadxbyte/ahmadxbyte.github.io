@@ -4534,6 +4534,8 @@ function syncV3LayoutBindings_() {
     const tilesEl = $('v3-quick-tiles');
     const chartGrid = $('v3-dash-chart-grid');
     const recentPanel = $('recent-tx-body')?.closest?.('article.panel') || dashKas.lastElementChild;
+    const incCard = kpiGrid?.querySelector?.('[data-kpi-detail="income"]');
+    const expCard = kpiGrid?.querySelector?.('[data-kpi-detail="expense"]');
     if (kpiGrid && tilesEl && chartGrid && recentPanel) {
       const colL = document.createElement('div');
       colL.id = 'v3-dash-col-left';
@@ -4545,8 +4547,15 @@ function syncV3LayoutBindings_() {
       dashKas.appendChild(colR);
       colL.appendChild(kpiGrid);
       colL.appendChild(tilesEl);
+      colL.appendChild(recentPanel);
+      if (incCard && expCard) {
+        const pairWrap = document.createElement('div');
+        pairWrap.className = 'v3-kpi-pair-row';
+        pairWrap.appendChild(incCard);
+        pairWrap.appendChild(expCard);
+        colR.appendChild(pairWrap);
+      }
       colR.appendChild(chartGrid);
-      colR.appendChild(recentPanel);
     }
   }
   const hostTx = $('v3-tx-extra-host');
