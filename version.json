@@ -7,13 +7,23 @@
     "[Medium & Extra] Fitur rekam suara (Voice) untuk mencatat transaksi otomatis cukup dengan berbicara, tanpa perlu mengetik manual."
   ],
   "beta": {
-    "version": "3.0.0",
+    "version": "4.0.0-beta.1",
     "releasedAt": "2026-12-06",
     "notes": [
-      "[Semua Paket] Rilis resmi v3.0.0."
+      "[Paket Family] Mode Sinkronisasi Keluarga (Pribadi ↔ Family): kelola kas & tagihan rumah tangga bersama hingga 5 anggota (1 Host Paket Family + 4 anggota undangan via kode 6 digit).",
+      "[Paket Family] Status Tagihan Keluarga anti double-bayar (mis. Listrik Lunas oleh Suami/Istri) + notifikasi otomatis ke anggota lain.",
+      "[Paket Family] Mode Pribadi tetap memiliki seluruh fitur lengkap Paket Extra secara terpisah, serta batas maksimal 15 dompet."
     ]
   },
-  "beta_changelogs": [],
+  "beta_changelogs": [
+    {
+      "version": "4.0.0-beta.1",
+      "releasedAt": "2026-12-06",
+      "notes": [
+        "[Paket Family] Switcher Mode Pribadi ↔ Family, Grup Keluarga maks 5 user via kode 6 digit, Dompet Bersama, Transaksi Keluarga dengan penanda pembayar, dan Tagihan Keluarga anti double-bayar."
+      ]
+    }
+  ],
   "history": [
     {
       "version": "3.0.0",
