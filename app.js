@@ -13679,17 +13679,18 @@ function renderV4FamilyWorkspace_() {
       const paidThisMonth = String(b.last_paid_month || '') === curMonth;
       return `
         <div class="v4-fam-item">
-          <div style="min-width:0">
-            <strong>${escapeHtml(b.title)}</strong>
-            <div class="v4-fam-item-meta">
-              ${formatBalanceDisplay(Number(b.amount || 0))} • ${paidThisMonth
-                ? `<span class="badge income">Lunas • Dibayar oleh ${escapeHtml(b.last_paid_by_name || 'Anggota')}</span>`
-                : `<span class="badge pending">Belum Dibayar • Tgl ${Number(b.due_day || 1)}</span>`}
+          <div class="v4-fam-item-top">
+            <strong class="v4-fam-item-title">${escapeHtml(b.title)}</strong>
+            <div class="v4-fam-item-right">
+              <strong class="mono">${formatBalanceDisplay(Number(b.amount || 0))}</strong>
+              ${!paidThisMonth ? `<button type="button" class="btn btn-sm btn-primary" data-v4-pay-bill="${escapeHtml(b.id)}">Bayar</button>` : ''}
+              <button type="button" class="btn btn-sm btn-danger-outline v4-fam-del-icon-btn" data-v4-del-bill="${escapeHtml(b.id)}" aria-label="Hapus Tagihan" title="Hapus Tagihan"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
             </div>
           </div>
-          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-            ${!paidThisMonth ? `<button type="button" class="btn btn-sm btn-primary" data-v4-pay-bill="${escapeHtml(b.id)}">Bayar</button>` : ''}
-            <button type="button" class="btn btn-sm btn-danger-outline" data-v4-del-bill="${escapeHtml(b.id)}">Hapus</button>
+          <div class="v4-fam-item-meta">
+            ${paidThisMonth
+              ? `<span class="badge income">Lunas • Dibayar oleh ${escapeHtml(b.last_paid_by_name || 'Anggota')}</span>`
+              : `<span class="badge pending">Belum Dibayar • Tgl ${Number(b.due_day || 1)}</span>`}
           </div>
         </div>
       `;
@@ -13737,18 +13738,25 @@ function renderV4FamilyWorkspace_() {
 
   const txEl = $('v4-fam-tx-list');
   if (txEl) {
-    txEl.innerHTML = txs.length ? txs.slice(0, 20).map((tx) => `
+    txEl.innerHTML = txs.length ? txs.slice(0, 20).map((tx) => {
+      const dateStr = typeof formatDate === 'function' ? formatDate(toLocalDateKey(tx.date || tx.created_at)) : String(tx.date || '').slice(0, 10);
+      return `
       <div class="v4-fam-item">
-        <div style="min-width:0">
-          <strong>${escapeHtml(tx.title)}</strong>
-          <div class="v4-fam-item-meta">${escapeHtml(tx.date || '')} • ${tx.category ? `<span class="badge neutral">${escapeHtml(tx.category)}</span> • ` : ''}<span class="badge neutral">Oleh: ${escapeHtml(tx.paid_by_name || 'Anggota')}</span></div>
+        <div class="v4-fam-item-top">
+          <strong class="v4-fam-item-title">${escapeHtml(tx.title)}</strong>
+          <div class="v4-fam-item-right">
+            <strong class="mono ${tx.type === 'income' ? 'text-emerald' : 'text-rose'}">${tx.type === 'income' ? '+' : '-'}${formatTxAmountDisplay(tx.amount)}</strong>
+            <button type="button" class="btn btn-sm btn-danger-outline v4-fam-del-icon-btn" data-v4-del-tx="${escapeHtml(tx.id)}" aria-label="Hapus Transaksi" title="Hapus Transaksi"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
+          </div>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
-          <strong class="mono ${tx.type === 'income' ? 'text-emerald' : 'text-rose'}">${tx.type === 'income' ? '+' : '-'}${formatTxAmountDisplay(tx.amount)}</strong>
-          <button type="button" class="btn btn-sm btn-danger-outline" data-v4-del-tx="${escapeHtml(tx.id)}">Hapus</button>
+        <div class="v4-fam-item-meta">
+          <span>${escapeHtml(dateStr)}</span>
+          ${tx.category ? `<span class="badge neutral">${escapeHtml(tx.category)}</span>` : ''}
+          <span class="badge neutral">Oleh: ${escapeHtml(tx.paid_by_name || 'Anggota')}</span>
         </div>
       </div>
-    `).join('') : '<p class="muted" style="font-size:0.82rem">Belum ada transaksi keluarga.</p>';
+    `;
+    }).join('') : '<p class="muted" style="font-size:0.82rem">Belum ada transaksi keluarga.</p>';
   }
 }
 

@@ -2245,18 +2245,50 @@ html.beta-400-active .v4-fam-list {
 }
 html.beta-400-active .v4-fam-item {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: 14px;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px 14px;
+  border-radius: 16px;
   background: var(--v3-surface-soft);
   border: 1px solid var(--v3-border);
 }
+html.beta-400-active .v4-fam-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+html.beta-400-active .v4-fam-item-title {
+  min-width: 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.beta-400-active .v4-fam-item-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+html.beta-400-active .v4-fam-del-icon-btn {
+  width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  border-radius: 10px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
 html.beta-400-active .v4-fam-item-meta {
-  font-size: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
   color: var(--v3-muted);
-  margin-top: 2px;
 }
 html.beta-400-active .v4-fam-wallets-grid {
   display: grid;
