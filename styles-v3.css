@@ -1145,7 +1145,7 @@ html.beta-300-active .v3-budgets-topbar {
 @media (max-width: 899px) {
   html.beta-300-active .main-content {
     padding-top: 0 !important;
-    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   html.beta-300-active .mobile-bottom-nav:not(.admin-bottom-nav) {
@@ -1157,7 +1157,7 @@ html.beta-300-active .v3-budgets-topbar {
     padding: 6px !important;
     left: 12px !important;
     right: 12px !important;
-    bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+    bottom: calc(2px + env(safe-area-inset-bottom, 0px)) !important;
     border-radius: 999px !important;
     background: var(--v3-surface) !important;
     border: 1px solid var(--v3-border) !important;
