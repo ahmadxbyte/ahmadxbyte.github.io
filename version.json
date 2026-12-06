@@ -10,13 +10,13 @@
     "[Khusus Extra] Tema baru Aurora dengan mode Terang dan Gelap"
   ],
   "beta": {
-    "version": "3.0.0-beta.1",
+    "version": "3.0.0-beta.2",
     "releasedAt": "2026-12-06",
     "notes": [
-      "[Semua Paket] Tampilan baru v3.0.0 Beta: Curved Header menyatu ke atas, Quick Tiles, List Transaksi model kartu, dan Circular Gauge",
-      "[Semua Paket] Fokus Mode Terang & Gelap yang bersih tanpa tema berlebih",
-      "[Semua Paket] Navigasi bawah 4 ikon ekspansif (ikon saja saat tidak aktif, ikon + label saat aktif)",
-      "[Semua Paket] Akses cepat Chat Admin langsung dari ikon di pojok kanan atas"
+      "[Semua Paket] Tampilan baru v3.0.0 Beta: Curved Header menyatu dengan Total Saldo, 4 Menu Utama Ekspansif, dan Layout Beranda/Transaksi/Pengaturan ringkas",
+      "[Semua Paket] Fokus Mode Terang & Gelap yang bersih tanpa neumorphism",
+      "[Semua Paket] Laporan otomatis dengan tanggal kirim pilihan user + AI Clown",
+      "[Semua Paket] Sinkronisasi latar belakang otomatis setiap pindah halaman"
     ]
   },
   "beta_changelogs": [],
