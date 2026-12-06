@@ -4528,13 +4528,34 @@ let _v3LastBgReloadTs = 0;
 function syncV3LayoutBindings_() {
   const v3On = typeof isBeta300Active === 'function' && isBeta300Active();
   if (!v3On) return;
+  const dashKas = $('dash-panel-kas');
+  if (dashKas && !$('v3-dash-col-left') && typeof document.createElement === 'function') {
+    const kpiGrid = dashKas.querySelector?.(':scope > .kpi-grid') || $('dash-panel-kas')?.querySelector?.('.kpi-grid');
+    const tilesEl = $('v3-quick-tiles');
+    const chartGrid = $('v3-dash-chart-grid');
+    const recentPanel = $('recent-tx-body')?.closest?.('article.panel') || dashKas.lastElementChild;
+    if (kpiGrid && tilesEl && chartGrid && recentPanel) {
+      const colL = document.createElement('div');
+      colL.id = 'v3-dash-col-left';
+      colL.className = 'v3-dash-col-left';
+      const colR = document.createElement('div');
+      colR.id = 'v3-dash-col-right';
+      colR.className = 'v3-dash-col-right';
+      dashKas.appendChild(colL);
+      dashKas.appendChild(colR);
+      colL.appendChild(kpiGrid);
+      colL.appendChild(tilesEl);
+      colR.appendChild(chartGrid);
+      colR.appendChild(recentPanel);
+    }
+  }
   const hostTx = $('v3-tx-extra-host');
   const subsPanel = $('doc-panel-subs');
   const archPanel = $('doc-panel-archive');
   if (hostTx && subsPanel && subsPanel.parentNode !== hostTx) hostTx.appendChild(subsPanel);
   if (hostTx && archPanel && archPanel.parentNode !== hostTx) hostTx.appendChild(archPanel);
   const hostRep = $('v3-settings-reports-host');
-  const repGrid = document.querySelector('#view-reports > .rep-grid');
+  const repGrid = document.querySelector?.('#view-reports > .rep-grid');
   if (hostRep && repGrid && repGrid.parentNode !== hostRep) hostRep.appendChild(repGrid);
 }
 
@@ -12955,6 +12976,25 @@ function syncV3DateLabels_() {
     syncV3DateLabels_();
     if (typeof renderDocuments === 'function') renderDocuments();
   });
+
+  const stepV3Date_ = (inpId, deltaDays, onRender) => {
+    const inp = $(inpId);
+    if (!inp) return;
+    const baseStr = inp.value || toLocalDateKey(new Date());
+    const [yy, mm, dd] = baseStr.split('-').map((n) => parseInt(n, 10));
+    const dt = (yy && mm && dd) ? new Date(yy, mm - 1, dd) : new Date();
+    dt.setDate(dt.getDate() + deltaDays);
+    const nextStr = toLocalDateKey(dt);
+    inp.value = nextStr;
+    state.selectedDate = nextStr;
+    syncV3DateLabels_();
+    if (typeof onRender === 'function') onRender();
+  };
+
+  $('btn-v3-tx-date-prev')?.addEventListener('click', () => stepV3Date_('v3-tx-date-filter', -1, renderTransactions));
+  $('btn-v3-tx-date-next')?.addEventListener('click', () => stepV3Date_('v3-tx-date-filter', 1, renderTransactions));
+  $('btn-v3-doc-date-prev')?.addEventListener('click', () => stepV3Date_('v3-doc-date-filter', -1, renderDocuments));
+  $('btn-v3-doc-date-next')?.addEventListener('click', () => stepV3Date_('v3-doc-date-filter', 1, renderDocuments));
 
   $('btn-v3-tx-date-clear')?.addEventListener('click', () => {
     const inp = $('v3-tx-date-filter');

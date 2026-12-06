@@ -1,6 +1,5 @@
 /* =========================================================
-   v3.0.0-beta.1: Fresh Soft Violet-Periwinkle UI (Zero Neumorphism)
-   Matches Reference Image 1 & 4 Strict Specs.
+   v3.0.0-beta.1+: Fresh Soft Violet-Periwinkle UI (Zero Neumorphism)
    Only active when html.beta-300-active is present.
    ========================================================= */
 
@@ -72,9 +71,7 @@ html.beta-300-active .v2-label {
 html.beta-300-active .v3-label {
   display: inline !important;
 }
-html.beta-300-active .v3-only-flex {
-  display: inline-flex !important;
-}
+html.beta-300-active .v3-only-flex,
 html.beta-300-active .v3-only-inline-flex {
   display: inline-flex !important;
 }
@@ -94,8 +91,6 @@ html.beta-300-active #v2-settings-quick-hub,
 html.beta-300-active .v2-settings-subtabs,
 html.beta-300-active #dash-insights-row,
 html.beta-300-active #ai-finance-panel,
-html.beta-300-active #btn-tab-talangan,
-html.beta-300-active .v3-hide-subtab,
 html.beta-300-active .sidebar-nav .nav-item[data-view="budgets"],
 html.beta-300-active .sidebar-nav .nav-item[data-view="documents"],
 html.beta-300-active .sidebar-nav .nav-item[data-view="reports"] {
@@ -179,9 +174,13 @@ html.beta-300-active .ss-trigger {
   border-radius: 14px !important;
 }
 
+/* Subtabs (Height locked to content, labels dead center, hidden tabs stay hidden!) */
 html.beta-300-active .subtabs {
   display: grid !important;
+  grid-auto-rows: min-content !important;
   align-items: center !important;
+  height: auto !important;
+  max-width: none !important;
   background: var(--v3-surface) !important;
   border: 1px solid var(--v3-border) !important;
   box-shadow: none !important;
@@ -199,6 +198,7 @@ html.beta-300-active .subtab-btn {
   justify-content: center !important;
   text-align: center !important;
   width: 100% !important;
+  height: auto !important;
   min-height: 38px !important;
   padding: 6px 8px !important;
   font-size: 0.78rem !important;
@@ -211,8 +211,12 @@ html.beta-300-active .subtab-btn.active {
   background: var(--v3-primary) !important;
   color: #ffffff !important;
 }
+html.beta-300-active #tx-subtabs #btn-tab-talangan,
+html.beta-300-active #tx-subtabs .v3-hide-subtab {
+  display: none !important;
+}
 
-/* Curved Top Header */
+/* Curved Top Header + Right-Aligned Support Pill */
 html.beta-300-active #app-view:not(.hidden) > .main-content > .topbar {
   position: relative !important;
   top: auto !important;
@@ -222,7 +226,7 @@ html.beta-300-active #app-view:not(.hidden) > .main-content > .topbar {
   background: var(--v3-header-grad) !important;
   color: #ffffff !important;
   margin: 0 -14px 16px !important;
-  padding: calc(env(safe-area-inset-top, 0px) + 14px) 16px 18px !important;
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) 14px 18px !important;
   border-bottom-left-radius: 28px !important;
   border-bottom-right-radius: 28px !important;
   box-shadow: var(--v3-header-shadow) !important;
@@ -230,28 +234,23 @@ html.beta-300-active #app-view:not(.hidden) > .main-content > .topbar {
 }
 
 html.beta-300-active .topbar-row {
-  display: grid !important;
-  grid-template-columns: 1fr auto 1fr !important;
+  display: flex !important;
   align-items: center !important;
-  gap: 10px !important;
-  width: 100%;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  width: 100% !important;
 }
 
 html.beta-300-active .topbar-left {
-  justify-self: start !important;
+  flex: 0 0 auto !important;
+  display: flex !important;
+  align-items: center !important;
 }
 
 html.beta-300-active .topbar-title-wrap {
-  justify-self: center !important;
-  min-width: 0;
-  text-align: center;
-}
-
-html.beta-300-active .topbar-right {
-  justify-self: end !important;
-  margin-left: auto !important;
-  display: flex !important;
-  justify-content: flex-end !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  text-align: center !important;
 }
 
 html.beta-300-active .topbar h2 {
@@ -261,6 +260,13 @@ html.beta-300-active .topbar h2 {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+html.beta-300-active .topbar-right {
+  flex: 0 0 auto !important;
+  margin-left: auto !important;
+  display: flex !important;
+  justify-content: flex-end !important;
 }
 
 html.beta-300-active .topbar .theme-toggle:not(.topbar-profile-pill) {
@@ -275,22 +281,31 @@ html.beta-300-active .topbar .topbar-profile-pill {
   background: transparent !important;
   border: none !important;
   padding: 0 !important;
+  margin: 0 !important;
+  min-height: 0 !important;
+  width: auto !important;
+  gap: 0 !important;
 }
 
 html.beta-300-active #btn-topbar-support {
-  width: 38px !important;
-  height: 38px !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 36px !important;
+  padding: 0 12px !important;
+  gap: 6px !important;
   border-radius: 999px !important;
   background: #ffffff !important;
   color: var(--v3-primary) !important;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18) !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.16) !important;
 }
 
-/* Dashboard Hero: Header + Total Saldo Aktif merged seamlessly inside extended purple curve (no inner card bg) */
+/* Dashboard Hero: Clean Gap Between Purple Header Curve and 3 Quick Tiles on Mobile */
 @media (max-width: 899px) {
   html.beta-300-active body.v3-on-dashboard #app-view:not(.hidden) > .main-content > .topbar {
-    padding-bottom: 136px !important;
-    margin-bottom: -120px !important;
+    padding-bottom: 108px !important;
+    margin-bottom: -98px !important;
   }
 }
 
@@ -302,7 +317,9 @@ html.beta-300-active #dash-panel-kas {
   align-items: start;
 }
 
-html.beta-300-active #dash-panel-kas > .kpi-grid {
+html.beta-300-active .v3-dash-col-left,
+html.beta-300-active .v3-dash-col-right,
+html.beta-300-active #dash-panel-kas .kpi-grid {
   display: contents !important;
 }
 
@@ -318,10 +335,24 @@ html.beta-300-active #dash-panel-kas .kpi-card.highlight {
   backdrop-filter: none;
   color: #ffffff !important;
   border-radius: 0 !important;
-  padding: 4px 2px 14px !important;
+  padding: 2px 2px 16px !important;
 }
 
-/* Portfolio & Goals Highlight Card (Clear purple bg matching white text) */
+html.beta-300-active #dash-panel-kas .kpi-card.highlight .kpi-value {
+  font-size: 1.75rem !important;
+  color: #ffffff !important;
+}
+html.beta-300-active #dash-panel-kas .kpi-card.highlight .kpi-label,
+html.beta-300-active #dash-panel-kas .kpi-card.highlight .kpi-sub {
+  color: rgba(255, 255, 255, 0.9) !important;
+}
+html.beta-300-active #dash-panel-kas .kpi-card.highlight .balance-eye-btn {
+  background: rgba(255, 255, 255, 0.24) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.34) !important;
+}
+
+/* Portfolio & Goals Highlight Card */
 html.beta-300-active #wallets-panel-portfolio .kpi-card.highlight,
 html.beta-300-active #goals-summary .kpi-card.highlight {
   background: var(--v3-header-grad) !important;
@@ -338,28 +369,16 @@ html.beta-300-active #goals-summary .kpi-card.highlight .kpi-sub {
   color: #ffffff !important;
 }
 
-html.beta-300-active #dash-panel-kas .kpi-card.highlight .kpi-value {
-  font-size: 1.75rem !important;
-  color: #ffffff !important;
-}
-html.beta-300-active #dash-panel-kas .kpi-card.highlight .kpi-label,
-html.beta-300-active #dash-panel-kas .kpi-card.highlight .kpi-sub {
-  color: rgba(255, 255, 255, 0.88) !important;
-}
-html.beta-300-active #dash-panel-kas .kpi-card.highlight .balance-eye-btn {
-  background: rgba(255, 255, 255, 0.24) !important;
-  color: #ffffff !important;
-  border-color: rgba(255, 255, 255, 0.3) !important;
-}
-
-/* 3 Quick Action Tiles */
+/* 3 Quick Action Tiles (With clear breathing gap below purple header) */
 html.beta-300-active #v3-quick-tiles {
   grid-column: 1 / -1;
   order: 2;
+  position: relative;
+  z-index: 3;
   display: grid !important;
   grid-template-columns: repeat(3, 1fr);
   gap: 12px;
-  margin: 4px 0 !important;
+  margin: 14px 0 4px !important;
 }
 
 html.beta-300-active .v3-quick-tile {
@@ -429,7 +448,7 @@ html.beta-300-active #dash-panel-kas #kpi-daily-card {
   display: none !important;
 }
 
-/* 1 Summarized Chart Card */
+/* 1 Summarized Chart Card + Crisp Garis/Lilin Mode Toggle */
 html.beta-300-active #v3-dash-chart-grid {
   grid-column: 1 / -1;
   order: 4;
@@ -445,7 +464,6 @@ html.beta-300-active #v3-dash-chart-grid[data-v3-chart-mode="category"] .v3-char
   display: none !important;
 }
 
-/* Keep SVG Cashflow Chart Strictly Inside Card Bounds */
 html.beta-300-active #cashflow-chart {
   display: block !important;
   width: 100% !important;
@@ -461,7 +479,44 @@ html.beta-300-active #cashflow-chart svg {
   height: auto !important;
 }
 
+html.beta-300-active .v2-ihsg-mode-switch {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 3px !important;
+  border-radius: 999px !important;
+  background: var(--v3-surface) !important;
+  border: 1px solid var(--v3-border) !important;
+  margin-bottom: 8px !important;
+}
+
+html.beta-300-active .v2-ihsg-mode-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--v3-muted) !important;
+  font-size: 0.74rem !important;
+  font-weight: 700 !important;
+  padding: 5px 12px !important;
+  border-radius: 999px !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+}
+
+html.beta-300-active .v2-ihsg-mode-btn svg {
+  flex-shrink: 0;
+}
+
+html.beta-300-active .v2-ihsg-mode-btn.active {
+  background: var(--v3-primary) !important;
+  color: #ffffff !important;
+}
+
 /* Recent Transactions Card Rows */
+html.beta-300-active .v3-dash-col-right > article.panel:last-child,
 html.beta-300-active #dash-panel-kas > article.panel:last-child {
   grid-column: 1 / -1;
   order: 5;
@@ -471,6 +526,7 @@ html.beta-300-active #dash-panel-kas > article.panel:last-child {
   padding: 0 !important;
 }
 
+html.beta-300-active .v3-dash-col-right > article.panel:last-child .panel-header,
 html.beta-300-active #dash-panel-kas > article.panel:last-child .panel-header {
   padding: 0 2px;
   margin-bottom: 10px;
@@ -538,7 +594,7 @@ html.beta-300-active #view-dashboard table.data-table tbody tr td:nth-child(7) {
   font-size: 0.94rem;
 }
 
-/* Transaksi & Kwitansi Tidy Filter Layout */
+/* Transaksi & Kwitansi Filter Layout (< Tanggal > Semua Refresh + Full Width Select) */
 html.beta-300-active #tx-riwayat-toolbar .toolbar-filters,
 html.beta-300-active #doc-panel-archive .toolbar-filters {
   display: grid !important;
@@ -549,36 +605,55 @@ html.beta-300-active #doc-panel-archive .toolbar-filters {
 
 html.beta-300-active #tx-search,
 html.beta-300-active #doc-search,
-html.beta-300-active .v3-date-row {
-  grid-column: 1 / -1 !important;
-  width: 100% !important;
-}
-
+html.beta-300-active .v3-date-row,
+html.beta-300-active #doc-panel-archive .toolbar-filters .ss-wrap,
 html.beta-300-active #tx-riwayat-toolbar .toolbar-filters .ss-wrap:last-child {
   grid-column: 1 / -1 !important;
+  width: 100% !important;
+  max-width: none !important;
 }
 
 html.beta-300-active .v3-date-row {
   display: grid !important;
-  grid-template-columns: 1fr auto auto !important;
-  gap: 8px !important;
+  grid-template-columns: 38px 1fr 38px auto 38px !important;
+  gap: 6px !important;
   align-items: center !important;
+}
+
+html.beta-300-active .v3-date-step-btn,
+html.beta-300-active .v3-refresh-icon-btn {
+  width: 38px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 !important;
+  border-radius: 12px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
 }
 
 html.beta-300-active .v3-date-pill-wrap {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 7px;
   min-height: 40px;
-  padding: 0 14px;
-  border-radius: 14px;
+  padding: 0 10px;
+  border-radius: 12px;
   background: var(--v3-surface-soft);
   border: 1px solid var(--v3-border);
   color: var(--v3-text);
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 600;
   overflow: hidden;
+  min-width: 0;
+}
+
+html.beta-300-active .v3-date-pill-wrap span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 html.beta-300-active .v3-date-pill-wrap input[type="date"] {
@@ -595,50 +670,31 @@ html.beta-300-active .v3-date-pill-wrap input[type="date"] {
 
 html.beta-300-active .v3-clear-date-btn {
   min-height: 40px !important;
-  padding: 0 14px !important;
-  font-size: 0.78rem !important;
+  padding: 0 12px !important;
+  font-size: 0.76rem !important;
   font-weight: 700 !important;
-  border-radius: 14px !important;
+  border-radius: 12px !important;
 }
 
-html.beta-300-active .v3-refresh-icon-btn {
-  width: 40px !important;
-  height: 40px !important;
-  min-height: 40px !important;
-  padding: 0 !important;
-  border-radius: 14px !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  flex: 0 0 40px !important;
-}
-
+/* Wallets Total Saldo Card Full Width + Staircase Stack */
 html.beta-300-active .atm-stack-wrap {
+  align-items: stretch !important;
+  width: 100% !important;
   padding-bottom: 28px;
 }
 
-html.beta-300-active .v3-budgets-topbar {
-  margin-bottom: 12px;
-}
-
-/* Wallets Clean Grid */
-html.beta-300-active .v3-wallets-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  width: 100%;
-}
-
 html.beta-300-active .v3-wallet-summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 18px;
-  border-radius: 18px;
-  background: var(--v3-surface);
-  border: 1px solid var(--v3-border);
-  box-shadow: var(--v3-elev);
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 14px 18px !important;
+  border-radius: 18px !important;
+  background: var(--v3-surface) !important;
+  border: 1px solid var(--v3-border) !important;
+  box-shadow: var(--v3-elev) !important;
 }
 
 html.beta-300-active .v3-ws-label {
@@ -663,21 +719,8 @@ html.beta-300-active .v3-ws-count {
   color: var(--v3-primary);
 }
 
-html.beta-300-active .v3-wallets-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
-  width: 100%;
-}
-
-html.beta-300-active .v3-wallet-card {
-  position: relative !important;
-  inset: auto !important;
-  transform: none !important;
-  min-height: 152px;
-  border-radius: 20px !important;
-  box-shadow: var(--v3-elev) !important;
-  margin: 0 !important;
+html.beta-300-active .v3-budgets-topbar {
+  margin-bottom: 12px;
 }
 
 /* Mobile Expanding 4-Item Bottom Nav: Beranda, Transaksi, Dompet, Pengaturan */
@@ -746,8 +789,7 @@ html.beta-300-active .v3-wallet-card {
   }
 
   html.beta-300-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn.active > span.v3-label,
-  html.beta-300-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn[data-view="dashboard"].active > span:first-of-type,
-  html.beta-300-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn[data-view="wallets"].active > span.v3-label {
+  html.beta-300-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn[data-view="dashboard"].active > span:first-of-type {
     display: inline !important;
     font-size: 0.8rem !important;
     font-weight: 700 !important;
@@ -755,12 +797,15 @@ html.beta-300-active .v3-wallet-card {
   }
 }
 
-/* Desktop Clean Split Workspace */
+/* Desktop Full-Width Workspace + Zero Vertical Gaps */
 @media (min-width: 900px) {
   html.beta-300-active .main-content {
+    max-width: none !important;
+    width: 100% !important;
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
     padding: 20px 28px 36px !important;
-    max-width: 1220px;
-    margin: 0 auto;
   }
 
   html.beta-300-active #app-view:not(.hidden) > .main-content > .topbar {
@@ -777,14 +822,28 @@ html.beta-300-active .v3-wallet-card {
   }
 
   html.beta-300-active #dash-panel-kas {
-    grid-template-columns: 185px 185px minmax(0, 1fr) !important;
-    gap: 16px !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: flex-start !important;
+    gap: 20px !important;
+  }
+
+  html.beta-300-active .v3-dash-col-left {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 14px !important;
+    flex: 0 0 380px !important;
+    width: 380px !important;
     align-items: start !important;
   }
 
+  html.beta-300-active .v3-dash-col-left > .kpi-grid {
+    display: contents !important;
+  }
+
   html.beta-300-active #dash-panel-kas .kpi-card.highlight {
-    grid-column: 1 / 3 !important;
-    grid-row: 1;
+    grid-column: 1 / -1 !important;
+    order: 1 !important;
     background: var(--v3-header-grad) !important;
     border: none !important;
     border-radius: 22px !important;
@@ -793,32 +852,34 @@ html.beta-300-active .v3-wallet-card {
   }
 
   html.beta-300-active #dash-panel-kas #v3-quick-tiles {
-    grid-column: 1 / 3 !important;
-    grid-row: 2;
+    grid-column: 1 / -1 !important;
+    order: 2 !important;
+    margin: 4px 0 !important;
   }
 
   html.beta-300-active #dash-panel-kas [data-kpi-detail="income"] {
     grid-column: 1 !important;
-    grid-row: 3;
+    order: 3 !important;
   }
 
   html.beta-300-active #dash-panel-kas [data-kpi-detail="expense"] {
     grid-column: 2 !important;
-    grid-row: 3;
+    order: 3 !important;
   }
 
-  html.beta-300-active #dash-panel-kas #v3-dash-chart-grid {
-    grid-column: 3 !important;
-    grid-row: 1 / span 2;
+  html.beta-300-active .v3-dash-col-right {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px !important;
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
   }
 
-  html.beta-300-active #dash-panel-kas > article.panel:last-child {
-    grid-column: 3 !important;
-    grid-row: 3 / span 2;
+  html.beta-300-active .v3-dash-col-right > #v3-dash-chart-grid {
+    order: 1 !important;
   }
 
-  html.beta-300-active .v3-wallets-grid {
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 16px;
+  html.beta-300-active .v3-dash-col-right > article.panel:last-child {
+    order: 2 !important;
   }
 }
