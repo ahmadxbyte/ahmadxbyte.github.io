@@ -1,9 +1,10 @@
-const CACHE_VERSION = 'mm-v3.0.0-r95';
+const CACHE_VERSION = 'mm-v3.0.0-r96';
 const CORE_ASSETS = [
   './',
   './index.html',
   './styles.css',
   './styles-v2.css',
+  './styles-v3.css',
   './src/idb-cache.js',
   './src/ihsg.js',
   './app.js',
