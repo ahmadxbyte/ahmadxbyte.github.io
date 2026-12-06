@@ -10510,6 +10510,10 @@ function applyFontSize(size) {
   });
 }
 
+function getAiWalletsList() {
+  return (Array.isArray(state.wallets) ? state.wallets : []).map((w) => (w.bank_name ? `${w.name} (${w.bank_name})` : w.name));
+}
+
 function bindSmartFeatureHandlers() {
   document.querySelectorAll('[data-font-size-btn]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -10776,8 +10780,6 @@ function bindSmartFeatureHandlers() {
     };
     img.src = url;
   });
-
-  const getAiWalletsList = () => state.wallets.map((w) => (w.bank_name ? `${w.name} (${w.bank_name})` : w.name));
 
   const normalizePaymentMethod = (hint = '', rawText = '') => {
     const combined = `${hint} ${rawText}`.toLowerCase();

@@ -236,6 +236,23 @@ html.beta-300-active .btn-primary {
   border: none !important;
 }
 
+html.beta-300-active .btn-outline,
+html.beta-300-active .btn-secondary {
+  background: var(--v3-surface-soft) !important;
+  border: 1px solid var(--v3-border) !important;
+  color: var(--v3-text) !important;
+  padding: 9px 14px !important;
+  font-weight: 700 !important;
+}
+
+html.beta-300-active .btn-danger-outline {
+  background: rgba(244, 63, 94, 0.1) !important;
+  border: 1px solid rgba(244, 63, 94, 0.32) !important;
+  color: #f43f5e !important;
+  padding: 9px 14px !important;
+  font-weight: 700 !important;
+}
+
 html.beta-300-active input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 html.beta-300-active select,
 html.beta-300-active textarea,
@@ -343,13 +360,19 @@ html.beta-300-active .topbar-right {
 
 html.beta-300-active .topbar .theme-toggle:not(.topbar-profile-pill) {
   background: rgba(255, 255, 255, 0.22) !important;
-  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  border: 1px solid rgba(255, 255, 255, 0.34) !important;
   color: #ffffff !important;
   width: 100px !important;
   min-width: 100px !important;
   min-height: 38px !important;
   height: 38px !important;
   padding: 4px 10px !important;
+}
+
+html.beta-300-active .topbar .theme-toggle-thumb {
+  background: #ffffff !important;
+  color: var(--v3-primary) !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18) !important;
 }
 
 html.beta-300-active .topbar .topbar-profile-pill {
@@ -367,17 +390,30 @@ html.beta-300-active .topbar .topbar-profile-pill {
 html.beta-300-active #btn-topbar-support {
   width: auto !important;
   min-width: 0 !important;
-  height: 36px !important;
-  min-height: 36px !important;
-  padding: 0 12px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 14px !important;
   margin: 0 !important;
   gap: 6px !important;
   border-radius: 999px !important;
-  background: #ffffff !important;
-  color: var(--v3-primary) !important;
-  font-size: 0.78rem !important;
+  background: rgba(255, 255, 255, 0.22) !important;
+  border: 1px solid rgba(255, 255, 255, 0.34) !important;
+  color: #ffffff !important;
+  font-size: 0.82rem !important;
   font-weight: 700 !important;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.16) !important;
+  box-shadow: none !important;
+}
+
+html.beta-300-active[data-theme="dark"] .topbar .theme-toggle:not(.topbar-profile-pill),
+html.beta-300-active[data-theme="dark"] #btn-topbar-support {
+  background: rgba(15, 18, 33, 0.42) !important;
+  border-color: rgba(164, 165, 250, 0.34) !important;
+  color: #f8fafc !important;
+}
+
+html.beta-300-active[data-theme="dark"] .topbar .theme-toggle-thumb {
+  background: var(--v3-primary) !important;
+  color: #0f1221 !important;
 }
 
 /* Dashboard Hero: Generous Top Breathing Space Between Header Row & Total Saldo Aktif on Mobile */
@@ -1079,8 +1115,50 @@ html.beta-300-active .v3-budgets-topbar {
     display: none !important;
   }
   html.beta-300-active #view-settings .settings-grid {
-    align-items: start !important;
+    display: block !important;
+    column-count: 2 !important;
+    column-gap: 16px !important;
   }
+  html.beta-300-active #view-settings .settings-grid > article.panel {
+    display: inline-block !important;
+    width: 100% !important;
+    break-inside: avoid !important;
+    margin: 0 0 16px !important;
+    vertical-align: top !important;
+  }
+}
+
+/* Settings Collapse Accordion (v3) */
+html.beta-300-active #view-settings .settings-grid > article.panel.v2-acc-collapsed > :not(.v2-acc-head) {
+  display: none !important;
+}
+html.beta-300-active .v2-acc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+html.beta-300-active .v2-acc-head h3 {
+  margin: 0 !important;
+}
+html.beta-300-active .v2-acc-chevron {
+  transition: transform 0.2s ease;
+  opacity: 0.72;
+  flex-shrink: 0;
+}
+html.beta-300-active .panel:not(.v2-acc-collapsed) .v2-acc-chevron {
+  transform: rotate(180deg);
+}
+html.beta-300-active .panel:not(.v2-acc-collapsed) .v2-acc-head {
+  margin-bottom: 12px;
 }
 
 /* Modal Catat Transaksi v3: Full Page Mobile + Tidy Inputs + Voice AI */
