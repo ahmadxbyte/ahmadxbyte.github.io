@@ -1,31 +1,31 @@
 {
-  "version": "3.0.1",
+  "version": "3.0.0",
   "releasedAt": "2026-12-06",
   "notes": [
-    "[Semua Paket] Badge Analisa Harian (Hemat/Normal/Boros) semi-transparan di samping tombol hide/show saldo Beranda",
-    "[Semua Paket] Loading modal penuh satu layar penuh (full page) dengan animasi baru",
-    "[Khusus Extra] Card & tombol Analisa Clown khusus di atas tab Arus Kas / Kategori lengkap dengan ikon SVG & animasi analisa keuangan"
+    "[Semua Paket] Tampilan baru yang lebih bersih, nyaman dipandang, dan mudah digunakan di HP maupun komputer.",
+    "[Semua Paket] Kinerja sistem dan pengolahan data dibuat lebih cepat serta ringan agar aplikasi terasa lebih lancar saat digunakan.",
+    "[Medium & Extra] Fitur rekam suara (Voice) untuk mencatat transaksi otomatis cukup dengan berbicara, tanpa perlu mengetik manual."
   ],
   "beta": {
-    "version": "3.0.1",
+    "version": "3.0.0",
     "releasedAt": "2026-12-06",
     "notes": [
-      "[Semua Paket] Pembaruan v3.0.1: Analisa Harian di hero Beranda, Card khusus Clown AI, dan loading full page."
+      "[Semua Paket] Rilis resmi v3.0.0."
     ]
   },
   "beta_changelogs": [],
   "history": [
     {
-      "version": "3.0.1",
+      "version": "3.0.0",
       "releasedAt": "2026-12-06",
       "notes": [
-        "[Semua Paket] Badge Analisa Harian (Hemat/Normal/Boros) semi-transparan di samping tombol hide/show saldo Beranda",
-        "[Semua Paket] Loading modal penuh satu layar penuh (full page) dengan animasi baru",
-        "[Khusus Extra] Card & tombol Analisa Clown khusus di atas tab Arus Kas / Kategori lengkap dengan ikon SVG & animasi analisa keuangan"
+        "[Semua Paket] Tampilan baru yang lebih bersih, nyaman dipandang, dan mudah digunakan di HP maupun komputer.",
+        "[Semua Paket] Kinerja sistem dan pengolahan data dibuat lebih cepat serta ringan agar aplikasi terasa lebih lancar saat digunakan.",
+        "[Medium & Extra] Fitur rekam suara (Voice) untuk mencatat transaksi otomatis cukup dengan berbicara, tanpa perlu mengetik manual."
       ]
     },
     {
-      "version": "3.0.0",
+      "version": "2.0.0",
       "releasedAt": "2026-12-06",
       "notes": [
         "[Semua Paket] Desain ulang v3.0.0: Tampilan modern bersih tanpa neumorphism dengan Mode Terang & Gelap adaptif pada header, sidebar gelombang, dan dock navigasi",

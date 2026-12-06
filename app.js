@@ -1918,12 +1918,16 @@ function applyTierVisibility() {
     talSearch.classList.toggle('hidden', !talAllowed);
   }
 
-  // Fitur AI hanya Paket Extra (rank >= 3) & non-demo
+  // Fitur AI analisa/scan Extra (rank >= 3) & Voice AI Medium+Extra (rank >= 2), non-demo
   const aiAllowed = rank >= 3 && !isDemoPreview();
-  ['settings-ai-provider-wrap', 'ai-finance-panel', 'ai-portfolio-wrap', 'tx-ai-bar', 'btn-open-ai-modal'].forEach((id) => {
+  const voiceAllowed = rank >= 2 && !isDemoPreview();
+  ['settings-ai-provider-wrap', 'ai-finance-panel', 'ai-portfolio-wrap', 'btn-open-ai-modal'].forEach((id) => {
     const el = $(id);
     if (el) el.classList.toggle('hidden', !aiAllowed);
   });
+  if ($('btn-tx-scan-ai')) $('btn-tx-scan-ai').classList.toggle('hidden', !aiAllowed);
+  if ($('btn-tx-voice-ai')) $('btn-tx-voice-ai').classList.toggle('hidden', !voiceAllowed);
+  if ($('tx-ai-bar')) $('tx-ai-bar').classList.toggle('hidden', !(aiAllowed || voiceAllowed));
 
   const uiStyleSelect = $('set-ui-style');
   const v101On = isV101Active();
@@ -2101,7 +2105,7 @@ function getAiProvider() {
   return 'gemini';
 }
 function getAiProviderLabel() {
-  return typeof isBeta300Active === 'function' && isBeta300Active() ? 'Clown 🤡' : 'The Hawa';
+  return typeof isBeta300Active === 'function' && isBeta300Active() ? 'Clown' : 'The Hawa';
 }
 function getAiPersonaParam_() {
   return typeof isBeta300Active === 'function' && isBeta300Active() ? 'clown' : 'hawa';
@@ -2112,9 +2116,15 @@ function syncAiProviderLabels() {
   const badge = $('ai-provider-badge');
   if (badge) badge.textContent = label;
   const aiTitle = document.querySelector('#modal-ai-finance .modal-header h3');
-  if (aiTitle) aiTitle.textContent = v3 ? 'Clown 🤡 — Asisten Keuangan Julid' : (typeof t === 'function' ? t('ai.finance.title') : 'Asisten Keuangan Pintar');
+  if (aiTitle) {
+    if (v3) {
+      aiTitle.innerHTML = '<span style="display:inline-flex;align-items:center;gap:8px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--v3-primary, #6c6ee6)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M5 8.5 7.5 3 12 6l4.5-3L19 8.5"/><circle cx="9.2" cy="12" r="1" fill="currentColor"/><circle cx="14.8" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="14" r="1.4" fill="#f43f5e" stroke="none"/><path d="M9 17c.9 1 2 1.4 3 1.4s2.1-.4 3-1.4"/></svg><span>Clown — Asisten Keuangan Julid</span></span>';
+    } else {
+      aiTitle.textContent = typeof t === 'function' ? t('ai.finance.title') : 'Asisten Keuangan Pintar';
+    }
+  }
   document.querySelectorAll('[data-i18n="rep.include_ai"]').forEach((el) => {
-    el.textContent = v3 ? 'Sertakan Roasting & Analisa AI Clown 🤡 untuk Bulan Berikutnya' : (typeof t === 'function' ? t('rep.include_ai') : el.textContent);
+    el.textContent = v3 ? 'Sertakan Roasting & Analisa AI Clown untuk Bulan Berikutnya' : (typeof t === 'function' ? t('rep.include_ai') : el.textContent);
   });
 }
 const WALLET_ORDER_KEY = 'mm_wallet_order';
@@ -4812,10 +4822,14 @@ function openTxModal(existing = null) {
   setTxModalTab(betaModal && canTalangan && isExistingTalangan ? 'talangan' : 'transaksi');
   updatePaymentMethodsByWallet(existing ? (existing.payment_method || '') : '');
   [$('tx-type'), $('tx-category'), $('tx-wallet'), $('tx-target-wallet'), $('tx-status')].forEach(syncSearchSelect);
-  const showAiCamera = getTierRank() >= 3 && !isDemoPreview() && !existing;
+  const rank = getTierRank();
+  const showScanCamera = rank >= 3 && !isDemoPreview() && !existing;
+  const showVoiceBtn = rank >= 2 && !isDemoPreview() && !existing;
+  $('btn-tx-scan-ai')?.classList.toggle('hidden', !showScanCamera);
+  $('btn-tx-voice-ai')?.classList.toggle('hidden', !showVoiceBtn);
   const aiBar = $('tx-ai-bar');
   if (aiBar) {
-    aiBar.classList.toggle('hidden', !showAiCamera);
+    aiBar.classList.toggle('hidden', !(showScanCamera || showVoiceBtn));
   }
   renderTxPresets();
 
@@ -8623,7 +8637,11 @@ function getEffectiveAppVersion() {
       return '2.0.0';
     }
     let best = APP_VERSION;
-    const installedStable = localStorage.getItem('mm_installed_version') || '';
+    let installedStable = localStorage.getItem('mm_installed_version') || '';
+    if (installedStable === '3.0.1') {
+      installedStable = '3.0.0';
+      try { localStorage.setItem('mm_installed_version', '3.0.0'); } catch {}
+    }
     if (installedStable && compareSemver(installedStable, best) > 0) {
       best = installedStable;
     }
@@ -10503,7 +10521,7 @@ function simulateDemoAiAssist(payload) {
     const isV3 = typeof isBeta300Active === 'function' && isBeta300Active();
     return {
       reply: isV3
-        ? '• Hmph, portofolio lo masih aman-aman aja sih... jangan geer dulu, gue cuma cek fakta!\n• RDPU lumayan buat jaga napas biar lo gak panik pas pasar merah.\n• Jangan serakah taruh Crypto kegedean (>20%), nanti nangis di pojokan.\n\n(Mode Demo Preview — pada akun aktif, analisa dihitung langsung oleh Clown 🤡)'
+        ? '• Hmph, portofolio lo masih aman-aman aja sih... jangan geer dulu, gue cuma cek fakta!\n• RDPU lumayan buat jaga napas biar lo gak panik pas pasar merah.\n• Jangan serakah taruh Crypto kegedean (>20%), nanti nangis di pojokan.\n\n(Mode Demo Preview — pada akun aktif, analisa dihitung langsung oleh Clown)'
         : '• Alokasi portofolio cukup berimbang antara aset rendah risiko (RDPU) dan aset bertumbuh (Stockbit & Crypto).\n• RDPU memberi bantalan likuiditas yang aman untuk dana darurat.\n• Pertahankan DCA bulanan secara disiplin dan evaluasi ulang bobot Crypto jika melebihi 20% total aset.\n\n(Simulasi Demo Preview — pada akun aktif, analisa dihitung langsung oleh The Hawa)',
       remaining: 15,
     };
@@ -10511,7 +10529,7 @@ function simulateDemoAiAssist(payload) {
   const isV3 = typeof isBeta300Active === 'function' && isBeta300Active();
   return {
     reply: isV3
-      ? '• Cek lagi pengeluaran jajan lo bulan ini — masih untung pemasukan belum jebol, jangan kepedean dulu!\n• 3 pos paling boros ada di Makan & Minum, Belanja Harian, sama Tagihan — sisihin tabungan di awal gajian biar gak habis duluan.\n• Pertahanin terus batas harian, hmph... bukan berarti gue muji lo ya!\n\n(Mode Demo Preview — pada akun aktif, roasting/analisa dihasilkan oleh Clown 🤡)'
+      ? '• Cek lagi pengeluaran jajan lo bulan ini — masih untung pemasukan belum jebol, jangan kepedean dulu!\n• 3 pos paling boros ada di Makan & Minum, Belanja Harian, sama Tagihan — sisihin tabungan di awal gajian biar gak habis duluan.\n• Pertahanin terus batas harian, hmph... bukan berarti gue muji lo ya!\n\n(Mode Demo Preview — pada akun aktif, roasting/analisa dihasilkan oleh Clown)'
       : '• Arus kas bulan ini sehat dengan Saving Rate positif dan rasio dana darurat mendekati target 6 bulan.\n• 3 pos terbesar masih di Makan & Minum, Belanja Harian, dan Tagihan — sisihkan tabungan di awal bulan agar lebih konsisten.\n• Pertahankan pengeluaran harian di bawah batas rata-rata untuk menjaga status Hemat.\n\n(Simulasi Demo Preview — pada akun aktif, jawaban dihasilkan langsung oleh The Hawa)',
     remaining: 15,
   };
@@ -13058,6 +13076,10 @@ function stopTxVoiceRecording_(cancelOnly = false) {
 async function toggleTxVoiceRecording_(btn, parseTextFn, applyParsedFn) {
   if (_txVoiceState && _txVoiceState.active) {
     stopTxVoiceRecording_(false);
+    return;
+  }
+  if (getTierRank() < 2 && !isDemoPreview()) {
+    showToast('Fitur rekam suara (Voice) tersedia untuk Paket Medium & Extra.', 'info');
     return;
   }
   const hasMedia = Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof MediaRecorder !== 'undefined');

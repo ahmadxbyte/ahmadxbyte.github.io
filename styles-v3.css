@@ -81,6 +81,9 @@ html.beta-300-active .v3-only-grid {
 html.beta-300-active .v3-only-block {
   display: block !important;
 }
+html.beta-300-active .hidden {
+  display: none !important;
+}
 html.beta-300-active #btn-topbar-support {
   display: inline-flex !important;
 }
@@ -1383,7 +1386,11 @@ html.beta-300-active #tx-ai-bar:not(.hidden) {
   gap: 8px !important;
 }
 
-html.beta-300-active #btn-tx-voice-ai {
+html.beta-300-active #tx-ai-bar:not(.hidden):has(> .hidden) {
+  grid-template-columns: 1fr !important;
+}
+
+html.beta-300-active #btn-tx-voice-ai:not(.hidden) {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
