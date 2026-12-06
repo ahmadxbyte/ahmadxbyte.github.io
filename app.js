@@ -13726,13 +13726,22 @@ function renderV4FamilyWorkspace_() {
     if (typeof syncSearchSelect === 'function') syncSearchSelect(txWalletSel);
   }
 
+  const txCatSel = $('v4-fam-tx-category');
+  if (txCatSel) {
+    const cats = typeof getMasterList === 'function' ? getMasterList('categories') : ['Makan & Minum', 'Belanja Harian', 'Tagihan & Utilitas', 'Lainnya'];
+    const prevCat = txCatSel.value;
+    txCatSel.innerHTML = cats.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+    if (prevCat && cats.includes(prevCat)) txCatSel.value = prevCat;
+    if (typeof syncSearchSelect === 'function') syncSearchSelect(txCatSel);
+  }
+
   const txEl = $('v4-fam-tx-list');
   if (txEl) {
     txEl.innerHTML = txs.length ? txs.slice(0, 20).map((tx) => `
       <div class="v4-fam-item">
         <div style="min-width:0">
           <strong>${escapeHtml(tx.title)}</strong>
-          <div class="v4-fam-item-meta">${escapeHtml(tx.date || '')} • <span class="badge neutral">Oleh: ${escapeHtml(tx.paid_by_name || 'Anggota')}</span></div>
+          <div class="v4-fam-item-meta">${escapeHtml(tx.date || '')} • ${tx.category ? `<span class="badge neutral">${escapeHtml(tx.category)}</span> • ` : ''}<span class="badge neutral">Oleh: ${escapeHtml(tx.paid_by_name || 'Anggota')}</span></div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
           <strong class="mono ${tx.type === 'income' ? 'text-emerald' : 'text-rose'}">${tx.type === 'income' ? '+' : '-'}${formatTxAmountDisplay(tx.amount)}</strong>
@@ -13776,7 +13785,7 @@ function initBeta400FamilyFeatures_() {
   $('btn-v4-fam-bill-save')?.addEventListener('click', async (ev) => {
     const btn = ev.currentTarget;
     const title = ($('v4-fam-bill-title')?.value || '').trim();
-    const amount = Number($('v4-fam-bill-amount')?.value || 0);
+    const amount = parseRupiah($('v4-fam-bill-amount')?.value || 0);
     const due_day = Number($('v4-fam-bill-due')?.value || 10);
     if (!title || amount <= 0) return showToast('Nama tagihan dan nominal wajib diisi.', 'error');
     await withSubmitLock(btn, 'Menyimpan...', async () => {
@@ -13801,7 +13810,7 @@ function initBeta400FamilyFeatures_() {
   $('btn-v4-fam-wallet-save')?.addEventListener('click', async (ev) => {
     const btn = ev.currentTarget;
     const name = ($('v4-fam-wallet-name')?.value || '').trim();
-    const initial_balance = Number($('v4-fam-wallet-bal')?.value || 0);
+    const initial_balance = parseRupiah($('v4-fam-wallet-bal')?.value || 0);
     if (!name) return showToast('Nama dompet bersama wajib diisi.', 'error');
     await withSubmitLock(btn, 'Menyimpan...', async () => {
       try {
@@ -13825,15 +13834,16 @@ function initBeta400FamilyFeatures_() {
     const btn = ev.currentTarget;
     const type = $('v4-fam-tx-type')?.value || 'expense';
     const wallet_id = $('v4-fam-tx-wallet')?.value || '';
+    const category = $('v4-fam-tx-category')?.value || 'Lainnya';
     const title = ($('v4-fam-tx-title')?.value || '').trim();
-    const amount = Number($('v4-fam-tx-amount')?.value || 0);
+    const amount = parseRupiah($('v4-fam-tx-amount')?.value || 0);
     if (!title || amount <= 0) return showToast('Keterangan dan nominal wajib diisi.', 'error');
     await withSubmitLock(btn, 'Menyimpan...', async () => {
       try {
         if (isDemoPreview()) {
-          state.familyData.transactions.unshift({ id: 'ft_' + Date.now(), type, wallet_id, title, amount, date: toLocalDateKey(new Date()), paid_by_name: state.user?.name || 'Host' });
+          state.familyData.transactions.unshift({ id: 'ft_' + Date.now(), type, wallet_id, category, title, amount, date: toLocalDateKey(new Date()), paid_by_name: state.user?.name || 'Host' });
         } else {
-          await apiCall('upsertFamilyTx', { type, wallet_id, title, amount, date: toLocalDateKey(new Date()) });
+          await apiCall('upsertFamilyTx', { type, wallet_id, category, title, amount, date: toLocalDateKey(new Date()) });
           await loadV4FamilyData_(true);
         }
         $('v4-fam-tx-form-wrap')?.classList.add('hidden');
