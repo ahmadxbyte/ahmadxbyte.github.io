@@ -8385,6 +8385,10 @@ function isBeta202Active() {
   return compareSemver(getEffectiveAppVersion(), '2.0.0-beta.2') >= 0;
 }
 
+function isBeta300Active() {
+  return compareSemver(getEffectiveAppVersion(), '3.0.0-beta.1') >= 0;
+}
+
 function sanitizeSafeUrl_(raw) {
   const s = String(raw || '').trim();
   if (!s) return '';
@@ -8469,6 +8473,8 @@ function syncBetaUiClass() {
     document.documentElement.classList.toggle('beta-103-active', isBeta103Active());
     document.documentElement.classList.toggle('beta-103-b2-active', isBeta103b2Active());
     document.documentElement.classList.toggle('beta-200-active', isBeta200Active());
+    document.documentElement.classList.toggle('beta-300-active', isBeta300Active());
+    if (isBeta300Active() && typeof applyFontSize === 'function') applyFontSize('small');
     syncLiquidDockGate_();
     applyTheme(localStorage.getItem(THEME_KEY) || 'light');
     if (typeof syncIhsgCards_ === 'function') syncIhsgCards_();
@@ -12707,7 +12713,7 @@ document.addEventListener('click', (ev) => {
   const savedTheme = localStorage.getItem(THEME_KEY) ||
     (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   const savedUiStyle = localStorage.getItem(UI_STYLE_KEY) || 'neumorphism';
-  const savedFontSize = localStorage.getItem('mm_font_size') || 'large';
+  const savedFontSize = isBeta300Active() ? 'small' : (localStorage.getItem('mm_font_size') || 'large');
   applyTheme(savedTheme);
   document.querySelectorAll('select option[value="gtavi"]').forEach((opt) => {
     const v101On = isV101Active();

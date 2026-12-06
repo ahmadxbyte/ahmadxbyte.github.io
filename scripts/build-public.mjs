@@ -110,6 +110,7 @@ buildJs('src/ihsg.js');
 buildJs('app.js');
 buildCss('styles.css');
 buildCss('styles-v2.css');
+buildCss('styles-v3.css');
 buildHtml('index.html');
 buildHtml('adminLogin/index.html');
 

@@ -29,14 +29,14 @@ for (const rel of jsFiles) {
 console.log(`✓ Syntax check passed (${jsFiles.length} JS files, target=${useDist ? 'public-dist' : 'source'})`);
 
 // 2. CSS syntax check via esbuild
-for (const cssRel of ['styles.css', 'styles-v2.css']) {
+for (const cssRel of ['styles.css', 'styles-v2.css', 'styles-v3.css']) {
   const cssPath = path.join(BASE, cssRel);
   if (fs.existsSync(cssPath)) {
     const cssSrc = fs.readFileSync(cssPath, 'utf8');
     transformSync(cssSrc, { loader: 'css', minify: true });
   }
 }
-console.log('✓ CSS parse & minify check passed (styles.css & styles-v2.css)');
+console.log('✓ CSS parse & minify check passed (styles.css, styles-v2.css & styles-v3.css)');
 
 // 3. i18n parity check (only on un-obfuscated source)
 const html = fs.readFileSync(path.join(BASE, 'index.html'), 'utf8');
@@ -221,5 +221,10 @@ await verifyBoot('v2.0.0', {
   mm_installed_version: '2.0.0',
   mm_ui_style: 'aurora',
   mm_theme: 'dark',
+});
+await verifyBoot('v3.0.0-beta.1', {
+  mm_beta_optin: '1',
+  mm_installed_beta_version: '3.0.0-beta.1',
+  mm_theme: 'light',
 });
 process.exit(0);
