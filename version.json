@@ -1,22 +1,29 @@
 {
-  "version": "3.0.0",
+  "version": "3.0.1",
   "releasedAt": "2026-12-06",
   "notes": [
-    "[Semua Paket] Desain ulang v3.0.0: Tampilan modern bersih tanpa neumorphism dengan Mode Terang & Gelap adaptif pada header, sidebar gelombang, dan dock navigasi",
-    "[Semua Paket] Beranda lebih ringkas: Header melengkung menyatu dengan Total Saldo Aktif, tombol aksi cepat (Catat, Dompet, Rencana), dan grafik Arus Kas/Kategori proporsional (Garis & Lilin)",
-    "[Semua Paket] Menu utama baru (Beranda, Transaksi, Dompet, Laporan, Pengaturan), filter tanggal format Indonesia dengan tombol H-1 / H+1, dan foto profil di sidebar",
-    "[Semua Paket] Modal Catat Transaksi layar penuh di mobile dengan tombol tipe 3 kolom, tanggal & waktu terpadu, dan animasi loading baru",
-    "[Khusus Extra] Fitur Voice AI di Catat Transaksi (rekam suara menjadi data transaksi otomatis), Asisten AI Clown di analisa, serta laporan email otomatis dengan tanggal pilihan"
+    "[Semua Paket] Badge Analisa Harian (Hemat/Normal/Boros) semi-transparan di samping tombol hide/show saldo Beranda",
+    "[Semua Paket] Loading modal penuh satu layar penuh (full page) dengan animasi baru",
+    "[Khusus Extra] Card & tombol Analisa Clown khusus di atas tab Arus Kas / Kategori lengkap dengan ikon SVG & animasi analisa keuangan"
   ],
   "beta": {
-    "version": "3.0.0",
+    "version": "3.0.1",
     "releasedAt": "2026-12-06",
     "notes": [
-      "[Semua Paket] Versi resmi v3.0.0 telah dirilis untuk seluruh pengguna."
+      "[Semua Paket] Pembaruan v3.0.1: Analisa Harian di hero Beranda, Card khusus Clown AI, dan loading full page."
     ]
   },
   "beta_changelogs": [],
   "history": [
+    {
+      "version": "3.0.1",
+      "releasedAt": "2026-12-06",
+      "notes": [
+        "[Semua Paket] Badge Analisa Harian (Hemat/Normal/Boros) semi-transparan di samping tombol hide/show saldo Beranda",
+        "[Semua Paket] Loading modal penuh satu layar penuh (full page) dengan animasi baru",
+        "[Khusus Extra] Card & tombol Analisa Clown khusus di atas tab Arus Kas / Kategori lengkap dengan ikon SVG & animasi analisa keuangan"
+      ]
+    },
     {
       "version": "3.0.0",
       "releasedAt": "2026-12-06",
