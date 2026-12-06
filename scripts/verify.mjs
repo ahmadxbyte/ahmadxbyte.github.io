@@ -59,7 +59,7 @@ if (!useDist) {
 }
 
 // 4. Headless boot & render verification for BOTH v1.0.3 and v2.0.0-beta.1
-async function verifyBoot(versionLabel, extraStorage = {}) {
+async function verifyBoot(versionLabel, extraStorage = {}, envOpts = {}) {
   const allIds = [...new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map((m) => m[1]))];
   const makeClassList = () => {
     const s = new Set();
@@ -135,7 +135,9 @@ async function verifyBoot(versionLabel, extraStorage = {}) {
       removeItem: (k) => store.delete(k),
     },
     sessionStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
-    navigator: { onLine: true, clipboard: { writeText: async () => {} }, serviceWorker: null },
+    innerWidth: envOpts.innerWidth || 1280,
+    innerHeight: envOpts.innerHeight || 800,
+    navigator: { onLine: true, userAgent: envOpts.userAgent || 'Mozilla/5.0', clipboard: { writeText: async () => {} }, serviceWorker: null },
     location: { origin: 'https://e-management.my.id', hostname: 'e-management.my.id', pathname: '/', search: '', hash: '' },
     history: { replaceState: () => {}, pushState: () => {} },
     matchMedia: () => ({ matches: false, addEventListener: () => {} }),
@@ -226,5 +228,14 @@ await verifyBoot('v3.0.0-beta.1', {
   mm_beta_optin: '1',
   mm_installed_beta_version: '3.0.0-beta.1',
   mm_theme: 'light',
+});
+await verifyBoot('v3.0.0-beta.1 (mobile)', {
+  mm_beta_optin: '1',
+  mm_installed_beta_version: '3.0.0-beta.1',
+  mm_theme: 'light',
+}, {
+  innerWidth: 390,
+  innerHeight: 844,
+  userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/120.0.0.0 Mobile/15E148 Safari/604.1',
 });
 process.exit(0);

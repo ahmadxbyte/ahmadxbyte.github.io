@@ -1560,7 +1560,7 @@ let _isEnteringApp = false;
 async function enterApp() {
   _isEnteringApp = true;
   if (typeof syncBetaUiClass === 'function') syncBetaUiClass();
-  if (typeof initV2LayoutGrouping_ === 'function' && isBeta200Active()) initV2LayoutGrouping_();
+  if (typeof initV2LayoutGrouping_ === 'function' && isBeta200Active() && !isBeta300Active()) initV2LayoutGrouping_();
   $('auth-view').classList.add('hidden');
   $('app-view').classList.remove('hidden');
   const hashView = String(window.location.hash || '').replace(/^#/, '').trim();
@@ -2773,6 +2773,22 @@ function renderDashboard() {
   renderCashflowChart();
   renderCategoryBreakdown(expenses, totalExpense);
   renderRecentTransactions();
+
+  const v3GaugeRing = $('v3-gauge-ring');
+  const v3GaugePct = $('v3-gauge-pct');
+  const v3GaugeSub = $('v3-gauge-sub');
+  const v3GaugeNet = $('v3-gauge-net');
+  const v3GaugeDaily = $('v3-gauge-daily');
+  if (v3GaugeRing && v3GaugePct) {
+    const ratio = totalIncome > 0
+      ? Math.min(100, Math.max(0, Math.round((totalExpense / totalIncome) * 100)))
+      : (totalExpense > 0 ? 100 : 0);
+    v3GaugeRing.style.setProperty('--pct', String(ratio));
+    v3GaugePct.textContent = `${ratio}%`;
+    if (v3GaugeSub) v3GaugeSub.textContent = totalIncome > 0 ? 'Rasio Pengeluaran' : 'Arus Kas';
+    if (v3GaugeNet) v3GaugeNet.textContent = formatTxAmountDisplay(net);
+    if (v3GaugeDaily && statusEl) v3GaugeDaily.textContent = statusEl.textContent || 'Hemat';
+  }
 }
 
 // --- AI Daily Analysis Scheduler (runs at 17:00 and 23:00, plus on-open catchup) ---
@@ -6342,7 +6358,7 @@ function bindEvents() {
         activeTxSubtab = 'riwayat';
       }
       if (typeof syncBetaUiClass === 'function') syncBetaUiClass();
-  if (typeof initV2LayoutGrouping_ === 'function' && isBeta200Active()) initV2LayoutGrouping_();
+  if (typeof initV2LayoutGrouping_ === 'function' && isBeta200Active() && !isBeta300Active()) initV2LayoutGrouping_();
       renderAppVersionUi();
       renderTransactions();
       showToast(
@@ -8472,9 +8488,10 @@ function syncBetaUiClass() {
   try {
     document.documentElement.classList.toggle('beta-103-active', isBeta103Active());
     document.documentElement.classList.toggle('beta-103-b2-active', isBeta103b2Active());
-    document.documentElement.classList.toggle('beta-200-active', isBeta200Active());
-    document.documentElement.classList.toggle('beta-300-active', isBeta300Active());
-    if (isBeta300Active() && typeof applyFontSize === 'function') applyFontSize('small');
+    const v3On = isBeta300Active();
+    document.documentElement.classList.toggle('beta-200-active', isBeta200Active() && !v3On);
+    document.documentElement.classList.toggle('beta-300-active', v3On);
+    if (v3On && typeof applyFontSize === 'function') applyFontSize('small');
     syncLiquidDockGate_();
     applyTheme(localStorage.getItem(THEME_KEY) || 'light');
     if (typeof syncIhsgCards_ === 'function') syncIhsgCards_();
@@ -11632,15 +11649,6 @@ function reconcileChatThread_(containerEl, msgs, opts = {}) {
       const tempEl = containerEl.querySelector('.chat-bubble[data-msg-id^="temp_"]');
       if (tempEl) {
         el = tempEl;
-        el.setAttribute('data-msg-id', m.id);
-        adopted = true;
-      }
-    }
-
-    if (el) {
-      const hasThumbImg = el.querySelector('.chat-bubble-thumb-img');
-      if (adopted && hasThumbImg) {
-        const textEl = el.querySelector('.chat-bubble-text');
         if (textEl) textEl.textContent = m.message || '';
         const btn = el.querySelector('.chat-bubble-thumb-btn');
         if (btn) {
@@ -12006,6 +12014,21 @@ function initPwaInstallPrompt() {
   if (Number(localStorage.getItem('mm_pwa_later_ts') || 0) > Date.now()) return;
   const isMobile = window.innerWidth < 900 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
   if (!isMobile) return;
+
+  const modal = $('modal-pwa-install');
+  if (!modal) return;
+
+  const showPwaModal = (platform) => {
+    if (!modal.classList.contains('hidden')) return;
+    $('pwa-android-body')?.classList.toggle('hidden', platform !== 'android');
+    $('pwa-ios-body')?.classList.toggle('hidden', platform !== 'ios');
+    modal.classList.remove('hidden');
+  };
+
+  const dismissLater = () => {
+    localStorage.setItem('mm_pwa_later_ts', String(Date.now() + 7 * 24 * 60 * 60 * 1000));
+    modal.classList.add('hidden');
+  };
 
   $('btn-pwa-later')?.addEventListener('click', dismissLater);
   $('btn-pwa-close-x')?.addEventListener('click', dismissLater);

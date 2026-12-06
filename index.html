@@ -39,10 +39,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="styles.css?v=20261206r97"/>
-    <link rel="stylesheet" href="styles-v2.css?v=20261206r97"/>
-    <link rel="stylesheet" href="styles-v3.css?v=20261206r97"/>
-    <style>html:not(.beta-200-active) .v2-label,html:not(.beta-200-active) .v2-only-flex,html:not(.beta-200-active) .v2-only-grid,html:not(.beta-200-active) .v2-only-inline-flex,html:not(.beta-200-active) .v2-dock-pill-btn,html:not(.beta-200-active) .v2-dock-settings-circle,html:not(.beta-300-active) .v3-only-grid,html.mm-has-session #auth-view{display:none!important}</style>
+    <link rel="stylesheet" href="styles.css?v=20261206r98"/>
+    <link rel="stylesheet" href="styles-v2.css?v=20261206r98"/>
+    <link rel="stylesheet" href="styles-v3.css?v=20261206r98"/>
+    <style>html:not(.beta-200-active) .v2-label,html:not(.beta-200-active) .v2-only-flex,html:not(.beta-200-active) .v2-only-grid,html:not(.beta-200-active) .v2-only-inline-flex,html:not(.beta-200-active) .v2-dock-pill-btn,html:not(.beta-200-active) .v2-dock-settings-circle,html:not(.beta-300-active) .v3-only-grid,html:not(.beta-300-active) .v3-only-block,html.mm-has-session #auth-view{display:none!important}</style>
     <script>try{var rt=document.documentElement;var th=localStorage.getItem('mm_theme');if(th==='dark'||th==='light')rt.setAttribute('data-theme',th);var ui=localStorage.getItem('mm_ui_style');if(ui)rt.setAttribute('data-ui-style',ui);if(localStorage.getItem('mm_auth_token')&&localStorage.getItem('mm_auth_user')&&location.search.indexOf('adminLogin')===-1){rt.classList.add('mm-has-session');}}catch(e){}</script>
   </head>
   <body>
@@ -345,6 +345,25 @@
                 <span data-i18n="dock.wallets">Dompet</span>
               </button>
             </div>
+
+            <article id="v3-gauge-card" class="panel v3-gauge-card v3-only-block">
+              <div id="v3-gauge-ring" class="v3-gauge-ring" style="--pct:0">
+                <div class="v3-gauge-center">
+                  <strong id="v3-gauge-pct">0%</strong>
+                  <span id="v3-gauge-sub">Rasio Pengeluaran</span>
+                </div>
+              </div>
+              <div class="v3-gauge-pair">
+                <div class="v3-gauge-stat">
+                  <span data-i18n="dash.kpi.net">Arus Kas Bersih</span>
+                  <strong id="v3-gauge-net" class="mono">Rp 0</strong>
+                </div>
+                <div class="v3-gauge-stat alt">
+                  <span data-i18n="dash.kpi.daily_status">Analisa Harian</span>
+                  <strong id="v3-gauge-daily">Hemat</strong>
+                </div>
+              </div>
+            </article>
 
             <div class="dashboard-grid">
               <article class="panel" data-kpi-detail="cashflow" style="cursor:pointer" title="Klik untuk rincian tren arus kas 6 bulan">
