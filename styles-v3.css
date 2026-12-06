@@ -1175,17 +1175,27 @@ html.beta-300-active #goals-subtabs:not(.hidden) {
   html.beta-300-active .mobile-bottom-nav:not(.admin-bottom-nav) {
     display: flex !important;
     align-items: center !important;
-    justify-content: space-between !important;
-    gap: 2px !important;
-    height: 56px !important;
-    padding: 6px !important;
-    left: 12px !important;
-    right: 12px !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    width: fit-content !important;
+    max-width: calc(100vw - 24px) !important;
+    height: 54px !important;
+    padding: 5px 8px !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
     bottom: max(2px, calc(env(safe-area-inset-bottom, 0px) - 20px)) !important;
     border-radius: 999px !important;
-    background: var(--v3-surface) !important;
-    border: 1px solid var(--v3-border) !important;
+    background: rgba(255, 255, 255, 0.72) !important;
+    backdrop-filter: blur(18px) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+    border: 1px solid rgba(108, 110, 230, 0.22) !important;
     box-shadow: var(--v3-elev) !important;
+  }
+
+  html.beta-300-active[data-theme="dark"] .mobile-bottom-nav:not(.admin-bottom-nav) {
+    background: rgba(23, 27, 46, 0.68) !important;
+    border-color: rgba(139, 141, 248, 0.24) !important;
   }
 
   html.beta-300-active .mobile-bottom-nav:not(.admin-bottom-nav)::before,
