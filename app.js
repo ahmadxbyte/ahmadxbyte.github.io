@@ -2082,6 +2082,14 @@ function renderUserProfile() {
 
   renderAvatarInto($('btn-topbar-avatar'), 20);
   renderAvatarInto($('settings-avatar-preview'), 26);
+  const heroAvatar = $('v3-hero-avatar');
+  if (heroAvatar) {
+    if (getAvatarUrl()) {
+      renderAvatarInto(heroAvatar, 24);
+    } else {
+      heroAvatar.textContent = (state.user.name || 'U').charAt(0).toUpperCase();
+    }
+  }
 
   const delAvatarBtn = $('btn-delete-avatar');
   if (delAvatarBtn) delAvatarBtn.classList.toggle('hidden', !getAvatarUrl());
@@ -7303,6 +7311,7 @@ function applyTheme(theme) {
     thumb.innerHTML = showMoon ? moonSvg : sunSvg;
     label.textContent = showMoon ? labelDark : labelLight;
   });
+  if (typeof applyV3AccentColor === 'function') applyV3AccentColor();
 }
 
 let _vtAnim = null;
@@ -13314,6 +13323,45 @@ async function toggleTxVoiceRecording_(btn, parseTextFn, applyParsedFn) {
   }, 20000);
 }
 
+function applyV3AccentColor(hexInput) {
+  const root = document.documentElement;
+  if (!root || typeof isBeta300Active !== 'function' || !isBeta300Active()) return;
+  const raw = String(hexInput || localStorage.getItem('mm_v3_accent_color') || '#1e3a8a').trim();
+  const hex = /^#[0-9a-f]{6}$/i.test(raw) ? raw.toLowerCase() : '#1e3a8a';
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  const mix = (tr, tg, tb, ratio) => {
+    const nr = Math.round(r * (1 - ratio) + tr * ratio);
+    const ng = Math.round(g * (1 - ratio) + tg * ratio);
+    const nb = Math.round(b * (1 - ratio) + tb * ratio);
+    return `#${[nr, ng, nb].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+  };
+  const isDark = root.getAttribute('data-theme') === 'dark';
+  const lightTint = mix(255, 255, 255, 0.24);
+  const midShade = mix(0, 0, 0, 0.14);
+  const darkShade = mix(0, 0, 0, 0.36);
+  const deepShade = mix(0, 0, 0, 0.56);
+  if (isDark) {
+    const bright = mix(255, 255, 255, 0.38);
+    root.style.setProperty('--v3-primary', bright);
+    root.style.setProperty('--v3-primary-dark', lightTint);
+    root.style.setProperty('--v3-primary-soft', `rgba(${r}, ${g}, ${b}, 0.26)`);
+    root.style.setProperty('--v3-border', `rgba(${r}, ${g}, ${b}, 0.32)`);
+    root.style.setProperty('--v3-header-grad', `linear-gradient(155deg, ${hex} 0%, ${darkShade} 55%, ${deepShade} 100%)`);
+    root.style.setProperty('--v3-tile-tint', `linear-gradient(135deg, ${midShade} 0%, ${darkShade} 100%)`);
+  } else {
+    root.style.setProperty('--v3-primary', hex);
+    root.style.setProperty('--v3-primary-dark', darkShade);
+    root.style.setProperty('--v3-primary-soft', `rgba(${r}, ${g}, ${b}, 0.13)`);
+    root.style.setProperty('--v3-border', `rgba(${r}, ${g}, ${b}, 0.15)`);
+    root.style.setProperty('--v3-header-grad', `linear-gradient(155deg, ${lightTint} 0%, ${hex} 52%, ${darkShade} 100%)`);
+    root.style.setProperty('--v3-tile-tint', `linear-gradient(135deg, ${mix(255, 255, 255, 0.32)} 0%, ${hex} 100%)`);
+  }
+  root.style.setProperty('--v3-header-shadow', `0 12px 30px rgba(${r}, ${g}, ${b}, 0.26)`);
+  root.style.setProperty('--primary', isDark ? mix(255, 255, 255, 0.38) : hex);
+}
+
 (function init() {
   lockInspectAndContextMenu();
   lockMobileZoom();
@@ -13385,7 +13433,14 @@ function bindV3Events_() {
     if (typeof switchView === 'function') switchView('settings');
   };
   $('sidebar-user-chip')?.addEventListener('click', openProfileSettings);
+  $('v3-hero-avatar')?.addEventListener('click', openProfileSettings);
   $('sidebar-user-chip')?.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' || ev.key === ' ') {
+      ev.preventDefault();
+      openProfileSettings();
+    }
+  });
+  $('v3-hero-avatar')?.addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter' || ev.key === ' ') {
       ev.preventDefault();
       openProfileSettings();
@@ -13492,6 +13547,31 @@ function bindV3Events_() {
   $('btn-v3-tile-plans')?.addEventListener('click', () => {
     if (typeof switchView === 'function') switchView('budgets');
     document.querySelector('[data-budget-tab="limit"]')?.click();
+  });
+
+  const colorInput = $('set-v3-accent-color');
+  const syncV3ColorSwatches = (hex) => {
+    const norm = String(hex || '#1e3a8a').toLowerCase();
+    if (colorInput) colorInput.value = norm;
+    document.querySelectorAll('#v3-color-presets [data-v3-color]').forEach((sw) => {
+      sw.classList.toggle('active', String(sw.dataset.v3Color || '').toLowerCase() === norm);
+    });
+  };
+  syncV3ColorSwatches(localStorage.getItem('mm_v3_accent_color') || '#1e3a8a');
+  if (typeof applyV3AccentColor === 'function') applyV3AccentColor();
+  document.querySelectorAll('#v3-color-presets [data-v3-color]').forEach((sw) => {
+    sw.addEventListener('click', () => {
+      const hex = sw.dataset.v3Color || '#1e3a8a';
+      localStorage.setItem('mm_v3_accent_color', hex);
+      syncV3ColorSwatches(hex);
+      if (typeof applyV3AccentColor === 'function') applyV3AccentColor(hex);
+    });
+  });
+  colorInput?.addEventListener('input', (ev) => {
+    const hex = ev.target.value || '#1e3a8a';
+    localStorage.setItem('mm_v3_accent_color', hex);
+    syncV3ColorSwatches(hex);
+    if (typeof applyV3AccentColor === 'function') applyV3AccentColor(hex);
   });
 
   $('btn-v3-clown-chat')?.addEventListener('click', () => {
