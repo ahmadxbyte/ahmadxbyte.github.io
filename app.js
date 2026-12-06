@@ -12404,6 +12404,33 @@ let _activeTourKey = 'dashboard';
 let _pendingTourKey = '';
 
 const TOUR_CATALOG = {
+  dashboard_v3: [
+    {
+      selectors: ['#v3-hero-avatar', '.kpi-card.highlight'],
+      title: 'Saldo Aktif, Profil & Status AI',
+      desc: 'Lihat total saldo, status hemat/normal/boros harian di bawah nominal, atau ketuk foto profil untuk membuka Pengaturan.',
+    },
+    {
+      selectors: ['#v3-quick-tiles'],
+      title: 'Aksi Cepat: Catat, Tabungan & Rencana',
+      desc: 'Catat transaksi (manual, foto struk AI, atau Voice AI), kelola Tabungan Pribadi/Bersama, dan atur Anggaran Bulanan.',
+    },
+    {
+      selectors: ['#btn-v3-clown-analyze', '#v3-chart-switcher'],
+      title: 'Analisa AI & Grafik Arus Kas',
+      desc: 'Klik Analisa Clown untuk audit keuangan oleh AI, dan geser antara grafik Arus Kas (Garis/Lilin) atau Kategori.',
+    },
+    {
+      selectors: ['.mobile-bottom-nav', '.sidebar-nav'],
+      title: 'Navigasi Utama (5 Menu)',
+      desc: 'Berpindah cepat antara Beranda, Transaksi (Riwayat, Talangan, Langganan, Kwitansi), Dompet & Aset, Laporan, dan Pengaturan.',
+    },
+    {
+      selectors: ['#btn-topbar-support'],
+      title: 'Mode Gelap/Terang & Bantuan Admin',
+      desc: 'Atur tema terang/gelap serta warna aplikasi di Pengaturan, atau hubungi Admin kapan saja lewat tombol Support.',
+    },
+  ],
   dashboard_v2: [
     {
       selectors: ['#v2-dash-quick-actions', '.kpi-grid'],
@@ -12511,6 +12538,48 @@ const TOUR_CATALOG = {
       desc: 'Catat tagihan langganan rutin, undang anggota via kode, dan pantau status lunas tiap bulan.',
     },
   ],
+  'transactions:subs': [
+    {
+      selectors: ['#btn-add-sub', '#btn-join-sub-shared'],
+      title: 'Langganan Bersama & Kode Invite',
+      desc: 'Buat tagihan langganan rutin atau gabung tagihan teman menggunakan kode undangan 6 digit.',
+    },
+  ],
+  'transactions:receipts': [
+    {
+      selectors: ['#btn-add-doc', '#doc-search'],
+      title: 'Arsip Kwitansi & Bukti',
+      desc: 'Upload foto kwitansi ke Google Drive dan cari dokumen berdasarkan nama atau tanggal.',
+    },
+  ],
+  'wallets:list': [
+    {
+      selectors: ['.v3-ws-add-btn', '#btn-add-wallet', '#wallets-grid'],
+      title: 'Kelola Dompet & Kartu',
+      desc: 'Tambah rekening bank, e-wallet, atau kas tunai serta pantau total saldo seluruh dompet Anda.',
+    },
+  ],
+  'wallets:portfolio': [
+    {
+      selectors: ['#btn-add-asset', '#wallets-panel-portfolio .asset-kpi-main'],
+      title: 'Portofolio Aset Saya',
+      desc: 'Pantau nilai aset saham IDX, US, dan Crypto beserta total modal dan untung/rugi secara live.',
+    },
+  ],
+  'wallets:market': [
+    {
+      selectors: ['#wallets-panel-market'],
+      title: 'Pantau Aset & Harga Pasar',
+      desc: 'Pantau pergerakan saham/aset incaran dan beli langsung ke portofolio saat momennya pas.',
+    },
+  ],
+  'budgets:limit': [
+    {
+      selectors: ['#btn-add-budget', '#budgets-grid'],
+      title: 'Anggaran Bulanan per Kategori',
+      desc: 'Tetapkan batas pengeluaran bulanan di tiap kategori agar keuangan tetap terkontrol.',
+    },
+  ],
   reports: [
     {
       selectors: ['#rep-period', '#view-reports .rep-check-list'],
@@ -12548,7 +12617,9 @@ const TOUR_CATALOG = {
 };
 
 function getTourSteps() {
-  const key = (_activeTourKey === 'dashboard' && isBeta200Active()) ? 'dashboard_v2' : _activeTourKey;
+  const key = (_activeTourKey === 'dashboard' && typeof isBeta300Active === 'function' && isBeta300Active())
+    ? 'dashboard_v3'
+    : ((_activeTourKey === 'dashboard' && isBeta200Active()) ? 'dashboard_v2' : _activeTourKey);
   const list = TOUR_CATALOG[key] || TOUR_CATALOG.dashboard;
   const visible = list.filter((step) => findVisibleTourTarget(step.selectors) !== null);
   return visible.length ? visible : list;
@@ -12556,8 +12627,10 @@ function getTourSteps() {
 
 function getActiveContextTourKey(viewName) {
   if (viewName === 'transactions') {
-    if (typeof activeTxSubtab !== 'undefined' && activeTxSubtab === 'talangan') {
-      return 'transactions:talangan';
+    if (typeof activeTxSubtab !== 'undefined') {
+      if (activeTxSubtab === 'talangan') return 'transactions:talangan';
+      if (activeTxSubtab === 'subs') return 'transactions:subs';
+      if (activeTxSubtab === 'receipts') return 'transactions:receipts';
     }
     if (isTourCtxDone('transactions') && !isTourCtxDone('transactions:talangan_intro')) {
       return 'transactions:talangan_intro';
@@ -12600,6 +12673,9 @@ function markTourCtxDone(ctxKey) {
 function resetAllAppTours() {
   localStorage.removeItem(TOUR_DONE_KEY);
   localStorage.removeItem(TOUR_V2_DONE_KEY);
+  Object.keys(localStorage).forEach((k) => {
+    if (k.startsWith(TOUR_CTX_PREFIX)) localStorage.removeItem(k);
+  });
   Object.keys(TOUR_CATALOG).forEach((k) => localStorage.removeItem(`${TOUR_CTX_PREFIX}${k}`));
 }
 
@@ -12724,7 +12800,7 @@ function startAppTour(force = false) {
     resetAllAppTours();
     _pendingTourKey = '';
     if (state.currentView !== 'dashboard') switchView('dashboard');
-    startContextTour('dashboard', true);
+    setTimeout(() => startContextTour('dashboard', true), 260);
     return;
   }
   const activeView = state.currentView || 'dashboard';
@@ -12766,10 +12842,12 @@ function bindTourEvents() {
       setTimeout(() => startContextTour(`documents:${docTab.dataset.docTab}`, false), 300);
       return;
     }
-    const txSub = e.target.closest('[data-tx-subtab="talangan"]');
+    const txSub = e.target.closest('[data-tx-subtab]');
     if (txSub && state.currentView === 'transactions') {
-      markTourCtxDone('transactions:talangan_intro');
-      setTimeout(() => startContextTour('transactions:talangan', false), 300);
+      const sub = txSub.dataset.txSubtab || 'riwayat';
+      if (sub === 'talangan') markTourCtxDone('transactions:talangan_intro');
+      const ctx = sub === 'riwayat' ? 'transactions' : `transactions:${sub}`;
+      setTimeout(() => startContextTour(ctx, false), 300);
     }
   });
   window.addEventListener('resize', () => {
