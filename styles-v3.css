@@ -67,6 +67,11 @@ html.beta-300-active div:has(> #font-size-switch) {
   display: none !important;
 }
 
+/* Hide v2 duplicate quick actions in v3 */
+html.beta-300-active #v2-dash-quick-actions {
+  display: none !important;
+}
+
 /* Curved Top Header */
 html.beta-300-active #app-view:not(.hidden) > .main-content > .topbar {
   background: var(--v3-header-grad) !important;
@@ -314,7 +319,41 @@ html.beta-300-active .v3-gauge-center span {
     margin: -28px -34px 24px !important;
     padding: 20px 32px !important;
   }
-  html.beta-300-active #view-dashboard .dashboard-grid {
+  html.beta-300-active #app-view:not(.hidden) > .main-content > .topbar .topbar-actions {
+    width: auto !important;
+    border-top: none !important;
+    padding-top: 0 !important;
+  }
+  html.beta-300-active #app-view:not(.hidden) > .main-content > .topbar .date-nav-group {
+    width: auto !important;
+    flex: 0 0 auto !important;
+  }
+  html.beta-300-active #dash-panel-kas {
+    display: grid !important;
+    grid-template-columns: 1fr 1.15fr !important;
+    gap: 18px !important;
+    align-items: start !important;
+  }
+  html.beta-300-active #dash-panel-kas > .ai-quick-launch {
+    grid-column: 1 / -1;
+  }
+  html.beta-300-active #dash-panel-kas > .kpi-grid {
+    grid-column: 1;
+    order: 1 !important;
+  }
+  html.beta-300-active #dash-panel-kas > #v3-quick-tiles {
+    grid-column: 1;
+    order: 2 !important;
+    margin: 0 !important;
+  }
+  html.beta-300-active #dash-panel-kas > article.panel:last-child {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+    order: 3 !important;
+  }
+  html.beta-300-active #dash-panel-kas > .dashboard-grid,
+  html.beta-300-active #dash-panel-kas > #dash-insights-row {
+    grid-column: 1 / -1;
     grid-template-columns: 1.25fr 1fr !important;
     gap: 18px !important;
   }
