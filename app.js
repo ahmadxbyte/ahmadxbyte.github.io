@@ -13476,6 +13476,8 @@ function applyV3AccentColor(hexInput) {
   }
   root.style.setProperty('--v3-header-shadow', `0 12px 30px rgba(${r}, ${g}, ${b}, 0.26)`);
   root.style.setProperty('--primary', isDark ? mix(255, 255, 255, 0.38) : hex);
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute('content', isDark ? darkShade : hex);
 }
 
 function getV4DemoFamilyData_() {
@@ -13614,33 +13616,31 @@ function renderV4FamilyWorkspace_() {
   const headerEl = $('v4-fam-header-card');
   if (headerEl) {
     headerEl.innerHTML = `
-      <div class="v4-fam-hero-top">
-        <div>
-          <span style="font-size:0.74rem;opacity:0.85;display:block">Buku Kas Keluarga • ${members.length}/${group.max_members || 5} Anggota</span>
-          <strong style="font-size:1.2rem;display:block;margin-top:2px">${escapeHtml(group.name || 'Grup Keluarga')}</strong>
+      <div class="v4-fam-hero-row1">
+        <div class="v4-fam-hero-title">
+          <span class="v4-fam-kicker">Buku Kas Keluarga • ${members.length}/${group.max_members || 5} Anggota</span>
+          <strong class="v4-fam-title">${escapeHtml(group.name || 'Grup Keluarga')}</strong>
         </div>
-        <div class="v4-fam-hero-controls">
-          <div class="v4-fam-code-row">
-            <span class="v4-fam-code-pill">Kode: <strong class="mono">${escapeHtml(group.invite_code || '-')}</strong></span>
-          </div>
-          <div class="v4-fam-action-btns">
-            <button type="button" id="btn-v4-fam-copy-code" class="btn btn-sm" style="background:rgba(255,255,255,0.22);color:#fff;border:1px solid rgba(255,255,255,0.34)">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-              <span>Salin</span>
-            </button>
-            <button type="button" id="btn-v4-fam-refresh" class="btn btn-sm" style="background:rgba(255,255,255,0.22);color:#fff;border:1px solid rgba(255,255,255,0.34)">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
-              <span>Sync</span>
-            </button>
-            <button type="button" id="btn-v4-fam-leave" class="btn btn-sm" style="background:rgba(239,68,68,0.28);color:#fff;border:1px solid rgba(252,165,165,0.45)">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-              <span>${isHost ? 'Bubarkan' : 'Keluar'}</span>
-            </button>
-          </div>
-        </div>
+        <span class="v4-fam-code-pill">Kode: <strong class="mono">${escapeHtml(group.invite_code || '-')}</strong></span>
       </div>
-      <div class="v4-fam-members-row">
-        ${members.map((m) => `<span class="v4-fam-member-chip">${escapeHtml(m.name || m.email || 'Anggota')} ${m.role === 'host' ? '(Host)' : ''}</span>`).join('')}
+      <div class="v4-fam-hero-row2">
+        <div class="v4-fam-action-btns">
+          <button type="button" id="btn-v4-fam-copy-code" class="btn btn-sm" style="background:rgba(255,255,255,0.22);color:#fff;border:1px solid rgba(255,255,255,0.34)">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span>Salin</span>
+          </button>
+          <button type="button" id="btn-v4-fam-refresh" class="btn btn-sm" style="background:rgba(255,255,255,0.22);color:#fff;border:1px solid rgba(255,255,255,0.34)">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            <span>Sync</span>
+          </button>
+          <button type="button" id="btn-v4-fam-leave" class="btn btn-sm" style="background:rgba(239,68,68,0.28);color:#fff;border:1px solid rgba(252,165,165,0.45)">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span>${isHost ? 'Bubarkan' : 'Keluar'}</span>
+          </button>
+        </div>
+        <div class="v4-fam-members-row">
+          ${members.map((m) => `<span class="v4-fam-member-chip">${escapeHtml(m.name || m.email || 'Anggota')} ${m.role === 'host' ? '(Host)' : ''}</span>`).join('')}
+        </div>
       </div>
     `;
     $('btn-v4-fam-copy-code')?.addEventListener('click', async () => {

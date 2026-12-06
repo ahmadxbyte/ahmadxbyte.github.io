@@ -2037,8 +2037,10 @@ html.beta-300-active .v3-loader-bars span:nth-child(5) { animation-delay: 0.48s;
     height: 54px;
     padding: 0;
     border-radius: 999px;
-    align-items: center;
-    justify-content: center;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    line-height: 1 !important;
     background: rgba(255, 255, 255, 0.72);
     backdrop-filter: blur(18px) saturate(160%);
     -webkit-backdrop-filter: blur(18px) saturate(160%);
@@ -2048,9 +2050,16 @@ html.beta-300-active .v3-loader-bars span:nth-child(5) { animation-delay: 0.48s;
     cursor: pointer;
     transition: all 0.2s ease;
   }
+  html.beta-400-active #btn-v4-mobile-family svg {
+    display: block;
+    flex-shrink: 0;
+    width: 19px;
+    height: 19px;
+  }
   html.beta-400-active #btn-v4-mobile-family .v4-fam-dock-label {
     display: none;
-    font-size: 0.76rem;
+    line-height: 1;
+    font-size: 0.78rem;
     font-weight: 700;
     white-space: nowrap;
   }
@@ -2059,21 +2068,77 @@ html.beta-300-active .v3-loader-bars span:nth-child(5) { animation-delay: 0.48s;
     border-color: rgba(139, 141, 248, 0.24);
   }
   html.beta-400-active #btn-v4-mobile-family.active {
-    width: auto;
-    padding: 0 14px;
-    gap: 6px;
+    width: auto !important;
+    padding: 0 15px !important;
+    gap: 6px !important;
     background: var(--v3-primary) !important;
     color: #ffffff !important;
     border-color: transparent !important;
   }
   html.beta-400-active #btn-v4-mobile-family.active .v4-fam-dock-label {
-    display: inline;
+    display: inline-flex !important;
+    align-items: center !important;
   }
 }
 @media (min-width: 900px) {
   html.beta-400-active #btn-v4-mobile-family {
     display: none !important;
   }
+  html.beta-400-active .v4-fam-active-wrap:not(.hidden) {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 16px !important;
+    align-items: start !important;
+  }
+  html.beta-400-active #v4-fam-header-card,
+  html.beta-400-active #v4-fam-tx-card {
+    grid-column: 1 / -1 !important;
+  }
+  html.beta-400-active .v4-fam-hero-row2 {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+  }
+}
+html.beta-400-active .v4-fam-hero-row1 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+html.beta-400-active .v4-fam-hero-title {
+  min-width: 0;
+}
+html.beta-400-active .v4-fam-kicker {
+  font-size: 0.74rem;
+  opacity: 0.85;
+  display: block;
+}
+html.beta-400-active .v4-fam-title {
+  font-size: 1.2rem;
+  display: block;
+  margin-top: 2px;
+}
+html.beta-400-active .v4-fam-hero-row2 {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 12px;
+}
+html.beta-400-active .v4-fam-members-row {
+  margin-top: 0 !important;
+}
+html.beta-400-active .v4-fam-action-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+html.beta-400-active .v4-fam-action-btns .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 html.beta-400-active .v4-fam-wallet-head {
   display: flex;
