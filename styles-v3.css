@@ -1182,17 +1182,22 @@ html.beta-300-active .v3-modal-date-wrap .v3-date-step-btn {
   width: 34px !important;
 }
 
-html.beta-300-active .v3-modal-date-pill {
-  padding: 0 7px !important;
+html.beta-300-active .v3-modal-date-pill,
+html.beta-300-active .v3-modal-time-pill {
+  padding: 0 8px !important;
   font-size: 0.78rem !important;
 }
 
-html.beta-300-active .v3-datetime-row #tx-time {
-  min-height: 40px !important;
-  height: 40px !important;
-  padding: 0 8px !important;
-  font-size: 0.82rem !important;
-  text-align: center !important;
+html.beta-300-active .v3-date-pill-wrap input[type="time"] {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  opacity: 0 !important;
+  cursor: pointer !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
 }
 
 html.beta-300-active .v3-pay-status-row {
@@ -1238,8 +1243,13 @@ html.beta-300-active .v3-pay-status-row:has(#tx-status-wrap.hidden) {
   }
 }
 
+html.beta-300-active #modal-notify {
+  z-index: 2500 !important;
+}
+
 /* v3 Fresh Loading Overlay & Animation */
 html.beta-300-active #modal-loading {
+  z-index: 2600 !important;
   inset: 0 !important;
   width: 100vw !important;
   height: 100dvh !important;

@@ -1,25 +1,25 @@
 {
   "name": "E-Management Money",
-  "short_name": "E-Money",
+  "short_name": "Manage Money",
   "description": "Manajemen keuangan pribadi, dompet, anggaran, dan arsip bukti kwitansi.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#e6ebf2",
-  "theme_color": "#059669",
+  "background_color": "#090a0f",
+  "theme_color": "#6c6ee6",
   "icons": [
     {
-      "src": "assets/icon.svg",
+      "src": "assets/icon.svg?v=5",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "assets/icon-192.png",
+      "src": "assets/icon-192.png?v=5",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "assets/icon-512.png",
+      "src": "assets/icon-512.png?v=5",
       "sizes": "512x512",
       "type": "image/png"
     }

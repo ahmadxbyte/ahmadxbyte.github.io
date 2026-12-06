@@ -4706,6 +4706,14 @@ function syncV3TxModalDateLabel_() {
   }
 }
 
+function syncV3TxModalTimeLabel_() {
+  const inp = $('tx-time');
+  const lbl = $('v3-tx-modal-time-label');
+  if (!inp || !lbl) return;
+  const val = String(inp.value || '').trim();
+  lbl.textContent = val || toLocalTimeKey(new Date()) || '00:00';
+}
+
 function syncV3TxTypeButtons_() {
   const sel = $('tx-type');
   const wrap = $('v3-tx-type-buttons');
@@ -4749,6 +4757,7 @@ function openTxModal(existing = null) {
   $('tx-date').value = existing ? toLocalDateKey(existing.date) : toLocalDateKey(new Date());
   syncV3TxModalDateLabel_();
   if ($('tx-time')) $('tx-time').value = existing ? (toLocalTimeKey(existing.date) || '00:00') : toLocalTimeKey(new Date());
+  syncV3TxModalTimeLabel_();
   $('tx-title').value = existing ? existing.title : '';
   $('tx-amount').value = existing ? formatRupiahDigits(existing.amount) : '';
   $('tx-category').value = existing ? existing.category : 'Makan & Minum';
@@ -12963,32 +12972,6 @@ document.addEventListener('click', (ev) => {
   }
 });
 
-(function init() {
-  lockInspectAndContextMenu();
-  lockMobileZoom();
-  const savedTheme = localStorage.getItem(THEME_KEY) ||
-    (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-  const savedUiStyle = localStorage.getItem(UI_STYLE_KEY) || 'neumorphism';
-  const savedFontSize = isBeta300Active() ? 'small' : (localStorage.getItem('mm_font_size') || 'large');
-  applyTheme(savedTheme);
-  document.querySelectorAll('select option[value="gtavi"]').forEach((opt) => {
-    const v101On = isV101Active();
-    opt.hidden = !v101On;
-    opt.disabled = !v101On;
-  });
-  document.querySelectorAll('select option[value="aurora"]').forEach((opt) => {
-    const v2On = isBeta200Active();
-    opt.hidden = !v2On;
-    opt.disabled = !v2On;
-  });
-  applyUiStyle(savedUiStyle);
-  applyFontSize(savedFontSize);
-  bindRupiahInputs();
-  initAllSearchSelects();
-  applyDynamicMasters();
-  bindEvents();
-  bindReportsAndMoreEvents();
-  bindTourEvents();
 let _txVoiceState = null;
 
 function restoreTxVoiceBtn_(btn) {
@@ -13043,6 +13026,9 @@ async function toggleTxVoiceRecording_(btn, parseTextFn, applyParsedFn) {
     statusEl.classList.toggle('hidden', !visible);
   };
 
+  setStatus('Mengaktifkan mikrofon...');
+  btn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10v4"/><path d="M6 6v12"/><path d="M10 3v18"/><path d="M14 8v8"/><path d="M18 5v14"/><path d="M22 10v4"/></svg><span>Siap...</span>';
+
   const st = {
     active: true,
     cancelled: false,
@@ -13058,31 +13044,14 @@ async function toggleTxVoiceRecording_(btn, parseTextFn, applyParsedFn) {
   };
   _txVoiceState = st;
 
-  if (SpeechCtor) {
-    try {
-      const rec = new SpeechCtor();
-      rec.lang = 'id-ID';
-      rec.continuous = true;
-      rec.interimResults = true;
-      rec.onresult = (ev) => {
-        let txt = '';
-        for (let i = 0; i < ev.results.length; i++) {
-          txt += (ev.results[i][0]?.transcript || '') + ' ';
-        }
-        st.transcript = txt.replace(/\s+/g, ' ').trim();
-        if (st.transcript && st.active) {
-          setStatus(`Terdengar: "${st.transcript}" (tekan Stop jika selesai)`);
-        }
-      };
-      rec.onerror = () => {};
-      rec.start();
-      st.speech = rec;
-    } catch {}
-  }
-
   if (hasMedia) {
     try {
       st.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (st.cancelled) {
+        try { st.stream.getTracks().forEach((tr) => tr.stop()); } catch {}
+        st.stream = null;
+        return;
+      }
       const preferredTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
       let recOpts = {};
       if (typeof MediaRecorder.isTypeSupported === 'function') {
@@ -13116,12 +13085,45 @@ async function toggleTxVoiceRecording_(btn, parseTextFn, applyParsedFn) {
         try { st.stream.getTracks().forEach((tr) => tr.stop()); } catch {}
         st.stream = null;
       }
-      if (!st.speech) {
+      st.recorder = null;
+      if (!SpeechCtor) {
         _txVoiceState = null;
         restoreTxVoiceBtn_(btn);
-        showToast('Izin mikrofon ditolak atau tidak tersedia.', 'error');
+        const errMsg = micErr?.name === 'NotAllowedError'
+          ? 'Izin mikrofon ditolak. Aktifkan izin mikrofon di pengaturan browser Anda.'
+          : (micErr?.message || 'Mikrofon tidak dapat diakses pada perangkat/browser ini.');
+        setStatus(errMsg);
+        showToast(errMsg, 'error');
         return;
       }
+    }
+  }
+
+  if (!st.recorder && SpeechCtor) {
+    try {
+      const rec = new SpeechCtor();
+      rec.lang = 'id-ID';
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.onresult = (ev) => {
+        let txt = '';
+        for (let i = 0; i < ev.results.length; i++) {
+          txt += (ev.results[i][0]?.transcript || '') + ' ';
+        }
+        st.transcript = txt.replace(/\s+/g, ' ').trim();
+        if (st.transcript && st.active) {
+          setStatus(`Terdengar: "${st.transcript}" (tekan Stop jika selesai)`);
+        }
+      };
+      rec.onerror = () => {};
+      rec.start();
+      st.speech = rec;
+    } catch {
+      _txVoiceState = null;
+      restoreTxVoiceBtn_(btn);
+      setStatus('', false);
+      showToast('Mikrofon atau pengenalan suara gagal dimulai.', 'error');
+      return;
     }
   }
 
@@ -13201,7 +13203,7 @@ async function toggleTxVoiceRecording_(btn, parseTextFn, applyParsedFn) {
         } catch {}
       }
       showToast(err?.message || 'Gagal memproses suara transaksi.', 'error');
-      setStatus('', false);
+      setStatus(err?.message || 'Gagal memproses suara transaksi.');
     } finally {
       restoreTxVoiceBtn_(btn);
     }
@@ -13223,6 +13225,33 @@ async function toggleTxVoiceRecording_(btn, parseTextFn, applyParsedFn) {
     }
   }, 20000);
 }
+
+(function init() {
+  lockInspectAndContextMenu();
+  lockMobileZoom();
+  const savedTheme = localStorage.getItem(THEME_KEY) ||
+    (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const savedUiStyle = localStorage.getItem(UI_STYLE_KEY) || 'neumorphism';
+  const savedFontSize = isBeta300Active() ? 'small' : (localStorage.getItem('mm_font_size') || 'large');
+  applyTheme(savedTheme);
+  document.querySelectorAll('select option[value="gtavi"]').forEach((opt) => {
+    const v101On = isV101Active();
+    opt.hidden = !v101On;
+    opt.disabled = !v101On;
+  });
+  document.querySelectorAll('select option[value="aurora"]').forEach((opt) => {
+    const v2On = isBeta200Active();
+    opt.hidden = !v2On;
+    opt.disabled = !v2On;
+  });
+  applyUiStyle(savedUiStyle);
+  applyFontSize(savedFontSize);
+  bindRupiahInputs();
+  initAllSearchSelects();
+  applyDynamicMasters();
+  bindEvents();
+  bindReportsAndMoreEvents();
+  bindTourEvents();
 
 function bindV3Events_() {
   $('v3-chart-switcher')?.addEventListener('click', (ev) => {
@@ -13330,6 +13359,8 @@ function bindV3Events_() {
   $('btn-tx-date-prev')?.addEventListener('click', () => stepTxModalDate_(-1));
   $('btn-tx-date-next')?.addEventListener('click', () => stepTxModalDate_(1));
   $('tx-date')?.addEventListener('change', () => syncV3TxModalDateLabel_());
+  $('tx-time')?.addEventListener('change', () => syncV3TxModalTimeLabel_());
+  $('tx-time')?.addEventListener('input', () => syncV3TxModalTimeLabel_());
 
   $('btn-v3-tx-date-clear')?.addEventListener('click', () => {
     const inp = $('v3-tx-date-filter');
