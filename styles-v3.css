@@ -22,7 +22,7 @@ html.beta-300-active {
   --muted: var(--v3-muted);
   --primary: var(--v3-primary);
   --border: var(--v3-border);
-  background-color: #8b8ced !important;
+  background-color: var(--v3-bg) !important;
   background-image: none !important;
 }
 
@@ -38,10 +38,11 @@ html.beta-300-active[data-theme="dark"] {
   --v3-border: rgba(139, 141, 248, 0.2);
   --v3-shadow-raised: 6px 6px 16px rgba(2, 6, 23, 0.55), -4px -4px 12px rgba(51, 65, 95, 0.16);
   --v3-shadow-header: 0 12px 28px rgba(2, 6, 23, 0.55);
-  background-color: #363886 !important;
+  background-color: var(--v3-bg) !important;
 }
 
 html.beta-300-active body {
+  min-height: 100dvh;
   background: var(--v3-bg) !important;
   background-image: none !important;
   color: var(--v3-text) !important;
