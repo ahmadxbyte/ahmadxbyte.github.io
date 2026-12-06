@@ -180,13 +180,30 @@ html.beta-300-active .ss-trigger {
 }
 
 html.beta-300-active .subtabs {
+  display: grid !important;
+  align-items: center !important;
   background: var(--v3-surface) !important;
   border: 1px solid var(--v3-border) !important;
   box-shadow: none !important;
   border-radius: 999px !important;
   padding: 4px !important;
+  gap: 4px !important;
+}
+html.beta-300-active #tx-subtabs {
+  grid-template-columns: 0.9fr 1.35fr 0.9fr !important;
+  width: 100% !important;
 }
 html.beta-300-active .subtab-btn {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  width: 100% !important;
+  min-height: 38px !important;
+  padding: 6px 8px !important;
+  font-size: 0.78rem !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
   border-radius: 999px !important;
   box-shadow: none !important;
 }
@@ -213,17 +230,28 @@ html.beta-300-active #app-view:not(.hidden) > .main-content > .topbar {
 }
 
 html.beta-300-active .topbar-row {
-  display: flex !important;
+  display: grid !important;
+  grid-template-columns: 1fr auto 1fr !important;
   align-items: center !important;
-  justify-content: space-between !important;
   gap: 10px !important;
   width: 100%;
 }
 
+html.beta-300-active .topbar-left {
+  justify-self: start !important;
+}
+
 html.beta-300-active .topbar-title-wrap {
-  flex: 1;
+  justify-self: center !important;
   min-width: 0;
   text-align: center;
+}
+
+html.beta-300-active .topbar-right {
+  justify-self: end !important;
+  margin-left: auto !important;
+  display: flex !important;
+  justify-content: flex-end !important;
 }
 
 html.beta-300-active .topbar h2 {
@@ -258,11 +286,11 @@ html.beta-300-active #btn-topbar-support {
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18) !important;
 }
 
-/* Dashboard Hero: Header + Total Saldo Aktif merged inside purple curve on Mobile (Image 1) */
+/* Dashboard Hero: Header + Total Saldo Aktif merged seamlessly inside extended purple curve (no inner card bg) */
 @media (max-width: 899px) {
   html.beta-300-active body.v3-on-dashboard #app-view:not(.hidden) > .main-content > .topbar {
-    padding-bottom: 112px !important;
-    margin-bottom: -94px !important;
+    padding-bottom: 136px !important;
+    margin-bottom: -120px !important;
   }
 }
 
@@ -283,14 +311,31 @@ html.beta-300-active #dash-panel-kas .kpi-card.highlight {
   order: 1;
   position: relative;
   z-index: 2;
-  background: rgba(255, 255, 255, 0.2) !important;
-  border: 1px solid rgba(255, 255, 255, 0.34) !important;
-  box-shadow: 0 8px 22px rgba(62, 64, 170, 0.18) !important;
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   color: #ffffff !important;
-  border-radius: 20px !important;
-  padding: 16px 18px !important;
+  border-radius: 0 !important;
+  padding: 4px 2px 14px !important;
+}
+
+/* Portfolio & Goals Highlight Card (Clear purple bg matching white text) */
+html.beta-300-active #wallets-panel-portfolio .kpi-card.highlight,
+html.beta-300-active #goals-summary .kpi-card.highlight {
+  background: var(--v3-header-grad) !important;
+  color: #ffffff !important;
+  border: none !important;
+  box-shadow: var(--v3-header-shadow) !important;
+}
+html.beta-300-active #wallets-panel-portfolio .kpi-card.highlight .kpi-label,
+html.beta-300-active #wallets-panel-portfolio .kpi-card.highlight .kpi-value,
+html.beta-300-active #wallets-panel-portfolio .kpi-card.highlight .kpi-sub,
+html.beta-300-active #goals-summary .kpi-card.highlight .kpi-label,
+html.beta-300-active #goals-summary .kpi-card.highlight .kpi-value,
+html.beta-300-active #goals-summary .kpi-card.highlight .kpi-sub {
+  color: #ffffff !important;
 }
 
 html.beta-300-active #dash-panel-kas .kpi-card.highlight .kpi-value {
@@ -400,6 +445,22 @@ html.beta-300-active #v3-dash-chart-grid[data-v3-chart-mode="category"] .v3-char
   display: none !important;
 }
 
+/* Keep SVG Cashflow Chart Strictly Inside Card Bounds */
+html.beta-300-active #cashflow-chart {
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 175px !important;
+  padding: 12px !important;
+  overflow: hidden !important;
+}
+html.beta-300-active #cashflow-chart svg {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+}
+
 /* Recent Transactions Card Rows */
 html.beta-300-active #dash-panel-kas > article.panel:last-child {
   grid-column: 1 / -1;
@@ -477,11 +538,83 @@ html.beta-300-active #view-dashboard table.data-table tbody tr td:nth-child(7) {
   font-size: 0.94rem;
 }
 
-/* Transaksi Filters */
-html.beta-300-active .v3-date-filter {
-  max-width: 150px;
+/* Transaksi & Kwitansi Tidy Filter Layout */
+html.beta-300-active #tx-riwayat-toolbar .toolbar-filters,
+html.beta-300-active #doc-panel-archive .toolbar-filters {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+
+html.beta-300-active #tx-search,
+html.beta-300-active #doc-search,
+html.beta-300-active .v3-date-row {
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+}
+
+html.beta-300-active #tx-riwayat-toolbar .toolbar-filters .ss-wrap:last-child {
+  grid-column: 1 / -1 !important;
+}
+
+html.beta-300-active .v3-date-row {
+  display: grid !important;
+  grid-template-columns: 1fr auto auto !important;
+  gap: 8px !important;
+  align-items: center !important;
+}
+
+html.beta-300-active .v3-date-pill-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-height: 40px;
-  padding: 0 10px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--v3-surface-soft);
+  border: 1px solid var(--v3-border);
+  color: var(--v3-text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  overflow: hidden;
+}
+
+html.beta-300-active .v3-date-pill-wrap input[type="date"] {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  opacity: 0 !important;
+  cursor: pointer !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+}
+
+html.beta-300-active .v3-clear-date-btn {
+  min-height: 40px !important;
+  padding: 0 14px !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  border-radius: 14px !important;
+}
+
+html.beta-300-active .v3-refresh-icon-btn {
+  width: 40px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 !important;
+  border-radius: 14px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 40px !important;
+}
+
+html.beta-300-active .atm-stack-wrap {
+  padding-bottom: 28px;
 }
 
 html.beta-300-active .v3-budgets-topbar {
@@ -654,6 +787,8 @@ html.beta-300-active .v3-wallet-card {
     grid-row: 1;
     background: var(--v3-header-grad) !important;
     border: none !important;
+    border-radius: 22px !important;
+    padding: 18px 20px !important;
     box-shadow: var(--v3-header-shadow) !important;
   }
 
