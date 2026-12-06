@@ -2094,12 +2094,21 @@ function getAiProvider() {
   return 'gemini';
 }
 function getAiProviderLabel() {
-  return 'The Hawa';
+  return typeof isBeta300Active === 'function' && isBeta300Active() ? 'Clown 🤡' : 'The Hawa';
+}
+function getAiPersonaParam_() {
+  return typeof isBeta300Active === 'function' && isBeta300Active() ? 'clown' : 'hawa';
 }
 function syncAiProviderLabels() {
   const label = getAiProviderLabel();
+  const v3 = typeof isBeta300Active === 'function' && isBeta300Active();
   const badge = $('ai-provider-badge');
   if (badge) badge.textContent = label;
+  const aiTitle = document.querySelector('#modal-ai-finance .modal-header h3');
+  if (aiTitle) aiTitle.textContent = v3 ? 'Clown 🤡 — Asisten Keuangan Julid' : (typeof t === 'function' ? t('ai.finance.title') : 'Asisten Keuangan Pintar');
+  document.querySelectorAll('[data-i18n="rep.include_ai"]').forEach((el) => {
+    el.textContent = v3 ? 'Sertakan Roasting & Analisa AI Clown 🤡 untuk Bulan Berikutnya' : (typeof t === 'function' ? t('rep.include_ai') : el.textContent);
+  });
 }
 const WALLET_ORDER_KEY = 'mm_wallet_order';
 
@@ -2874,6 +2883,7 @@ async function runAiDailyAnalysis(force = false) {
   try {
     const res = await apiCall('aiAssist', {
       provider,
+      persona: getAiPersonaParam_(),
       mode: 'finance_chat',
       lang: 'id',
       question: prompt,
@@ -3274,6 +3284,41 @@ function renderTalanganPendingCard() {
 let activeTxSubtab = 'riwayat';
 
 function setTxSubtab(tab = 'riwayat') {
+  const v3On = typeof isBeta300Active === 'function' && isBeta300Active();
+  if (v3On) {
+    const allowed = ['riwayat', 'subs', 'receipts'];
+    const nextTab = allowed.includes(tab) ? tab : 'riwayat';
+    activeTxSubtab = nextTab;
+    try { localStorage.setItem('mm_tx_subtab', nextTab); } catch {}
+    const subtabsEl = $('tx-subtabs');
+    if (subtabsEl) {
+      subtabsEl.style.gridTemplateColumns = 'repeat(3, 1fr)';
+      subtabsEl.querySelectorAll('[data-tx-subtab]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.txSubtab === nextTab);
+      });
+    }
+    const host = $('v3-tx-extra-host');
+    const subsPanel = $('doc-panel-subs');
+    const archPanel = $('doc-panel-archive');
+    if (host && subsPanel && subsPanel.parentNode !== host) host.appendChild(subsPanel);
+    if (host && archPanel && archPanel.parentNode !== host) host.appendChild(archPanel);
+    if ($('tx-riwayat-toolbar')) {
+      $('tx-riwayat-toolbar').hidden = nextTab !== 'riwayat';
+      $('tx-riwayat-toolbar').classList.toggle('hidden', nextTab !== 'riwayat');
+    }
+    if ($('tx-table-panel')) {
+      $('tx-table-panel').hidden = nextTab !== 'riwayat';
+      $('tx-table-panel').classList.toggle('hidden', nextTab !== 'riwayat');
+    }
+    if (subsPanel) subsPanel.classList.toggle('hidden', nextTab !== 'subs');
+    if (archPanel) archPanel.classList.toggle('hidden', nextTab !== 'receipts');
+    if ($('tx-talangan-toolbar-panel')) $('tx-talangan-toolbar-panel').classList.add('hidden');
+    if ($('tx-talangan-history-panel')) $('tx-talangan-history-panel').classList.add('hidden');
+    if ($('talangan-pending-card')) $('talangan-pending-card').classList.add('hidden');
+    if (nextTab === 'receipts' && typeof renderDocuments === 'function') renderDocuments();
+    if (nextTab === 'subs' && typeof renderSubscriptions === 'function') renderSubscriptions();
+    return;
+  }
   const betaOn = isBeta102Active() && getTierRank() >= 2;
   const nextTab = betaOn && tab === 'talangan' ? 'talangan' : 'riwayat';
   activeTxSubtab = nextTab;
@@ -4514,10 +4559,58 @@ function stopTxCamera() {
   if (video) video.srcObject = null;
 }
 
+let _v3LastBgReloadTs = 0;
+
+function syncV3LayoutBindings_() {
+  const v3On = typeof isBeta300Active === 'function' && isBeta300Active();
+  if (!v3On) return;
+  const hostTx = $('v3-tx-extra-host');
+  const subsPanel = $('doc-panel-subs');
+  const archPanel = $('doc-panel-archive');
+  if (hostTx && subsPanel && subsPanel.parentNode !== hostTx) hostTx.appendChild(subsPanel);
+  if (hostTx && archPanel && archPanel.parentNode !== hostTx) hostTx.appendChild(archPanel);
+  const hostRep = $('v3-settings-reports-host');
+  const repGrid = document.querySelector('#view-reports > .rep-grid');
+  if (hostRep && repGrid && repGrid.parentNode !== hostRep) hostRep.appendChild(repGrid);
+}
+
 function switchView(viewName) {
   if (!viewName || !$(`view-${viewName}`)) return;
+  const v3On = typeof isBeta300Active === 'function' && isBeta300Active();
   state.currentView = viewName;
   localStorage.setItem(ACTIVE_VIEW_KEY, viewName);
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.classList.toggle('v3-on-dashboard', v3On && viewName === 'dashboard');
+  }
+  if (v3On) {
+    syncV3LayoutBindings_();
+    if (viewName === 'dashboard') {
+      state.selectedDate = '';
+      state.selectedMonth = new Date().toISOString().slice(0, 7);
+      if (typeof renderDashboard === 'function') renderDashboard();
+    } else if (viewName === 'transactions') {
+      const df = $('v3-tx-date-filter');
+      if (df) state.selectedDate = df.value || '';
+      if (typeof setTxSubtab === 'function') setTxSubtab(activeTxSubtab || 'riwayat');
+      if (typeof renderTransactions === 'function') renderTransactions();
+    } else if (viewName === 'settings') {
+      const activeSetTab = document.querySelector('#v3-settings-tabs [data-v3-settab].active')?.dataset.v3Settab || 'profile';
+      const isRep = activeSetTab === 'reports';
+      document.querySelector('#view-settings > .settings-grid')?.classList.toggle('hidden', isRep);
+      $('v3-settings-reports-host')?.classList.toggle('hidden', !isRep);
+      if (isRep) {
+        if (typeof renderReportsView === 'function') renderReportsView();
+        if (typeof loadReportPrefs === 'function') loadReportPrefs();
+      }
+    }
+    if (!_isEnteringApp && !isDemoPreview() && state.token && navigator.onLine) {
+      const nowTs = Date.now();
+      if (nowTs - _v3LastBgReloadTs > 8000 && typeof loadAllData === 'function') {
+        _v3LastBgReloadTs = nowTs;
+        loadAllData(false, true).catch(() => {});
+      }
+    }
+  }
   try {
     if (!isAdminRouteActive() && window.location.hash !== `#${viewName}`) {
       history.replaceState(null, '', `#${viewName}`);
@@ -8537,6 +8630,7 @@ function syncBetaUiClass() {
     document.documentElement.classList.toggle('beta-200-active', isBeta200Active() && !v3On);
     document.documentElement.classList.toggle('beta-300-active', v3On);
     if (v3On && typeof applyFontSize === 'function') applyFontSize('small');
+    if (typeof syncAiProviderLabels === 'function') syncAiProviderLabels();
     syncLiquidDockGate_();
     applyTheme(localStorage.getItem(THEME_KEY) || 'light');
     if (typeof syncIhsgCards_ === 'function') syncIhsgCards_();
@@ -10277,13 +10371,19 @@ function simulateDemoAiAssist(payload) {
     };
   }
   if (mode === 'portfolio_review') {
+    const isV3 = typeof isBeta300Active === 'function' && isBeta300Active();
     return {
-      reply: '• Alokasi portofolio cukup berimbang antara aset rendah risiko (RDPU) dan aset bertumbuh (Stockbit & Crypto).\n• RDPU memberi bantalan likuiditas yang aman untuk dana darurat.\n• Pertahankan DCA bulanan secara disiplin dan evaluasi ulang bobot Crypto jika melebihi 20% total aset.\n\n(Simulasi Demo Preview — pada akun aktif, analisa dihitung langsung oleh The Hawa)',
+      reply: isV3
+        ? '• Hmph, portofolio lo masih aman-aman aja sih... jangan geer dulu, gue cuma cek fakta!\n• RDPU lumayan buat jaga napas biar lo gak panik pas pasar merah.\n• Jangan serakah taruh Crypto kegedean (>20%), nanti nangis di pojokan.\n\n(Mode Demo Preview — pada akun aktif, analisa dihitung langsung oleh Clown 🤡)'
+        : '• Alokasi portofolio cukup berimbang antara aset rendah risiko (RDPU) dan aset bertumbuh (Stockbit & Crypto).\n• RDPU memberi bantalan likuiditas yang aman untuk dana darurat.\n• Pertahankan DCA bulanan secara disiplin dan evaluasi ulang bobot Crypto jika melebihi 20% total aset.\n\n(Simulasi Demo Preview — pada akun aktif, analisa dihitung langsung oleh The Hawa)',
       remaining: 15,
     };
   }
+  const isV3 = typeof isBeta300Active === 'function' && isBeta300Active();
   return {
-    reply: '• Arus kas bulan ini sehat dengan Saving Rate positif dan rasio dana darurat mendekati target 6 bulan.\n• 3 pos terbesar masih di Makan & Minum, Belanja Harian, dan Tagihan — sisihkan tabungan di awal bulan agar lebih konsisten.\n• Pertahankan pengeluaran harian di bawah batas rata-rata untuk menjaga status Hemat.\n\n(Simulasi Demo Preview — pada akun aktif, jawaban dihasilkan langsung oleh The Hawa)',
+    reply: isV3
+      ? '• Cek lagi pengeluaran jajan lo bulan ini — masih untung pemasukan belum jebol, jangan kepedean dulu!\n• 3 pos paling boros ada di Makan & Minum, Belanja Harian, sama Tagihan — sisihin tabungan di awal gajian biar gak habis duluan.\n• Pertahanin terus batas harian, hmph... bukan berarti gue muji lo ya!\n\n(Mode Demo Preview — pada akun aktif, roasting/analisa dihasilkan oleh Clown 🤡)'
+      : '• Arus kas bulan ini sehat dengan Saving Rate positif dan rasio dana darurat mendekati target 6 bulan.\n• 3 pos terbesar masih di Makan & Minum, Belanja Harian, dan Tagihan — sisihkan tabungan di awal bulan agar lebih konsisten.\n• Pertahankan pengeluaran harian di bawah batas rata-rata untuk menjaga status Hemat.\n\n(Simulasi Demo Preview — pada akun aktif, jawaban dihasilkan langsung oleh The Hawa)',
     remaining: 15,
   };
 }
@@ -10438,6 +10538,7 @@ function bindSmartFeatureHandlers() {
       try {
         const res = await apiCall('aiAssist', {
           provider: getAiProvider(),
+          persona: getAiPersonaParam_(),
           mode: 'finance_chat',
           lang: typeof getEffectiveLang === 'function' ? getEffectiveLang() : 'id',
           question: q,
@@ -10504,6 +10605,7 @@ function bindSmartFeatureHandlers() {
       try {
         const res = await apiCall('aiAssist', {
           provider: getAiProvider(),
+          persona: getAiPersonaParam_(),
           mode: 'portfolio_review',
           lang: typeof getEffectiveLang === 'function' ? getEffectiveLang() : 'id',
           context: { currency: state.user?.currency || 'IDR', market: activeMarketTab, portfolios: items },
@@ -11323,8 +11425,10 @@ async function loadReportPrefs() {
     if ($('rep-auto-enabled')) $('rep-auto-enabled').checked = pref.enabled === true;
     if ($('rep-auto-email')) $('rep-auto-email').value = pref.email || state.user?.email || '';
     if ($('rep-auto-ai')) $('rep-auto-ai').checked = pref.include_ai !== false;
+    if ($('rep-auto-day') && pref.auto_day) $('rep-auto-day').value = String(pref.auto_day);
     if ($('rep-auto-badge')) {
-      $('rep-auto-badge').textContent = pref.enabled ? 'Aktif (Tgl 1)' : 'Nonaktif';
+      const d = Number(pref.auto_day || 1);
+      $('rep-auto-badge').textContent = pref.enabled ? `Aktif (Tgl ${d})` : 'Nonaktif';
       $('rep-auto-badge').className = `badge ${pref.enabled ? 'income' : 'neutral'}`;
     }
   } catch {}
@@ -11335,15 +11439,17 @@ async function saveReportPrefs(btn) {
   const enabled = $('rep-auto-enabled')?.checked === true;
   const email = ($('rep-auto-email')?.value || state.user?.email || '').trim();
   const include_ai = $('rep-auto-ai')?.checked !== false;
+  const auto_day = Math.min(31, Math.max(1, parseInt($('rep-auto-day')?.value || '1', 10) || 1));
   if (!email) return showToast('Masukkan email penerima terlebih dahulu.', 'error');
   await withSubmitLock(btn, 'Menyimpan...', async () => {
     try {
-      const saved = await apiCall('saveReportPrefs', { enabled, email, include_ai });
+      const saved = await apiCall('saveReportPrefs', { enabled, email, include_ai, auto_day, persona: getAiPersonaParam_() });
       if ($('rep-auto-badge')) {
-        $('rep-auto-badge').textContent = saved.enabled ? 'Aktif (Tgl 1)' : 'Nonaktif';
+        const d = Number(saved.auto_day || auto_day || 1);
+        $('rep-auto-badge').textContent = saved.enabled ? `Aktif (Tgl ${d})` : 'Nonaktif';
         $('rep-auto-badge').className = `badge ${saved.enabled ? 'income' : 'neutral'}`;
       }
-      showToast('Pengaturan laporan otomatis tanggal 1 disimpan.', 'success');
+      showToast(`Pengaturan laporan otomatis tanggal ${auto_day} disimpan.`, 'success');
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -11365,6 +11471,7 @@ async function sendReportByEmail(btn) {
         try {
           const aiRes = await apiCall('aiAssist', {
             provider: getAiProvider(),
+            persona: getAiPersonaParam_(),
             mode: 'finance_chat',
             lang: typeof currentLang !== 'undefined' ? currentLang : 'id',
             question: 'Berikan ucapan singkat yang menyemangati dan 4 poin analisa + saran keuangan untuk bulan berikutnya berdasarkan laporan periode ini.',
@@ -12801,7 +12908,63 @@ document.addEventListener('click', (ev) => {
   bindEvents();
   bindReportsAndMoreEvents();
   bindTourEvents();
+function bindV3Events_() {
+  $('v3-chart-switcher')?.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('[data-v3-dash-chart]');
+    if (!btn) return;
+    const mode = btn.dataset.v3DashChart === 'category' ? 'category' : 'cashflow';
+    const grid = $('v3-dash-chart-grid');
+    if (grid) grid.setAttribute('data-v3-chart-mode', mode);
+    $('v3-chart-switcher')?.querySelectorAll('[data-v3-dash-chart]').forEach((b) => {
+      b.classList.toggle('active', b === btn);
+    });
+  });
+
+  $('v3-settings-tabs')?.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('[data-v3-settab]');
+    if (!btn) return;
+    const tab = btn.dataset.v3Settab === 'reports' ? 'reports' : 'profile';
+    $('v3-settings-tabs')?.querySelectorAll('[data-v3-settab]').forEach((b) => {
+      b.classList.toggle('active', b === btn);
+    });
+    const isRep = tab === 'reports';
+    document.querySelector('#view-settings > .settings-grid')?.classList.toggle('hidden', isRep);
+    $('v3-settings-reports-host')?.classList.toggle('hidden', !isRep);
+    if (isRep) {
+      if (typeof syncV3LayoutBindings_ === 'function') syncV3LayoutBindings_();
+      if (typeof renderReportsView === 'function') renderReportsView();
+      if (typeof loadReportPrefs === 'function') loadReportPrefs();
+    }
+  });
+
+  $('v3-tx-date-filter')?.addEventListener('change', (ev) => {
+    state.selectedDate = ev.target.value || '';
+    if (typeof renderTransactions === 'function') renderTransactions();
+  });
+
+  $('v3-doc-date-filter')?.addEventListener('change', (ev) => {
+    state.selectedDate = ev.target.value || '';
+    if (typeof renderDocuments === 'function') renderDocuments();
+  });
+
+  const handleSilentRefresh = async (btn) => {
+    if (!btn) return;
+    btn.disabled = true;
+    try {
+      await loadAllData(false, true);
+      showToast('Data diperbarui.', 'success');
+    } catch (err) {
+      showToast(err?.message || 'Gagal memuat ulang data.', 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  };
+  $('btn-v3-tx-refresh')?.addEventListener('click', (e) => handleSilentRefresh(e.currentTarget));
+  $('btn-v3-doc-refresh')?.addEventListener('click', (e) => handleSilentRefresh(e.currentTarget));
+}
+
   bindBiometricAndOfflineEvents();
+  bindV3Events_();
   $('talangan-search')?.addEventListener('input', () => renderTalanganHistoryTable());
   initPwaInstallPrompt();
   bindAdminEvents();

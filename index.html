@@ -39,10 +39,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="styles.css?v=20261206r99"/>
-    <link rel="stylesheet" href="styles-v2.css?v=20261206r99"/>
-    <link rel="stylesheet" href="styles-v3.css?v=20261206r99"/>
-    <style>html:not(.beta-200-active) .v2-label,html:not(.beta-200-active) .v2-only-flex,html:not(.beta-200-active) .v2-only-grid,html:not(.beta-200-active) .v2-only-inline-flex,html:not(.beta-200-active) .v2-dock-pill-btn,html:not(.beta-200-active) .v2-dock-settings-circle,html:not(.beta-300-active) .v3-only-grid,html:not(.beta-300-active) .v3-only-block,html.mm-has-session #auth-view{display:none!important}</style>
+    <link rel="stylesheet" href="styles.css?v=20261206r100"/>
+    <link rel="stylesheet" href="styles-v2.css?v=20261206r100"/>
+    <link rel="stylesheet" href="styles-v3.css?v=20261206r100"/>
+    <style>html:not(.beta-200-active) .v2-label,html:not(.beta-200-active) .v2-only-flex,html:not(.beta-200-active) .v2-only-grid,html:not(.beta-200-active) .v2-only-inline-flex,html:not(.beta-200-active) .v2-dock-pill-btn,html:not(.beta-200-active) .v2-dock-settings-circle,html:not(.beta-300-active) .v3-only-grid,html:not(.beta-300-active) .v3-only-block,html:not(.beta-300-active) .v3-only-flex,html:not(.beta-300-active) .v3-only-inline-flex,html:not(.beta-300-active) .v3-label,html.mm-has-session #auth-view{display:none!important}</style>
     <script>try{var rt=document.documentElement;var th=localStorage.getItem('mm_theme');if(th==='dark'||th==='light')rt.setAttribute('data-theme',th);var ui=localStorage.getItem('mm_ui_style');if(ui)rt.setAttribute('data-ui-style',ui);if(localStorage.getItem('mm_auth_token')&&localStorage.getItem('mm_auth_user')&&location.search.indexOf('adminLogin')===-1){rt.classList.add('mm-has-session');}}catch(e){}</script>
   </head>
   <body>
@@ -326,17 +326,11 @@
             </div>
 
             <div id="v3-quick-tiles" class="v3-quick-tiles v3-only-grid">
-              <button type="button" class="v3-quick-tile" onclick="document.getElementById('btn-v2-dash-add-tx')?.click()">
+              <button type="button" class="v3-quick-tile" id="btn-v3-tile-tx" onclick="document.getElementById('btn-v2-dash-add-tx')?.click()">
                 <div class="v3-quick-tile-box">
-                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                 </div>
-                <span data-i18n="dash.action.add">Catat</span>
-              </button>
-              <button type="button" class="v3-quick-tile" onclick="document.getElementById('btn-v2-dash-scan')?.click()">
-                <div class="v3-quick-tile-box">
-                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M20 16v2a2 2 0 0 1-2 2h-2"/><path d="M8 20H6a2 2 0 0 1-2-2v-2"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                </div>
-                <span data-i18n="dash.action.scan">Scan</span>
+                <span>Catat &amp; Scan</span>
               </button>
               <button type="button" class="v3-quick-tile" data-jump-view="wallets">
                 <div class="v3-quick-tile-box">
@@ -344,29 +338,20 @@
                 </div>
                 <span data-i18n="dock.wallets">Dompet</span>
               </button>
+              <button type="button" class="v3-quick-tile" data-jump-view="budgets">
+                <div class="v3-quick-tile-box">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9"/><path d="M12 3v9l6.36 3.64"/></svg>
+                </div>
+                <span data-i18n="dock.plans">Rencana</span>
+              </button>
             </div>
 
-            <article id="v3-gauge-card" class="panel v3-gauge-card v3-only-block">
-              <div id="v3-gauge-ring" class="v3-gauge-ring" style="--pct:0">
-                <div class="v3-gauge-center">
-                  <strong id="v3-gauge-pct">0%</strong>
-                  <span id="v3-gauge-sub">Rasio Pengeluaran</span>
-                </div>
+            <div class="dashboard-grid" id="v3-dash-chart-grid" data-v3-chart-mode="cashflow">
+              <div id="v3-chart-switcher" class="subtabs v3-only-grid" style="grid-template-columns:1fr 1fr">
+                <button type="button" class="subtab-btn active" data-v3-dash-chart="cashflow">Arus Kas</button>
+                <button type="button" class="subtab-btn" data-v3-dash-chart="category">Kategori</button>
               </div>
-              <div class="v3-gauge-pair">
-                <div class="v3-gauge-stat">
-                  <span data-i18n="dash.kpi.net">Arus Kas Bersih</span>
-                  <strong id="v3-gauge-net" class="mono">Rp 0</strong>
-                </div>
-                <div class="v3-gauge-stat alt">
-                  <span data-i18n="dash.kpi.daily_status">Analisa Harian</span>
-                  <strong id="v3-gauge-daily">Hemat</strong>
-                </div>
-              </div>
-            </article>
-
-            <div class="dashboard-grid">
-              <article class="panel" data-kpi-detail="cashflow" style="cursor:pointer" title="Klik untuk rincian tren arus kas 6 bulan">
+              <article class="panel v3-chart-panel-cf" data-kpi-detail="cashflow" style="cursor:pointer" title="Klik untuk rincian tren arus kas 6 bulan">
                 <div class="panel-header">
                   <h3 data-i18n="dash.chart.cashflow">Tren Arus Kas (6 Bulan Terakhir)</h3>
                   <div class="legend">
@@ -377,7 +362,7 @@
                 <div id="cashflow-chart" class="chart-bars"></div>
               </article>
 
-              <article class="panel" data-kpi-detail="category" style="cursor:pointer" title="Klik untuk rincian pengeluaran per kategori">
+              <article class="panel v3-chart-panel-cat" data-kpi-detail="category" style="cursor:pointer" title="Klik untuk rincian pengeluaran per kategori">
                 <div class="panel-header">
                   <h3 data-i18n="dash.chart.category">Diagram Pengeluaran per Kategori</h3>
                 </div>
@@ -437,11 +422,17 @@
               <span class="v1-label" data-i18n="tx.tab.talangan">Talangan</span><span class="v2-label" data-i18n="tx.tab.loan">Pinjaman</span>
               <span id="talangan-tab-badge" class="nav-count-badge inline hidden" hidden>0</span>
             </button>
-            <button type="button" class="subtab-btn" data-view="documents" data-jump-view="documents"><span class="v1-label" data-i18n="tx.tab.receipts_subs">Kwitansi &amp; Langganan</span><span class="v2-label" data-i18n="tx.tab.receipts">Kwitansi</span></button>
+            <button type="button" class="subtab-btn v3-only-flex" data-tx-subtab="subs">Langganan Bersama</button>
+            <button type="button" class="subtab-btn v3-only-flex" data-tx-subtab="receipts">Kwitansi</button>
+            <button type="button" class="subtab-btn v3-hide-subtab" data-view="documents" data-jump-view="documents"><span class="v1-label" data-i18n="tx.tab.receipts_subs">Kwitansi &amp; Langganan</span><span class="v2-label" data-i18n="tx.tab.receipts">Kwitansi</span></button>
           </div>
           <div id="tx-riwayat-toolbar" class="toolbar">
             <div class="toolbar-filters">
               <input type="search" id="tx-search" data-i18n-placeholder="tx.search" placeholder="Cari transaksi / catatan..."/>
+              <input type="date" id="v3-tx-date-filter" class="v3-only-inline-flex v3-date-filter" title="Filter Tanggal"/>
+              <button type="button" id="btn-v3-tx-refresh" class="btn btn-outline v3-only-inline-flex" aria-label="Refresh Data" title="Refresh Data">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+              </button>
               <div id="v2-tx-quick-bar" class="v2-only-flex v2-tx-quick-bar">
                 <button type="button" id="btn-v2-tx-filter" class="btn btn-outline" data-i18n="tx.btn.filter">Filter</button>
                 <button type="button" id="btn-v2-tx-export" class="btn btn-outline" data-i18n="tx.btn.export">Ekspor</button>
@@ -536,6 +527,7 @@
               </table>
             </div>
           </article>
+          <div id="v3-tx-extra-host"></div>
         </section>
 
         <!-- VIEW: WALLETS -->
@@ -646,6 +638,12 @@
 
         <!-- VIEW: BUDGETS -->
         <section id="view-budgets" class="view-section hidden">
+          <div class="v3-budgets-topbar v3-only-flex">
+            <button type="button" class="btn btn-outline" data-jump-view="dashboard">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+              <span>Kembali</span>
+            </button>
+          </div>
           <div class="subtabs" role="tablist">
             <button type="button" class="subtab-btn active" data-budget-tab="limit" data-i18n="budgets.tab.limit">Anggaran Bulanan</button>
             <button type="button" class="subtab-btn" data-budget-tab="goals" data-i18n="budgets.tab.goals">Tabungan</button>
@@ -706,6 +704,10 @@
             <div class="toolbar">
               <div class="toolbar-filters">
                 <input type="search" id="doc-search" data-i18n-placeholder="docs.search" placeholder="Cari nama dokumen / catatan..."/>
+                <input type="date" id="v3-doc-date-filter" class="v3-only-inline-flex v3-date-filter" title="Filter Tanggal"/>
+                <button type="button" id="btn-v3-doc-refresh" class="btn btn-outline v3-only-inline-flex" aria-label="Refresh Kwitansi" title="Refresh Kwitansi">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                </button>
                 <select id="doc-filter-type" data-searchable="true">
                   <option value="all" data-i18n="docs.filter.all">Semua Jenis</option>
                   <option value="kwitansi" data-i18n="docs.filter.receipt">Bukti Kwitansi</option>
@@ -809,8 +811,24 @@
               </p>
               <label class="rep-check-item" style="margin-bottom:10px">
                 <input type="checkbox" id="rep-auto-enabled"/>
-                <span><strong>Aktifkan kirim otomatis tiap tanggal 1</strong></span>
+                <span><strong>Aktifkan kirim otomatis sesuai tanggal pilihan</strong></span>
               </label>
+              <div class="field v3-only-block" style="margin-bottom:10px">
+                <label for="rep-auto-day">Tanggal Kirim Otomatis (Tiap Bulan)</label>
+                <select id="rep-auto-day" data-searchable="false">
+                  <option value="1">Tanggal 1</option>
+                  <option value="2">Tanggal 2</option>
+                  <option value="3">Tanggal 3</option>
+                  <option value="4">Tanggal 4</option>
+                  <option value="5">Tanggal 5</option>
+                  <option value="10">Tanggal 10</option>
+                  <option value="15">Tanggal 15</option>
+                  <option value="20">Tanggal 20</option>
+                  <option value="25">Tanggal 25</option>
+                  <option value="28">Tanggal 28</option>
+                  <option value="31">Akhir Bulan (Tgl 28-31)</option>
+                </select>
+              </div>
               <div class="field" style="margin-bottom:10px">
                 <label for="rep-auto-email" data-i18n="rep.auto_email">Email Penerima Otomatis</label>
                 <input type="email" id="rep-auto-email" placeholder="email@contoh.com"/>
@@ -826,6 +844,11 @@
 
         <!-- VIEW: SETTINGS -->
         <section id="view-settings" class="view-section hidden">
+          <div id="v3-settings-tabs" class="subtabs v3-only-grid" role="tablist" style="grid-template-columns:1fr 1fr;margin-bottom:14px">
+            <button type="button" class="subtab-btn active" data-v3-settab="profile">Profile</button>
+            <button type="button" class="subtab-btn" data-v3-settab="reports">Laporan</button>
+          </div>
+          <div id="v3-settings-reports-host" class="hidden"></div>
           <div id="v2-settings-quick-hub" class="v2-settings-hub v2-only-grid">
             <button type="button" id="btn-v2-settings-support" class="panel v2-hub-card">
               <div class="v2-hub-icon">
@@ -1148,7 +1171,7 @@
         </button>
         <button type="button" class="bottom-nav-btn" data-view="transactions" style="position:relative">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-          <span class="v1-label" data-i18n="nav.transactions">Mutasi</span><span class="v2-label" data-i18n="dock.notes">Catatan</span>
+          <span class="v1-label" data-i18n="nav.transactions">Mutasi</span><span class="v2-label" data-i18n="dock.notes">Catatan</span><span class="v3-label">Transaksi</span>
           <span id="nav-talangan-badge-dock" class="nav-count-badge dock hidden" hidden>0</span>
         </button>
         <button type="button" id="btn-mobile-fab-tx" class="bottom-nav-add" aria-label="Scan / Catat Transaksi">
@@ -1163,7 +1186,7 @@
         <span id="dock-app-version" class="bottom-nav-version" aria-hidden="true">v1.0.0</span>
         <button type="button" class="bottom-nav-btn" data-view="wallets">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
-          <span class="v1-label" data-i18n="nav.wallets_short">Aset</span><span class="v2-label" data-i18n="dock.wallets">Dompet</span>
+          <span class="v1-label" data-i18n="nav.wallets_short">Aset</span><span class="v2-label" data-i18n="dock.wallets">Dompet</span><span class="v3-label">Dompet</span>
         </button>
         <button type="button" id="btn-mobile-budgets-v2" class="bottom-nav-btn v2-dock-pill-btn" data-view="budgets">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9"/><path d="M12 3v9l6.36 3.64"/></svg>
@@ -1176,7 +1199,7 @@
         </button>
         <button type="button" id="btn-mobile-settings-v2" class="bottom-nav-btn v2-dock-settings-circle" data-view="settings" aria-label="Pengaturan">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          <span data-i18n="dock.settings">Atur</span>
+          <span class="v2-label v1-label" data-i18n="dock.settings">Atur</span><span class="v3-label">Pengaturan</span>
           <span id="nav-support-badge-v2" class="nav-count-badge dock hidden" hidden>0</span>
         </button>
       </nav>
