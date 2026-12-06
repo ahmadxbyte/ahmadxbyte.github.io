@@ -2000,3 +2000,97 @@ html.beta-300-active .v3-loader-bars span:nth-child(5) { animation-delay: 0.48s;
   0%, 100% { transform: scaleY(0.32); opacity: 0.45; }
   50% { transform: scaleY(1); opacity: 1; }
 }
+
+/* v4.0.0-beta.1 Paket Family Workspace */
+html.beta-400-active #v4-mode-switcher {
+  margin-bottom: 12px !important;
+}
+html.beta-400-active #v4-family-workspace.hidden,
+html.beta-400-active #v4-fam-setup-card.hidden,
+html.beta-400-active #v4-fam-active-wrap.hidden,
+html.beta-400-active .v4-fam-inline-form.hidden {
+  display: none !important;
+}
+html.beta-400-active .v4-fam-active-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+html.beta-400-active .v4-fam-hero {
+  background: var(--v3-header-grad) !important;
+  color: #ffffff !important;
+  border: none !important;
+  box-shadow: var(--v3-header-shadow) !important;
+}
+html.beta-400-active .v4-fam-hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+html.beta-400-active .v4-fam-code-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  font-weight: 800;
+  font-size: 0.82rem;
+}
+html.beta-400-active .v4-fam-members-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+html.beta-400-active .v4-fam-member-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+html.beta-400-active .v4-fam-inline-form {
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--v3-surface-soft);
+  border: 1px solid var(--v3-border);
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+html.beta-400-active .v4-fam-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+html.beta-400-active .v4-fam-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--v3-surface-soft);
+  border: 1px solid var(--v3-border);
+}
+html.beta-400-active .v4-fam-item-meta {
+  font-size: 0.75rem;
+  color: var(--v3-muted);
+  margin-top: 2px;
+}
+html.beta-400-active .v4-fam-wallets-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+}
+html.beta-400-active .v4-fam-wallet-card {
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--v3-tile-tint);
+  color: #ffffff;
+}

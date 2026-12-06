@@ -123,6 +123,9 @@ const state = {
   sharedGoals: [],
   sharedGoalDeposits: [],
   sharedGoalInvites: [],
+  familyGroup: null,
+  familyData: { group: null, wallets: [], transactions: [], bills: [] },
+  v4Mode: localStorage.getItem('mm_v4_mode') || 'personal',
   notifications: [],
   assets: [],
   assetQuotes: JSON.parse(localStorage.getItem('mm_asset_quotes_v1') || '{}'),
@@ -1725,6 +1728,7 @@ const TIER_LIMITS = {
   small: { rank: 1, maxWallets: 3, label: 'PAKET SMALL' },
   medium: { rank: 2, maxWallets: 5, label: 'PAKET MEDIUM' },
   extra: { rank: 3, maxWallets: 10, label: 'PAKET EXTRA' },
+  family: { rank: 4, maxWallets: 15, label: 'PAKET FAMILY' },
 };
 
 function getUserTier() {
@@ -1741,6 +1745,7 @@ const DEFAULT_PRICING = {
   small: { price: 79000, promo_price: 0, promo_label: '', max_wallets: 3 },
   medium: { price: 149000, promo_price: 0, promo_label: 'POPULER', max_wallets: 5 },
   extra: { price: 249000, promo_price: 0, promo_label: 'LENGKAP', max_wallets: 10 },
+  family: { price: 399000, promo_price: 0, promo_label: 'KELUARGA', max_wallets: 15 },
 };
 
 let currentPricing = JSON.parse(localStorage.getItem('mm_pricing_cache') || 'null') || DEFAULT_PRICING;
@@ -1813,6 +1818,20 @@ function renderPricingShowcase() {
         'Patungan & Tabungan Bersama (Hingga 10 teman + Notifikasi HP)',
       ],
     },
+    ...(typeof isBeta400Active === 'function' && isBeta400Active() ? [{
+      key: 'family',
+      name: 'Paket Family',
+      duration: '12 + 6 Bulan (18 Bulan) • Maks 5 User',
+      isExtra: true,
+      features: [
+        'Semua fitur lengkap Paket Extra di Mode Pribadi',
+        `Maksimal ${getPricingForTier('family').max_wallets} Dompet / Rekening`,
+        'Mode Keluarga (Sinkronisasi Pasutri / Keluarga hingga 5 User)',
+        'Tagihan Keluarga Anti Double-Bayar (Status Lunas oleh Siapa)',
+        'Dompet Bersama & Catatan Kas Keluarga Real-time',
+        'Notifikasi Otomatis ke Anggota saat Tagihan / Transaksi Dicatat',
+      ],
+    }] : []),
   ];
 
   grid.innerHTML = tiers.map((t) => {
@@ -2215,7 +2234,9 @@ function applyAllData_(data, persistProfile = true) {
   state.sharedGoals = data.shared_goals || [];
   state.sharedGoalDeposits = data.shared_goal_deposits || [];
   state.sharedGoalInvites = data.shared_goal_invites || [];
+  state.familyGroup = data.family_group || null;
   state.notifications = data.notifications || [];
+  if (typeof syncV4ModeSwitcher_ === 'function') syncV4ModeSwitcher_();
   updateSupportUnreadBadges(Number(data.unread_support_count || 0));
   state.referral = data.referral || state.referral || null;
   if (persistProfile && data.user) {
@@ -7633,6 +7654,7 @@ function renderAdminDashboard() {
     ['small', 'sml'],
     ['medium', 'med'],
     ['extra', 'ext'],
+    ['family', 'fam'],
   ];
   mapTierInputs.forEach(([k, suf]) => {
     const cfg = p[k] || DEFAULT_PRICING[k];
@@ -8307,6 +8329,12 @@ function bindAdminEvents() {
               promo_label: $('adm-label-ext').value.trim(),
               max_wallets: Math.max(1, Number($('adm-wallets-ext').value || 10)),
             },
+            family: {
+              price: parseRupiah($('adm-price-fam')?.value || 399000),
+              promo_price: parseRupiah($('adm-promo-fam')?.value || 0),
+              promo_label: ($('adm-label-fam')?.value || '').trim(),
+              max_wallets: Math.max(1, Number($('adm-wallets-fam')?.value || 15)),
+            },
             masters: currentPricing.masters || DEFAULT_MASTERS,
           };
           const res = await apiCall('adminSavePricing', { admin_key: adminKeySession, pricing });
@@ -8709,6 +8737,10 @@ function isBeta300Active() {
   return compareSemver(getEffectiveAppVersion(), '3.0.0-beta.1') >= 0;
 }
 
+function isBeta400Active() {
+  return compareSemver(getEffectiveAppVersion(), '4.0.0-beta.1') >= 0;
+}
+
 function sanitizeSafeUrl_(raw) {
   const s = String(raw || '').trim();
   if (!s) return '';
@@ -8793,8 +8825,10 @@ function syncBetaUiClass() {
     document.documentElement.classList.toggle('beta-103-active', isBeta103Active());
     document.documentElement.classList.toggle('beta-103-b2-active', isBeta103b2Active());
     const v3On = isBeta300Active();
+    const v4On = isBeta400Active();
     document.documentElement.classList.toggle('beta-200-active', isBeta200Active() && !v3On);
     document.documentElement.classList.toggle('beta-300-active', v3On);
+    document.documentElement.classList.toggle('beta-400-active', v4On);
     if (v3On && typeof applyFontSize === 'function') applyFontSize('small');
     if (typeof syncAiProviderLabels === 'function') syncAiProviderLabels();
     syncLiquidDockGate_();
@@ -13440,6 +13474,369 @@ function applyV3AccentColor(hexInput) {
   root.style.setProperty('--primary', isDark ? mix(255, 255, 255, 0.38) : hex);
 }
 
+function getV4DemoFamilyData_() {
+  const mKey = (state.selectedMonth || new Date().toISOString().slice(0, 7)).slice(0, 7);
+  return {
+    group: {
+      id: 'fam_demo',
+      name: 'Keluarga Harmonis',
+      invite_code: 'FAM246',
+      max_members: 5,
+      role: 'host',
+      member_profiles: [
+        { id: 'u1', name: state.user?.name || 'Suami (Host)', role: 'host' },
+        { id: 'u2', name: 'Istri', role: 'member' },
+      ],
+    },
+    wallets: [
+      { id: 'fw_1', name: 'Rekening Rumah Tangga', type: 'bank', initial_balance: 8500000, created_by_name: 'Suami' },
+      { id: 'fw_2', name: 'Kas Belanja Tunai', type: 'cash', initial_balance: 1500000, created_by_name: 'Istri' },
+    ],
+    bills: [
+      { id: 'fb_1', title: 'Listrik PLN Pascabayar', category: 'Tagihan & Utilitas', amount: 420000, due_day: 10, last_paid_month: mKey, last_paid_by_name: state.user?.name || 'Suami', last_paid_at: new Date().toISOString() },
+      { id: 'fb_2', title: 'WiFi Rumah', category: 'Tagihan & Utilitas', amount: 350000, due_day: 15, last_paid_month: '', last_paid_by_name: '', last_paid_at: '' },
+    ],
+    transactions: [
+      { id: 'ft_1', type: 'expense', date: new Date().toISOString().slice(0, 10), title: 'Belanja Mingguan Pasar', wallet_id: 'fw_2', amount: 265000, paid_by_name: 'Istri' },
+      { id: 'ft_2', type: 'expense', date: new Date().toISOString().slice(0, 10), title: 'Bayar Listrik PLN Pascabayar', wallet_id: 'fw_1', amount: 420000, paid_by_name: state.user?.name || 'Suami' },
+    ],
+  };
+}
+
+function syncV4ModeSwitcher_() {
+  const sw = $('v4-mode-switcher');
+  const famWrap = $('v4-family-workspace');
+  const kasPanel = $('dash-panel-kas');
+  if (!sw || !famWrap || !kasPanel) return;
+  const v4On = typeof isBeta400Active === 'function' && isBeta400Active();
+  const mode = v4On && state.v4Mode === 'family' ? 'family' : 'personal';
+  sw.querySelectorAll('[data-v4-mode]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.v4Mode === mode);
+  });
+  famWrap.classList.toggle('hidden', !v4On || mode !== 'family');
+  kasPanel.classList.toggle('hidden', v4On && mode === 'family');
+  if (v4On && mode === 'family') renderV4FamilyWorkspace_();
+}
+
+async function loadV4FamilyData_(silent = false) {
+  if (isDemoPreview()) {
+    state.familyData = getV4DemoFamilyData_();
+    state.familyGroup = state.familyData.group;
+    renderV4FamilyWorkspace_();
+    return;
+  }
+  try {
+    const res = await apiCall('getFamilyData', {});
+    state.familyGroup = res.group || null;
+    state.familyData = {
+      group: res.group || null,
+      wallets: res.wallets || [],
+      transactions: res.transactions || [],
+      bills: res.bills || [],
+    };
+    renderV4FamilyWorkspace_();
+  } catch (err) {
+    if (!silent) showToast(err?.message || 'Gagal memuat data Family.', 'error');
+  }
+}
+
+function renderV4FamilyWorkspace_() {
+  const setupCard = $('v4-fam-setup-card');
+  const activeWrap = $('v4-fam-active-wrap');
+  if (!setupCard || !activeWrap) return;
+  if (isDemoPreview() && !state.familyData?.group) {
+    state.familyData = getV4DemoFamilyData_();
+    state.familyGroup = state.familyData.group;
+  }
+  const group = state.familyData?.group || state.familyGroup || null;
+  if (!group) {
+    setupCard.classList.remove('hidden');
+    activeWrap.classList.add('hidden');
+    const isHostTier = getTierRank() >= 4;
+    setupCard.innerHTML = `
+      <h3 style="margin-bottom:6px">Sinkronisasi Keluarga (Maks 5 User)</h3>
+      <p class="muted" style="font-size:0.82rem;margin-bottom:14px">${isHostTier
+        ? 'Buat Grup Keluarga untuk membagikan kode undangan ke pasangan/anggota (maks 5 user), atau gabung ke grup yang sudah ada.'
+        : 'Masukkan kode undangan 6 digit dari pemilik Paket Family untuk mengakses Kas & Tagihan Keluarga.'}</p>
+      ${isHostTier ? `
+        <div class="field-row" style="margin-bottom:12px">
+          <div class="field"><label for="v4-fam-create-name">Nama Grup Keluarga</label><input id="v4-fam-create-name" type="text" placeholder="Contoh: Keluarga Ahmad" value="Keluarga ${escapeHtml(state.user?.name || 'Kami')}"/></div>
+          <div class="field" style="justify-content:flex-end"><button type="button" id="btn-v4-fam-create" class="btn btn-primary">Buat Grup Keluarga</button></div>
+        </div>
+      ` : ''}
+      <div class="field-row">
+        <div class="field"><label for="v4-fam-join-code">Gabung dengan Kode Undangan</label><input id="v4-fam-join-code" type="text" maxlength="6" placeholder="Contoh: ABC123" style="text-transform:uppercase"/></div>
+        <div class="field" style="justify-content:flex-end"><button type="button" id="btn-v4-fam-join" class="btn btn-outline">Gabung Grup</button></div>
+      </div>
+    `;
+    $('btn-v4-fam-create')?.addEventListener('click', async () => {
+      const name = ($('v4-fam-create-name')?.value || '').trim();
+      try {
+        await apiCall('createFamilyGroup', { name });
+        await loadV4FamilyData_();
+        showToast('Grup Keluarga berhasil dibuat!', 'success');
+      } catch (err) { showToast(err?.message || 'Gagal membuat grup.', 'error'); }
+    });
+    $('btn-v4-fam-join')?.addEventListener('click', async () => {
+      const code = ($('v4-fam-join-code')?.value || '').trim().toUpperCase();
+      if (!code) return showToast('Masukkan kode undangan 6 digit.', 'error');
+      try {
+        await apiCall('joinFamilyGroup', { invite_code: code });
+        await loadV4FamilyData_();
+        showToast('Berhasil bergabung ke Grup Keluarga!', 'success');
+      } catch (err) { showToast(err?.message || 'Gagal bergabung.', 'error'); }
+    });
+    return;
+  }
+
+  setupCard.classList.add('hidden');
+  activeWrap.classList.remove('hidden');
+
+  const members = Array.isArray(group.member_profiles) ? group.member_profiles : [];
+  const isHost = group.role === 'host' || group.owner_user_id === state.user?.id;
+  const headerEl = $('v4-fam-header-card');
+  if (headerEl) {
+    headerEl.innerHTML = `
+      <div class="v4-fam-hero-top">
+        <div>
+          <span style="font-size:0.74rem;opacity:0.85;display:block">Buku Kas Keluarga • ${members.length}/${group.max_members || 5} Anggota</span>
+          <strong style="font-size:1.2rem;display:block;margin-top:2px">${escapeHtml(group.name || 'Grup Keluarga')}</strong>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <span class="v4-fam-code-pill">Kode: <strong class="mono">${escapeHtml(group.invite_code || '-')}</strong></span>
+          <button type="button" id="btn-v4-fam-copy-code" class="btn btn-sm" style="background:rgba(255,255,255,0.22);color:#fff;border:1px solid rgba(255,255,255,0.34)">Salin</button>
+          <button type="button" id="btn-v4-fam-refresh" class="btn btn-sm" style="background:rgba(255,255,255,0.22);color:#fff;border:1px solid rgba(255,255,255,0.34)">Sync</button>
+          <button type="button" id="btn-v4-fam-leave" class="btn btn-sm" style="background:rgba(239,68,68,0.28);color:#fff;border:1px solid rgba(252,165,165,0.45)">${isHost ? 'Bubarkan' : 'Keluar'}</button>
+        </div>
+      </div>
+      <div class="v4-fam-members-row">
+        ${members.map((m) => `<span class="v4-fam-member-chip">${escapeHtml(m.name || m.email || 'Anggota')} ${m.role === 'host' ? '(Host)' : ''}</span>`).join('')}
+      </div>
+    `;
+    $('btn-v4-fam-copy-code')?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(group.invite_code || '');
+        showToast(`Kode Family ${group.invite_code} disalin!`, 'success');
+      } catch {
+        showToast(`Kode Family: ${group.invite_code}`, 'info');
+      }
+    });
+    $('btn-v4-fam-refresh')?.addEventListener('click', () => loadV4FamilyData_());
+    $('btn-v4-fam-leave')?.addEventListener('click', async () => {
+      const ok = await confirmAction(isHost ? 'Bubarkan Grup Keluarga?' : 'Keluar dari Grup?', isHost ? 'Semua anggota akan terputus dari sinkronisasi grup ini.' : 'Anda dapat bergabung lagi menggunakan kode baru.');
+      if (!ok) return;
+      try {
+        if (!isDemoPreview()) await apiCall('leaveFamilyGroup', {});
+        state.familyGroup = null;
+        state.familyData = { group: null, wallets: [], transactions: [], bills: [] };
+        renderV4FamilyWorkspace_();
+        showToast(isHost ? 'Grup keluarga dibubarkan.' : 'Keluar dari grup keluarga.', 'success');
+      } catch (err) { showToast(err?.message || 'Gagal memproses.', 'error'); }
+    });
+  }
+
+  const wallets = state.familyData?.wallets || [];
+  const txs = state.familyData?.transactions || [];
+  const bills = state.familyData?.bills || [];
+  const curMonth = (state.selectedMonth || new Date().toISOString().slice(0, 7)).slice(0, 7);
+
+  const billsEl = $('v4-fam-bills-list');
+  if (billsEl) {
+    billsEl.innerHTML = bills.length ? bills.map((b) => {
+      const paidThisMonth = String(b.last_paid_month || '') === curMonth;
+      return `
+        <div class="v4-fam-item">
+          <div style="min-width:0">
+            <strong>${escapeHtml(b.title)}</strong>
+            <div class="v4-fam-item-meta">
+              ${formatBalanceDisplay(Number(b.amount || 0))} • ${paidThisMonth
+                ? `<span class="badge income">Lunas • Dibayar oleh ${escapeHtml(b.last_paid_by_name || 'Anggota')}</span>`
+                : `<span class="badge pending">Belum Dibayar • Tgl ${Number(b.due_day || 1)}</span>`}
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+            ${!paidThisMonth ? `<button type="button" class="btn btn-sm btn-primary" data-v4-pay-bill="${escapeHtml(b.id)}">Bayar</button>` : ''}
+            <button type="button" class="btn btn-sm btn-danger-outline" data-v4-del-bill="${escapeHtml(b.id)}">Hapus</button>
+          </div>
+        </div>
+      `;
+    }).join('') : '<p class="muted" style="font-size:0.82rem">Belum ada tagihan rutin keluarga (Listrik, Air, WiFi). Klik + Tagihan.</p>';
+  }
+
+  const walletBalMap = {};
+  wallets.forEach((w) => { walletBalMap[w.id] = Number(w.initial_balance || 0); });
+  txs.forEach((tx) => {
+    const amt = Number(tx.amount || 0);
+    if (tx.type === 'income' && walletBalMap[tx.wallet_id] !== undefined) walletBalMap[tx.wallet_id] += amt;
+    if (tx.type === 'expense' && walletBalMap[tx.wallet_id] !== undefined) walletBalMap[tx.wallet_id] -= amt;
+  });
+
+  const walletsEl = $('v4-fam-wallets-list');
+  if (walletsEl) {
+    walletsEl.innerHTML = wallets.length ? wallets.map((w) => `
+      <div class="v4-fam-wallet-card">
+        <span style="font-size:0.74rem;opacity:0.85">${escapeHtml(w.name)}</span>
+        <strong class="mono" style="display:block;font-size:1.15rem;margin-top:4px">${formatBalanceDisplay(walletBalMap[w.id] ?? 0)}</strong>
+        <span style="font-size:0.7rem;opacity:0.78">Dibuat oleh ${escapeHtml(w.created_by_name || 'Host')}</span>
+      </div>
+    `).join('') : '<p class="muted" style="font-size:0.82rem">Belum ada dompet bersama. Klik + Dompet.</p>';
+  }
+
+  const txWalletSel = $('v4-fam-tx-wallet');
+  if (txWalletSel) {
+    txWalletSel.innerHTML = wallets.length
+      ? wallets.map((w) => `<option value="${escapeHtml(w.id)}">${escapeHtml(w.name)}</option>`).join('')
+      : '<option value="">Kas Bersama</option>';
+  }
+
+  const txEl = $('v4-fam-tx-list');
+  if (txEl) {
+    txEl.innerHTML = txs.length ? txs.slice(0, 20).map((tx) => `
+      <div class="v4-fam-item">
+        <div style="min-width:0">
+          <strong>${escapeHtml(tx.title)}</strong>
+          <div class="v4-fam-item-meta">${escapeHtml(tx.date || '')} • <span class="badge neutral">Oleh: ${escapeHtml(tx.paid_by_name || 'Anggota')}</span></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+          <strong class="mono ${tx.type === 'income' ? 'text-emerald' : 'text-rose'}">${tx.type === 'income' ? '+' : '-'}${formatTxAmountDisplay(tx.amount)}</strong>
+          <button type="button" class="btn btn-sm btn-danger-outline" data-v4-del-tx="${escapeHtml(tx.id)}">Hapus</button>
+        </div>
+      </div>
+    `).join('') : '<p class="muted" style="font-size:0.82rem">Belum ada transaksi keluarga.</p>';
+  }
+}
+
+function initBeta400FamilyFeatures_() {
+  $('v4-mode-switcher')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-v4-mode]');
+    if (!btn) return;
+    state.v4Mode = btn.dataset.v4Mode || 'personal';
+    localStorage.setItem('mm_v4_mode', state.v4Mode);
+    syncV4ModeSwitcher_();
+    if (state.v4Mode === 'family') loadV4FamilyData_(true);
+  });
+
+  $('btn-v4-fam-add-bill')?.addEventListener('click', () => $('v4-fam-bill-form-wrap')?.classList.toggle('hidden'));
+  $('btn-v4-fam-bill-cancel')?.addEventListener('click', () => $('v4-fam-bill-form-wrap')?.classList.add('hidden'));
+  $('btn-v4-fam-bill-save')?.addEventListener('click', async () => {
+    const title = ($('v4-fam-bill-title')?.value || '').trim();
+    const amount = Number($('v4-fam-bill-amount')?.value || 0);
+    const due_day = Number($('v4-fam-bill-due')?.value || 10);
+    if (!title || amount <= 0) return showToast('Nama tagihan dan nominal wajib diisi.', 'error');
+    try {
+      if (isDemoPreview()) {
+        state.familyData.bills.push({ id: 'fb_' + Date.now(), title, amount, due_day, last_paid_month: '' });
+      } else {
+        await apiCall('upsertFamilyBill', { title, amount, due_day });
+        await loadV4FamilyData_(true);
+      }
+      $('v4-fam-bill-form-wrap')?.classList.add('hidden');
+      if ($('v4-fam-bill-title')) $('v4-fam-bill-title').value = '';
+      if ($('v4-fam-bill-amount')) $('v4-fam-bill-amount').value = '';
+      renderV4FamilyWorkspace_();
+      showToast('Tagihan keluarga ditambahkan.', 'success');
+    } catch (err) { showToast(err?.message || 'Gagal menambah tagihan.', 'error'); }
+  });
+
+  $('btn-v4-fam-add-wallet')?.addEventListener('click', () => $('v4-fam-wallet-form-wrap')?.classList.toggle('hidden'));
+  $('btn-v4-fam-wallet-cancel')?.addEventListener('click', () => $('v4-fam-wallet-form-wrap')?.classList.add('hidden'));
+  $('btn-v4-fam-wallet-save')?.addEventListener('click', async () => {
+    const name = ($('v4-fam-wallet-name')?.value || '').trim();
+    const initial_balance = Number($('v4-fam-wallet-bal')?.value || 0);
+    if (!name) return showToast('Nama dompet bersama wajib diisi.', 'error');
+    try {
+      if (isDemoPreview()) {
+        state.familyData.wallets.push({ id: 'fw_' + Date.now(), name, initial_balance, created_by_name: state.user?.name || 'Host' });
+      } else {
+        await apiCall('upsertFamilyWallet', { name, initial_balance });
+        await loadV4FamilyData_(true);
+      }
+      $('v4-fam-wallet-form-wrap')?.classList.add('hidden');
+      if ($('v4-fam-wallet-name')) $('v4-fam-wallet-name').value = '';
+      renderV4FamilyWorkspace_();
+      showToast('Dompet bersama ditambahkan.', 'success');
+    } catch (err) { showToast(err?.message || 'Gagal menambah dompet.', 'error'); }
+  });
+
+  $('btn-v4-fam-add-tx')?.addEventListener('click', () => $('v4-fam-tx-form-wrap')?.classList.toggle('hidden'));
+  $('btn-v4-fam-tx-cancel')?.addEventListener('click', () => $('v4-fam-tx-form-wrap')?.classList.add('hidden'));
+  $('btn-v4-fam-tx-save')?.addEventListener('click', async () => {
+    const type = $('v4-fam-tx-type')?.value || 'expense';
+    const wallet_id = $('v4-fam-tx-wallet')?.value || '';
+    const title = ($('v4-fam-tx-title')?.value || '').trim();
+    const amount = Number($('v4-fam-tx-amount')?.value || 0);
+    if (!title || amount <= 0) return showToast('Keterangan dan nominal wajib diisi.', 'error');
+    try {
+      if (isDemoPreview()) {
+        state.familyData.transactions.unshift({ id: 'ft_' + Date.now(), type, wallet_id, title, amount, date: toLocalDateKey(new Date()), paid_by_name: state.user?.name || 'Host' });
+      } else {
+        await apiCall('upsertFamilyTx', { type, wallet_id, title, amount, date: toLocalDateKey(new Date()) });
+        await loadV4FamilyData_(true);
+      }
+      $('v4-fam-tx-form-wrap')?.classList.add('hidden');
+      if ($('v4-fam-tx-title')) $('v4-fam-tx-title').value = '';
+      if ($('v4-fam-tx-amount')) $('v4-fam-tx-amount').value = '';
+      renderV4FamilyWorkspace_();
+      showToast('Transaksi keluarga dicatat.', 'success');
+    } catch (err) { showToast(err?.message || 'Gagal mencatat transaksi.', 'error'); }
+  });
+
+  $('v4-family-workspace')?.addEventListener('click', async (e) => {
+    const payBillBtn = e.target.closest('[data-v4-pay-bill]');
+    if (payBillBtn) {
+      const billId = payBillBtn.dataset.v4PayBill;
+      const curMonth = (state.selectedMonth || new Date().toISOString().slice(0, 7)).slice(0, 7);
+      const walletId = state.familyData?.wallets?.[0]?.id || '';
+      try {
+        if (isDemoPreview()) {
+          const b = state.familyData.bills.find((x) => x.id === billId);
+          if (b) {
+            b.last_paid_month = curMonth;
+            b.last_paid_by_name = state.user?.name || 'Host';
+            state.familyData.transactions.unshift({ id: 'ft_' + Date.now(), type: 'expense', wallet_id: walletId, title: 'Bayar ' + b.title, amount: b.amount, date: toLocalDateKey(new Date()), paid_by_name: state.user?.name || 'Host' });
+          }
+        } else {
+          await apiCall('payFamilyBill', { bill_id: billId, month: curMonth, wallet_id: walletId });
+          await loadV4FamilyData_(true);
+        }
+        renderV4FamilyWorkspace_();
+        showToast('Tagihan ditandai lunas & notifikasi dikirim ke anggota keluarga.', 'success');
+      } catch (err) { showToast(err?.message || 'Gagal membayar tagihan.', 'error'); }
+      return;
+    }
+
+    const delBillBtn = e.target.closest('[data-v4-del-bill]');
+    if (delBillBtn) {
+      const id = delBillBtn.dataset.v4DelBill;
+      try {
+        if (isDemoPreview()) {
+          state.familyData.bills = state.familyData.bills.filter((x) => x.id !== id);
+        } else {
+          await apiCall('deleteFamilyBill', { id });
+          await loadV4FamilyData_(true);
+        }
+        renderV4FamilyWorkspace_();
+      } catch (err) { showToast(err?.message || 'Gagal menghapus tagihan.', 'error'); }
+      return;
+    }
+
+    const delTxBtn = e.target.closest('[data-v4-del-tx]');
+    if (delTxBtn) {
+      const id = delTxBtn.dataset.v4DelTx;
+      try {
+        if (isDemoPreview()) {
+          state.familyData.transactions = state.familyData.transactions.filter((x) => x.id !== id);
+        } else {
+          await apiCall('deleteFamilyTx', { id });
+          await loadV4FamilyData_(true);
+        }
+        renderV4FamilyWorkspace_();
+      } catch (err) { showToast(err?.message || 'Gagal menghapus transaksi.', 'error'); }
+    }
+  });
+  syncV4ModeSwitcher_();
+}
+
 (function init() {
   lockInspectAndContextMenu();
   lockMobileZoom();
@@ -13774,6 +14171,7 @@ function bindV3Events_() {
     }
   });
   updateModeIndicators();
+  initBeta400FamilyFeatures_();
   renderBiometricUi();
   loadPublicPricing();
   initServiceWorkerNotifications();

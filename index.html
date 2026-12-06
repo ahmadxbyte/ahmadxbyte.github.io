@@ -4,7 +4,7 @@
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
     <title>E-Management Money — Manajemen Keuangan Pribadi</title>
-    <link rel="icon" type="image/svg+xml" href="assets/icon.svg?v=20261206r121"/>
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg?v=20261206r122"/>
     <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=5"/>
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=5"/>
     <link rel="manifest" href="manifest.webmanifest"/>
@@ -40,10 +40,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-    <link rel="stylesheet" href="styles.css?v=20261206r121"/>
-    <link rel="stylesheet" href="styles-v2.css?v=20261206r121"/>
-    <link rel="stylesheet" href="styles-v3.css?v=20261206r121"/>
-    <style>html:not(.beta-200-active) .v2-label,html:not(.beta-200-active) .v2-only-flex,html:not(.beta-200-active) .v2-only-grid,html:not(.beta-200-active) .v2-only-inline-flex,html:not(.beta-200-active) .v2-dock-pill-btn,html:not(.beta-200-active) .v2-dock-settings-circle,html:not(.beta-300-active) .v3-only-grid,html:not(.beta-300-active) .v3-only-block,html:not(.beta-300-active) .v3-only-flex,html:not(.beta-300-active) .v3-only-inline-flex,html:not(.beta-300-active) .v3-label,html.mm-has-session #auth-view{display:none!important}html:not(.beta-300-active) .v3-modal-date-wrap,html:not(.beta-300-active) .v3-modal-date-pill,html:not(.beta-300-active) .v3-modal-time-pill,html:not(.beta-300-active) .v3-hero-controls,html:not(.beta-300-active) .v3-hero-info,html:not(.beta-300-active) .v3-tx-search-row{display:contents}</style>
+    <link rel="stylesheet" href="styles.css?v=20261206r122"/>
+    <link rel="stylesheet" href="styles-v2.css?v=20261206r122"/>
+    <link rel="stylesheet" href="styles-v3.css?v=20261206r122"/>
+    <style>html:not(.beta-200-active) .v2-label,html:not(.beta-200-active) .v2-only-flex,html:not(.beta-200-active) .v2-only-grid,html:not(.beta-200-active) .v2-only-inline-flex,html:not(.beta-200-active) .v2-dock-pill-btn,html:not(.beta-200-active) .v2-dock-settings-circle,html:not(.beta-300-active) .v3-only-grid,html:not(.beta-300-active) .v3-only-block,html:not(.beta-300-active) .v3-only-flex,html:not(.beta-300-active) .v3-only-inline-flex,html:not(.beta-300-active) .v3-label,html:not(.beta-400-active) .v4-only-grid,html:not(.beta-400-active) .v4-only-block,html:not(.beta-400-active) .v4-only-flex,html:not(.beta-400-active) .v4-only-inline-flex,html.mm-has-session #auth-view{display:none!important}html:not(.beta-300-active) .v3-modal-date-wrap,html:not(.beta-300-active) .v3-modal-date-pill,html:not(.beta-300-active) .v3-modal-time-pill,html:not(.beta-300-active) .v3-hero-controls,html:not(.beta-300-active) .v3-hero-info,html:not(.beta-300-active) .v3-tx-search-row{display:contents}</style>
     <script>try{var rt=document.documentElement;var th=localStorage.getItem('mm_theme');if(th==='dark'||th==='light')rt.setAttribute('data-theme',th);var ui=localStorage.getItem('mm_ui_style');if(ui)rt.setAttribute('data-ui-style',ui);if(localStorage.getItem('mm_auth_token')&&localStorage.getItem('mm_auth_user')&&location.search.indexOf('adminLogin')===-1){rt.classList.add('mm-has-session');}}catch(e){}</script>
   </head>
   <body>
@@ -280,6 +280,74 @@
 
         <!-- VIEW: DASHBOARD -->
         <section id="view-dashboard" class="view-section">
+          <div id="v4-mode-switcher" class="subtabs v4-only-grid v4-mode-switcher" role="tablist" style="grid-template-columns:1fr 1fr">
+            <button type="button" class="subtab-btn active" data-v4-mode="personal">Mode Pribadi</button>
+            <button type="button" class="subtab-btn" data-v4-mode="family">Mode Family</button>
+          </div>
+          <div id="v4-family-workspace" class="v4-family-workspace v4-only-block hidden">
+            <div id="v4-fam-setup-card" class="panel hidden"></div>
+            <div id="v4-fam-active-wrap" class="v4-fam-active-wrap hidden">
+              <article id="v4-fam-header-card" class="panel v4-fam-hero"></article>
+              <article id="v4-fam-bills-card" class="panel">
+                <div class="panel-header">
+                  <h3>Tagihan Keluarga (Bulan Ini)</h3>
+                  <button type="button" id="btn-v4-fam-add-bill" class="btn btn-sm btn-primary">+ Tagihan</button>
+                </div>
+                <div id="v4-fam-bill-form-wrap" class="v4-fam-inline-form hidden">
+                  <div class="field-row">
+                    <div class="field"><label for="v4-fam-bill-title">Nama Tagihan</label><input id="v4-fam-bill-title" type="text" placeholder="Contoh: Listrik PLN / WiFi"/></div>
+                    <div class="field"><label for="v4-fam-bill-amount">Nominal (Rp)</label><input id="v4-fam-bill-amount" type="number" min="1" placeholder="350000"/></div>
+                  </div>
+                  <div class="field-row">
+                    <div class="field"><label for="v4-fam-bill-due">Tgl Jatuh Tempo</label><input id="v4-fam-bill-due" type="number" min="1" max="31" value="10"/></div>
+                    <div class="field" style="justify-content:flex-end;flex-direction:row;align-items:flex-end;gap:8px">
+                      <button type="button" id="btn-v4-fam-bill-cancel" class="btn btn-sm btn-outline">Batal</button>
+                      <button type="button" id="btn-v4-fam-bill-save" class="btn btn-sm btn-primary">Simpan</button>
+                    </div>
+                  </div>
+                </div>
+                <div id="v4-fam-bills-list" class="v4-fam-list"></div>
+              </article>
+              <article id="v4-fam-wallets-card" class="panel">
+                <div class="panel-header">
+                  <h3>Dompet Bersama</h3>
+                  <button type="button" id="btn-v4-fam-add-wallet" class="btn btn-sm btn-primary">+ Dompet</button>
+                </div>
+                <div id="v4-fam-wallet-form-wrap" class="v4-fam-inline-form hidden">
+                  <div class="field-row">
+                    <div class="field"><label for="v4-fam-wallet-name">Nama Dompet Bersama</label><input id="v4-fam-wallet-name" type="text" placeholder="Contoh: Rekening Rumah Tangga"/></div>
+                    <div class="field"><label for="v4-fam-wallet-bal">Saldo Awal (Rp)</label><input id="v4-fam-wallet-bal" type="number" min="0" value="0"/></div>
+                  </div>
+                  <div class="btn-row" style="justify-content:flex-end">
+                    <button type="button" id="btn-v4-fam-wallet-cancel" class="btn btn-sm btn-outline">Batal</button>
+                    <button type="button" id="btn-v4-fam-wallet-save" class="btn btn-sm btn-primary">Simpan</button>
+                  </div>
+                </div>
+                <div id="v4-fam-wallets-list" class="v4-fam-wallets-grid"></div>
+              </article>
+              <article id="v4-fam-tx-card" class="panel">
+                <div class="panel-header">
+                  <h3>Transaksi Keluarga</h3>
+                  <button type="button" id="btn-v4-fam-add-tx" class="btn btn-sm btn-primary">+ Catat</button>
+                </div>
+                <div id="v4-fam-tx-form-wrap" class="v4-fam-inline-form hidden">
+                  <div class="field-row">
+                    <div class="field"><label for="v4-fam-tx-type">Tipe</label><select id="v4-fam-tx-type"><option value="expense">Pengeluaran</option><option value="income">Pemasukan</option></select></div>
+                    <div class="field"><label for="v4-fam-tx-wallet">Dompet</label><select id="v4-fam-tx-wallet"></select></div>
+                  </div>
+                  <div class="field-row">
+                    <div class="field"><label for="v4-fam-tx-title">Keterangan</label><input id="v4-fam-tx-title" type="text" placeholder="Contoh: Belanja Mingguan"/></div>
+                    <div class="field"><label for="v4-fam-tx-amount">Nominal (Rp)</label><input id="v4-fam-tx-amount" type="number" min="1" placeholder="150000"/></div>
+                  </div>
+                  <div class="btn-row" style="justify-content:flex-end">
+                    <button type="button" id="btn-v4-fam-tx-cancel" class="btn btn-sm btn-outline">Batal</button>
+                    <button type="button" id="btn-v4-fam-tx-save" class="btn btn-sm btn-primary">Simpan</button>
+                  </div>
+                </div>
+                <div id="v4-fam-tx-list" class="v4-fam-list"></div>
+              </article>
+            </div>
+          </div>
           <div id="dash-panel-kas">
             <div id="ai-finance-panel" class="ai-quick-launch hidden">
               <button type="button" id="btn-open-ai-modal" class="ai-launch-btn">
@@ -1538,6 +1606,7 @@
                   <option value="small">Paket Small</option>
                   <option value="medium">Paket Medium</option>
                   <option value="extra">Paket Extra</option>
+                  <option value="family">Paket Family</option>
                 </select>
               </div>
             </div>
@@ -1576,6 +1645,7 @@
                       <option value="small">Paket Small (12 Bln / Max 3 Dompet)</option>
                       <option value="medium">Paket Medium (15 Bln / Max 5 Dompet)</option>
                       <option value="extra">Paket Extra (18 Bln / Max 10 Dompet)</option>
+                      <option value="family">Paket Family (18 Bln / Max 15 Dompet / 5 User)</option>
                     </select>
                   </div>
                   <div class="field">
@@ -1680,6 +1750,7 @@
                         <option value="small">Small (12 Bln)</option>
                         <option value="medium" selected>Medium (15 Bln)</option>
                         <option value="extra">Extra (18 Bln)</option>
+                        <option value="family">Family (18 Bln)</option>
                       </select>
                     </div>
                     <div class="field">
@@ -1774,6 +1845,18 @@
                   <div class="field-row">
                     <div class="field"><label for="adm-label-ext">Label Ribbon (Opsional)</label><input id="adm-label-ext" type="text" placeholder="Contoh: LENGKAP"/></div>
                     <div class="field"><label for="adm-wallets-ext">Max Dompet</label><input id="adm-wallets-ext" type="number" min="1" placeholder="10"/></div>
+                  </div>
+                </div>
+
+                <div class="pricing-tier-box">
+                  <strong>Paket Family (12 + 6 Bulan • Maks 5 User)</strong>
+                  <div class="field-row">
+                    <div class="field"><label for="adm-price-fam">Harga Normal (Rp)</label><input id="adm-price-fam" type="text" inputmode="numeric" data-rupiah-input/></div>
+                    <div class="field"><label for="adm-promo-fam">Harga Promo (0 = Normal)</label><input id="adm-promo-fam" type="text" inputmode="numeric" data-rupiah-input/></div>
+                  </div>
+                  <div class="field-row">
+                    <div class="field"><label for="adm-label-fam">Label Ribbon (Opsional)</label><input id="adm-label-fam" type="text" placeholder="Contoh: KELUARGA"/></div>
+                    <div class="field"><label for="adm-wallets-fam">Max Dompet</label><input id="adm-wallets-fam" type="number" min="1" placeholder="15"/></div>
                   </div>
                 </div>
 
@@ -3009,10 +3092,10 @@
     <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-    <script src="i18n.js?v=20261206r121"></script>
-    <script src="src/idb-cache.js?v=20261206r121"></script>
-    <script src="src/ihsg.js?v=20261206r121"></script>
-    <script src="app.js?v=20261206r121"></script>
+    <script src="i18n.js?v=20261206r122"></script>
+    <script src="src/idb-cache.js?v=20261206r122"></script>
+    <script src="src/ihsg.js?v=20261206r122"></script>
+    <script src="app.js?v=20261206r122"></script>
     <div id="modal-attachment-preview" class="modal hidden" role="dialog" aria-modal="true" aria-label="Pratinjau Lampiran" style="z-index:9999">
     <div class="modal-card" style="max-width:min(94vw,760px);width:100%;max-height:90dvh;display:flex;flex-direction:column;gap:10px;padding:14px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
