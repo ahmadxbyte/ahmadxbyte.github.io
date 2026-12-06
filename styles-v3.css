@@ -426,10 +426,6 @@ html.beta-300-active[data-theme="dark"] .topbar .theme-toggle-thumb {
     padding-bottom: 132px !important;
     margin-bottom: -104px !important;
   }
-  html.beta-400-active body.v3-on-dashboard:not(.v4-in-family) #app-view:not(.hidden) > .main-content > .topbar {
-    padding-bottom: 184px !important;
-    margin-bottom: -162px !important;
-  }
   html.beta-400-active body.v3-on-dashboard.v4-in-family #app-view:not(.hidden) > .main-content > .topbar {
     padding-bottom: 16px !important;
     margin-bottom: 14px !important;
@@ -2013,24 +2009,61 @@ html.beta-300-active .v3-loader-bars span:nth-child(5) { animation-delay: 0.48s;
 }
 
 /* v4.0.0-beta.1 Paket Family Workspace */
-html.beta-400-active #v4-mode-switcher {
-  position: relative;
-  z-index: 3;
-  margin-bottom: 14px !important;
-}
 @media (max-width: 899px) {
-  html.beta-400-active body.v3-on-dashboard:not(.v4-in-family) #v4-mode-switcher {
-    background: rgba(255, 255, 255, 0.16) !important;
-    border: 1px solid rgba(255, 255, 255, 0.28) !important;
-    margin-bottom: 10px !important;
+  html.beta-400-active .mobile-bottom-nav:not(.admin-bottom-nav) {
+    left: calc(50% + 28px) !important;
+    max-width: calc(100vw - 74px) !important;
   }
-  html.beta-400-active body.v3-on-dashboard:not(.v4-in-family) #v4-mode-switcher .subtab-btn:not(.active) {
-    color: rgba(255, 255, 255, 0.85) !important;
+  html.beta-400-active #btn-v4-mobile-family {
+    position: fixed;
+    left: 10px;
+    bottom: max(2px, calc(env(safe-area-inset-bottom, 0px) - 20px));
+    z-index: 42;
+    width: 52px;
+    height: 52px;
+    border-radius: 999px;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid rgba(108, 110, 230, 0.22);
+    color: var(--v3-muted);
+    box-shadow: var(--v3-elev);
+    cursor: pointer;
+    transition: all 0.2s ease;
   }
-  html.beta-400-active body.v3-on-dashboard:not(.v4-in-family) #v4-mode-switcher .subtab-btn.active {
-    background: #ffffff !important;
-    color: var(--v3-primary-dark, #172554) !important;
+  html.beta-400-active[data-theme="dark"] #btn-v4-mobile-family {
+    background: rgba(23, 27, 46, 0.68);
+    border-color: rgba(139, 141, 248, 0.24);
   }
+  html.beta-400-active #btn-v4-mobile-family.active {
+    background: var(--v3-primary) !important;
+    color: #ffffff !important;
+    border-color: transparent !important;
+  }
+}
+@media (min-width: 900px) {
+  html.beta-400-active #btn-v4-mobile-family {
+    display: none !important;
+  }
+}
+html.beta-400-active .v4-fam-hero-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+html.beta-400-active .v4-fam-action-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+html.beta-400-active .v4-fam-action-btns .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 html.beta-400-active #v4-family-workspace {
   margin-bottom: 16px;

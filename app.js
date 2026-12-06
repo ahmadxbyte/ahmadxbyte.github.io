@@ -4678,6 +4678,7 @@ function switchView(viewName) {
   if (typeof document !== 'undefined' && document.body) {
     document.body.classList.toggle('v3-on-dashboard', v3On && viewName === 'dashboard');
   }
+  if (typeof syncV4ModeSwitcher_ === 'function') syncV4ModeSwitcher_();
   if (v3On) {
     syncV3LayoutBindings_();
     if (viewName === 'dashboard') {
@@ -13504,19 +13505,24 @@ function getV4DemoFamilyData_() {
 }
 
 function syncV4ModeSwitcher_() {
-  const sw = $('v4-mode-switcher');
   const famWrap = $('v4-family-workspace');
   const kasPanel = $('dash-panel-kas');
-  if (!sw || !famWrap || !kasPanel) return;
+  if (!famWrap || !kasPanel) return;
   const v4On = typeof isBeta400Active === 'function' && isBeta400Active();
-  const mode = v4On && state.v4Mode === 'family' ? 'family' : 'personal';
-  document.body?.classList?.toggle('v4-in-family', v4On && mode === 'family');
-  sw.querySelectorAll('[data-v4-mode]').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.v4Mode === mode);
-  });
-  famWrap.classList.toggle('hidden', !v4On || mode !== 'family');
-  kasPanel.classList.toggle('hidden', v4On && mode === 'family');
-  if (v4On && mode === 'family') renderV4FamilyWorkspace_();
+  const inFam = v4On && state.currentView === 'dashboard' && state.v4Mode === 'family';
+  document.body?.classList?.toggle('v4-in-family', inFam);
+  $('btn-v4-mobile-family')?.classList.toggle('active', inFam);
+  $('btn-v4-sidebar-family')?.classList.toggle('active', inFam);
+  if (inFam) {
+    document.querySelectorAll('.sidebar-nav .nav-item[data-view="dashboard"], .mobile-bottom-nav .bottom-nav-btn[data-view="dashboard"]').forEach((b) => b.classList.remove('active'));
+    if ($('page-title')) $('page-title').textContent = 'Mode Family';
+  } else if (v4On && state.currentView === 'dashboard') {
+    document.querySelectorAll('.sidebar-nav .nav-item[data-view="dashboard"], .mobile-bottom-nav .bottom-nav-btn[data-view="dashboard"]').forEach((b) => b.classList.add('active'));
+    if ($('page-title')) $('page-title').textContent = 'Beranda';
+  }
+  famWrap.classList.toggle('hidden', !inFam);
+  kasPanel.classList.toggle('hidden', inFam);
+  if (inFam) renderV4FamilyWorkspace_();
 }
 
 async function loadV4FamilyData_(silent = false) {
@@ -13570,22 +13576,29 @@ function renderV4FamilyWorkspace_() {
         <div class="field" style="justify-content:flex-end"><button type="button" id="btn-v4-fam-join" class="btn btn-outline">Gabung Grup</button></div>
       </div>
     `;
-    $('btn-v4-fam-create')?.addEventListener('click', async () => {
+    $('btn-v4-fam-create')?.addEventListener('click', async (ev) => {
+      const btn = ev.currentTarget;
       const name = ($('v4-fam-create-name')?.value || '').trim();
-      try {
-        await apiCall('createFamilyGroup', { name });
-        await loadV4FamilyData_();
-        showToast('Grup Keluarga berhasil dibuat!', 'success');
-      } catch (err) { showToast(err?.message || 'Gagal membuat grup.', 'error'); }
+      if (!name) return showToast('Nama grup keluarga wajib diisi.', 'error');
+      await withSubmitLock(btn, 'Membuat...', async () => {
+        try {
+          await apiCall('createFamilyGroup', { name });
+          await loadV4FamilyData_();
+          showToast('Grup Keluarga berhasil dibuat!', 'success');
+        } catch (err) { showToast(err?.message || 'Gagal membuat grup.', 'error'); }
+      });
     });
-    $('btn-v4-fam-join')?.addEventListener('click', async () => {
+    $('btn-v4-fam-join')?.addEventListener('click', async (ev) => {
+      const btn = ev.currentTarget;
       const code = ($('v4-fam-join-code')?.value || '').trim().toUpperCase();
-      if (!code) return showToast('Masukkan kode undangan 6 digit.', 'error');
-      try {
-        await apiCall('joinFamilyGroup', { invite_code: code });
-        await loadV4FamilyData_();
-        showToast('Berhasil bergabung ke Grup Keluarga!', 'success');
-      } catch (err) { showToast(err?.message || 'Gagal bergabung.', 'error'); }
+      if (!code || code.length < 6) return showToast('Masukkan kode undangan 6 digit.', 'error');
+      await withSubmitLock(btn, 'Bergabung...', async () => {
+        try {
+          await apiCall('joinFamilyGroup', { invite_code: code });
+          await loadV4FamilyData_();
+          showToast('Berhasil bergabung ke Grup Keluarga!', 'success');
+        } catch (err) { showToast(err?.message || 'Gagal bergabung.', 'error'); }
+      });
     });
     return;
   }
@@ -13603,11 +13616,24 @@ function renderV4FamilyWorkspace_() {
           <span style="font-size:0.74rem;opacity:0.85;display:block">Buku Kas Keluarga • ${members.length}/${group.max_members || 5} Anggota</span>
           <strong style="font-size:1.2rem;display:block;margin-top:2px">${escapeHtml(group.name || 'Grup Keluarga')}</strong>
         </div>
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-          <span class="v4-fam-code-pill">Kode: <strong class="mono">${escapeHtml(group.invite_code || '-')}</strong></span>
-          <button type="button" id="btn-v4-fam-copy-code" class="btn btn-sm" style="background:rgba(255,255,255,0.22);color:#fff;border:1px solid rgba(255,255,255,0.34)">Salin</button>
-          <button type="button" id="btn-v4-fam-refresh" class="btn btn-sm" style="background:rgba(255,255,255,0.22);color:#fff;border:1px solid rgba(255,255,255,0.34)">Sync</button>
-          <button type="button" id="btn-v4-fam-leave" class="btn btn-sm" style="background:rgba(239,68,68,0.28);color:#fff;border:1px solid rgba(252,165,165,0.45)">${isHost ? 'Bubarkan' : 'Keluar'}</button>
+        <div class="v4-fam-hero-controls">
+          <div class="v4-fam-code-row">
+            <span class="v4-fam-code-pill">Kode: <strong class="mono">${escapeHtml(group.invite_code || '-')}</strong></span>
+          </div>
+          <div class="v4-fam-action-btns">
+            <button type="button" id="btn-v4-fam-copy-code" class="btn btn-sm" style="background:rgba(255,255,255,0.22);color:#fff;border:1px solid rgba(255,255,255,0.34)">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>Salin</span>
+            </button>
+            <button type="button" id="btn-v4-fam-refresh" class="btn btn-sm" style="background:rgba(255,255,255,0.22);color:#fff;border:1px solid rgba(255,255,255,0.34)">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+              <span>Sync</span>
+            </button>
+            <button type="button" id="btn-v4-fam-leave" class="btn btn-sm" style="background:rgba(239,68,68,0.28);color:#fff;border:1px solid rgba(252,165,165,0.45)">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              <span>${isHost ? 'Bubarkan' : 'Keluar'}</span>
+            </button>
+          </div>
         </div>
       </div>
       <div class="v4-fam-members-row">
@@ -13688,6 +13714,7 @@ function renderV4FamilyWorkspace_() {
     txWalletSel.innerHTML = wallets.length
       ? wallets.map((w) => `<option value="${escapeHtml(w.id)}">${escapeHtml(w.name)}</option>`).join('')
       : '<option value="">Kas Bersama</option>';
+    if (typeof syncSearchSelect === 'function') syncSearchSelect(txWalletSel);
   }
 
   const txEl = $('v4-fam-tx-list');
@@ -13708,13 +13735,31 @@ function renderV4FamilyWorkspace_() {
 }
 
 function initBeta400FamilyFeatures_() {
-  $('v4-mode-switcher')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-v4-mode]');
+  const openV4FamilyMode_ = () => {
+    state.v4Mode = 'family';
+    localStorage.setItem('mm_v4_mode', 'family');
+    if (state.currentView !== 'dashboard' && typeof switchView === 'function') switchView('dashboard');
+    else syncV4ModeSwitcher_();
+    $('sidebar')?.classList.remove('open');
+    loadV4FamilyData_(true);
+  };
+  $('btn-v4-mobile-family')?.addEventListener('click', openV4FamilyMode_);
+  $('btn-v4-sidebar-family')?.addEventListener('click', openV4FamilyMode_);
+  document.querySelectorAll('[data-view="dashboard"], [data-jump-view="dashboard"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.v4Mode = 'personal';
+      localStorage.setItem('mm_v4_mode', 'personal');
+      syncV4ModeSwitcher_();
+    });
+  });
+  $('v4-fam-tx-type-buttons')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-v4-tx-type]');
     if (!btn) return;
-    state.v4Mode = btn.dataset.v4Mode || 'personal';
-    localStorage.setItem('mm_v4_mode', state.v4Mode);
-    syncV4ModeSwitcher_();
-    if (state.v4Mode === 'family') loadV4FamilyData_(true);
+    const tp = btn.dataset.v4TxType || 'expense';
+    if ($('v4-fam-tx-type')) $('v4-fam-tx-type').value = tp;
+    document.querySelectorAll('#v4-fam-tx-type-buttons [data-v4-tx-type]').forEach((b) => {
+      b.classList.toggle('active', b === btn);
+    });
   });
 
   $('btn-v4-fam-add-bill')?.addEventListener('click', () => $('v4-fam-bill-form-wrap')?.classList.toggle('hidden'));
