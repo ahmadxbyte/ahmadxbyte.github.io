@@ -2268,31 +2268,7 @@ html.beta-300-active .v3-loader-bars span:nth-child(5) { animation-delay: 0.48s;
   }
 }
 
-/* v3+ ATM Card Premium Style for Total Saldo Aktif & Family Drag Reorder */
-html.beta-300-active #dash-panel-kas .kpi-card.highlight {
-  position: relative !important;
-  overflow: hidden !important;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.05) 100%) !important;
-  backdrop-filter: blur(12px) !important;
-  -webkit-backdrop-filter: blur(12px) !important;
-  border: 1px solid rgba(255, 255, 255, 0.24) !important;
-  border-radius: 20px !important;
-  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
-}
-html.beta-300-active #dash-panel-kas .kpi-card.highlight::before {
-  content: '';
-  position: absolute;
-  inset: -45% -25% auto auto;
-  width: 220px;
-  height: 220px;
-  border-radius: 999px;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 70%);
-  pointer-events: none;
-}
-html.beta-300-active #dash-panel-kas .kpi-card.highlight::after {
-  content: none !important;
-  display: none !important;
-}
+/* Family Drag Reorder */
 html.beta-400-active .v4-fam-rename-btn {
   display: inline-flex;
   align-items: center;

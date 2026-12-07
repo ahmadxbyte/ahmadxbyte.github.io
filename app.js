@@ -14137,7 +14137,10 @@ function initBeta400FamilyFeatures_() {
     let holdTimer = 0, dragCard = null, targetCard = null, startX = 0, startY = 0;
     const clearDrag = () => {
       clearTimeout(holdTimer); holdTimer = 0;
-      if (dragCard) dragCard.classList.remove('is-dragging');
+      if (dragCard) {
+        dragCard.classList.remove('is-dragging');
+        dragCard.style.transform = '';
+      }
       if (targetCard) targetCard.classList.remove('is-drag-over');
       walletsListEl.style.touchAction = '';
       dragCard = null; targetCard = null;
@@ -14154,6 +14157,9 @@ function initBeta400FamilyFeatures_() {
         try { navigator.vibrate?.(15); } catch {}
       }, 280);
     }, { passive: true });
+    walletsListEl.addEventListener('touchmove', (e) => {
+      if (dragCard && e.cancelable) e.preventDefault();
+    }, { passive: false });
     walletsListEl.addEventListener('pointermove', (e) => {
       if (!dragCard) {
         if (holdTimer && (Math.abs(e.clientX - startX) > 10 || Math.abs(e.clientY - startY) > 10)) {
@@ -14161,7 +14167,11 @@ function initBeta400FamilyFeatures_() {
         }
         return;
       }
+      const dy = e.clientY - startY;
+      dragCard.style.transform = `translate3d(0, ${Math.round(dy)}px, 0) scale(1.02)`;
+      dragCard.style.pointerEvents = 'none';
       const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('.v4-fam-wallet-card[data-wallet-id]');
+      dragCard.style.pointerEvents = '';
       if (targetCard && targetCard !== el) targetCard.classList.remove('is-drag-over');
       targetCard = (el && el !== dragCard) ? el : null;
       if (targetCard) targetCard.classList.add('is-drag-over');
