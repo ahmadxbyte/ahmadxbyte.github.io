@@ -1286,17 +1286,17 @@ html.beta-300-active .v3-ws-add-btn {
     position: relative;
     width: 100%;
     max-width: 400px;
-    margin: 8px auto 0;
-    padding: 0 12px 146px;
+    margin: 6px auto 0;
+    padding: 0 12px 104px;
     box-sizing: border-box;
   }
   html.beta-300-active .v3-pocket-back {
     position: absolute;
     left: 0;
     right: 0;
-    top: 46px;
+    top: 30px;
     bottom: 0;
-    border-radius: 28px;
+    border-radius: 26px;
     background: var(--v3-primary-dark);
     box-shadow: var(--v3-header-shadow);
     border: 1px solid rgba(255, 255, 255, 0.16);
@@ -1313,9 +1313,9 @@ html.beta-300-active .v3-ws-add-btn {
     left: 0;
     right: 0;
     bottom: 0;
-    height: 186px;
+    height: 146px;
     z-index: 20;
-    border-radius: 0 0 28px 28px;
+    border-radius: 0 0 26px 26px;
     overflow: hidden;
     pointer-events: auto;
     filter: drop-shadow(0 -6px 14px rgba(15, 23, 42, 0.24));
@@ -1332,7 +1332,7 @@ html.beta-300-active .v3-ws-add-btn {
     position: relative;
     z-index: 2;
     height: 100%;
-    padding: 44px 20px 18px;
+    padding: 28px 18px 14px;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -1340,15 +1340,15 @@ html.beta-300-active .v3-ws-add-btn {
     color: #ffffff;
   }
   html.beta-300-active .v3-pocket-lbl {
-    font-size: 0.78rem;
+    font-size: 0.74rem;
     font-weight: 600;
     color: rgba(255, 255, 255, 0.86);
   }
   html.beta-300-active .v3-pocket-val {
-    font-size: 1.72rem;
+    font-size: 1.46rem;
     font-weight: 800;
     line-height: 1.15;
-    margin: 2px 0 12px;
+    margin: 1px 0 9px;
     color: #ffffff;
     letter-spacing: -0.02em;
   }
