@@ -1417,13 +1417,15 @@ html.beta-300-active #goals-subtabs:not(.hidden) {
   }
 
   html.beta-300-active .mobile-bottom-nav:not(.admin-bottom-nav) {
+    box-sizing: border-box !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
     gap: 4px !important;
     width: fit-content !important;
     max-width: calc(100vw - 24px) !important;
-    height: 54px !important;
+    height: auto !important;
+    min-height: 0 !important;
     padding: 5px !important;
     left: 50% !important;
     right: auto !important;
@@ -1457,16 +1459,19 @@ html.beta-300-active #goals-subtabs:not(.hidden) {
   }
 
   html.beta-300-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn {
+    box-sizing: border-box !important;
     flex: 0 0 auto !important;
     flex-direction: row !important;
     align-items: center !important;
     justify-content: center !important;
     gap: 0 !important;
     height: 44px !important;
+    min-height: 44px !important;
     width: 40px !important;
     min-width: 40px !important;
     padding: 0 !important;
     margin: 0 !important;
+    line-height: 1 !important;
     border-radius: 999px !important;
     color: var(--v3-muted) !important;
     background: transparent !important;
@@ -2166,10 +2171,11 @@ html.beta-300-active .v3-loader-bars span:nth-child(5) { animation-delay: 0.48s;
     max-width: none !important;
   }
   html.beta-400-active #btn-v4-mobile-family {
+    box-sizing: border-box;
     position: static;
     flex: 0 0 auto;
-    width: 52px;
-    height: 54px;
+    width: 56px;
+    height: 56px;
     padding: 0;
     border-radius: 999px;
     display: inline-flex !important;
