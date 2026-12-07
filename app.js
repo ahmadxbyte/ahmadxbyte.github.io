@@ -13843,17 +13843,30 @@ function renderV4FamilyWorkspace_() {
         </div>
       </div>
     `;
-    $('btn-v4-fam-rename')?.addEventListener('click', async () => {
-      const nextName = (window.prompt('Ubah Nama Grup Keluarga:', group.name || '') || '').trim();
-      if (!nextName || nextName === group.name) return;
-      try {
-        if (!isDemoPreview()) await apiCall('renameFamilyGroup', { name: nextName });
-        group.name = nextName;
-        if (state.familyData?.group) state.familyData.group.name = nextName;
-        renderV4FamilyWorkspace_();
-        showToast('Nama grup keluarga diperbarui.', 'success');
-      } catch (err) { showToast(err?.message || 'Gagal mengubah nama grup.', 'error'); }
+    $('btn-v4-fam-rename')?.addEventListener('click', () => {
+      const inp = $('v4-fam-rename-input');
+      if (inp) inp.value = group.name || '';
+      openModal('modal-v4-fam-rename');
+      setTimeout(() => inp?.focus(), 60);
     });
+    const saveRenameBtn = $('btn-v4-fam-rename-save');
+    if (saveRenameBtn && !saveRenameBtn.dataset.bound) {
+      saveRenameBtn.dataset.bound = '1';
+      saveRenameBtn.addEventListener('click', async () => {
+        const nextName = ($('v4-fam-rename-input')?.value || '').trim();
+        if (!nextName) return showToast('Nama grup tidak boleh kosong.', 'error');
+        await withSubmitLock(saveRenameBtn, 'Menyimpan...', async () => {
+          try {
+            if (!isDemoPreview()) await apiCall('renameFamilyGroup', { name: nextName });
+            if (state.familyGroup) state.familyGroup.name = nextName;
+            if (state.familyData?.group) state.familyData.group.name = nextName;
+            closeModal('modal-v4-fam-rename');
+            renderV4FamilyWorkspace_();
+            showToast('Nama grup keluarga diperbarui.', 'success');
+          } catch (err) { showToast(err?.message || 'Gagal mengubah nama grup.', 'error'); }
+        });
+      });
+    }
     $('btn-v4-fam-copy-code')?.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(group.invite_code || '');
