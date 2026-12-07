@@ -8944,8 +8944,27 @@ function updateLiquidDockPill(navSelector, animate = true) {
   const btnRect = activeBtn.getBoundingClientRect();
   if (btnRect.width <= 0 || navRect.width <= 0) return;
 
-  const nextX = isV3Nav ? Math.round(activeBtn.offsetLeft) : Math.round(btnRect.left - navRect.left + 2);
-  const nextW = isV3Nav ? Math.max(40, Math.round(activeBtn.offsetWidth)) : Math.max(40, Math.round(btnRect.width - 4));
+  if (isV3Nav) {
+    if (pill._anim) { pill._anim.cancel(); pill._anim = null; }
+    const applyV3Pos = () => {
+      const curActive = nav.querySelector('.bottom-nav-btn.active');
+      if (!curActive) return;
+      const x = Math.round(curActive.offsetLeft);
+      const w = Math.max(40, Math.round(curActive.offsetWidth));
+      pill.style.setProperty('--pill-x', `${x}px`);
+      pill.style.setProperty('--pill-w', `${w}px`);
+      pill.style.setProperty('--pill-opacity', '1');
+    };
+    if (animate && typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(applyV3Pos);
+    } else {
+      applyV3Pos();
+    }
+    return;
+  }
+
+  const nextX = Math.round(btnRect.left - navRect.left + 2);
+  const nextW = Math.max(40, Math.round(btnRect.width - 4));
   const rawPrevX = parseFloat(pill.style.getPropertyValue('--pill-x'));
   const rawPrevW = parseFloat(pill.style.getPropertyValue('--pill-w'));
   const prevX = Number.isFinite(rawPrevX) ? rawPrevX : nextX;
@@ -8959,27 +8978,17 @@ function updateLiquidDockPill(navSelector, animate = true) {
 
   if (animate && !reducedMotion && (dist > 2 || Math.abs(nextW - prevW) > 2) && typeof pill.animate === 'function') {
     const stretch = Math.min(1.36, 1.08 + (dist / Math.max(1, navRect.width)) * 0.42);
-    const dur = isV3Nav
-      ? Math.min(440, Math.max(300, Math.round(280 + dist * 0.35)))
-      : Math.min(600, Math.max(450, Math.round(450 + dist * 0.45)));
+    const dur = Math.min(600, Math.max(450, Math.round(450 + dist * 0.45)));
     pill.classList.add('is-flowing');
     if (pill._anim) pill._anim.cancel();
     const midX = Math.round((prevX + nextX) / 2);
-    const midW = Math.round((prevW + nextW) / 2);
     const overshoot = nextX === prevX ? 0 : (nextX > prevX ? 3 : -3);
-    const keyframes = isV3Nav
-      ? [
-          { transform: `translate3d(${prevX}px, 0, 0) scale(1, 1)`, width: `${prevW}px` },
-          { transform: `translate3d(${midX}px, 0, 0) scale(${stretch.toFixed(2)}, 0.94)`, width: `${midW}px`, offset: 0.42 },
-          { transform: `translate3d(${nextX + overshoot}px, 0, 0) scale(0.98, 1.02)`, width: `${nextW}px`, offset: 0.78 },
-          { transform: `translate3d(${nextX}px, 0, 0) scale(1, 1)`, width: `${nextW}px` }
-        ]
-      : [
-          { transform: `translate3d(${prevX}px, 0, 0) scaleX(1)` },
-          { transform: `translate3d(${midX}px, 0, 0) scaleX(${stretch.toFixed(2)})`, offset: 0.42 },
-          { transform: `translate3d(${nextX + overshoot}px, 0, 0) scaleX(0.96)`, offset: 0.78 },
-          { transform: `translate3d(${nextX}px, 0, 0) scaleX(1)` }
-        ];
+    const keyframes = [
+      { transform: `translate3d(${prevX}px, 0, 0) scaleX(1)` },
+      { transform: `translate3d(${midX}px, 0, 0) scaleX(${stretch.toFixed(2)})`, offset: 0.42 },
+      { transform: `translate3d(${nextX + overshoot}px, 0, 0) scaleX(0.96)`, offset: 0.78 },
+      { transform: `translate3d(${nextX}px, 0, 0) scaleX(1)` }
+    ];
     pill._anim = pill.animate(keyframes, {
       duration: dur,
       easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
