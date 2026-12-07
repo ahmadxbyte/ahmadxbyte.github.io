@@ -1472,6 +1472,7 @@ html.beta-300-active #goals-subtabs:not(.hidden) {
     padding: 0 !important;
     margin: 0 !important;
     line-height: 1 !important;
+    transform: none !important;
     border-radius: 999px !important;
     color: var(--v3-muted) !important;
     background: transparent !important;
@@ -1490,6 +1491,7 @@ html.beta-300-active #goals-subtabs:not(.hidden) {
     color: var(--v3-primary) !important;
     gap: 6px !important;
     padding: 0 14px !important;
+    transform: none !important;
   }
 
   html.beta-300-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn.active > span.v3-label,
