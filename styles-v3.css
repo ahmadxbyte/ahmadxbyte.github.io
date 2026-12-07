@@ -2268,19 +2268,21 @@ html.beta-300-active .v3-loader-bars span:nth-child(5) { animation-delay: 0.48s;
   }
 }
 
-/* v3+ ATM Card Premium Style for Total Saldo Aktif & Family Action Controls */
+/* v3+ ATM Card Premium Style for Total Saldo Aktif & Family Drag Reorder */
 html.beta-300-active #dash-panel-kas .kpi-card.highlight {
   position: relative !important;
   overflow: hidden !important;
-  background: var(--v3-header-grad) !important;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.05) 100%) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
   border: 1px solid rgba(255, 255, 255, 0.24) !important;
   border-radius: 20px !important;
-  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
 }
 html.beta-300-active #dash-panel-kas .kpi-card.highlight::before {
   content: '';
   position: absolute;
-  inset: -40% -20% auto auto;
+  inset: -45% -25% auto auto;
   width: 220px;
   height: 220px;
   border-radius: 999px;
@@ -2288,20 +2290,10 @@ html.beta-300-active #dash-panel-kas .kpi-card.highlight::before {
   pointer-events: none;
 }
 html.beta-300-active #dash-panel-kas .kpi-card.highlight::after {
-  content: '';
-  position: absolute;
-  right: 16px;
-  bottom: 14px;
-  width: 34px;
-  height: 24px;
-  border-radius: 5px;
-  background: linear-gradient(135deg, rgba(253, 224, 71, 0.68), rgba(217, 119, 6, 0.42));
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  opacity: 0.72;
-  pointer-events: none;
+  content: none !important;
+  display: none !important;
 }
-html.beta-400-active .v4-fam-rename-btn,
-html.beta-400-active .v4-fam-wallet-move {
+html.beta-400-active .v4-fam-rename-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2314,6 +2306,21 @@ html.beta-400-active .v4-fam-wallet-move {
   font-size: 0.72rem;
   font-weight: 700;
   cursor: pointer;
+}
+html.beta-400-active .v4-fam-wallet-card {
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+}
+html.beta-400-active .v4-fam-wallet-card.is-dragging {
+  opacity: 0.92;
+  transform: scale(1.02);
+  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.28);
+  z-index: 5;
+}
+html.beta-400-active .v4-fam-wallet-card.is-drag-over {
+  outline: 2px dashed rgba(255, 255, 255, 0.65);
+  outline-offset: 2px;
 }
 @media (min-width: 900px) {
   html.beta-400-active #btn-v4-mobile-family {

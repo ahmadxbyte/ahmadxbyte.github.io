@@ -13925,17 +13925,13 @@ function renderV4FamilyWorkspace_() {
 
   const walletsEl = $('v4-fam-wallets-list');
   if (walletsEl) {
-    walletsEl.innerHTML = wallets.length ? wallets.map((w, idx) => {
+    walletsEl.innerHTML = wallets.length ? wallets.map((w) => {
       const canDel = String(w.created_by_user_id || group.owner_user_id || '') === String(state.user?.id || '');
       return `
-      <div class="v4-fam-wallet-card">
+      <div class="v4-fam-wallet-card" data-wallet-id="${escapeHtml(w.id)}">
         <div class="v4-fam-wallet-head">
           <span style="font-size:0.74rem;opacity:0.85">${escapeHtml(w.name)}</span>
-          <div style="display:flex;align-items:center;gap:4px">
-            ${idx > 0 ? `<button type="button" class="v4-fam-wallet-move" data-v4-move-wallet="${escapeHtml(w.id)}" data-dir="-1" aria-label="Geser Naik" title="Geser Naik">↑</button>` : ''}
-            ${idx < wallets.length - 1 ? `<button type="button" class="v4-fam-wallet-move" data-v4-move-wallet="${escapeHtml(w.id)}" data-dir="1" aria-label="Geser Turun" title="Geser Turun">↓</button>` : ''}
-            ${canDel ? `<button type="button" class="v4-fam-wallet-del" data-v4-del-wallet="${escapeHtml(w.id)}" aria-label="Hapus Dompet Bersama" title="Hapus Dompet Bersama"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>` : ''}
-          </div>
+          ${canDel ? `<button type="button" class="v4-fam-wallet-del" data-v4-del-wallet="${escapeHtml(w.id)}" aria-label="Hapus Dompet Bersama" title="Hapus Dompet Bersama"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>` : ''}
         </div>
         <strong class="mono" style="display:block;font-size:1.15rem;margin-top:4px">${formatBalanceDisplay(walletBalMap[w.id] ?? 0)}</strong>
         <span style="font-size:0.7rem;opacity:0.78">Dibuat oleh ${escapeHtml(w.created_by_name || 'Host')}</span>
@@ -14134,6 +14130,62 @@ function initBeta400FamilyFeatures_() {
       } catch (err) { showToast(err?.message || 'Gagal mencatat transaksi.', 'error'); }
     });
   });
+
+  const walletsListEl = $('v4-fam-wallets-list');
+  if (walletsListEl && !walletsListEl.dataset.dragInit) {
+    walletsListEl.dataset.dragInit = '1';
+    let holdTimer = 0, dragCard = null, targetCard = null, startX = 0, startY = 0;
+    const clearDrag = () => {
+      clearTimeout(holdTimer); holdTimer = 0;
+      if (dragCard) dragCard.classList.remove('is-dragging');
+      if (targetCard) targetCard.classList.remove('is-drag-over');
+      walletsListEl.style.touchAction = '';
+      dragCard = null; targetCard = null;
+    };
+    walletsListEl.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('[data-v4-del-wallet]')) return;
+      const card = e.target.closest('.v4-fam-wallet-card[data-wallet-id]');
+      if (!card) return;
+      startX = e.clientX; startY = e.clientY;
+      holdTimer = setTimeout(() => {
+        dragCard = card;
+        card.classList.add('is-dragging');
+        walletsListEl.style.touchAction = 'none';
+        try { navigator.vibrate?.(15); } catch {}
+      }, 280);
+    }, { passive: true });
+    walletsListEl.addEventListener('pointermove', (e) => {
+      if (!dragCard) {
+        if (holdTimer && (Math.abs(e.clientX - startX) > 10 || Math.abs(e.clientY - startY) > 10)) {
+          clearTimeout(holdTimer); holdTimer = 0;
+        }
+        return;
+      }
+      const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('.v4-fam-wallet-card[data-wallet-id]');
+      if (targetCard && targetCard !== el) targetCard.classList.remove('is-drag-over');
+      targetCard = (el && el !== dragCard) ? el : null;
+      if (targetCard) targetCard.classList.add('is-drag-over');
+    }, { passive: true });
+    const endDrag = () => {
+      if (!dragCard) { clearDrag(); return; }
+      const fromId = dragCard.dataset.walletId;
+      const toId = targetCard?.dataset?.walletId;
+      clearDrag();
+      if (!fromId || !toId || fromId === toId) return;
+      const list = (state.familyData?.wallets || []).slice().sort((a, b) => (Number(a.sort_order ?? 9999) - Number(b.sort_order ?? 9999)));
+      const fromIdx = list.findIndex((x) => x.id === fromId);
+      const toIdx = list.findIndex((x) => x.id === toId);
+      if (fromIdx < 0 || toIdx < 0) return;
+      const [moved] = list.splice(fromIdx, 1);
+      list.splice(toIdx, 0, moved);
+      list.forEach((w, i) => { w.sort_order = i; });
+      state.familyData.wallets = list;
+      renderV4FamilyWorkspace_();
+      if (!isDemoPreview()) apiCall('reorderFamilyWallets', { order: list.map((w) => w.id) }).catch(() => {});
+    };
+    walletsListEl.addEventListener('pointerup', endDrag, { passive: true });
+    walletsListEl.addEventListener('pointercancel', clearDrag, { passive: true });
+  }
 
   $('v4-family-workspace')?.addEventListener('click', async (e) => {
     const payBillBtn = e.target.closest('[data-v4-pay-bill]');
@@ -14621,6 +14673,7 @@ function bindV3Events_() {
       return `<option value="${d}">Tanggal ${d}${d === 1 ? ' (Default)' : ''}</option>`;
     }).join('');
     mStartSel.value = String(getMonthStartDay_());
+    if (typeof syncSearchSelect === 'function') syncSearchSelect(mStartSel);
     mStartSel.addEventListener('change', () => {
       try { localStorage.setItem('mm_month_start_day', String(mStartSel.value || '1')); } catch {}
       if (typeof renderDashboard === 'function') renderDashboard();
