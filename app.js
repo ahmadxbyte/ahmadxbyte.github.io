@@ -2588,12 +2588,18 @@ function openKpiDetailModal(kind) {
 
   const selDate = state.selectedDate;
   const selMonth = selDate ? selDate.slice(0, 7) : state.selectedMonth;
-  const monthTxs = selDate
+  const cyc = getMonthStartDay_() > 1 ? getCycleRangeForDate_(selDate || `${selMonth}-01`) : null;
+  const monthTxs = cyc
     ? state.transactions.filter((tx) => {
         const dk = toLocalDateKey(tx.date);
-        return dk && dk.slice(0, 7) === selMonth && dk <= selDate;
+        return dk && dk >= cyc.startKey && dk <= (selDate || cyc.endKey);
       })
-    : state.transactions.filter((tx) => toLocalDateKey(tx.date).slice(0, 7) === selMonth);
+    : (selDate
+      ? state.transactions.filter((tx) => {
+          const dk = toLocalDateKey(tx.date);
+          return dk && dk.slice(0, 7) === selMonth && dk <= selDate;
+        })
+      : state.transactions.filter((tx) => toLocalDateKey(tx.date).slice(0, 7) === selMonth));
 
   const incomes = monthTxs.filter((tx) => tx.type === 'income' && !isTalanganTx(tx));
   const expenses = monthTxs.filter((tx) => tx.type === 'expense' && !isTalanganTx(tx));
@@ -2763,6 +2769,48 @@ function openKpiDetailModal(kind) {
   openModal('modal-kpi-detail');
 }
 
+function getMonthStartDay_() {
+  try {
+    if (typeof isBeta300Active === 'function' && !isBeta300Active()) return 1;
+    const v = parseInt(localStorage.getItem('mm_month_start_day') || '1', 10);
+    return Number.isFinite(v) ? Math.max(1, Math.min(31, v)) : 1;
+  } catch { return 1; }
+}
+
+function getCycleRangeForDate_(refDateStr) {
+  const sDay = getMonthStartDay_();
+  const baseStr = String(refDateStr || toLocalDateKey(new Date())).slice(0, 10);
+  const parts = baseStr.split('-').map(Number);
+  const y = parts[0] || new Date().getFullYear();
+  const m = parts[1] || (new Date().getMonth() + 1);
+  const d = parts[2] || new Date().getDate();
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const lastDayOf = (yr, mo) => new Date(yr, mo, 0).getDate();
+  const clampDay = (yr, mo, target) => Math.min(target, lastDayOf(yr, mo));
+  if (sDay <= 1) {
+    return { startKey: `${y}-${pad2(m)}-01`, endKey: `${y}-${pad2(m)}-${pad2(lastDayOf(y, m))}` };
+  }
+  let sy = y, sm = m, ey = y, em = m;
+  if (d >= clampDay(y, m, sDay)) {
+    sm = m; sy = y;
+    em = m === 12 ? 1 : m + 1;
+    ey = m === 12 ? y + 1 : y;
+  } else {
+    em = m; ey = y;
+    sm = m === 1 ? 12 : m - 1;
+    sy = m === 1 ? y - 1 : y;
+  }
+  const startDayActual = clampDay(sy, sm, sDay);
+  const endTarget = clampDay(ey, em, sDay) - 1;
+  let endKey;
+  if (endTarget >= 1) {
+    endKey = `${ey}-${pad2(em)}-${pad2(endTarget)}`;
+  } else {
+    endKey = `${sy}-${pad2(sm)}-${pad2(lastDayOf(sy, sm))}`;
+  }
+  return { startKey: `${sy}-${pad2(sm)}-${pad2(startDayActual)}`, endKey };
+}
+
 function renderDashboard() {
   const balances = computeWalletBalances();
   const isRdpuWallet = (w) => ['RDPU', 'RDPU PASAR UANG'].includes(String(w?.bank_name || '').toUpperCase());
@@ -2781,12 +2829,18 @@ function renderDashboard() {
   // monthTxs = cumulative from start-of-month up to and including selDate
   // "Pemasukan/Pengeluaran Bulan Ini" shows running monthly total
   const selMonth = selDate ? selDate.slice(0, 7) : state.selectedMonth;
-  const monthTxs = selDate
+  const cyc = getMonthStartDay_() > 1 ? getCycleRangeForDate_(selDate || toLocalDateKey(new Date())) : null;
+  const monthTxs = cyc
     ? state.transactions.filter((t) => {
         const dk = toLocalDateKey(t.date);
-        return dk && dk.slice(0, 7) === selMonth && dk <= selDate;
+        return dk && dk >= cyc.startKey && dk <= (selDate || cyc.endKey);
       })
-    : state.transactions.filter((t) => String(t.date || '').startsWith(selMonth));
+    : (selDate
+      ? state.transactions.filter((t) => {
+          const dk = toLocalDateKey(t.date);
+          return dk && dk.slice(0, 7) === selMonth && dk <= selDate;
+        })
+      : state.transactions.filter((t) => String(t.date || '').startsWith(selMonth)));
 
   const incomes = monthTxs.filter((t) => t.type === 'income' && !isTalanganTx(t));
   const expenses = monthTxs.filter((t) => t.type === 'expense' && getPersonalExpenseAmount(t) > 0);
@@ -11489,9 +11543,6 @@ function bindSmartFeatureHandlers() {
           await apiCall('deleteItem', { module: 'transactions', id: txId });
           state.transactions = state.transactions.filter((tx) => tx.id !== txId);
         }
-        rec.last_paid_month = '';
-        rec.last_paid_tx_id = '';
-        rec.last_undo_reason = reason;
         rec.last_undo_at = new Date().toISOString();
         localStorage.setItem(RECURRING_KEY, JSON.stringify(items));
         pendingUndoRecurring = null;
@@ -13765,7 +13816,10 @@ function renderV4FamilyWorkspace_() {
       <div class="v4-fam-hero-row1">
         <div class="v4-fam-hero-title">
           <span class="v4-fam-kicker">Buku Kas Keluarga • ${members.length}/${group.max_members || 5} Anggota</span>
-          <strong class="v4-fam-title">${escapeHtml(group.name || 'Grup Keluarga')}</strong>
+          <div style="display:flex;align-items:center;gap:6px">
+            <strong class="v4-fam-title">${escapeHtml(group.name || 'Grup Keluarga')}</strong>
+            ${isHost ? `<button type="button" id="btn-v4-fam-rename" class="v4-fam-rename-btn" aria-label="Ubah Nama Grup" title="Ubah Nama Grup"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>` : ''}
+          </div>
         </div>
         <span class="v4-fam-code-pill">Kode: <strong class="mono">${escapeHtml(group.invite_code || '-')}</strong></span>
       </div>
@@ -13789,6 +13843,17 @@ function renderV4FamilyWorkspace_() {
         </div>
       </div>
     `;
+    $('btn-v4-fam-rename')?.addEventListener('click', async () => {
+      const nextName = (window.prompt('Ubah Nama Grup Keluarga:', group.name || '') || '').trim();
+      if (!nextName || nextName === group.name) return;
+      try {
+        if (!isDemoPreview()) await apiCall('renameFamilyGroup', { name: nextName });
+        group.name = nextName;
+        if (state.familyData?.group) state.familyData.group.name = nextName;
+        renderV4FamilyWorkspace_();
+        showToast('Nama grup keluarga diperbarui.', 'success');
+      } catch (err) { showToast(err?.message || 'Gagal mengubah nama grup.', 'error'); }
+    });
     $('btn-v4-fam-copy-code')?.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(group.invite_code || '');
@@ -13814,22 +13879,24 @@ function renderV4FamilyWorkspace_() {
     });
   }
 
-  const wallets = state.familyData?.wallets || [];
+  const wallets = (state.familyData?.wallets || []).slice().sort((a, b) => (Number(a.sort_order ?? 9999) - Number(b.sort_order ?? 9999)));
   const txs = state.familyData?.transactions || [];
   const bills = state.familyData?.bills || [];
-  const curMonth = (state.selectedMonth || new Date().toISOString().slice(0, 7)).slice(0, 7);
+  const curMonth = new Date().toISOString().slice(0, 7);
 
   const billsEl = $('v4-fam-bills-list');
   if (billsEl) {
     billsEl.innerHTML = bills.length ? bills.map((b) => {
       const paidThisMonth = String(b.last_paid_month || '') === curMonth;
       return `
-        <div class="v4-fam-item">
+        <div class="v4-fam-item" data-v4-bill-row="${escapeHtml(b.id)}">
           <div class="v4-fam-item-top">
             <strong class="v4-fam-item-title">${escapeHtml(b.title)}</strong>
             <div class="v4-fam-item-right">
               <strong class="mono">${formatBalanceDisplay(Number(b.amount || 0))}</strong>
-              ${!paidThisMonth ? `<button type="button" class="btn btn-sm btn-primary" data-v4-pay-bill="${escapeHtml(b.id)}">Bayar</button>` : ''}
+              ${paidThisMonth
+                ? `<span class="badge income">Terbayar</span>`
+                : `<button type="button" class="btn btn-sm btn-primary" data-v4-pay-bill="${escapeHtml(b.id)}">Bayar</button>`}
               <button type="button" class="btn btn-sm btn-danger-outline v4-fam-del-icon-btn" data-v4-del-bill="${escapeHtml(b.id)}" aria-label="Hapus Tagihan" title="Hapus Tagihan"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
             </div>
           </div>
@@ -13838,6 +13905,7 @@ function renderV4FamilyWorkspace_() {
               ? `<span class="badge income">Lunas • Dibayar oleh ${escapeHtml(b.last_paid_by_name || 'Anggota')}</span>`
               : `<span class="badge pending">Belum Dibayar • Tgl ${Number(b.due_day || 1)}</span>`}
           </div>
+          <div class="v4-fam-bill-pay-picker hidden" data-v4-bill-picker="${escapeHtml(b.id)}"></div>
         </div>
       `;
     }).join('') : '<p class="muted" style="font-size:0.82rem">Belum ada tagihan rutin keluarga (Listrik, Air, WiFi). Klik + Tagihan.</p>';
@@ -13848,29 +13916,47 @@ function renderV4FamilyWorkspace_() {
   txs.forEach((tx) => {
     const amt = Number(tx.amount || 0);
     if (tx.type === 'income' && walletBalMap[tx.wallet_id] !== undefined) walletBalMap[tx.wallet_id] += amt;
-    if (tx.type === 'expense' && walletBalMap[tx.wallet_id] !== undefined) walletBalMap[tx.wallet_id] -= amt;
+    else if (tx.type === 'expense' && walletBalMap[tx.wallet_id] !== undefined) walletBalMap[tx.wallet_id] -= amt;
+    else if (tx.type === 'transfer') {
+      if (walletBalMap[tx.wallet_id] !== undefined) walletBalMap[tx.wallet_id] -= amt;
+      if (walletBalMap[tx.target_wallet_id] !== undefined) walletBalMap[tx.target_wallet_id] += amt;
+    }
   });
 
   const walletsEl = $('v4-fam-wallets-list');
   if (walletsEl) {
-    walletsEl.innerHTML = wallets.length ? wallets.map((w) => `
+    walletsEl.innerHTML = wallets.length ? wallets.map((w, idx) => {
+      const canDel = String(w.created_by_user_id || group.owner_user_id || '') === String(state.user?.id || '');
+      return `
       <div class="v4-fam-wallet-card">
         <div class="v4-fam-wallet-head">
           <span style="font-size:0.74rem;opacity:0.85">${escapeHtml(w.name)}</span>
-          ${isHost ? `<button type="button" class="v4-fam-wallet-del" data-v4-del-wallet="${escapeHtml(w.id)}" aria-label="Hapus Dompet Bersama" title="Hapus Dompet Bersama"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>` : ''}
+          <div style="display:flex;align-items:center;gap:4px">
+            ${idx > 0 ? `<button type="button" class="v4-fam-wallet-move" data-v4-move-wallet="${escapeHtml(w.id)}" data-dir="-1" aria-label="Geser Naik" title="Geser Naik">↑</button>` : ''}
+            ${idx < wallets.length - 1 ? `<button type="button" class="v4-fam-wallet-move" data-v4-move-wallet="${escapeHtml(w.id)}" data-dir="1" aria-label="Geser Turun" title="Geser Turun">↓</button>` : ''}
+            ${canDel ? `<button type="button" class="v4-fam-wallet-del" data-v4-del-wallet="${escapeHtml(w.id)}" aria-label="Hapus Dompet Bersama" title="Hapus Dompet Bersama"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>` : ''}
+          </div>
         </div>
         <strong class="mono" style="display:block;font-size:1.15rem;margin-top:4px">${formatBalanceDisplay(walletBalMap[w.id] ?? 0)}</strong>
         <span style="font-size:0.7rem;opacity:0.78">Dibuat oleh ${escapeHtml(w.created_by_name || 'Host')}</span>
       </div>
-    `).join('') : '<p class="muted" style="font-size:0.82rem">Belum ada dompet bersama. Klik + Dompet.</p>';
+    `;
+    }).join('') : '<p class="muted" style="font-size:0.82rem">Belum ada dompet bersama. Klik + Dompet.</p>';
   }
 
   const txWalletSel = $('v4-fam-tx-wallet');
+  const txTargetSel = $('v4-fam-tx-target-wallet');
+  const walletOptsHtml = wallets.length
+    ? wallets.map((w) => `<option value="${escapeHtml(w.id)}">${escapeHtml(w.name)}</option>`).join('')
+    : '<option value="">Kas Bersama</option>';
   if (txWalletSel) {
-    txWalletSel.innerHTML = wallets.length
-      ? wallets.map((w) => `<option value="${escapeHtml(w.id)}">${escapeHtml(w.name)}</option>`).join('')
-      : '<option value="">Kas Bersama</option>';
+    txWalletSel.innerHTML = walletOptsHtml;
     if (typeof syncSearchSelect === 'function') syncSearchSelect(txWalletSel);
+  }
+  if (txTargetSel) {
+    txTargetSel.innerHTML = walletOptsHtml;
+    if (wallets.length > 1) txTargetSel.value = wallets[1].id;
+    if (typeof syncSearchSelect === 'function') syncSearchSelect(txTargetSel);
   }
 
   const txCatSel = $('v4-fam-tx-category');
@@ -13892,7 +13978,7 @@ function renderV4FamilyWorkspace_() {
         <div class="v4-fam-item-top">
           <strong class="v4-fam-item-title">${escapeHtml(tx.title)}</strong>
           <div class="v4-fam-item-right">
-            <strong class="mono ${tx.type === 'income' ? 'text-emerald' : 'text-rose'}">${tx.type === 'income' ? '+' : '-'}${formatTxAmountDisplay(tx.amount)}</strong>
+            <strong class="mono ${tx.type === 'income' ? 'text-emerald' : (tx.type === 'transfer' ? '' : 'text-rose')}">${tx.type === 'income' ? '+' : (tx.type === 'transfer' ? '⇄ ' : '-')}${formatTxAmountDisplay(tx.amount)}</strong>
             <button type="button" class="btn btn-sm btn-danger-outline v4-fam-del-icon-btn" data-v4-del-tx="${escapeHtml(tx.id)}" aria-label="Hapus Transaksi" title="Hapus Transaksi"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
           </div>
         </div>
@@ -13933,6 +14019,9 @@ function initBeta400FamilyFeatures_() {
     document.querySelectorAll('#v4-fam-tx-type-buttons [data-v4-tx-type]').forEach((b) => {
       b.classList.toggle('active', b === btn);
     });
+    const isTrf = tp === 'transfer';
+    $('v4-fam-tx-target-wallet-wrap')?.classList.toggle('hidden', !isTrf);
+    if ($('v4-fam-tx-wallet-label')) $('v4-fam-tx-wallet-label').textContent = isTrf ? 'Dompet Asal' : 'Dompet';
   });
 
   $('btn-v4-fam-add-bill')?.addEventListener('click', () => $('v4-fam-bill-form-wrap')?.classList.toggle('hidden'));
@@ -14018,6 +14107,7 @@ function initBeta400FamilyFeatures_() {
     const btn = ev.currentTarget;
     const type = $('v4-fam-tx-type')?.value || 'expense';
     const wallet_id = $('v4-fam-tx-wallet')?.value || '';
+    const target_wallet_id = type === 'transfer' ? ($('v4-fam-tx-target-wallet')?.value || '') : '';
     const category = $('v4-fam-tx-category')?.value || 'Lainnya';
     const title = ($('v4-fam-tx-title')?.value || '').trim();
     const amount = parseRupiah($('v4-fam-tx-amount')?.value || 0);
@@ -14025,12 +14115,15 @@ function initBeta400FamilyFeatures_() {
     const txTime = $('v4-fam-tx-time')?.value || toLocalTimeKey(new Date()) || '00:00';
     const txDateTime = `${txDate}T${txTime}:00`;
     if (!title || amount <= 0) return showToast('Keterangan dan nominal wajib diisi.', 'error');
+    if (type === 'transfer' && (!wallet_id || !target_wallet_id || wallet_id === target_wallet_id)) {
+      return showToast('Pilih dompet asal dan dompet tujuan yang berbeda.', 'error');
+    }
     await withSubmitLock(btn, 'Menyimpan...', async () => {
       try {
         if (isDemoPreview()) {
-          state.familyData.transactions.unshift({ id: 'ft_' + Date.now(), type, wallet_id, category, title, amount, date: txDateTime, paid_by_name: state.user?.name || 'Host' });
+          state.familyData.transactions.unshift({ id: 'ft_' + Date.now(), type, wallet_id, target_wallet_id, category, title, amount, date: txDateTime, paid_by_name: state.user?.name || 'Host' });
         } else {
-          await apiCall('upsertFamilyTx', { type, wallet_id, category, title, amount, date: txDate, time: txTime });
+          await apiCall('upsertFamilyTx', { type, wallet_id, target_wallet_id, category, title, amount, date: txDate, time: txTime });
           await loadV4FamilyData_(true);
         }
         $('v4-fam-tx-form-wrap')?.classList.add('hidden');
@@ -14046,9 +14139,35 @@ function initBeta400FamilyFeatures_() {
     const payBillBtn = e.target.closest('[data-v4-pay-bill]');
     if (payBillBtn) {
       const billId = payBillBtn.dataset.v4PayBill;
-      const curMonth = (state.selectedMonth || new Date().toISOString().slice(0, 7)).slice(0, 7);
-      const walletId = state.familyData?.wallets?.[0]?.id || '';
-      await withSubmitLock(payBillBtn, 'Membayar...', async () => {
+      const wallets = state.familyData?.wallets || [];
+      if (!wallets.length) return showToast('Buat dompet bersama terlebih dahulu.', 'error');
+      const picker = document.querySelector(`[data-v4-bill-picker="${billId}"]`);
+      if (!picker) return;
+      picker.innerHTML = `
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
+          <select class="v4-fam-pay-wallet-sel" style="flex:1;min-width:140px">${wallets.map((w) => `<option value="${escapeHtml(w.id)}">${escapeHtml(w.name)}</option>`).join('')}</select>
+          <button type="button" class="btn btn-sm btn-primary" data-v4-confirm-pay-bill="${escapeHtml(billId)}">Bayar</button>
+          <button type="button" class="btn btn-sm btn-outline" data-v4-cancel-pay-bill="${escapeHtml(billId)}">Batal</button>
+        </div>
+      `;
+      picker.classList.remove('hidden');
+      return;
+    }
+
+    const cancelPayBtn = e.target.closest('[data-v4-cancel-pay-bill]');
+    if (cancelPayBtn) {
+      document.querySelector(`[data-v4-bill-picker="${cancelPayBtn.dataset.v4CancelPayBill}"]`)?.classList.add('hidden');
+      return;
+    }
+
+    const confirmPayBtn = e.target.closest('[data-v4-confirm-pay-bill]');
+    if (confirmPayBtn) {
+      const billId = confirmPayBtn.dataset.v4ConfirmPayBill;
+      const picker = document.querySelector(`[data-v4-bill-picker="${billId}"]`);
+      const walletId = picker?.querySelector('.v4-fam-pay-wallet-sel')?.value || '';
+      if (!walletId) return showToast('Pilih dompet terlebih dahulu.', 'error');
+      const curMonth = new Date().toISOString().slice(0, 7);
+      await withSubmitLock(confirmPayBtn, 'Membayar...', async () => {
         try {
           if (isDemoPreview()) {
             const b = state.familyData.bills.find((x) => x.id === billId);
@@ -14062,15 +14181,44 @@ function initBeta400FamilyFeatures_() {
             await loadV4FamilyData_(true);
           }
           renderV4FamilyWorkspace_();
-          showToast('Tagihan ditandai lunas & notifikasi dikirim ke anggota keluarga.', 'success');
+          showToast('Tagihan ditandai Terbayar & notifikasi dikirim.', 'success');
         } catch (err) { showToast(err?.message || 'Gagal membayar tagihan.', 'error'); }
       });
+      return;
+    }
+
+    const moveWalletBtn = e.target.closest('[data-v4-move-wallet]');
+    if (moveWalletBtn) {
+      const id = moveWalletBtn.dataset.v4MoveWallet;
+      const dir = Number(moveWalletBtn.dataset.dir || 0);
+      const list = (state.familyData?.wallets || []).slice().sort((a, b) => (Number(a.sort_order ?? 9999) - Number(b.sort_order ?? 9999)));
+      const idx = list.findIndex((x) => x.id === id);
+      const nextIdx = idx + dir;
+      if (idx < 0 || nextIdx < 0 || nextIdx >= list.length) return;
+      const [moved] = list.splice(idx, 1);
+      list.splice(nextIdx, 0, moved);
+      list.forEach((w, i) => { w.sort_order = i; });
+      state.familyData.wallets = list;
+      renderV4FamilyWorkspace_();
+      if (!isDemoPreview()) apiCall('reorderFamilyWallets', { order: list.map((w) => w.id) }).catch(() => {});
       return;
     }
 
     const delWalletBtn = e.target.closest('[data-v4-del-wallet]');
     if (delWalletBtn) {
       const id = delWalletBtn.dataset.v4DelWallet;
+      const w = (state.familyData?.wallets || []).find((x) => x.id === id);
+      let bal = Number(w?.initial_balance || 0);
+      (state.familyData?.transactions || []).forEach((t) => {
+        const amt = Number(t.amount || 0);
+        if (t.type === 'income' && t.wallet_id === id) bal += amt;
+        else if (t.type === 'expense' && t.wallet_id === id) bal -= amt;
+        else if (t.type === 'transfer') {
+          if (t.wallet_id === id) bal -= amt;
+          if (t.target_wallet_id === id) bal += amt;
+        }
+      });
+      if (bal > 0) return showToast('Dompet tidak dapat dihapus karena masih memiliki saldo.', 'error');
       if (!(await confirmAction('Hapus Dompet Bersama?', 'Dompet bersama ini akan dihapus permanen.'))) return;
       await withSubmitLock(delWalletBtn, 'Menghapus...', async () => {
         try {
@@ -14465,6 +14613,21 @@ function bindV3Events_() {
   });
   updateModeIndicators();
   initBeta400FamilyFeatures_();
+  const mStartSel = $('set-month-start-day');
+  if (mStartSel && !mStartSel.dataset.inited) {
+    mStartSel.dataset.inited = '1';
+    mStartSel.innerHTML = Array.from({ length: 31 }, (_, i) => {
+      const d = i + 1;
+      return `<option value="${d}">Tanggal ${d}${d === 1 ? ' (Default)' : ''}</option>`;
+    }).join('');
+    mStartSel.value = String(getMonthStartDay_());
+    mStartSel.addEventListener('change', () => {
+      try { localStorage.setItem('mm_month_start_day', String(mStartSel.value || '1')); } catch {}
+      if (typeof renderDashboard === 'function') renderDashboard();
+      if (typeof renderReportsView === 'function') renderReportsView();
+      showToast(`Siklus awal bulan diatur ke tanggal ${mStartSel.value}.`, 'success');
+    });
+  }
   renderBiometricUi();
   loadPublicPricing();
   initServiceWorkerNotifications();
