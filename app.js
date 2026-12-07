@@ -4713,8 +4713,30 @@ function syncV3LayoutBindings_() {
   if (hostTx && archPanel && archPanel.parentNode !== hostTx) hostTx.appendChild(archPanel);
 }
 
+function animateV3ViewTransition_(prevView, nextView) {
+  if (!prevView || !nextView || prevView === nextView) return;
+  if (typeof window === 'undefined' || window.innerWidth >= 900) return;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const order = ['dashboard', 'transactions', 'wallets', 'reports', 'settings'];
+  const prevIdx = order.indexOf(prevView);
+  const nextIdx = order.indexOf(nextView);
+  const dir = (prevIdx !== -1 && nextIdx !== -1 && nextIdx < prevIdx) ? -1 : 1;
+  const nextEl = $(`view-${nextView}`);
+  if (!nextEl || typeof nextEl.animate !== 'function') return;
+  if (nextEl._v3SlideAnim) nextEl._v3SlideAnim.cancel();
+  nextEl._v3SlideAnim = nextEl.animate([
+    { transform: `translate3d(${dir * 42}px, 0, 0)`, opacity: 0.25 },
+    { transform: 'translate3d(0, 0, 0)', opacity: 1 }
+  ], {
+    duration: 300,
+    easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    fill: 'none'
+  });
+}
+
 function switchView(viewName) {
   if (!viewName || !$(`view-${viewName}`)) return;
+  const prevView = state.currentView;
   const v3On = typeof isBeta300Active === 'function' && isBeta300Active();
   state.currentView = viewName;
   localStorage.setItem(ACTIVE_VIEW_KEY, viewName);
@@ -4776,6 +4798,9 @@ function switchView(viewName) {
   document.querySelectorAll('.view-section').forEach((sec) => {
     sec.classList.toggle('hidden', sec.id !== `view-${viewName}`);
   });
+  if (v3On && !_isEnteringApp) {
+    animateV3ViewTransition_(prevView, viewName);
+  }
   if (v3On && viewName === 'dashboard' && typeof requestAnimationFrame === 'function') {
     requestAnimationFrame(() => { if (typeof renderCashflowChart === 'function') renderCashflowChart(); });
   }
@@ -8849,6 +8874,7 @@ function syncLiquidDockGate_() {
   } else {
     root.removeAttribute('data-liquid-dock');
     document.querySelectorAll('.mobile-bottom-nav, .admin-bottom-nav').forEach((nav) => {
+      if (isBeta300Active() && !nav.classList.contains('admin-bottom-nav')) return;
       nav.classList.remove('is-scroll-compact');
       const pill = nav.querySelector('.dock-liquid-pill');
       if (pill) {
@@ -8861,8 +8887,10 @@ function syncLiquidDockGate_() {
   const wrap = $('liquid-dock-tint-wrap');
   if (wrap) wrap.classList.toggle('hidden', !active);
   initLiquidGyroRefraction_(active);
-  if (active) {
+  if (active || isBeta300Active()) {
     updateLiquidDockPill('.mobile-bottom-nav:not(.admin-bottom-nav)', false);
+  }
+  if (active) {
     updateLiquidDockPill('.admin-bottom-nav', false);
   }
 }
@@ -8901,7 +8929,8 @@ function updateLiquidDockPill(navSelector, animate = true) {
   const nav = document.querySelector(navSelector);
   const pill = nav ? nav.querySelector('.dock-liquid-pill') : null;
   if (!nav || !pill) return;
-  if (!isLiquidDockActive_()) {
+  const isV3Nav = typeof isBeta300Active === 'function' && isBeta300Active() && !nav.classList.contains('admin-bottom-nav');
+  if (!isLiquidDockActive_() && !isV3Nav) {
     pill.style.setProperty('--pill-opacity', '0');
     return;
   }
@@ -8914,9 +8943,12 @@ function updateLiquidDockPill(navSelector, animate = true) {
   const btnRect = activeBtn.getBoundingClientRect();
   if (btnRect.width <= 0 || navRect.width <= 0) return;
 
-  const prevX = parseFloat(pill.style.getPropertyValue('--pill-x')) || (btnRect.left - navRect.left + 2);
-  const nextX = Math.round(btnRect.left - navRect.left + 2);
-  const nextW = Math.max(40, Math.round(btnRect.width - 4));
+  const nextX = isV3Nav ? Math.round(activeBtn.offsetLeft) : Math.round(btnRect.left - navRect.left + 2);
+  const nextW = isV3Nav ? Math.max(40, Math.round(activeBtn.offsetWidth)) : Math.max(40, Math.round(btnRect.width - 4));
+  const rawPrevX = parseFloat(pill.style.getPropertyValue('--pill-x'));
+  const rawPrevW = parseFloat(pill.style.getPropertyValue('--pill-w'));
+  const prevX = Number.isFinite(rawPrevX) ? rawPrevX : nextX;
+  const prevW = Number.isFinite(rawPrevW) ? rawPrevW : nextW;
   const dist = Math.abs(nextX - prevX);
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -8924,17 +8956,30 @@ function updateLiquidDockPill(navSelector, animate = true) {
   pill.style.setProperty('--pill-w', `${nextW}px`);
   pill.style.setProperty('--pill-opacity', '1');
 
-  if (animate && !reducedMotion && dist > 2 && typeof pill.animate === 'function') {
-    const stretch = Math.min(1.5, 1.12 + (dist / Math.max(1, navRect.width)) * 0.55);
-    const dur = Math.min(600, Math.max(450, Math.round(450 + dist * 0.45)));
+  if (animate && !reducedMotion && (dist > 2 || Math.abs(nextW - prevW) > 2) && typeof pill.animate === 'function') {
+    const stretch = Math.min(1.36, 1.08 + (dist / Math.max(1, navRect.width)) * 0.42);
+    const dur = isV3Nav
+      ? Math.min(440, Math.max(300, Math.round(280 + dist * 0.35)))
+      : Math.min(600, Math.max(450, Math.round(450 + dist * 0.45)));
     pill.classList.add('is-flowing');
     if (pill._anim) pill._anim.cancel();
-    pill._anim = pill.animate([
-      { transform: `translate3d(${prevX}px, 0, 0) scaleX(1)` },
-      { transform: `translate3d(${Math.round((prevX + nextX) / 2)}px, 0, 0) scaleX(${stretch.toFixed(2)})`, offset: 0.42 },
-      { transform: `translate3d(${nextX + (nextX > prevX ? 3 : -3)}px, 0, 0) scaleX(0.96)`, offset: 0.78 },
-      { transform: `translate3d(${nextX}px, 0, 0) scaleX(1)` }
-    ], {
+    const midX = Math.round((prevX + nextX) / 2);
+    const midW = Math.round((prevW + nextW) / 2);
+    const overshoot = nextX === prevX ? 0 : (nextX > prevX ? 3 : -3);
+    const keyframes = isV3Nav
+      ? [
+          { transform: `translate3d(${prevX}px, 0, 0) scale(1, 1)`, width: `${prevW}px` },
+          { transform: `translate3d(${midX}px, 0, 0) scale(${stretch.toFixed(2)}, 0.94)`, width: `${midW}px`, offset: 0.42 },
+          { transform: `translate3d(${nextX + overshoot}px, 0, 0) scale(0.98, 1.02)`, width: `${nextW}px`, offset: 0.78 },
+          { transform: `translate3d(${nextX}px, 0, 0) scale(1, 1)`, width: `${nextW}px` }
+        ]
+      : [
+          { transform: `translate3d(${prevX}px, 0, 0) scaleX(1)` },
+          { transform: `translate3d(${midX}px, 0, 0) scaleX(${stretch.toFixed(2)})`, offset: 0.42 },
+          { transform: `translate3d(${nextX + overshoot}px, 0, 0) scaleX(0.96)`, offset: 0.78 },
+          { transform: `translate3d(${nextX}px, 0, 0) scaleX(1)` }
+        ];
+    pill._anim = pill.animate(keyframes, {
       duration: dur,
       easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
       fill: 'none'
@@ -8963,8 +9008,10 @@ function initLiquidDockSwipe_(navSelector) {
   let btns = [];
   const getPill = () => nav.querySelector('.dock-liquid-pill');
 
+  const canSwipeDock = () => isLiquidDockActive_() || (typeof isBeta300Active === 'function' && isBeta300Active() && !nav.classList.contains('admin-bottom-nav'));
+
   nav.addEventListener('pointerdown', (e) => {
-    if (!isLiquidDockActive_()) return;
+    if (!canSwipeDock()) return;
     if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
     const btn = e.target.closest?.('.bottom-nav-btn');
     if (btn) spawnDockRipple_(btn, e.clientX, e.clientY);
@@ -8977,17 +9024,18 @@ function initLiquidDockSwipe_(navSelector) {
     if (!btns.length) return;
     if (btn && btn.classList.contains('v2-dock-settings-circle')) return;
     navRect = nav.getBoundingClientRect();
+    const isV3Nav = typeof isBeta300Active === 'function' && isBeta300Active() && !nav.classList.contains('admin-bottom-nav');
     const activeBtn = nav.querySelector('.bottom-nav-btn.active') || btns[0];
     const activeRect = activeBtn.getBoundingClientRect();
-    basePillX = activeRect.left - navRect.left + 2;
-    basePillW = Math.max(40, activeRect.width - 4);
+    basePillX = isV3Nav ? activeBtn.offsetLeft : (activeRect.left - navRect.left + 2);
+    basePillW = isV3Nav ? Math.max(40, activeBtn.offsetWidth) : Math.max(40, activeRect.width - 4);
     startX = e.clientX;
     startY = e.clientY;
     dragging = false;
   }, { passive: true });
 
   nav.addEventListener('pointermove', (e) => {
-    if (!isLiquidDockActive_() || !navRect || !btns.length) return;
+    if (!canSwipeDock() || !navRect || !btns.length) return;
     const dx = e.clientX - startX;
     const dy = e.clientY - startY;
     if (!dragging) {
@@ -8997,12 +9045,16 @@ function initLiquidDockSwipe_(navSelector) {
     }
     const pill = getPill();
     if (!pill) return;
+    if (pill._anim) pill._anim.cancel();
     pill.classList.remove('is-flowing');
     pill.classList.add('is-dragging');
+    const isV3Nav = typeof isBeta300Active === 'function' && isBeta300Active() && !nav.classList.contains('admin-bottom-nav');
     const firstRect = btns[0].getBoundingClientRect();
     const lastRect = btns[btns.length - 1].getBoundingClientRect();
-    const minX = firstRect.left - navRect.left + 2;
-    const maxX = lastRect.right - navRect.left - basePillW - 2;
+    const minX = isV3Nav ? btns[0].offsetLeft : (firstRect.left - navRect.left + 2);
+    const maxX = isV3Nav
+      ? Math.max(minX, (btns[btns.length - 1].offsetLeft + btns[btns.length - 1].offsetWidth) - basePillW)
+      : (lastRect.right - navRect.left - basePillW - 2);
     const nextX = Math.max(minX, Math.min(maxX, basePillX + dx));
     pill.style.setProperty('--pill-x', `${Math.round(nextX)}px`);
     pill.style.setProperty('--pill-w', `${Math.round(basePillW)}px`);
@@ -9036,7 +9088,7 @@ function initLiquidDockSwipe_(navSelector) {
       if (d < bestDist) { bestDist = d; nearest = btn; }
     });
     navRect = null;
-    if (nearest) nearest.click();
+    if (nearest && !nearest.classList.contains('active')) nearest.click();
     else updateLiquidDockPill(navSelector, true);
   };
 
