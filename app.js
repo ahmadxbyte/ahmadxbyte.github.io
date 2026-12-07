@@ -4788,7 +4788,7 @@ function switchView(viewName) {
   document.querySelectorAll('.nav-item, .bottom-nav-btn').forEach((btn) => {
     const isMoreBtn = btn.id === 'btn-mobile-more';
     const isMatch = isMoreBtn
-      ? (viewName === 'budgets' || viewName === 'reports')
+      ? (!v3On && (viewName === 'budgets' || viewName === 'reports'))
       : (btn.dataset.view === viewName || (viewName === 'documents' && btn.classList.contains('bottom-nav-btn') && btn.dataset.view === 'transactions'));
     btn.classList.toggle('active', isMatch);
   });
@@ -8935,7 +8935,8 @@ function updateLiquidDockPill(navSelector, animate = true) {
     pill.style.setProperty('--pill-opacity', '0');
     return;
   }
-  const activeBtn = nav.querySelector('.bottom-nav-btn.active');
+  const activeBtn = Array.from(nav.querySelectorAll('.bottom-nav-btn.active')).find((b) => b.getBoundingClientRect().width > 0)
+    || nav.querySelector('.bottom-nav-btn.active');
   if (!activeBtn || (!isV3Nav && activeBtn.classList.contains('v2-dock-settings-circle'))) {
     pill.style.setProperty('--pill-opacity', '0');
     return;
@@ -8947,7 +8948,7 @@ function updateLiquidDockPill(navSelector, animate = true) {
   if (isV3Nav) {
     if (pill._anim) { pill._anim.cancel(); pill._anim = null; }
     const applyV3Pos = () => {
-      const curActive = nav.querySelector('.bottom-nav-btn.active');
+      const curActive = Array.from(nav.querySelectorAll('.bottom-nav-btn.active')).find((b) => b.offsetWidth > 0);
       if (!curActive) return;
       const x = Math.round(curActive.offsetLeft);
       const w = Math.max(40, Math.round(curActive.offsetWidth));
@@ -9134,8 +9135,11 @@ function initLiquidDockSwipe_(navSelector) {
 
   nav.addEventListener('pointerup', finishSwipe, { passive: true });
   nav.addEventListener('pointercancel', () => {
+    if (moveRaf) { cancelAnimationFrame(moveRaf); moveRaf = 0; }
+    if (lastHoverBtn) { lastHoverBtn.classList.remove('is-lens-hover'); lastHoverBtn = null; }
     btns.forEach((b) => b.classList.remove('is-lens-hover'));
     navRect = null;
+    btnCenters = [];
     if (!dragging) return;
     dragging = false;
     getPill()?.classList.remove('is-dragging');

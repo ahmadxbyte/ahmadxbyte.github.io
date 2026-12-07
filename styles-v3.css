@@ -1431,7 +1431,7 @@ html.beta-300-active #goals-subtabs:not(.hidden) {
     right: auto !important;
     transform: translateX(-50%) !important;
     bottom: max(2px, calc(env(safe-area-inset-bottom, 0px) - 20px)) !important;
-    touch-action: pan-y !important;
+    touch-action: none !important;
     border-radius: 999px !important;
     background: rgba(255, 255, 255, 0.72) !important;
     backdrop-filter: blur(18px) saturate(160%) !important;
@@ -1484,7 +1484,7 @@ html.beta-300-active #goals-subtabs:not(.hidden) {
     box-shadow: 0 4px 14px rgba(108, 110, 230, 0.22) !important;
     --pill-scale-x: 1.06;
     --pill-scale-y: 1.08;
-    transition: none !important;
+    transition: transform 0s, width 0.14s cubic-bezier(0.22, 1, 0.36, 1) !important;
   }
 
   html.beta-300-active .mobile-bottom-nav:not(.admin-bottom-nav) #btn-mobile-reports-v3,
