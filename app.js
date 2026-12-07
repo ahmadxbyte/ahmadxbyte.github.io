@@ -3685,9 +3685,43 @@ function renderWallets() {
     </div>
   ` : '');
 
+  const pocketFrontHtml = isV3Wallet ? `
+    <div class="v3-pocket-front">
+      <svg class="v3-pocket-svg" viewBox="0 0 360 190" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="v3PocketGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="var(--v3-primary, #1e40af)"/>
+            <stop offset="100%" stop-color="var(--v3-primary-dark, #172554)"/>
+          </linearGradient>
+        </defs>
+        <path d="M0,16 Q180,44 360,16 L360,162 Q360,190 332,190 L28,190 Q0,190 0,162 Z" fill="url(#v3PocketGrad)"/>
+        <path d="M7,24 Q180,51 353,24 L353,160 Q353,183 330,183 L30,183 Q7,183 7,160 Z" fill="none" stroke="rgba(255,255,255,0.46)" stroke-width="1.6" stroke-dasharray="4 4"/>
+      </svg>
+      <div class="v3-pocket-front-body">
+        <span class="v3-pocket-lbl">Total Saldo Dompet</span>
+        <strong class="v3-pocket-val mono">${formatBalanceDisplay(totalWalletBal)}</strong>
+        <div class="v3-pocket-actions">
+          <button type="button" class="v3-pocket-add-btn" onclick="document.getElementById('btn-add-wallet')?.click()">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Tambah Dompet</span>
+          </button>
+          <div class="v3-pocket-icon-group">
+            ${count > 1 ? `<button type="button" id="btn-v3-pocket-cycle" class="v3-pocket-circle-btn" aria-label="Ganti Kartu" title="Ganti Kartu"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg></button>` : ''}
+            <button type="button" class="v3-pocket-circle-btn" onclick="document.getElementById('btn-toggle-balance')?.click()" aria-label="Sembunyikan / Tampilkan Saldo" title="Sembunyikan / Tampilkan Saldo">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  ` : '';
+
   grid.innerHTML = `
     ${v2SummaryHtml}
+    ${isV3Wallet ? '<div class="v3-pocket-frame"><div class="v3-pocket-back" aria-hidden="true"></div>' : ''}
     <div class="atm-stack ${sideStack ? 'v2-fan-deck' : ''}" style="height:${stackHeight}px">${cardsHtml}</div>
+    ${pocketFrontHtml}
+    ${isV3Wallet ? '</div>' : ''}
     ${count > 1 ? `
       <div class="atm-stack-controls">
         <button type="button" class="icon-btn" id="btn-wallet-prev" aria-label="Kartu Sebelumnya">${prevSvg}</button>
@@ -3696,6 +3730,7 @@ function renderWallets() {
       </div>
     ` : ''}
   `;
+  $('btn-v3-pocket-cycle')?.addEventListener('click', () => rotateWalletOrder(1));
 
   if (count > 1) {
     const prevBtn = $('btn-wallet-prev');
