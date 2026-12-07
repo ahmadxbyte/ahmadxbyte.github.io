@@ -8936,7 +8936,7 @@ function updateLiquidDockPill(navSelector, animate = true) {
     return;
   }
   const activeBtn = nav.querySelector('.bottom-nav-btn.active');
-  if (!activeBtn || activeBtn.classList.contains('v2-dock-settings-circle')) {
+  if (!activeBtn || (!isV3Nav && activeBtn.classList.contains('v2-dock-settings-circle'))) {
     pill.style.setProperty('--pill-opacity', '0');
     return;
   }
@@ -9024,14 +9024,14 @@ function initLiquidDockSwipe_(navSelector) {
     if (btn) spawnDockRipple_(btn, e.clientX, e.clientY);
     const pill = getPill();
     if (!pill) return;
+    const isV3Nav = typeof isBeta300Active === 'function' && isBeta300Active() && !nav.classList.contains('admin-bottom-nav');
     btns = Array.from(nav.querySelectorAll('.bottom-nav-btn')).filter((b) => {
-      if (isBeta200Active() && b.classList.contains('v2-dock-settings-circle')) return false;
+      if (!isV3Nav && isBeta200Active() && b.classList.contains('v2-dock-settings-circle')) return false;
       return b.getBoundingClientRect().width > 0;
     });
     if (!btns.length) return;
-    if (btn && btn.classList.contains('v2-dock-settings-circle')) return;
+    if (!isV3Nav && btn && btn.classList.contains('v2-dock-settings-circle')) return;
     navRect = nav.getBoundingClientRect();
-    const isV3Nav = typeof isBeta300Active === 'function' && isBeta300Active() && !nav.classList.contains('admin-bottom-nav');
     const activeBtn = nav.querySelector('.bottom-nav-btn.active') || btns[0];
     const activeRect = activeBtn.getBoundingClientRect();
     basePillX = isV3Nav ? activeBtn.offsetLeft : (activeRect.left - navRect.left + 2);
