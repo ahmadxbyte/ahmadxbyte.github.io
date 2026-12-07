@@ -4785,11 +4785,12 @@ function switchView(viewName) {
       history.replaceState(null, '', `#${viewName}`);
     }
   } catch {}
+  const inFamDash = typeof isBeta400Active === 'function' && isBeta400Active() && state.v4Mode === 'family' && viewName === 'dashboard';
   document.querySelectorAll('.nav-item, .bottom-nav-btn').forEach((btn) => {
     const isMoreBtn = btn.id === 'btn-mobile-more';
     const isMatch = isMoreBtn
       ? (!v3On && (viewName === 'budgets' || viewName === 'reports'))
-      : (btn.dataset.view === viewName || (viewName === 'documents' && btn.classList.contains('bottom-nav-btn') && btn.dataset.view === 'transactions'));
+      : (!inFamDash && (btn.dataset.view === viewName || (viewName === 'documents' && btn.classList.contains('bottom-nav-btn') && btn.dataset.view === 'transactions')));
     btn.classList.toggle('active', isMatch);
   });
   updateLiquidDockPill('.mobile-bottom-nav:not(.admin-bottom-nav)', !_isEnteringApp);
@@ -13658,15 +13659,20 @@ function syncV4ModeSwitcher_() {
   $('btn-v4-mobile-family')?.classList.toggle('active', inFam);
   $('btn-v4-sidebar-family')?.classList.toggle('active', inFam);
   if (inFam) {
-    document.querySelectorAll('.sidebar-nav .nav-item[data-view="dashboard"], .mobile-bottom-nav .bottom-nav-btn[data-view="dashboard"]').forEach((b) => b.classList.remove('active'));
+    document.querySelectorAll('.sidebar-nav .nav-item, .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn').forEach((b) => {
+      b.classList.remove('active', 'is-lens-hover');
+    });
     if ($('page-title')) $('page-title').textContent = 'Mode Family';
   } else if (v4On && state.currentView === 'dashboard') {
-    document.querySelectorAll('.sidebar-nav .nav-item[data-view="dashboard"], .mobile-bottom-nav .bottom-nav-btn[data-view="dashboard"]').forEach((b) => b.classList.add('active'));
+    document.querySelectorAll('.sidebar-nav .nav-item[data-view="dashboard"], .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn[data-view="dashboard"]').forEach((b) => b.classList.add('active'));
     if ($('page-title')) $('page-title').textContent = 'Beranda';
   }
   famWrap.classList.toggle('hidden', !inFam);
   kasPanel.classList.toggle('hidden', inFam);
   if (inFam) renderV4FamilyWorkspace_();
+  if (v4On && typeof updateLiquidDockPill === 'function') {
+    updateLiquidDockPill('.mobile-bottom-nav:not(.admin-bottom-nav)', !_isEnteringApp);
+  }
 }
 
 async function loadV4FamilyData_(silent = false) {

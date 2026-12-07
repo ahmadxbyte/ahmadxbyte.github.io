@@ -2263,6 +2263,9 @@ html.beta-300-active .v3-loader-bars span:nth-child(5) { animation-delay: 0.48s;
     display: inline-flex !important;
     align-items: center !important;
   }
+  html.beta-400-active body.v4-in-family .mobile-bottom-nav:not(.admin-bottom-nav) .dock-liquid-pill:not(.is-dragging) {
+    opacity: 0 !important;
+  }
 }
 @media (min-width: 900px) {
   html.beta-400-active #btn-v4-mobile-family {
