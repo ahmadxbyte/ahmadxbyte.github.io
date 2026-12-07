@@ -9035,7 +9035,7 @@ function initLiquidDockSwipe_(navSelector) {
     const activeBtn = nav.querySelector('.bottom-nav-btn.active') || btns[0];
     const activeRect = activeBtn.getBoundingClientRect();
     basePillX = isV3Nav ? activeBtn.offsetLeft : (activeRect.left - navRect.left + 2);
-    basePillW = isV3Nav ? Math.max(40, activeBtn.offsetWidth) : Math.max(40, activeRect.width - 4);
+    basePillW = isV3Nav ? 44 : Math.max(40, activeRect.width - 4);
     const firstRect = btns[0].getBoundingClientRect();
     const lastRect = btns[btns.length - 1].getBoundingClientRect();
     minDragX = isV3Nav ? btns[0].offsetLeft : (firstRect.left - navRect.left + 2);
@@ -9053,23 +9053,31 @@ function initLiquidDockSwipe_(navSelector) {
     dragging = false;
   }, { passive: true });
 
+  const findNearestBtn = (clientX) => {
+    let nearest = btnCenters[0].btn;
+    let bestDist = Infinity;
+    for (let i = 0; i < btnCenters.length; i++) {
+      const d = Math.abs(btnCenters[i].cx - clientX);
+      if (d < bestDist) { bestDist = d; nearest = btnCenters[i].btn; }
+    }
+    return nearest;
+  };
+
   const applyDragFrame = () => {
     moveRaf = 0;
     if (!dragging || !navRect || !btnCenters.length) return;
     const pill = getPill();
     if (!pill) return;
-    const dx = latestClientX - startX;
-    const nextX = Math.max(minDragX, Math.min(maxDragX, basePillX + dx));
+    const isV3Nav = typeof isBeta300Active === 'function' && isBeta300Active() && !nav.classList.contains('admin-bottom-nav');
+    const rawX = isV3Nav
+      ? (latestClientX - navRect.left - basePillW / 2)
+      : (basePillX + (latestClientX - startX));
+    const nextX = Math.max(minDragX, Math.min(maxDragX, rawX));
     pill.style.setProperty('--pill-x', `${Math.round(nextX)}px`);
     pill.style.setProperty('--pill-w', `${Math.round(basePillW)}px`);
     pill.style.setProperty('--pill-opacity', '1');
-    const lensCenter = navRect.left + nextX + basePillW / 2;
-    let hoverBtn = btnCenters[0].btn;
-    let bestD = Infinity;
-    for (let i = 0; i < btnCenters.length; i++) {
-      const d = Math.abs(btnCenters[i].cx - lensCenter);
-      if (d < bestD) { bestD = d; hoverBtn = btnCenters[i].btn; }
-    }
+    const targetX = isV3Nav ? latestClientX : (navRect.left + nextX + basePillW / 2);
+    const hoverBtn = findNearestBtn(targetX);
     if (hoverBtn !== lastHoverBtn) {
       if (lastHoverBtn) lastHoverBtn.classList.remove('is-lens-hover');
       if (hoverBtn) hoverBtn.classList.add('is-lens-hover');
@@ -9104,15 +9112,11 @@ function initLiquidDockSwipe_(navSelector) {
     const pill = getPill();
     if (pill) pill.classList.remove('is-dragging');
     if (!navRect || !btnCenters.length) return;
+    const isV3Nav = typeof isBeta300Active === 'function' && isBeta300Active() && !nav.classList.contains('admin-bottom-nav');
     const dx = e.clientX - startX;
     const nextX = Math.max(minDragX, Math.min(maxDragX, basePillX + dx));
-    const targetCenterX = navRect.left + nextX + basePillW / 2;
-    let nearest = btnCenters[0].btn;
-    let bestDist = Infinity;
-    for (let i = 0; i < btnCenters.length; i++) {
-      const d = Math.abs(btnCenters[i].cx - targetCenterX);
-      if (d < bestDist) { bestDist = d; nearest = btnCenters[i].btn; }
-    }
+    const targetCenterX = isV3Nav ? e.clientX : (navRect.left + nextX + basePillW / 2);
+    const nearest = findNearestBtn(targetCenterX);
     navRect = null;
     btnCenters = [];
     if (nearest && !nearest.classList.contains('active')) nearest.click();
