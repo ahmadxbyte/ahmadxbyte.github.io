@@ -2035,18 +2035,36 @@ function getAvatarUrl() {
 function renderAvatarInto(el, sizePx) {
   if (!el) return;
   const url = getAvatarUrl();
+  const uid = state.user?.id || state.user?.email || 'u';
+  const cacheKey = `mm_avatar_offline_v1_${uid}`;
+  let cachedOffline = '';
+  try { cachedOffline = localStorage.getItem(cacheKey) || ''; } catch {}
   const fallbackSvg = DEFAULT_AVATAR_SVG.replace(/width="20" height="20"/, `width="${sizePx}" height="${sizePx}"`);
   if (url) {
     const img = document.createElement('img');
-    img.src = url;
+    img.src = (!navigator.onLine && cachedOffline) ? cachedOffline : url;
     img.alt = 'Profil';
     img.referrerPolicy = 'no-referrer';
+    img.onload = () => {
+      if (img.src.startsWith('data:')) return;
+      try {
+        const c = document.createElement('canvas');
+        c.width = 96; c.height = 96;
+        c.getContext('2d')?.drawImage(img, 0, 0, 96, 96);
+        localStorage.setItem(cacheKey, c.toDataURL('image/jpeg', 0.82));
+      } catch {}
+    };
     img.onerror = async () => {
+      if (cachedOffline && img.src !== cachedOffline) {
+        img.src = cachedOffline;
+        return;
+      }
       const fid = String(state.user?.avatar_file_id || '').trim();
-      if (fid && typeof fetchDriveThumb === 'function' && !img.dataset.retried) {
+      if (fid && navigator.onLine && typeof fetchDriveThumb === 'function' && !img.dataset.retried) {
         img.dataset.retried = '1';
         const dataUrl = await fetchDriveThumb(fid);
         if (dataUrl) {
+          try { localStorage.setItem(cacheKey, dataUrl); } catch {}
           img.src = dataUrl;
           return;
         }
