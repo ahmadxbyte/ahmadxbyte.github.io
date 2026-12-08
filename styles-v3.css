@@ -2601,8 +2601,10 @@ html.beta-400-active .v4-fam-wallet-card {
     display: none !important;
     flex-direction: row !important;
     align-items: center !important;
-    gap: 6px !important;
-    padding: 4px !important;
+    height: 46px !important;
+    box-sizing: border-box !important;
+    gap: 4px !important;
+    padding: 3px !important;
     border-radius: 999px !important;
     background: rgba(255, 255, 255, 0.86) !important;
     border: 1px solid rgba(108, 110, 230, 0.22) !important;
@@ -2617,13 +2619,24 @@ html.beta-400-active .v4-fam-wallet-card {
   html.beta-400-active .v4-landscape-hub.is-open .v4-landscape-hub-menu {
     display: flex !important;
   }
-  html.beta-400-active .v4-lh-trigger,
-  html.beta-400-active .v4-lh-item {
+  html.beta-400-active .v4-lh-trigger {
     width: 46px !important;
     height: 46px !important;
     min-width: 46px !important;
+    min-height: 46px !important;
     padding: 0 !important;
-    border-radius: 999px !important;
+    border-radius: 50% !important;
+  }
+  html.beta-400-active .v4-lh-item {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+  }
+  html.beta-400-active .v4-lh-trigger,
+  html.beta-400-active .v4-lh-item {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -2662,10 +2675,10 @@ html.beta-400-active .v4-fam-wallet-card {
   }
   html.beta-400-active .mobile-bottom-nav:not(.admin-bottom-nav) {
     flex-direction: column !important;
-    width: 44px !important;
+    width: 42px !important;
     height: auto !important;
     padding: 4px !important;
-    gap: 2px !important;
+    gap: 0px !important;
     border-radius: 999px !important;
   }
   html.beta-400-active .mobile-bottom-nav:not(.admin-bottom-nav) .dock-liquid-pill {
@@ -2673,13 +2686,17 @@ html.beta-400-active .v4-fam-wallet-card {
   }
   html.beta-300-active.beta-400-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn,
   html.beta-300-active.beta-400-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn.active {
-    width: 36px !important;
-    height: 36px !important;
-    min-width: 36px !important;
-    flex: 0 0 36px !important;
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+    max-width: 34px !important;
+    max-height: 34px !important;
+    aspect-ratio: 1 / 1 !important;
+    flex: 0 0 34px !important;
     padding: 0 !important;
     gap: 0 !important;
-    border-radius: 999px !important;
+    border-radius: 50% !important;
     justify-content: center !important;
   }
   html.beta-300-active.beta-400-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn.active svg {
