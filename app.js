@@ -12782,6 +12782,25 @@ function bindReportsAndMoreEvents() {
       openSupportModal();
     });
     $('btn-topbar-support')?.addEventListener('click', openSupportModal);
+    $('btn-v4-lh-support')?.addEventListener('click', () => {
+      $('v4-landscape-hub')?.classList.remove('is-open');
+      $('btn-v4-landscape-hub')?.setAttribute('aria-expanded', 'false');
+      openSupportModal();
+    });
+    $('btn-v4-landscape-hub')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const hub = $('v4-landscape-hub');
+      if (!hub) return;
+      const open = hub.classList.toggle('is-open');
+      $('btn-v4-landscape-hub')?.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    document.addEventListener('click', (e) => {
+      const hub = $('v4-landscape-hub');
+      if (hub && hub.classList.contains('is-open') && !hub.contains(e.target)) {
+        hub.classList.remove('is-open');
+        $('btn-v4-landscape-hub')?.setAttribute('aria-expanded', 'false');
+      }
+    });
     $('btn-v2-settings-support')?.addEventListener('click', openSupportModal);
     $('btn-v2-dash-add-tx')?.addEventListener('click', () => openTxModal());
     $('btn-v2-dash-scan')?.addEventListener('click', () => {
