@@ -1427,7 +1427,21 @@ function handleOfflineApiFallback(action, payload) {
   throw new Error('Anda sedang offline. Fitur ini membutuhkan koneksi internet.');
 }
 
+const _v5InflightReads = new Map();
+const _V5_DEDUP_READ_ACTIONS = new Set(['getAll', 'familyGet', 'supportList', 'getAppConfig', 'publicPricing']);
+
 async function apiCall(action, payload = {}) {
+  if (typeof isBeta500Active === 'function' && isBeta500Active() && _V5_DEDUP_READ_ACTIONS.has(action)) {
+    const dedupKey = `${action}:${JSON.stringify(payload || {})}`;
+    if (_v5InflightReads.has(dedupKey)) return _v5InflightReads.get(dedupKey);
+    const p = _apiCallImpl(action, payload).finally(() => _v5InflightReads.delete(dedupKey));
+    _v5InflightReads.set(dedupKey, p);
+    return p;
+  }
+  return _apiCallImpl(action, payload);
+}
+
+async function _apiCallImpl(action, payload = {}) {
   if (isDemoPreview()) {
     if (action === 'getAll') return getDemoPreviewData();
     if (action === 'ping') return { status: 'demo preview readonly' };
@@ -9197,6 +9211,10 @@ function isBeta300Active() {
 
 function isBeta400Active() {
   return compareSemver(getEffectiveAppVersion(), '4.0.0-beta.1') >= 0;
+}
+
+function isBeta500Active() {
+  return compareSemver(getEffectiveAppVersion(), '5.0.0-beta.1') >= 0;
 }
 
 function sanitizeSafeUrl_(raw) {
