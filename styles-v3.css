@@ -2565,3 +2565,131 @@ html.beta-400-active .v4-fam-wallet-card {
   background: var(--v3-tile-tint);
   color: #ffffff;
 }
+
+/* v4.0.0-beta.1 Landscape Layout: Right Vertical Dock + Top-Right Controls */
+@media (max-width: 932px) and (orientation: landscape) {
+  html.beta-400-active #app-view:not(.hidden) > .main-content {
+    padding-top: 12px !important;
+    padding-bottom: 16px !important;
+    padding-left: max(14px, env(safe-area-inset-left, 0px)) !important;
+    padding-right: calc(68px + env(safe-area-inset-right, 0px)) !important;
+  }
+  html.beta-400-active #app-view:not(.hidden) > .main-content > .topbar {
+    position: fixed !important;
+    top: 10px !important;
+    right: max(10px, env(safe-area-inset-right, 0px)) !important;
+    left: auto !important;
+    width: auto !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    z-index: 43 !important;
+  }
+  html.beta-400-active #app-view:not(.hidden) > .main-content > .topbar .topbar-title-wrap,
+  html.beta-400-active #app-view:not(.hidden) > .main-content > .topbar #btn-open-sidebar,
+  html.beta-400-active #app-view:not(.hidden) > .main-content > .topbar .topbar-avatar-btn,
+  html.beta-400-active #app-view:not(.hidden) > .main-content > .topbar .topbar-gear-btn.v2-hide-mobile,
+  html.beta-400-active #app-view:not(.hidden) > .main-content > .topbar .topbar-actions,
+  html.beta-400-active #app-view:not(.hidden) > .main-content > .topbar [data-theme-label],
+  html.beta-400-active #app-view:not(.hidden) > .main-content > .topbar .v3-support-label {
+    display: none !important;
+  }
+  html.beta-400-active #app-view:not(.hidden) > .main-content > .topbar .topbar-row {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  html.beta-400-active #app-view:not(.hidden) > .main-content > .topbar .topbar-left,
+  html.beta-400-active #app-view:not(.hidden) > .main-content > .topbar .topbar-right {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+  html.beta-400-active #app-view:not(.hidden) > .main-content > .topbar .topbar-profile-pill {
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  html.beta-400-active #app-view:not(.hidden) > .main-content > .topbar .theme-toggle:not(.topbar-profile-pill),
+  html.beta-400-active #app-view:not(.hidden) > .main-content > .topbar #btn-topbar-support {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    padding: 0 !important;
+    border-radius: 999px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: rgba(255, 255, 255, 0.78) !important;
+    color: var(--v3-text) !important;
+    border: 1px solid rgba(108, 110, 230, 0.22) !important;
+    backdrop-filter: blur(14px) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
+    box-shadow: var(--v3-elev) !important;
+  }
+  html.beta-400-active[data-theme="dark"] #app-view:not(.hidden) > .main-content > .topbar .theme-toggle:not(.topbar-profile-pill),
+  html.beta-400-active[data-theme="dark"] #app-view:not(.hidden) > .main-content > .topbar #btn-topbar-support {
+    background: rgba(23, 27, 46, 0.78) !important;
+    color: #f1f5f9 !important;
+    border-color: rgba(139, 141, 248, 0.26) !important;
+  }
+  html.beta-400-active .v4-mobile-dock-shell {
+    position: fixed !important;
+    left: auto !important;
+    top: auto !important;
+    right: max(10px, env(safe-area-inset-right, 0px)) !important;
+    bottom: max(10px, env(safe-area-inset-bottom, 0px)) !important;
+    transform: none !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 6px !important;
+    max-width: none !important;
+    z-index: 42 !important;
+  }
+  html.beta-400-active .mobile-bottom-nav:not(.admin-bottom-nav) {
+    flex-direction: column !important;
+    width: 48px !important;
+    height: auto !important;
+    padding: 6px 4px !important;
+    gap: 4px !important;
+    border-radius: 999px !important;
+  }
+  html.beta-400-active .mobile-bottom-nav:not(.admin-bottom-nav) .dock-liquid-pill {
+    display: none !important;
+  }
+  html.beta-400-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    padding: 0 !important;
+    border-radius: 999px !important;
+    justify-content: center !important;
+  }
+  html.beta-400-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn > span:not(.nav-count-badge) {
+    display: none !important;
+  }
+  html.beta-400-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn.active {
+    background: var(--v3-primary) !important;
+    color: #ffffff !important;
+  }
+  html.beta-400-active #btn-v4-mobile-family,
+  html.beta-400-active #btn-v4-mobile-family.active {
+    width: 46px !important;
+    height: 46px !important;
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+  html.beta-400-active #btn-v4-mobile-family.active .v4-fam-dock-label {
+    display: none !important;
+  }
+}
