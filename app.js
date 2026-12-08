@@ -3446,13 +3446,19 @@ let activeTxSubtab = 'riwayat';
 function setTxSubtab(tab = 'riwayat') {
   const v3On = typeof isBeta300Active === 'function' && isBeta300Active();
   if (v3On) {
-    const allowed = ['riwayat', 'subs', 'receipts'];
+    const talanganOk = getTierRank() >= 2;
+    const allowed = talanganOk ? ['riwayat', 'talangan', 'subs', 'receipts'] : ['riwayat', 'subs', 'receipts'];
     const nextTab = allowed.includes(tab) ? tab : 'riwayat';
     activeTxSubtab = nextTab;
     try { localStorage.setItem('mm_tx_subtab', nextTab); } catch {}
     const subtabsEl = $('tx-subtabs');
+    const v3TalBtn = $('btn-tab-talangan');
+    if (v3TalBtn) {
+      v3TalBtn.hidden = !talanganOk;
+      v3TalBtn.classList.toggle('hidden', !talanganOk);
+    }
     if (subtabsEl) {
-      subtabsEl.style.gridTemplateColumns = 'repeat(3, 1fr)';
+      subtabsEl.style.gridTemplateColumns = '';
       subtabsEl.querySelectorAll('[data-tx-subtab]').forEach((b) => {
         b.classList.toggle('active', b.dataset.txSubtab === nextTab);
       });
@@ -3472,9 +3478,17 @@ function setTxSubtab(tab = 'riwayat') {
     }
     if (subsPanel) subsPanel.classList.toggle('hidden', nextTab !== 'subs');
     if (archPanel) archPanel.classList.toggle('hidden', nextTab !== 'receipts');
-    if ($('tx-talangan-toolbar-panel')) $('tx-talangan-toolbar-panel').classList.add('hidden');
-    if ($('tx-talangan-history-panel')) $('tx-talangan-history-panel').classList.add('hidden');
-    if ($('talangan-pending-card')) $('talangan-pending-card').classList.add('hidden');
+    const isTal = nextTab === 'talangan';
+    const talTb = $('tx-talangan-toolbar-panel');
+    const talHist = $('tx-talangan-history-panel');
+    if (talTb) { talTb.hidden = !isTal; talTb.classList.toggle('hidden', !isTal); }
+    if (talHist) { talHist.hidden = !isTal; talHist.classList.toggle('hidden', !isTal); }
+    if (isTal) {
+      renderTalanganPendingCard();
+      if (typeof renderTalanganHistoryTable === 'function') renderTalanganHistoryTable();
+    } else if ($('talangan-pending-card')) {
+      $('talangan-pending-card').classList.add('hidden');
+    }
     if (nextTab === 'receipts' && typeof renderDocuments === 'function') renderDocuments();
     if (nextTab === 'subs' && typeof renderSubscriptions === 'function') renderSubscriptions();
     return;

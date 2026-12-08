@@ -303,9 +303,20 @@ html.beta-300-active .subtab-btn.active {
   background: var(--v3-primary) !important;
   color: #ffffff !important;
 }
-html.beta-300-active #tx-subtabs #btn-tab-talangan,
+html.beta-300-active #tx-subtabs #btn-tab-talangan.hidden,
 html.beta-300-active #tx-subtabs .v3-hide-subtab {
   display: none !important;
+}
+html.beta-300-active #tx-subtabs:has(#btn-tab-talangan:not(.hidden)) {
+  grid-template-columns: 0.85fr 0.95fr 1.25fr 0.85fr !important;
+}
+html.beta-300-active #tx-subtabs #btn-tab-talangan {
+  position: relative !important;
+}
+html.beta-300-active #tx-subtabs #btn-tab-talangan .nav-count-badge.inline {
+  position: absolute !important;
+  top: 2px !important;
+  right: 4px !important;
 }
 
 /* Curved Top Header + Right-Aligned Support Pill */
