@@ -2592,7 +2592,7 @@ html.beta-400-active .v4-fam-wallet-card {
     display: none !important;
   }
   html.beta-400-active #view-dashboard .kpi-card.highlight {
-    background: linear-gradient(135deg, #273b8f 0%, #3a52b5 100%) !important;
+    background: var(--v3-tile-tint) !important;
     border-radius: 20px !important;
     padding: 14px 16px !important;
     color: #ffffff !important;
