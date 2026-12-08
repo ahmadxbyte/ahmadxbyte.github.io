@@ -2656,26 +2656,27 @@ html.beta-400-active .v4-fam-wallet-card {
     flex-direction: column !important;
     align-items: center !important;
     justify-content: flex-end !important;
-    gap: 6px !important;
+    gap: 10px !important;
     max-width: none !important;
     z-index: 42 !important;
   }
   html.beta-400-active .mobile-bottom-nav:not(.admin-bottom-nav) {
     flex-direction: column !important;
-    width: 48px !important;
+    width: 44px !important;
     height: auto !important;
-    padding: 6px 4px !important;
-    gap: 4px !important;
+    padding: 4px !important;
+    gap: 2px !important;
     border-radius: 999px !important;
   }
   html.beta-400-active .mobile-bottom-nav:not(.admin-bottom-nav) .dock-liquid-pill {
     display: none !important;
   }
-  html.beta-400-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn,
-  html.beta-400-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn.active {
-    width: 40px !important;
-    height: 40px !important;
-    min-width: 40px !important;
+  html.beta-300-active.beta-400-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn,
+  html.beta-300-active.beta-400-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn.active {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    flex: 0 0 36px !important;
     padding: 0 !important;
     gap: 0 !important;
     border-radius: 999px !important;
@@ -2688,9 +2689,10 @@ html.beta-400-active .v4-fam-wallet-card {
   html.beta-300-active.beta-400-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn.active > span:not(.nav-count-badge) {
     display: none !important;
   }
-  html.beta-400-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn.active {
+  html.beta-300-active.beta-400-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn.active {
     background: var(--v3-primary) !important;
     color: #ffffff !important;
+    border-radius: 999px !important;
   }
   html.beta-400-active #btn-v4-mobile-family,
   html.beta-400-active #btn-v4-mobile-family.active {
