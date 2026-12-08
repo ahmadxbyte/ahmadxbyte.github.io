@@ -2566,12 +2566,34 @@ html.beta-400-active .v4-fam-wallet-card {
   color: #ffffff;
 }
 
+#modal-app-update:not(.hidden) {
+  align-items: center !important;
+  justify-content: center !important;
+  padding: max(16px, env(safe-area-inset-top, 0px)) 14px max(16px, env(safe-area-inset-bottom, 0px)) !important;
+}
+#modal-app-update .modal-card {
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+  overflow-y: auto !important;
+  margin: auto !important;
+}
+
 .tier-note-badge.family {
   background: rgba(16, 185, 129, 0.16);
   color: #059669;
   border: 1px solid rgba(16, 185, 129, 0.35);
 }
-[data-theme="dark"] .tier-note-badge.family {
+[data-theme="dark"] #modal-app-update:not(.hidden) {
+  align-items: center !important;
+  justify-content: center !important;
+  padding: max(16px, env(safe-area-inset-top, 0px)) 14px max(16px, env(safe-area-inset-bottom, 0px)) !important;
+}
+#modal-app-update .modal-card {
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+  overflow-y: auto !important;
+  margin: auto !important;
+}
+
+.tier-note-badge.family {
   background: rgba(16, 185, 129, 0.22);
   color: #34d399;
   border-color: rgba(52, 211, 153, 0.38);
