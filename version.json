@@ -1,34 +1,29 @@
 {
-  "version": "3.0.0",
-  "releasedAt": "2026-12-06",
+  "version": "4.0.0",
+  "releasedAt": "2026-12-08",
   "notes": [
-    "[Semua Paket] Tampilan baru yang lebih bersih, nyaman dipandang, dan mudah digunakan di HP maupun komputer.",
-    "[Semua Paket] Dock navigasi mobile bergaya iOS yang bisa di-swipe dua arah dengan animasi pill & transisi halaman yang mulus.",
-    "[Semua Paket] Tampilan dompet bergaya saku bertumpuk yang mengikuti tema warna pilihan Anda.",
-    "[Semua Paket] Pengaturan Tanggal Awal Bulan (siklus gajian 1–31) agar ringkasan & laporan bulanan lebih fleksibel.",
-    "[Semua Paket] Kinerja sistem dan pengolahan data dibuat lebih cepat serta ringan agar aplikasi terasa lebih lancar saat digunakan.",
-    "[Medium & Extra] Fitur rekam suara (Voice) untuk mencatat transaksi otomatis cukup dengan berbicara, tanpa perlu mengetik manual."
+    "[Paket Family] Mode Keluarga (Pribadi ↔ Family): kelola keuangan & tagihan rumah tangga bersama hingga 5 anggota keluarga menggunakan kode undangan 6 digit.",
+    "[Paket Family] Dompet Bersama: atur urutan dompet dengan tahan & geser, catat transaksi keluarga, serta transfer antar dompet keluarga dengan aman.",
+    "[Paket Family] Tagihan Keluarga Anti Lupa & Anti Dobel Bayar: pilih dompet saat membayar tagihan, status otomatis berubah menjadi \"Terbayar\", dan reset otomatis setiap bulan baru.",
+    "[Semua Paket] Aplikasi Jauh Lebih Cepat & Responsif: simpan, ubah, hapus transaksi, serta analisa AI langsung tampil seketika tanpa menunggu loading lama.",
+    "[Semua Paket] Tampilan Landscape HP Lebih Rapi: menu navigasi pindah ke sisi kanan, tombol Mode & Support ringkas di pojok kanan atas, dan kartu saldo tetap jelas.",
+    "[Semua Paket] Mode Offline Lebih Stabil: foto profil, banner status offline, dan antrean catatan tetap tampil rapi meski internet sedang mati."
   ],
-  "beta": {
-    "version": "4.0.0-beta.1",
-    "releasedAt": "2026-12-08",
-    "notes": [
-      "[Paket Family] Mode Sinkronisasi Keluarga (Pribadi ↔ Family): kelola kas & tagihan bersama hingga 5 anggota (1 Host + 4 anggota via kode 6 digit) dan Host dapat mengubah nama grup.",
-      "[Paket Family] Dompet Bersama dengan fitur tahan & geser (drag & drop) untuk mengatur urutan, validasi hapus khusus pembuat & saldo 0, serta Transfer Antar Dompet pada transaksi keluarga.",
-      "[Paket Family] Tagihan Keluarga anti double-bayar: pilih dompet saat membayar, otomatis berubah menjadi badge hijau \"Terbayar\" di bulan berjalan, dan reset otomatis saat ganti bulan.",
-      "[Paket Family] Mode Pribadi tetap memiliki seluruh fitur lengkap Paket Extra secara terpisah, serta batas maksimal 15 dompet."
-    ]
-  },
-  "beta_changelogs": [
+  "beta": null,
+  "beta_changelogs": [],
+  "history": [
     {
-      "version": "4.0.0-beta.1",
+      "version": "4.0.0",
       "releasedAt": "2026-12-08",
       "notes": [
-        "[Paket Family] Switcher Mode Pribadi ↔ Family, Grup Keluarga maks 5 user (Host bisa ubah nama grup), Dompet Bersama (drag & drop urutan, hapus khusus pembuat & saldo 0), Transaksi Keluarga (lengkap dengan tanggal/jam & Transfer Antar Dompet), serta Tagihan Keluarga (pilih dompet & badge hijau Terbayar per bulan)."
+        "[Paket Family] Mode Keluarga (Pribadi ↔ Family): kelola keuangan & tagihan rumah tangga bersama hingga 5 anggota keluarga menggunakan kode undangan 6 digit.",
+        "[Paket Family] Dompet Bersama: atur urutan dompet dengan tahan & geser, catat transaksi keluarga, serta transfer antar dompet keluarga dengan aman.",
+        "[Paket Family] Tagihan Keluarga Anti Lupa & Anti Dobel Bayar: pilih dompet saat membayar tagihan, status otomatis berubah menjadi \"Terbayar\", dan reset otomatis setiap bulan baru.",
+        "[Semua Paket] Aplikasi Jauh Lebih Cepat & Responsif: simpan, ubah, hapus transaksi, serta analisa AI langsung tampil seketika tanpa menunggu loading lama.",
+        "[Semua Paket] Tampilan Landscape HP Lebih Rapi: menu navigasi pindah ke sisi kanan, tombol Mode & Support ringkas di pojok kanan atas, dan kartu saldo tetap jelas.",
+        "[Semua Paket] Mode Offline Lebih Stabil: foto profil, banner status offline, dan antrean catatan tetap tampil rapi meski internet sedang mati."
       ]
-    }
-  ],
-  "history": [
+    },
     {
       "version": "3.0.0",
       "releasedAt": "2026-12-06",
