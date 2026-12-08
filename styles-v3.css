@@ -2574,8 +2574,8 @@ html.beta-400-active .v4-fam-wallet-card {
   html.beta-400-active #app-view:not(.hidden) > .main-content {
     padding-top: 12px !important;
     padding-bottom: 14px !important;
-    padding-left: 20px !important;
-    padding-right: 68px !important;
+    padding-left: 28px !important;
+    padding-right: 76px !important;
   }
   html.beta-400-active #app-view:not(.hidden) > .main-content > .topbar {
     display: none !important;
@@ -2590,7 +2590,7 @@ html.beta-400-active .v4-fam-wallet-card {
   html.beta-400-active .v4-landscape-hub {
     position: fixed !important;
     top: 14px !important;
-    right: 10px !important;
+    right: 14px !important;
     z-index: 44 !important;
     display: flex !important;
     flex-direction: row !important;
@@ -2663,7 +2663,7 @@ html.beta-400-active .v4-fam-wallet-card {
     position: fixed !important;
     left: auto !important;
     top: auto !important;
-    right: 10px !important;
+    right: 14px !important;
     bottom: 20px !important;
     transform: none !important;
     flex-direction: column !important;
