@@ -12782,6 +12782,11 @@ function bindReportsAndMoreEvents() {
       openSupportModal();
     });
     $('btn-topbar-support')?.addEventListener('click', openSupportModal);
+    $('btn-v4-lh-theme')?.addEventListener('click', () => {
+      document.querySelector('[data-theme-toggle]')?.click();
+      $('v4-landscape-hub')?.classList.remove('is-open');
+      $('btn-v4-landscape-hub')?.setAttribute('aria-expanded', 'false');
+    });
     $('btn-v4-lh-support')?.addEventListener('click', () => {
       $('v4-landscape-hub')?.classList.remove('is-open');
       $('btn-v4-landscape-hub')?.setAttribute('aria-expanded', 'false');
