@@ -9926,15 +9926,17 @@ async function openVersionChangelogModal() {
   }
   const formatNoteBadgeHtml = (raw) => {
     const safe = escapeHtml(String(raw || ''));
-    return safe.replace(/\[(Semua Paket|Khusus Extra|Medium &amp; Extra|Medium|Small|Extra)\]/gi, (_, label) => {
+    return safe.replace(/\[(Semua Paket|Khusus Extra|Medium &amp; Extra|Paket Family|Medium|Small|Extra)\]/gi, (_, label) => {
       const low = label.toLowerCase();
       const cls = low.includes('semua')
         ? 'all'
-        : low.includes('medium')
-          ? 'medium'
-          : low.includes('extra')
-            ? 'extra'
-            : 'small';
+        : low.includes('family')
+          ? 'family'
+          : low.includes('medium')
+            ? 'medium'
+            : low.includes('extra')
+              ? 'extra'
+              : 'small';
       return `<span class="tier-note-badge ${cls}">${label}</span>`;
     });
   };

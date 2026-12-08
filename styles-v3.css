@@ -2566,6 +2566,17 @@ html.beta-400-active .v4-fam-wallet-card {
   color: #ffffff;
 }
 
+.tier-note-badge.family {
+  background: rgba(16, 185, 129, 0.16);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+[data-theme="dark"] .tier-note-badge.family {
+  background: rgba(16, 185, 129, 0.22);
+  color: #34d399;
+  border-color: rgba(52, 211, 153, 0.38);
+}
+
 /* v4.0.0-beta.1 Landscape Layout: Right Vertical Dock + Top-Right Duo Hub */
 .v4-landscape-hub {
   display: none !important;
