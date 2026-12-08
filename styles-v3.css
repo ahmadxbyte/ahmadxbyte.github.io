@@ -423,8 +423,27 @@ html.beta-300-active[data-theme="dark"] .topbar .theme-toggle-thumb {
 /* Dashboard Hero: Generous Top Breathing Space Between Header Row & Total Saldo Aktif on Mobile */
 @media (max-width: 899px) {
   html.beta-300-active body.v3-on-dashboard #app-view:not(.hidden) > .main-content > .topbar {
+    position: relative !important;
+    overflow: hidden !important;
     padding-bottom: 132px !important;
     margin-bottom: -104px !important;
+  }
+  html.beta-300-active body.v3-on-dashboard #app-view:not(.hidden) > .main-content > .topbar::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      radial-gradient(circle at 88% 18%, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 42%),
+      radial-gradient(circle at 12% 85%, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 38%),
+      radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 18px 18px;
+    background-position: 0 0, 0 0, 0 0;
+  }
+  html.beta-300-active body.v3-on-dashboard #app-view:not(.hidden) > .main-content > .topbar > * {
+    position: relative;
+    z-index: 1;
   }
   html.beta-400-active body.v3-on-dashboard.v4-in-family #app-view:not(.hidden) > .main-content > .topbar {
     padding-bottom: 16px !important;
