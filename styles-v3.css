@@ -464,6 +464,18 @@ html.beta-300-active #app-view:not(.hidden) > .main-content > .topbar > * {
     padding-bottom: 16px !important;
     margin-bottom: 14px !important;
   }
+  html.beta-300-active body.v3-on-dashboard #offline-status-banner:not(.hidden),
+  html.beta-300-active body.v3-on-dashboard #trial-status-banner:not(.hidden) {
+    position: fixed !important;
+    left: 12px !important;
+    right: 12px !important;
+    bottom: calc(68px + max(0px, env(safe-area-inset-bottom, 0px) - 20px)) !important;
+    z-index: 38 !important;
+    margin: 0 !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.24) !important;
+  }
 }
 
 /* Beranda Flow */

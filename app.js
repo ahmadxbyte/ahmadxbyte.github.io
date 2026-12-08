@@ -2040,11 +2040,18 @@ function renderAvatarInto(el, sizePx) {
   let cachedOffline = '';
   try { cachedOffline = localStorage.getItem(cacheKey) || ''; } catch {}
   const fallbackSvg = DEFAULT_AVATAR_SVG.replace(/width="20" height="20"/, `width="${sizePx}" height="${sizePx}"`);
-  if (url) {
+  if (url || cachedOffline) {
     const img = document.createElement('img');
-    img.src = (!navigator.onLine && cachedOffline) ? cachedOffline : url;
+    img.src = ((!navigator.onLine || !url) && cachedOffline) ? cachedOffline : url;
     img.alt = 'Profil';
     img.referrerPolicy = 'no-referrer';
+    const fid = String(state.user?.avatar_file_id || '').trim();
+    if (navigator.onLine && fid && !cachedOffline && typeof fetchDriveThumb === 'function' && !el.dataset.warmedAvatar) {
+      el.dataset.warmedAvatar = '1';
+      fetchDriveThumb(fid).then((dataUrl) => {
+        if (dataUrl) { try { localStorage.setItem(cacheKey, dataUrl); } catch {} }
+      }).catch(() => {});
+    }
     img.onload = () => {
       if (img.src.startsWith('data:')) return;
       try {
@@ -2059,7 +2066,6 @@ function renderAvatarInto(el, sizePx) {
         img.src = cachedOffline;
         return;
       }
-      const fid = String(state.user?.avatar_file_id || '').trim();
       if (fid && navigator.onLine && typeof fetchDriveThumb === 'function' && !img.dataset.retried) {
         img.dataset.retried = '1';
         const dataUrl = await fetchDriveThumb(fid);
@@ -2121,7 +2127,10 @@ function renderUserProfile() {
   renderAvatarInto($('settings-avatar-preview'), 26);
   const heroAvatar = $('v3-hero-avatar');
   if (heroAvatar) {
-    if (getAvatarUrl()) {
+    const uid = state.user?.id || state.user?.email || 'u';
+    let hasCachedAvatar = false;
+    try { hasCachedAvatar = Boolean(localStorage.getItem(`mm_avatar_offline_v1_${uid}`)); } catch {}
+    if (getAvatarUrl() || hasCachedAvatar) {
       renderAvatarInto(heroAvatar, 24);
     } else {
       heroAvatar.textContent = (state.user.name || 'U').charAt(0).toUpperCase();
