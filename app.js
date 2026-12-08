@@ -2267,6 +2267,56 @@ const V2_SYNC_COOLDOWN_MS = 5 * 60 * 1000;
 const V2_LAST_SYNC_KEY = 'mm_v2_last_sync_at';
 let _inflightGetAllPromise = null;
 let _lastGetAllDigest = '';
+let _v4SyncQueue = Promise.resolve();
+
+function makeV4ClientId_(prefix) {
+  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function persistV4Snapshot_() {
+  if (!(typeof isBeta400Active === 'function' && isBeta400Active()) || isDemoPreview()) return;
+  try {
+    saveOfflineSnapshot({
+      user: state.user,
+      wallets: state.wallets,
+      transactions: state.transactions,
+      budgets: state.budgets,
+      goals: state.goals,
+      documents: state.documents,
+      assets: state.assets,
+      subscriptions: state.subscriptions,
+      subscription_payments: state.subscriptionPayments,
+      subscription_invites: state.subscriptionInvites,
+      shared_goals: state.sharedGoals,
+      shared_goal_deposits: state.sharedGoalDeposits,
+      shared_goal_invites: state.sharedGoalInvites,
+      family_group: state.familyGroup,
+      family_data: state.familyData,
+      notifications: state.notifications,
+      referral: state.referral,
+    });
+    if (state.familyData) {
+      localStorage.setItem('mm_v4_family_cache_v1', JSON.stringify(state.familyData));
+    }
+    localStorage.setItem(V2_LAST_SYNC_KEY, String(Date.now()));
+  } catch {}
+}
+
+function enqueueV4Sync_(taskFn, rollbackFn, opts = {}) {
+  _v4SyncQueue = _v4SyncQueue.then(async () => {
+    try {
+      await taskFn();
+    } catch (err) {
+      if (typeof rollbackFn === 'function') {
+        try { rollbackFn(); } catch {}
+        persistV4Snapshot_();
+        if (opts.onRollbackRender) opts.onRollbackRender();
+        else renderAll();
+      }
+      showToast(err?.message || 'Gagal sinkron ke server, perubahan dibatalkan.', 'error');
+    }
+  });
+}
 
 async function loadAllData(rethrow = false, silent = false, force = false) {
   if (isBeta202Active() && _inflightGetAllPromise) {
@@ -4842,7 +4892,8 @@ function switchView(viewName) {
     }
     if (!_isEnteringApp && !isDemoPreview() && state.token && navigator.onLine) {
       const nowTs = Date.now();
-      if (nowTs - _v3LastBgReloadTs > 8000 && typeof loadAllData === 'function') {
+      const cooldownMs = isBeta400Active() ? 60000 : 8000;
+      if (nowTs - _v3LastBgReloadTs > cooldownMs && typeof loadAllData === 'function') {
         _v3LastBgReloadTs = nowTs;
         loadAllData(false, true).catch(() => {});
       }
@@ -5787,6 +5838,29 @@ function bindEvents() {
           receipt_name: receiptName,
           receipt_uploaded_at: receiptUploadedAt,
         };
+        if (isBeta400Active() && !isDemoPreview()) {
+          const prevTxs = state.transactions.slice();
+          const txId = existingId || makeV4ClientId_('tra');
+          const nowIso = new Date().toISOString();
+          const existingItem = existingId ? state.transactions.find((t) => t.id === existingId) : null;
+          const optItem = { ...item, id: txId, user_id: state.user?.id || '', created_at: existingItem?.created_at || nowIso, updated_at: nowIso };
+          const idx = state.transactions.findIndex((t) => t.id === txId);
+          if (idx !== -1) state.transactions[idx] = optItem;
+          else state.transactions.push(optItem);
+          closeModal('modal-tx');
+          renderAll();
+          persistV4Snapshot_();
+          showToast('Transaksi berhasil disimpan.', 'success');
+          enqueueV4Sync_(async () => {
+            const res = await apiCall('upsertItem', { module: 'transactions', item: { ...item, id: txId }, _isNew: !existingId });
+            if (res?.item) {
+              const curIdx = state.transactions.findIndex((t) => t.id === txId);
+              if (curIdx !== -1) state.transactions[curIdx] = res.item;
+              persistV4Snapshot_();
+            }
+          }, () => { state.transactions = prevTxs; });
+          return;
+        }
         const res = await apiCall('upsertItem', { module: 'transactions', item });
         const idx = state.transactions.findIndex((t) => t.id === res.item.id);
         if (idx !== -1) state.transactions[idx] = res.item;
@@ -5838,9 +5912,6 @@ function bindEvents() {
             status: 'Lunas',
             notes: `[Ref:${orig.id}]${friend ? ` Dari ${friend}` : ''}`,
           };
-          const resIn = await apiCall('upsertItem', { module: 'transactions', item: repayItem });
-          state.transactions.push(resIn.item);
-
           const prevPaid = getTalanganRepaidAmount(orig);
           const totalPaid = prevPaid + repayAmt;
           const isFullyPaid = totalPaid >= Number(orig.amount || 0);
@@ -5850,6 +5921,36 @@ function bindEvents() {
             status: isFullyPaid ? 'Lunas' : 'Cicilan',
             notes: isFullyPaid ? cleanedNotes : `${cleanedNotes ? `${cleanedNotes} ` : ''}[Terbayar: ${totalPaid}]`,
           };
+          if (isBeta400Active() && !isDemoPreview()) {
+            const prevTxs = state.transactions.slice();
+            const repayId = makeV4ClientId_('tra');
+            const nowIso = new Date().toISOString();
+            const optRepay = { ...repayItem, id: repayId, user_id: state.user?.id || '', created_at: nowIso, updated_at: nowIso };
+            state.transactions.push(optRepay);
+            const idx = state.transactions.findIndex((t) => t.id === orig.id);
+            if (idx !== -1) state.transactions[idx] = { ...updatedOrig, updated_at: nowIso };
+            closeModal('modal-talangan-repay');
+            renderAll();
+            persistV4Snapshot_();
+            showToast(isFullyPaid ? 'Talangan ditandai Lunas & saldo dompet bertambah.' : 'Cicilan pengembalian dicatat & saldo dompet bertambah.', 'success');
+            enqueueV4Sync_(async () => {
+              const resIn = await apiCall('upsertItem', { module: 'transactions', item: { ...repayItem, id: repayId }, _isNew: true });
+              const resOrig = await apiCall('upsertItem', { module: 'transactions', item: updatedOrig });
+              if (resIn?.item) {
+                const ri = state.transactions.findIndex((t) => t.id === repayId);
+                if (ri !== -1) state.transactions[ri] = resIn.item;
+              }
+              if (resOrig?.item) {
+                const oi = state.transactions.findIndex((t) => t.id === orig.id);
+                if (oi !== -1) state.transactions[oi] = resOrig.item;
+              }
+              persistV4Snapshot_();
+            }, () => { state.transactions = prevTxs; });
+            return;
+          }
+          const resIn = await apiCall('upsertItem', { module: 'transactions', item: repayItem });
+          state.transactions.push(resIn.item);
+
           const resOrig = await apiCall('upsertItem', { module: 'transactions', item: updatedOrig });
           const idx = state.transactions.findIndex((t) => t.id === orig.id);
           if (idx !== -1) state.transactions[idx] = resOrig.item;
@@ -5904,6 +6005,29 @@ function bindEvents() {
           account_number: $('wallet-number').value.trim(),
           notes: $('wallet-notes').value.trim(),
         };
+        if (isBeta400Active() && !isDemoPreview()) {
+          const prevWallets = state.wallets.slice();
+          const isNew = !item.id;
+          const wId = item.id || makeV4ClientId_('wal');
+          const nowIso = new Date().toISOString();
+          const optW = { ...item, id: wId, user_id: state.user?.id || '', created_at: nowIso, updated_at: nowIso };
+          const idx = state.wallets.findIndex((w) => w.id === wId);
+          if (idx !== -1) state.wallets[idx] = { ...state.wallets[idx], ...item, updated_at: nowIso };
+          else state.wallets.push(optW);
+          closeModal('modal-wallet');
+          renderAll();
+          persistV4Snapshot_();
+          showToast('Dompet disimpan.', 'success');
+          enqueueV4Sync_(async () => {
+            const res = await apiCall('upsertItem', { module: 'wallets', item: { ...item, id: wId }, _isNew: isNew });
+            if (res?.item) {
+              const ci = state.wallets.findIndex((w) => w.id === wId);
+              if (ci !== -1) state.wallets[ci] = res.item;
+              persistV4Snapshot_();
+            }
+          }, () => { state.wallets = prevWallets; });
+          return;
+        }
         const res = await apiCall('upsertItem', { module: 'wallets', item });
         const idx = state.wallets.findIndex((w) => w.id === res.item.id);
         if (idx !== -1) state.wallets[idx] = res.item;
@@ -5949,6 +6073,29 @@ function bindEvents() {
           limit_amount: parseRupiah($('budget-limit').value),
           notes: $('budget-notes').value.trim(),
         };
+        if (isBeta400Active() && !isDemoPreview()) {
+          const prevBudgets = state.budgets.slice();
+          const isNew = !item.id;
+          const bId = item.id || makeV4ClientId_('bud');
+          const nowIso = new Date().toISOString();
+          const optB = { ...item, id: bId, user_id: state.user?.id || '', created_at: nowIso, updated_at: nowIso };
+          const idx = state.budgets.findIndex((b) => b.id === bId);
+          if (idx !== -1) state.budgets[idx] = { ...state.budgets[idx], ...item, updated_at: nowIso };
+          else state.budgets.push(optB);
+          closeModal('modal-budget');
+          renderBudgets();
+          persistV4Snapshot_();
+          showToast('Anggaran disimpan.', 'success');
+          enqueueV4Sync_(async () => {
+            const res = await apiCall('upsertItem', { module: 'budgets', item: { ...item, id: bId }, _isNew: isNew });
+            if (res?.item) {
+              const ci = state.budgets.findIndex((b) => b.id === bId);
+              if (ci !== -1) state.budgets[ci] = res.item;
+              persistV4Snapshot_();
+            }
+          }, () => { state.budgets = prevBudgets; }, { onRollbackRender: renderBudgets });
+          return;
+        }
         const res = await apiCall('upsertItem', { module: 'budgets', item });
         const idx = state.budgets.findIndex((b) => b.id === res.item.id);
         if (idx !== -1) state.budgets[idx] = res.item;
@@ -6009,6 +6156,29 @@ function bindEvents() {
           wallet_id: $('goal-wallet').value,
           notes: $('goal-notes').value.trim(),
         };
+        if (isBeta400Active() && !isDemoPreview()) {
+          const prevGoals = state.goals.slice();
+          const isNew = !item.id;
+          const gId = item.id || makeV4ClientId_('goa');
+          const nowIso = new Date().toISOString();
+          const optG = { ...item, id: gId, user_id: state.user?.id || '', created_at: nowIso, updated_at: nowIso };
+          const idx = state.goals.findIndex((g) => g.id === gId);
+          if (idx !== -1) state.goals[idx] = { ...state.goals[idx], ...item, updated_at: nowIso };
+          else state.goals.push(optG);
+          closeModal('modal-goal');
+          renderGoals();
+          persistV4Snapshot_();
+          showToast('Target tabungan disimpan.', 'success');
+          enqueueV4Sync_(async () => {
+            const res = await apiCall('upsertItem', { module: 'goals', item: { ...item, id: gId }, _isNew: isNew });
+            if (res?.item) {
+              const ci = state.goals.findIndex((g) => g.id === gId);
+              if (ci !== -1) state.goals[ci] = res.item;
+              persistV4Snapshot_();
+            }
+          }, () => { state.goals = prevGoals; }, { onRollbackRender: renderGoals });
+          return;
+        }
         const res = await apiCall('upsertItem', { module: 'goals', item });
         const idx = state.goals.findIndex((g) => g.id === res.item.id);
         if (idx !== -1) state.goals[idx] = res.item;
@@ -6032,6 +6202,24 @@ function bindEvents() {
         const added = parseRupiah($('deposit-amount').value);
         if (added <= 0) throw new Error('Nominal setoran harus lebih dari 0.');
         const item = { ...goal, current_amount: Number(goal.current_amount || 0) + added };
+        if (isBeta400Active() && !isDemoPreview()) {
+          const prevGoals = state.goals.slice();
+          const idx = state.goals.findIndex((g) => g.id === item.id);
+          if (idx !== -1) state.goals[idx] = item;
+          closeModal('modal-goal-deposit');
+          renderGoals();
+          persistV4Snapshot_();
+          showToast(`Setoran ${formatMoney(added)} berhasil ditambahkan.`, 'success');
+          enqueueV4Sync_(async () => {
+            const res = await apiCall('upsertItem', { module: 'goals', item });
+            if (res?.item) {
+              const ci = state.goals.findIndex((g) => g.id === item.id);
+              if (ci !== -1) state.goals[ci] = res.item;
+              persistV4Snapshot_();
+            }
+          }, () => { state.goals = prevGoals; }, { onRollbackRender: renderGoals });
+          return;
+        }
         const res = await apiCall('upsertItem', { module: 'goals', item });
         const idx = state.goals.findIndex((g) => g.id === res.item.id);
         if (idx !== -1) state.goals[idx] = res.item;
@@ -6127,6 +6315,30 @@ function bindEvents() {
           buy_price: perUnitBuy,
           notes: $('asset-notes').value.trim(),
         };
+        if (isBeta400Active() && !isDemoPreview()) {
+          const prevAssets = state.assets.slice();
+          const isNew = !id;
+          const aId = id || makeV4ClientId_('ass');
+          const nowIso = new Date().toISOString();
+          const optA = { ...item, id: aId, user_id: state.user?.id || '', created_at: nowIso, updated_at: nowIso };
+          const idx = state.assets.findIndex((a) => a.id === aId);
+          if (idx !== -1) state.assets[idx] = { ...state.assets[idx], ...item, updated_at: nowIso };
+          else state.assets.push(optA);
+          closeModal('modal-asset');
+          renderPortfolioPanel();
+          persistV4Snapshot_();
+          showToast('Aset berhasil disimpan.', 'success');
+          if (!state.assetQuotes[symbol]) refreshAssetQuotes([symbol]).catch(() => {});
+          enqueueV4Sync_(async () => {
+            const res = await apiCall('upsertItem', { module: 'assets', item: { ...item, id: aId }, _isNew: isNew });
+            if (res?.item) {
+              const ci = state.assets.findIndex((a) => a.id === aId);
+              if (ci !== -1) state.assets[ci] = res.item;
+              persistV4Snapshot_();
+            }
+          }, () => { state.assets = prevAssets; }, { onRollbackRender: renderPortfolioPanel });
+          return;
+        }
         const res = await apiCall('upsertItem', { module: 'assets', item });
         const idx = state.assets.findIndex((a) => a.id === res.item.id);
         if (idx !== -1) state.assets[idx] = res.item;
@@ -6166,6 +6378,16 @@ function bindEvents() {
     if (delAsset) {
       const id = delAsset.dataset.delAsset;
       if (!(await confirmAction('Hapus Aset?', 'Item ini akan dihapus dari daftar Anda.'))) return;
+      if (isBeta400Active() && !isDemoPreview()) {
+        const prevAssets = state.assets.slice();
+        state.assets = state.assets.filter((x) => x.id !== id);
+        renderPortfolioPanel();
+        renderStocks();
+        persistV4Snapshot_();
+        showToast('Aset dihapus.', 'success');
+        enqueueV4Sync_(() => apiCall('deleteItem', { module: 'assets', id }), () => { state.assets = prevAssets; }, { onRollbackRender: () => { renderPortfolioPanel(); renderStocks(); } });
+        return;
+      }
       try {
         await apiCall('deleteItem', { module: 'assets', id });
         state.assets = state.assets.filter((x) => x.id !== id);
@@ -6961,6 +7183,23 @@ function bindEvents() {
         ? 'Transaksi beserta bukti kwitansi/file Google Drive terkait akan dihapus permanen.'
         : 'Transaksi yang dihapus tidak dapat dikembalikan.';
       if (!(await confirmAction('Hapus Transaksi?', confirmMsg))) return;
+      if (isBeta400Active() && !isDemoPreview()) {
+        const prevTxs = state.transactions.slice();
+        const prevDocs = state.documents.slice();
+        const linkedDocs = hasReceipt ? state.documents.filter((d) => d.drive_url === targetTx.receipt_url) : [];
+        if (hasReceipt) state.documents = state.documents.filter((d) => d.drive_url !== targetTx.receipt_url);
+        state.transactions = state.transactions.filter((t) => t.id !== txId);
+        renderAll();
+        persistV4Snapshot_();
+        showToast(hasReceipt ? 'Transaksi dan bukti kwitansi dihapus.' : 'Transaksi dihapus.', 'success');
+        enqueueV4Sync_(async () => {
+          await apiCall('deleteItem', { module: 'transactions', id: txId });
+          for (const doc of linkedDocs) {
+            try { await apiCall('deleteItem', { module: 'documents', id: doc.id }); } catch (_) {}
+          }
+        }, () => { state.transactions = prevTxs; state.documents = prevDocs; });
+        return;
+      }
       await withSubmitLock(delTx, null, async () => {
         showLoading('Menghapus transaksi...');
         try {
@@ -7004,6 +7243,16 @@ function bindEvents() {
 
     const delW = e.target.closest('[data-del-wallet]');
     if (delW && (await confirmAction('Hapus Dompet?', 'Dompet ini akan dihapus dari daftar Anda.'))) {
+      const delWalletId = delW.dataset.delWallet;
+      if (isBeta400Active() && !isDemoPreview()) {
+        const prevWallets = state.wallets.slice();
+        state.wallets = state.wallets.filter((w) => w.id !== delWalletId);
+        renderAll();
+        persistV4Snapshot_();
+        showToast('Dompet dihapus.', 'success');
+        enqueueV4Sync_(() => apiCall('deleteItem', { module: 'wallets', id: delWalletId }), () => { state.wallets = prevWallets; });
+        return;
+      }
       await withSubmitLock(delW, null, async () => {
         showLoading('Menghapus dompet...');
         try {
@@ -7201,6 +7450,16 @@ function bindEvents() {
         return;
       }
       if (!(await confirmAction('Hapus Langganan?', 'Tagihan langganan ini akan dihapus permanen.'))) return;
+      const subId = delSub.dataset.delSub;
+      if (isBeta400Active() && !isDemoPreview()) {
+        const prevSubs = state.subscriptions.slice();
+        state.subscriptions = state.subscriptions.filter((s) => s.id !== subId);
+        renderAll();
+        persistV4Snapshot_();
+        showToast('Langganan berhasil dihapus.', 'success');
+        enqueueV4Sync_(() => apiCall('deleteSubscription', { subscription_id: subId }), () => { state.subscriptions = prevSubs; });
+        return;
+      }
       showLoading('Menghapus langganan...');
       try {
         await apiCall('deleteSubscription', { subscription_id: delSub.dataset.delSub });
@@ -7212,6 +7471,16 @@ function bindEvents() {
 
     const delB = e.target.closest('[data-del-budget]');
     if (delB && (await confirmAction('Hapus Anggaran?', 'Anggaran kategori ini akan dihapus.'))) {
+      const delBudgetId = delB.dataset.delBudget;
+      if (isBeta400Active() && !isDemoPreview()) {
+        const prevBudgets = state.budgets.slice();
+        state.budgets = state.budgets.filter((b) => b.id !== delBudgetId);
+        renderBudgets();
+        persistV4Snapshot_();
+        showToast('Anggaran dihapus.', 'success');
+        enqueueV4Sync_(() => apiCall('deleteItem', { module: 'budgets', id: delBudgetId }), () => { state.budgets = prevBudgets; }, { onRollbackRender: renderBudgets });
+        return;
+      }
       await withSubmitLock(delB, null, async () => {
         showLoading('Menghapus anggaran...');
         try {
@@ -7256,6 +7525,16 @@ function bindEvents() {
 
     const delG = e.target.closest('[data-del-goal]');
     if (delG && (await confirmAction('Hapus Target Tabungan?', 'Target tabungan ini akan dihapus.'))) {
+      const delGoalId = delG.dataset.delGoal;
+      if (isBeta400Active() && !isDemoPreview()) {
+        const prevGoals = state.goals.slice();
+        state.goals = state.goals.filter((g) => g.id !== delGoalId);
+        renderGoals();
+        persistV4Snapshot_();
+        showToast('Target tabungan dihapus.', 'success');
+        enqueueV4Sync_(() => apiCall('deleteItem', { module: 'goals', id: delGoalId }), () => { state.goals = prevGoals; }, { onRollbackRender: renderGoals });
+        return;
+      }
       await withSubmitLock(delG, null, async () => {
         showLoading('Menghapus target...');
         try {
@@ -7270,6 +7549,16 @@ function bindEvents() {
 
     const delDoc = e.target.closest('[data-del-doc]');
     if (delDoc && (await confirmAction('Hapus Dokumen?', 'Catatan dokumen ini akan dihapus dari daftar.'))) {
+      const delDocId = delDoc.dataset.delDoc;
+      if (isBeta400Active() && !isDemoPreview()) {
+        const prevDocs = state.documents.slice();
+        state.documents = state.documents.filter((d) => d.id !== delDocId);
+        renderAll();
+        persistV4Snapshot_();
+        showToast('Dokumen dihapus.', 'success');
+        enqueueV4Sync_(() => apiCall('deleteItem', { module: 'documents', id: delDocId }), () => { state.documents = prevDocs; });
+        return;
+      }
       await withSubmitLock(delDoc, null, async () => {
         showLoading('Menghapus dokumen...');
         try {
@@ -11504,6 +11793,43 @@ function bindSmartFeatureHandlers() {
       const items = getRecurringList();
       const rec = items.find((r) => r.id === payBtn.dataset.payRecurring);
       if (!rec) return;
+      if (isBeta400Active() && !isDemoPreview()) {
+        const prevTxs = state.transactions.slice();
+        const prevRecJson = localStorage.getItem(RECURRING_KEY);
+        const todayIso = new Date().toISOString().slice(0, 10);
+        const txId = makeV4ClientId_('tra');
+        const txItem = {
+          id: txId,
+          type: rec.type || 'expense',
+          date: todayIso,
+          title: rec.title,
+          amount: rec.amount,
+          category: rec.category,
+          wallet_id: rec.wallet_id || state.wallets[0]?.id || '',
+          payment_method: 'Transfer',
+          status: 'Lunas',
+          notes: 'Dicatat dari Pengingat Rutin',
+        };
+        state.transactions.push({ ...txItem, user_id: state.user?.id || '', created_at: new Date().toISOString() });
+        rec.last_paid_month = todayIso.slice(0, 7);
+        rec.last_paid_tx_id = txId;
+        localStorage.setItem(RECURRING_KEY, JSON.stringify(items));
+        renderAll();
+        persistV4Snapshot_();
+        showToast(`"${rec.title}" berhasil dicatat!`, 'success');
+        enqueueV4Sync_(async () => {
+          const res = await apiCall('upsertItem', { module: 'transactions', item: txItem, _isNew: true });
+          if (res?.item) {
+            const ci = state.transactions.findIndex((t) => t.id === txId);
+            if (ci !== -1) state.transactions[ci] = res.item;
+            persistV4Snapshot_();
+          }
+        }, () => {
+          state.transactions = prevTxs;
+          if (prevRecJson !== null) localStorage.setItem(RECURRING_KEY, prevRecJson);
+        });
+        return;
+      }
       await withSubmitLock(payBtn, 'Mencatat...', async () => {
         try {
           const todayIso = new Date().toISOString().slice(0, 10);
@@ -11550,6 +11876,25 @@ function bindSmartFeatureHandlers() {
       return;
     }
     const txId = pendingUndoRecurring.linkedTxId;
+    if (isBeta400Active() && !isDemoPreview()) {
+      const prevTxs = state.transactions.slice();
+      const prevRecJson = localStorage.getItem(RECURRING_KEY);
+      if (txId) state.transactions = state.transactions.filter((tx) => tx.id !== txId);
+      rec.last_undo_at = new Date().toISOString();
+      localStorage.setItem(RECURRING_KEY, JSON.stringify(items));
+      pendingUndoRecurring = null;
+      closeModal('modal-undo-recurring');
+      renderAll();
+      persistV4Snapshot_();
+      showToast(`Pencatatan "${rec.title}" dibatalkan (${reason}).`, 'success');
+      if (txId) {
+        enqueueV4Sync_(() => apiCall('deleteItem', { module: 'transactions', id: txId }), () => {
+          state.transactions = prevTxs;
+          if (prevRecJson !== null) localStorage.setItem(RECURRING_KEY, prevRecJson);
+        });
+      }
+      return;
+    }
     const btn = $('btn-confirm-undo-recurring');
     await withSubmitLock(btn, 'Membatalkan...', async () => {
       try {
@@ -13740,6 +14085,8 @@ function syncV4ModeSwitcher_() {
   }
 }
 
+let _v4FamLastSyncAt = 0;
+let _v4InflightFamPromise = null;
 async function loadV4FamilyData_(silent = false) {
   if (isDemoPreview()) {
     state.familyData = getV4DemoFamilyData_();
@@ -13747,20 +14094,30 @@ async function loadV4FamilyData_(silent = false) {
     renderV4FamilyWorkspace_();
     return;
   }
-  try {
-    const res = await apiCall('getFamilyData', {});
-    state.familyGroup = res.group || null;
-    state.familyData = {
-      group: res.group || null,
-      wallets: res.wallets || [],
-      transactions: res.transactions || [],
-      bills: res.bills || [],
-    };
-    try { localStorage.setItem('mm_v4_family_cache_v1', JSON.stringify(state.familyData)); } catch {}
-    renderV4FamilyWorkspace_();
-  } catch (err) {
-    if (!silent) showToast(err?.message || 'Gagal memuat data Family.', 'error');
+  if (silent && state.familyData?.group && (Date.now() - _v4FamLastSyncAt) < 60000) {
+    return;
   }
+  if (_v4InflightFamPromise) return _v4InflightFamPromise;
+  _v4InflightFamPromise = (async () => {
+    try {
+      const res = await apiCall('getFamilyData', {});
+      state.familyGroup = res.group || null;
+      state.familyData = {
+        group: res.group || null,
+        wallets: res.wallets || [],
+        transactions: res.transactions || [],
+        bills: res.bills || [],
+      };
+      _v4FamLastSyncAt = Date.now();
+      try { localStorage.setItem('mm_v4_family_cache_v1', JSON.stringify(state.familyData)); } catch {}
+      renderV4FamilyWorkspace_();
+    } catch (err) {
+      if (!silent) showToast(err?.message || 'Gagal memuat data Family.', 'error');
+    } finally {
+      _v4InflightFamPromise = null;
+    }
+  })();
+  return _v4InflightFamPromise;
 }
 
 function renderV4FamilyWorkspace_() {
@@ -14055,6 +14412,27 @@ function initBeta400FamilyFeatures_() {
     const amount = parseRupiah($('v4-fam-bill-amount')?.value || 0);
     const due_day = Number($('v4-fam-bill-due')?.value || 10);
     if (!title || amount <= 0) return showToast('Nama tagihan dan nominal wajib diisi.', 'error');
+    if (isBeta400Active() && !isDemoPreview()) {
+      const prevBills = (state.familyData?.bills || []).slice();
+      const billId = makeV4ClientId_('fbl');
+      state.familyData = state.familyData || { group: state.familyGroup, wallets: [], transactions: [], bills: [] };
+      state.familyData.bills.push({ id: billId, family_id: state.familyGroup?.id || '', title, amount, due_day, last_paid_month: '', created_at: new Date().toISOString() });
+      $('v4-fam-bill-form-wrap')?.classList.add('hidden');
+      if ($('v4-fam-bill-title')) $('v4-fam-bill-title').value = '';
+      if ($('v4-fam-bill-amount')) $('v4-fam-bill-amount').value = '';
+      renderV4FamilyWorkspace_();
+      persistV4Snapshot_();
+      showToast('Tagihan keluarga ditambahkan.', 'success');
+      enqueueV4Sync_(async () => {
+        const res = await apiCall('upsertFamilyBill', { id: billId, title, amount, due_day, _isNew: true });
+        if (res?.bill) {
+          const bi = (state.familyData?.bills || []).findIndex((x) => x.id === billId);
+          if (bi !== -1) state.familyData.bills[bi] = res.bill;
+          persistV4Snapshot_();
+        }
+      }, () => { state.familyData.bills = prevBills; }, { onRollbackRender: renderV4FamilyWorkspace_ });
+      return;
+    }
     await withSubmitLock(btn, 'Menyimpan...', async () => {
       try {
         if (isDemoPreview()) {
@@ -14079,6 +14457,26 @@ function initBeta400FamilyFeatures_() {
     const name = ($('v4-fam-wallet-name')?.value || '').trim();
     const initial_balance = parseRupiah($('v4-fam-wallet-bal')?.value || 0);
     if (!name) return showToast('Nama dompet bersama wajib diisi.', 'error');
+    if (isBeta400Active() && !isDemoPreview()) {
+      const prevWallets = (state.familyData?.wallets || []).slice();
+      const wId = makeV4ClientId_('fwl');
+      state.familyData = state.familyData || { group: state.familyGroup, wallets: [], transactions: [], bills: [] };
+      state.familyData.wallets.push({ id: wId, family_id: state.familyGroup?.id || '', name, initial_balance, created_by_user_id: state.user?.id || '', created_by_name: state.user?.name || 'Host', created_at: new Date().toISOString() });
+      $('v4-fam-wallet-form-wrap')?.classList.add('hidden');
+      if ($('v4-fam-wallet-name')) $('v4-fam-wallet-name').value = '';
+      renderV4FamilyWorkspace_();
+      persistV4Snapshot_();
+      showToast('Dompet bersama ditambahkan.', 'success');
+      enqueueV4Sync_(async () => {
+        const res = await apiCall('upsertFamilyWallet', { id: wId, name, initial_balance, _isNew: true });
+        if (res?.wallet) {
+          const wi = (state.familyData?.wallets || []).findIndex((x) => x.id === wId);
+          if (wi !== -1) state.familyData.wallets[wi] = res.wallet;
+          persistV4Snapshot_();
+        }
+      }, () => { state.familyData.wallets = prevWallets; }, { onRollbackRender: renderV4FamilyWorkspace_ });
+      return;
+    }
     await withSubmitLock(btn, 'Menyimpan...', async () => {
       try {
         if (isDemoPreview()) {
@@ -14140,6 +14538,27 @@ function initBeta400FamilyFeatures_() {
     if (!title || amount <= 0) return showToast('Keterangan dan nominal wajib diisi.', 'error');
     if (type === 'transfer' && (!wallet_id || !target_wallet_id || wallet_id === target_wallet_id)) {
       return showToast('Pilih dompet asal dan dompet tujuan yang berbeda.', 'error');
+    }
+    if (isBeta400Active() && !isDemoPreview()) {
+      const prevTxs = (state.familyData?.transactions || []).slice();
+      const txId = makeV4ClientId_('ftx');
+      state.familyData = state.familyData || { group: state.familyGroup, wallets: [], transactions: [], bills: [] };
+      state.familyData.transactions.unshift({ id: txId, family_id: state.familyGroup?.id || '', type, wallet_id, target_wallet_id, category, title, amount, date: txDateTime, paid_by_user_id: state.user?.id || '', paid_by_name: state.user?.name || 'Anggota', created_at: new Date().toISOString() });
+      $('v4-fam-tx-form-wrap')?.classList.add('hidden');
+      if ($('v4-fam-tx-title')) $('v4-fam-tx-title').value = '';
+      if ($('v4-fam-tx-amount')) $('v4-fam-tx-amount').value = '';
+      renderV4FamilyWorkspace_();
+      persistV4Snapshot_();
+      showToast('Transaksi keluarga dicatat.', 'success');
+      enqueueV4Sync_(async () => {
+        const res = await apiCall('upsertFamilyTx', { id: txId, type, wallet_id, target_wallet_id, category, title, amount, date: txDate, time: txTime, _isNew: true });
+        if (res?.transaction) {
+          const ti = (state.familyData?.transactions || []).findIndex((x) => x.id === txId);
+          if (ti !== -1) state.familyData.transactions[ti] = res.transaction;
+          persistV4Snapshot_();
+        }
+      }, () => { state.familyData.transactions = prevTxs; }, { onRollbackRender: renderV4FamilyWorkspace_ });
+      return;
     }
     await withSubmitLock(btn, 'Menyimpan...', async () => {
       try {
@@ -14256,6 +14675,34 @@ function initBeta400FamilyFeatures_() {
       const walletId = picker?.querySelector('.v4-fam-pay-wallet-sel')?.value || '';
       if (!walletId) return showToast('Pilih dompet terlebih dahulu.', 'error');
       const curMonth = new Date().toISOString().slice(0, 7);
+      if (isBeta400Active() && !isDemoPreview()) {
+        const prevBills = (state.familyData?.bills || []).map((x) => ({ ...x }));
+        const prevTxs = (state.familyData?.transactions || []).slice();
+        const b = state.familyData?.bills?.find((x) => x.id === billId);
+        if (b) {
+          b.last_paid_month = curMonth;
+          b.last_paid_by_name = state.user?.name || 'Anggota';
+          state.familyData.transactions.unshift({ id: makeV4ClientId_('ftx'), type: 'expense', wallet_id: walletId, category: b.category || 'Tagihan & Utilitas', title: 'Bayar ' + b.title, amount: b.amount, date: toLocalDateKey(new Date()), paid_by_name: state.user?.name || 'Anggota', created_at: new Date().toISOString() });
+        }
+        renderV4FamilyWorkspace_();
+        persistV4Snapshot_();
+        showToast('Tagihan ditandai Terbayar & notifikasi dikirim.', 'success');
+        enqueueV4Sync_(async () => {
+          const res = await apiCall('payFamilyBill', { bill_id: billId, month: curMonth, wallet_id: walletId });
+          if (res?.bill) {
+            const bi = state.familyData.bills.findIndex((x) => x.id === billId);
+            if (bi !== -1) state.familyData.bills[bi] = res.bill;
+          }
+          if (res?.transaction && state.familyData.transactions[0]?.title === ('Bayar ' + (b?.title || ''))) {
+            state.familyData.transactions[0] = res.transaction;
+          }
+          persistV4Snapshot_();
+        }, () => {
+          state.familyData.bills = prevBills;
+          state.familyData.transactions = prevTxs;
+        }, { onRollbackRender: renderV4FamilyWorkspace_ });
+        return;
+      }
       await withSubmitLock(confirmPayBtn, 'Membayar...', async () => {
         try {
           if (isDemoPreview()) {
@@ -14309,6 +14756,15 @@ function initBeta400FamilyFeatures_() {
       });
       if (bal > 0) return showToast('Dompet tidak dapat dihapus karena masih memiliki saldo.', 'error');
       if (!(await confirmAction('Hapus Dompet Bersama?', 'Dompet bersama ini akan dihapus permanen.'))) return;
+      if (isBeta400Active() && !isDemoPreview()) {
+        const prevWallets = (state.familyData?.wallets || []).slice();
+        state.familyData.wallets = prevWallets.filter((x) => x.id !== id);
+        renderV4FamilyWorkspace_();
+        persistV4Snapshot_();
+        showToast('Dompet bersama dihapus.', 'success');
+        enqueueV4Sync_(() => apiCall('deleteFamilyWallet', { id }), () => { state.familyData.wallets = prevWallets; }, { onRollbackRender: renderV4FamilyWorkspace_ });
+        return;
+      }
       await withSubmitLock(delWalletBtn, 'Menghapus...', async () => {
         try {
           if (isDemoPreview()) {
@@ -14328,6 +14784,15 @@ function initBeta400FamilyFeatures_() {
     if (delBillBtn) {
       const id = delBillBtn.dataset.v4DelBill;
       if (!(await confirmAction('Hapus Tagihan Keluarga?', 'Tagihan rutin keluarga ini akan dihapus.'))) return;
+      if (isBeta400Active() && !isDemoPreview()) {
+        const prevBills = (state.familyData?.bills || []).slice();
+        state.familyData.bills = prevBills.filter((x) => x.id !== id);
+        renderV4FamilyWorkspace_();
+        persistV4Snapshot_();
+        showToast('Tagihan keluarga dihapus.', 'success');
+        enqueueV4Sync_(() => apiCall('deleteFamilyBill', { id }), () => { state.familyData.bills = prevBills; }, { onRollbackRender: renderV4FamilyWorkspace_ });
+        return;
+      }
       await withSubmitLock(delBillBtn, 'Menghapus...', async () => {
         try {
           if (isDemoPreview()) {
@@ -14347,6 +14812,15 @@ function initBeta400FamilyFeatures_() {
     if (delTxBtn) {
       const id = delTxBtn.dataset.v4DelTx;
       if (!(await confirmAction('Hapus Transaksi Keluarga?', 'Catatan transaksi keluarga ini akan dihapus.'))) return;
+      if (isBeta400Active() && !isDemoPreview()) {
+        const prevTxs = (state.familyData?.transactions || []).slice();
+        state.familyData.transactions = prevTxs.filter((x) => x.id !== id);
+        renderV4FamilyWorkspace_();
+        persistV4Snapshot_();
+        showToast('Transaksi keluarga dihapus.', 'success');
+        enqueueV4Sync_(() => apiCall('deleteFamilyTx', { id }), () => { state.familyData.transactions = prevTxs; }, { onRollbackRender: renderV4FamilyWorkspace_ });
+        return;
+      }
       await withSubmitLock(delTxBtn, 'Menghapus...', async () => {
         try {
           if (isDemoPreview()) {
