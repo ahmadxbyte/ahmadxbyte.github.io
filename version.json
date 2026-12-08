@@ -9,8 +9,23 @@
     "[Semua Paket] Tampilan Landscape HP Lebih Rapi: menu navigasi pindah ke sisi kanan, tombol Mode & Support ringkas di pojok kanan atas, dan kartu saldo tetap jelas.",
     "[Semua Paket] Mode Offline Lebih Stabil: foto profil, banner status offline, dan antrean catatan tetap tampil rapi meski internet sedang mati."
   ],
-  "beta": null,
-  "beta_changelogs": [],
+  "beta": {
+    "version": "5.0.0-beta.1",
+    "releasedAt": "2026-12-09",
+    "notes": [
+      "[Semua Paket] Pengambilan data lebih pintar: permintaan data yang sama secara bersamaan otomatis digabung agar loading lebih cepat dan hemat kuota.",
+      "[Semua Paket] Fondasi optimasi performa v5.0.0 untuk mempercepat sinkronisasi latar belakang."
+    ]
+  },
+  "beta_changelogs": [
+    {
+      "version": "5.0.0-beta.1",
+      "releasedAt": "2026-12-09",
+      "notes": [
+        "[Semua Paket] Penggabungan permintaan data (deduplikasi) agar loading lebih cepat & ringan tanpa request ganda."
+      ]
+    }
+  ],
   "history": [
     {
       "version": "4.0.0",
