@@ -14535,26 +14535,23 @@ function renderV4FamilyWorkspace_() {
             ${isHost ? `<button type="button" id="btn-v4-fam-rename" class="v4-fam-rename-btn" aria-label="Ubah Nama Grup" title="Ubah Nama Grup"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>` : ''}
           </div>
         </div>
-        <span class="v4-fam-code-pill">Kode: <strong class="mono">${escapeHtml(group.invite_code || '-')}</strong></span>
-      </div>
-      <div class="v4-fam-hero-row2">
-        <div class="v4-fam-action-btns">
-          <button type="button" id="btn-v4-fam-copy-code" class="btn btn-sm" style="background:rgba(255,255,255,0.22);color:#fff;border:1px solid rgba(255,255,255,0.34)">
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+          <button type="button" id="btn-v4-fam-copy-code" class="v4-fam-code-pill" title="Salin Kode Undangan" aria-label="Salin Kode Undangan" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">
+            <strong class="mono">${escapeHtml(group.invite_code || '-')}</strong>
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            <span>Salin</span>
           </button>
-          <button type="button" id="btn-v4-fam-refresh" class="btn btn-sm" style="background:rgba(255,255,255,0.22);color:#fff;border:1px solid rgba(255,255,255,0.34)">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
-            <span>Sync</span>
-          </button>
-          <button type="button" id="btn-v4-fam-leave" class="btn btn-sm" style="background:rgba(239,68,68,0.28);color:#fff;border:1px solid rgba(252,165,165,0.45)">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-            <span>${isHost ? 'Bubarkan' : 'Keluar'}</span>
+          <button type="button" id="btn-v4-fam-leave" class="btn btn-sm" title="${isHost ? 'Bubarkan Grup' : 'Keluar Grup'}" aria-label="${isHost ? 'Bubarkan Grup' : 'Keluar Grup'}" style="width:34px;height:34px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:rgba(239,68,68,0.28);color:#fff;border:1px solid rgba(252,165,165,0.45)">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
           </button>
         </div>
-        <div class="v4-fam-members-row">
+      </div>
+      <div class="v4-fam-hero-row2" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <div class="v4-fam-members-row" style="flex:1;min-width:0">
           ${members.map((m) => `<span class="v4-fam-member-chip">${escapeHtml(m.name || m.email || 'Anggota')} ${m.role === 'host' ? '(Host)' : ''}</span>`).join('')}
         </div>
+        <button type="button" id="btn-v4-fam-refresh" class="btn btn-sm" title="Sync Data Keluarga" aria-label="Sync Data Keluarga" style="width:34px;height:34px;padding:0;border-radius:50%;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;background:#10b981;color:#fff;border:none">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+        </button>
       </div>
     `;
     $('btn-v4-fam-rename')?.addEventListener('click', () => {
