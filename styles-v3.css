@@ -2757,26 +2757,53 @@ html.beta-400-active .v4-fam-wallet-card {
 }
 
 /* v5.0.0-beta.1 Two-Tier Transaction Cards (Beranda & History) */
+html.beta-500-active #view-dashboard .table-wrap,
+html.beta-500-active #view-transactions .table-wrap {
+  overflow-x: visible !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
 html.beta-500-active #view-dashboard .table-wrap thead,
 html.beta-500-active #view-transactions .table-wrap thead {
   display: none !important;
 }
 html.beta-500-active #view-dashboard .table-wrap table,
 html.beta-500-active #view-transactions .table-wrap table {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
   border-collapse: separate !important;
-  border-spacing: 0 10px !important;
+  border-spacing: 0 !important;
   background: transparent !important;
 }
+html.beta-500-active #view-dashboard .table-wrap tbody,
+html.beta-500-active #view-transactions .table-wrap tbody {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  width: 100% !important;
+}
 html.beta-500-active tr.v5-tx-card-row {
+  display: block !important;
+  width: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
 }
 html.beta-500-active td.v5-tx-card-cell {
+  display: block !important;
+  width: 100% !important;
   padding: 0 !important;
   border: none !important;
   background: transparent !important;
 }
 html.beta-500-active .v5-tx-card {
+  width: 100% !important;
+  box-sizing: border-box !important;
   border-radius: 18px;
   background: #f1f5f9;
   border: 1px solid rgba(15, 23, 42, 0.06);
