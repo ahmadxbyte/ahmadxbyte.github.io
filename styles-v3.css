@@ -2755,3 +2755,139 @@ html.beta-400-active .v4-fam-wallet-card {
     display: none !important;
   }
 }
+
+/* v5.0.0-beta.1 Two-Tier Transaction Cards (Beranda & History) */
+html.beta-500-active #view-dashboard .table-wrap thead,
+html.beta-500-active #view-transactions .table-wrap thead {
+  display: none !important;
+}
+html.beta-500-active #view-dashboard .table-wrap table,
+html.beta-500-active #view-transactions .table-wrap table {
+  border-collapse: separate !important;
+  border-spacing: 0 10px !important;
+  background: transparent !important;
+}
+html.beta-500-active tr.v5-tx-card-row {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html.beta-500-active td.v5-tx-card-cell {
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+}
+html.beta-500-active .v5-tx-card {
+  border-radius: 18px;
+  background: #f1f5f9;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+html.beta-500-active[data-theme="dark"] .v5-tx-card {
+  background: rgba(15, 23, 42, 0.72);
+  border-color: rgba(148, 163, 184, 0.14);
+}
+html.beta-500-active .v5-tx-card-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: #ffffff;
+  border-radius: 17px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+html.beta-500-active[data-theme="dark"] .v5-tx-card-main {
+  background: rgba(30, 41, 59, 0.92);
+}
+html.beta-500-active .v5-tx-icon {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #f1f5f9;
+  color: #334155;
+}
+html.beta-500-active .v5-tx-icon.is-income {
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+}
+html.beta-500-active .v5-tx-icon.is-expense {
+  background: rgba(244, 63, 94, 0.12);
+  color: #e11d48;
+}
+html.beta-500-active .v5-tx-icon.is-transfer {
+  background: rgba(59, 130, 246, 0.14);
+  color: #2563eb;
+}
+html.beta-500-active .v5-tx-info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+html.beta-500-active .v5-tx-title {
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--v3-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html.beta-500-active .v5-tx-sub {
+  font-size: 0.76rem;
+  color: var(--v3-muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html.beta-500-active .v5-tx-right {
+  flex: 0 0 auto;
+  text-align: right;
+}
+html.beta-500-active .v5-tx-amount {
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+html.beta-500-active .v5-tx-date {
+  font-size: 0.72rem;
+  color: var(--v3-muted);
+  margin-top: 2px;
+}
+html.beta-500-active .v5-tx-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 14px;
+  font-size: 0.74rem;
+}
+html.beta-500-active .v5-tx-note {
+  color: var(--v3-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+html.beta-500-active .v5-tx-foot-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+html.beta-500-active .v5-tx-status {
+  font-weight: 600;
+  color: #0284c7;
+}
+html.beta-500-active .v5-tx-status.pending {
+  color: #d97706;
+}
+html.beta-500-active .v5-tx-status.cicilan {
+  color: #7c3aed;
+}
+html.beta-500-active .v5-tx-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

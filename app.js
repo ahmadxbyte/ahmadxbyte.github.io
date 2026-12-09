@@ -3404,6 +3404,68 @@ function renderTxReceiptCell(tx) {
   return `<button type="button" class="tx-receipt-thumb-btn" data-preview-url="${escapeHtml(url)}" data-preview-title="${escapeHtml(tx.title)}" title="Lihat Bukti">${imgHtml}</button>`;
 }
 
+function renderV5TxCardRow_(tx, opts = {}) {
+  const colspan = opts.colspan || 7;
+  const sign = tx.type === 'income' ? '+' : tx.type === 'expense' ? '-' : '';
+  const amtCls = tx.type === 'income' ? 'text-emerald' : tx.type === 'expense' ? 'text-rose' : '';
+  const walletLabel = tx.type === 'transfer'
+    ? `${escapeHtml(getWalletName(tx.wallet_id))} → ${escapeHtml(getWalletName(tx.target_wallet_id))}`
+    : escapeHtml(getWalletName(tx.wallet_id));
+  const subParts = [walletLabel];
+  if (tx.category) subParts.push(escapeHtml(tx.category));
+  const stRaw = tx.status || 'Lunas';
+  const stLabel = stRaw === 'Pending' ? t('tx.status.pending') : stRaw === 'Cicilan' ? t('tx.status.installment') : t('tx.status.paid');
+  const stCls = stRaw === 'Pending' ? 'pending' : stRaw === 'Cicilan' ? 'cicilan' : 'paid';
+  const noteText = tx.notes || tx.payment_method || tx.category || (tx.type === 'income' ? 'Pemasukan' : tx.type === 'transfer' ? 'Transfer' : 'Pengeluaran');
+  const iconSvg = tx.type === 'income'
+    ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'
+    : tx.type === 'transfer'
+      ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>'
+      : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>';
+  const iconCls = tx.type === 'income' ? 'is-income' : tx.type === 'transfer' ? 'is-transfer' : 'is-expense';
+  const isTalanganOut = tx.type === 'expense' && tx.category === 'Talangan';
+  const repayBtnHtml = opts.showActions && isTalanganOut && stRaw !== 'Lunas'
+    ? `<button type="button" class="icon-btn sm text-emerald" data-repay-talangan="${escapeHtml(tx.id)}" title="Tandai Sudah Diganti" aria-label="Sudah Diganti"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>`
+    : '';
+  const actionsHtml = opts.showActions
+    ? `<div class="v5-tx-actions">
+        ${repayBtnHtml}
+        <button type="button" class="icon-btn sm" data-edit-tx="${escapeHtml(tx.id)}" title="${escapeHtml(t('common.edit'))}" aria-label="${escapeHtml(t('common.edit'))}">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        </button>
+        <button type="button" class="icon-btn sm text-rose" data-del-tx="${escapeHtml(tx.id)}" title="${escapeHtml(t('common.delete'))}" aria-label="${escapeHtml(t('common.delete'))}">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </button>
+      </div>`
+    : '';
+  return `
+    <tr class="v5-tx-card-row">
+      <td colspan="${colspan}" class="v5-tx-card-cell">
+        <div class="v5-tx-card">
+          <div class="v5-tx-card-main">
+            <div class="v5-tx-icon ${iconCls}">${iconSvg}</div>
+            <div class="v5-tx-info">
+              <div class="v5-tx-title">${escapeHtml(tx.title)}</div>
+              <div class="v5-tx-sub">${subParts.join(' • ')}</div>
+            </div>
+            <div class="v5-tx-right">
+              <div class="v5-tx-amount mono ${amtCls}">${sign}${formatTxAmountDisplay(tx.amount)}</div>
+              <div class="v5-tx-date">${formatTxDateCell(tx.date, tx.created_at)}</div>
+            </div>
+          </div>
+          <div class="v5-tx-card-foot">
+            <span class="v5-tx-note">${escapeHtml(noteText)}</span>
+            <div class="v5-tx-foot-right">
+              <span class="v5-tx-status ${stCls}">${escapeHtml(stLabel)}</span>
+              ${actionsHtml}
+            </div>
+          </div>
+        </div>
+      </td>
+    </tr>
+  `;
+}
+
 function renderRecentTransactions() {
   const body = $('recent-tx-body');
   const selDate = state.selectedDate;
@@ -3417,8 +3479,10 @@ function renderRecentTransactions() {
     body.innerHTML = `<tr><td colspan="7" class="muted">${escapeHtml(t('common.no_tx'))}</td></tr>`;
     return;
   }
+  const useV5Card = typeof isBeta500Active === 'function' && isBeta500Active();
   body.innerHTML = recent
     .map((tx) => {
+      if (useV5Card) return renderV5TxCardRow_(tx, { colspan: 7, showActions: false });
       const sign = tx.type === 'income' ? '+' : tx.type === 'expense' ? '-' : '';
       const cls = tx.type === 'income' ? 'text-emerald' : tx.type === 'expense' ? 'text-rose' : '';
       const receipt = renderTxReceiptCell(tx);
@@ -3703,8 +3767,10 @@ function renderTransactions() {
     expense: t('tx.filter.expense'),
     transfer: t('tx.filter.transfer'),
   };
+  const useV5Card = typeof isBeta500Active === 'function' && isBeta500Active();
   body.innerHTML = list
     .map((tx) => {
+      if (useV5Card) return renderV5TxCardRow_(tx, { colspan: 9, showActions: true });
       const sign = tx.type === 'income' ? '+' : tx.type === 'expense' ? '-' : '';
       const cls = tx.type === 'income' ? 'text-emerald' : tx.type === 'expense' ? 'text-rose' : '';
       const walletLabel = tx.type === 'transfer'
@@ -9305,9 +9371,11 @@ function syncBetaUiClass() {
     document.documentElement.classList.toggle('beta-103-b2-active', isBeta103b2Active());
     const v3On = isBeta300Active();
     const v4On = isBeta400Active();
+    const v5On = typeof isBeta500Active === 'function' && isBeta500Active();
     document.documentElement.classList.toggle('beta-200-active', isBeta200Active() && !v3On);
     document.documentElement.classList.toggle('beta-300-active', v3On);
     document.documentElement.classList.toggle('beta-400-active', v4On);
+    document.documentElement.classList.toggle('beta-500-active', v5On);
     if (v3On && typeof applyFontSize === 'function') applyFontSize('small');
     if (typeof syncAiProviderLabels === 'function') syncAiProviderLabels();
     syncLiquidDockGate_();
@@ -9338,8 +9406,7 @@ function updateLiquidDockPill(navSelector, animate = true) {
     pill.style.setProperty('--pill-opacity', '0');
     return;
   }
-  const activeBtn = Array.from(nav.querySelectorAll('.bottom-nav-btn.active')).find((b) => b.getBoundingClientRect().width > 0)
-    || nav.querySelector('.bottom-nav-btn.active');
+  const activeBtn = Array.from(nav.querySelectorAll('.bottom-nav-btn.active')).find((b) => b.getBoundingClientRect().width > 0);
   if (!activeBtn || (!isV3Nav && activeBtn.classList.contains('v2-dock-settings-circle'))) {
     pill.style.setProperty('--pill-opacity', '0');
     return;
