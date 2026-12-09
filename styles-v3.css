@@ -2949,19 +2949,20 @@ html.beta-500-active .v5-wallet-card {
   position: relative;
   border-radius: 22px;
   padding: 16px;
-  background: radial-gradient(circle at 50% 115%, var(--v3-primary-soft), transparent 65%), #16181c;
+  background: var(--v3-tile-tint);
   color: #f8fafc;
-  border: 1.5px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
-  transition: transform 0.18s ease, border-color 0.18s ease;
+  border: none;
+  box-shadow: none;
+  transition: transform 0.18s ease, opacity 0.18s ease;
   overflow: hidden;
+  -webkit-mask: radial-gradient(circle 27px at calc(100% - 22px) 22px, transparent 26.5px, #000 27.5px);
+  mask: radial-gradient(circle 27px at calc(100% - 22px) 22px, transparent 26.5px, #000 27.5px);
 }
 html.beta-500-active .v5-wallet-slide.is-selected .v5-wallet-card {
-  border-color: var(--v3-primary);
   transform: translateY(-2px);
 }
 html.beta-500-active .v5-wallet-slide.is-primary .v5-wallet-card {
-  box-shadow: 0 10px 26px var(--v3-primary-soft);
+  box-shadow: none;
 }
 html.beta-500-active .v5-wallet-top {
   display: flex;
@@ -3035,34 +3036,28 @@ html.beta-500-active .v5-ws-val {
 }
 html.beta-500-active .v5-wallet-corner {
   position: absolute;
-  top: 0;
-  right: 0;
-  background: var(--bg, #f1f5f9);
-  padding: 0 0 8px 8px;
-  border-bottom-left-radius: 26px;
-  border-left: 1.5px solid rgba(255, 255, 255, 0.1);
-  border-bottom: 1.5px solid rgba(255, 255, 255, 0.1);
+  top: 3px;
+  right: 3px;
+  background: transparent !important;
+  padding: 0;
+  border: none !important;
   z-index: 3;
 }
-html.beta-500-active .v5-wallet-slide.is-selected .v5-wallet-corner {
-  border-left-color: var(--v3-primary);
-  border-bottom-color: var(--v3-primary);
-}
 html.beta-500-active[data-theme="dark"] .v5-wallet-corner {
-  background: var(--bg, #0b1120);
+  background: transparent !important;
 }
 html.beta-500-active .v5-wallet-menu-btn {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  border: 1px solid rgba(15, 23, 42, 0.1);
+  border: 1px solid rgba(15, 23, 42, 0.08);
   background: #ffffff;
   color: #0f172a;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+  box-shadow: none;
 }
 html.beta-500-active[data-theme="dark"] .v5-wallet-menu-btn {
   background: #1e293b;
