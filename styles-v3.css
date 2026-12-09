@@ -2941,14 +2941,14 @@ html.beta-500-active .v5-wallets-slider::-webkit-scrollbar {
 }
 html.beta-500-active .v5-wallet-slide {
   position: relative;
-  flex: 0 0 264px;
+  flex: 0 0 280px;
   scroll-snap-align: start;
   cursor: pointer;
 }
 html.beta-500-active .v5-wallet-card {
   position: relative;
   border-radius: 22px;
-  padding: 16px;
+  padding: 16px 56px 16px 16px;
   background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px), var(--v3-tile-tint);
   background-size: 14px 14px, 100% 100%;
   color: #f8fafc;
@@ -2958,10 +2958,23 @@ html.beta-500-active .v5-wallet-card {
   transform: scale(0.97);
   transition: transform 0.18s ease, opacity 0.18s ease;
   overflow: hidden;
-  -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 264 166' preserveAspectRatio='none'><path fill='%23000' d='M22,0 H198 Q214,0 214,16 V30 Q214,46 230,46 H248 Q264,46 264,62 V144 Q264,166 242,166 H22 Q0,166 0,144 V22 Q0,0 22,0 Z'/></svg>");
+  -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 168' preserveAspectRatio='none'><path fill='%23000' d='M22,0 H156 Q172,0 176,14 L182,30 Q186,44 202,44 H262 Q280,44 280,62 V146 Q280,168 258,168 H22 Q0,168 0,146 V22 Q0,0 22,0 Z'/></svg>");
   -webkit-mask-size: 100% 100%;
-  mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 264 166' preserveAspectRatio='none'><path fill='%23000' d='M22,0 H198 Q214,0 214,16 V30 Q214,46 230,46 H248 Q264,46 264,62 V144 Q264,166 242,166 H22 Q0,166 0,144 V22 Q0,0 22,0 Z'/></svg>");
+  mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 168' preserveAspectRatio='none'><path fill='%23000' d='M22,0 H156 Q172,0 176,14 L182,30 Q186,44 202,44 H262 Q280,44 280,62 V146 Q280,168 258,168 H22 Q0,168 0,146 V22 Q0,0 22,0 Z'/></svg>");
   mask-size: 100% 100%;
+}
+html.beta-500-active .v5-wallet-nfc-strip {
+  position: absolute;
+  right: 10px;
+  top: 52px;
+  bottom: 12px;
+  width: 34px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 html.beta-500-active .v5-wallet-slide.is-selected .v5-wallet-card {
   opacity: 1;
@@ -3096,17 +3109,29 @@ html.beta-500-active[data-theme="dark"] .v5-wallet-corner {
   background: transparent !important;
 }
 html.beta-500-active .v5-wallet-menu-btn {
-  width: 40px;
-  height: 40px;
+  height: 36px;
+  padding: 3px 12px 3px 3px;
+  border-radius: 999px;
+  border: none;
+  background: var(--v3-primary);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: none;
+}
+html.beta-500-active .v5-wmb-icon {
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
-  border: 1px solid rgba(15, 23, 42, 0.08);
   background: #ffffff;
   color: #0f172a;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
-  box-shadow: none;
 }
 html.beta-500-active[data-theme="dark"] .v5-wallet-menu-btn {
   background: #1e293b;

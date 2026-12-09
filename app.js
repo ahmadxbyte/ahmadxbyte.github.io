@@ -3882,9 +3882,15 @@ function renderV5Wallets_(grid, balances) {
               <span class="v5-ws-val mono">${formatTxAmountDisplay(wExpense)}</span>
             </div>
           </div>
+          <div class="v5-wallet-nfc-strip" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M8.5 16.5a6 6 0 0 0 0-9M12 19a9.5 9.5 0 0 0 0-14M5 14a3 3 0 0 0 0-4"/></svg>
+          </div>
         </div>
         <div class="v5-wallet-corner">
-          <button type="button" class="v5-wallet-menu-btn" data-v5-wallet-menu="${escapeHtml(w.id)}" aria-label="Menu Dompet">${tuneSvg}</button>
+          <button type="button" class="v5-wallet-menu-btn" data-v5-wallet-menu="${escapeHtml(w.id)}" aria-label="Action">
+            <span class="v5-wmb-icon">${tuneSvg}</span>
+            <span class="v5-wmb-label">Action</span>
+          </button>
           <div class="v5-wallet-dropdown" role="menu">
             <button type="button" class="v5-wd-btn" data-edit-wallet="${escapeHtml(w.id)}" title="Edit" aria-label="Edit">${editSvg}</button>
             <button type="button" class="v5-wd-btn is-danger" data-del-wallet="${escapeHtml(w.id)}" title="Hapus" aria-label="Hapus">${delSvg}</button>
