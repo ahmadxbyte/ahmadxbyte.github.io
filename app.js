@@ -3895,30 +3895,41 @@ function renderV5Wallets_(grid, balances) {
     `;
   }).join('');
 
-  const selWallet = state.wallets.find((w) => w.id === state.v5SelectedWalletId);
-  const q = state.v5WalletSearch.trim().toLowerCase();
-  const walletTxs = state.transactions
-    .filter((tx) => {
-      if (tx.wallet_id !== state.v5SelectedWalletId && tx.target_wallet_id !== state.v5SelectedWalletId) return false;
-      const dk = toLocalDateKey(tx.date);
-      if (!dk || !dk.startsWith(state.v5WalletMonth)) return false;
-      if (q) {
-        const hay = `${tx.title || ''} ${tx.category || ''} ${tx.notes || ''} ${tx.amount || ''}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    })
-    .sort(compareTxDesc);
+  const renderTxSection = () => {
+    const selWallet = state.wallets.find((w) => w.id === state.v5SelectedWalletId);
+    const [sy, sm] = state.v5WalletMonth.split('-').map(Number);
+    const mLabel = `${monthNames[(sm || 1) - 1] || ''} ${sy || ''}`.trim();
+    const q = state.v5WalletSearch.trim().toLowerCase();
+    const walletTxs = state.transactions
+      .filter((tx) => {
+        if (tx.wallet_id !== state.v5SelectedWalletId && tx.target_wallet_id !== state.v5SelectedWalletId) return false;
+        const dk = toLocalDateKey(tx.date);
+        if (!dk || !dk.startsWith(state.v5WalletMonth)) return false;
+        if (q) {
+          const hay = `${tx.title || ''} ${tx.category || ''} ${tx.notes || ''} ${tx.amount || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort(compareTxDesc);
 
-  const txRowsHtml = walletTxs.length
-    ? walletTxs.map((tx) => renderV5TxCardRow_(tx, { colspan: 1, showActions: false })).join('')
-    : `<tr><td class="muted" style="padding:18px;text-align:center">Tidak ada transaksi di ${escapeHtml(selWallet?.name || 'dompet ini')} pada ${escapeHtml(monthLabel)}.</td></tr>`;
+    const titleEl = grid.querySelector('.v5-wallet-tx-title');
+    if (titleEl) titleEl.textContent = `Riwayat: ${selWallet?.name || ''}`;
+    const labelEl = grid.querySelector('.v5-month-label');
+    if (labelEl) labelEl.textContent = mLabel;
+    const tbodyEl = grid.querySelector('.v5-wallet-tx-table tbody');
+    if (tbodyEl) {
+      tbodyEl.innerHTML = walletTxs.length
+        ? walletTxs.map((tx) => renderV5TxCardRow_(tx, { colspan: 1, showActions: false })).join('')
+        : `<tr><td class="muted" style="padding:18px;text-align:center">Tidak ada transaksi di ${escapeHtml(selWallet?.name || 'dompet ini')} pada ${escapeHtml(mLabel)}.</td></tr>`;
+    }
+  };
 
   grid.innerHTML = `
     <div class="v5-wallets-slider">${cardsHtml}</div>
     <div class="v5-wallet-tx-section">
       <div class="v5-wallet-tx-head">
-        <h3 class="v5-wallet-tx-title">Riwayat: ${escapeHtml(selWallet?.name || '')}</h3>
+        <h3 class="v5-wallet-tx-title">Riwayat:</h3>
         <div class="v5-wallet-tx-filters">
           <input type="search" id="v5-wallet-tx-search" class="v5-wallet-search" placeholder="Cari transaksi..." value="${escapeHtml(state.v5WalletSearch)}"/>
           <div class="v5-month-stepper">
@@ -3929,10 +3940,11 @@ function renderV5Wallets_(grid, balances) {
         </div>
       </div>
       <div class="table-wrap">
-        <table class="v5-wallet-tx-table"><tbody>${txRowsHtml}</tbody></table>
+        <table class="v5-wallet-tx-table"><tbody></tbody></table>
       </div>
     </div>
   `;
+  renderTxSection();
 
   grid.querySelectorAll('[data-v5-wallet-menu]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
@@ -3959,7 +3971,8 @@ function renderV5Wallets_(grid, balances) {
       const id = slide.getAttribute('data-v5-select-wallet');
       if (id && id !== state.v5SelectedWalletId) {
         state.v5SelectedWalletId = id;
-        renderWallets();
+        grid.querySelectorAll('.v5-wallet-slide').forEach((s) => s.classList.toggle('is-selected', s.getAttribute('data-v5-select-wallet') === id));
+        renderTxSection();
       }
     });
   });
@@ -3967,16 +3980,14 @@ function renderV5Wallets_(grid, balances) {
   if (searchEl) {
     searchEl.addEventListener('input', (e) => {
       state.v5WalletSearch = e.target.value || '';
-      renderWallets();
-      const el = $('v5-wallet-tx-search');
-      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+      renderTxSection();
     });
   }
   const stepMonth = (delta) => {
     const [y, m] = state.v5WalletMonth.split('-').map(Number);
     const d = new Date(y, (m || 1) - 1 + delta, 1);
     state.v5WalletMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    renderWallets();
+    renderTxSection();
   };
   $('v5-wallet-month-prev')?.addEventListener('click', () => stepMonth(-1));
   $('v5-wallet-month-next')?.addEventListener('click', () => stepMonth(1));
