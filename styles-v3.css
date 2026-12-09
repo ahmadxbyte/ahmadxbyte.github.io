@@ -2949,17 +2949,33 @@ html.beta-500-active .v5-wallet-card {
   position: relative;
   border-radius: 22px;
   padding: 16px;
-  background: var(--v3-tile-tint);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px), var(--v3-tile-tint);
+  background-size: 14px 14px, 100% 100%;
   color: #f8fafc;
   border: none;
   box-shadow: none;
+  opacity: 0.72;
+  transform: scale(0.97);
   transition: transform 0.18s ease, opacity 0.18s ease;
   overflow: hidden;
-  -webkit-mask: radial-gradient(circle 27px at calc(100% - 22px) 22px, transparent 26.5px, #000 27.5px);
-  mask: radial-gradient(circle 27px at calc(100% - 22px) 22px, transparent 26.5px, #000 27.5px);
+  -webkit-mask-image: linear-gradient(#000, #000), radial-gradient(circle 22px at calc(100% - 22px) 22px, #000 22px, transparent 22.5px);
+  -webkit-mask-composite: destination-out;
+  mask-image: linear-gradient(#000, #000), radial-gradient(circle 22px at calc(100% - 22px) 22px, #000 22px, transparent 22.5px);
+  mask-composite: exclude;
 }
 html.beta-500-active .v5-wallet-slide.is-selected .v5-wallet-card {
-  transform: translateY(-2px);
+  opacity: 1;
+  transform: translateY(-2px) scale(1);
+}
+html.beta-500-active .v5-wallet-slide.is-selected .v5-wallet-card::after {
+  content: '';
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  height: 3.5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
 }
 html.beta-500-active .v5-wallet-slide.is-primary .v5-wallet-card {
   box-shadow: none;
@@ -3028,6 +3044,15 @@ html.beta-500-active .v5-ws-arrow {
   align-items: center;
   justify-content: center;
   font-size: 0.68rem;
+  font-weight: 700;
+}
+html.beta-500-active .v5-ws-arrow.in {
+  background: rgba(16, 185, 129, 0.24);
+  color: #34d399;
+}
+html.beta-500-active .v5-ws-arrow.out {
+  background: rgba(244, 63, 94, 0.24);
+  color: #fb7185;
 }
 html.beta-500-active .v5-ws-val {
   font-size: 0.88rem;
