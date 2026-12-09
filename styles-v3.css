@@ -2919,6 +2919,22 @@ html.beta-500-active .v5-tx-actions {
   gap: 4px;
 }
 
+#v4-fam-header-card {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px), var(--v3-tile-tint) !important;
+  background-size: 14px 14px, 100% 100% !important;
+}
+#v4-fam-header-card .v4-fam-hero-row2 {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  width: 100% !important;
+}
+#v4-fam-header-card .v4-fam-members-row {
+  justify-content: flex-start !important;
+}
+
 /* v5.0.0-beta.1 Wallets Slider & Per-Wallet History */
 html.beta-500-active .v5-wallets-wrap {
   display: flex;

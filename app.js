@@ -14530,13 +14530,14 @@ function renderV4FamilyWorkspace_() {
       <div class="v4-fam-hero-row1">
         <div class="v4-fam-hero-title">
           <span class="v4-fam-kicker">Buku Kas Keluarga • ${members.length}/${group.max_members || 5} Anggota</span>
-          <div style="display:flex;align-items:center;gap:6px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;opacity:0.95"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
             <strong class="v4-fam-title">${escapeHtml(group.name || 'Grup Keluarga')}</strong>
             ${isHost ? `<button type="button" id="btn-v4-fam-rename" class="v4-fam-rename-btn" aria-label="Ubah Nama Grup" title="Ubah Nama Grup"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>` : ''}
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-          <button type="button" id="btn-v4-fam-copy-code" class="v4-fam-code-pill" title="Salin Kode Undangan" aria-label="Salin Kode Undangan" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">
+          <button type="button" id="btn-v4-fam-copy-code" class="v4-fam-code-pill" title="Salin Kode Undangan" aria-label="Salin Kode Undangan" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:#ffffff">
             <strong class="mono">${escapeHtml(group.invite_code || '-')}</strong>
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
           </button>
