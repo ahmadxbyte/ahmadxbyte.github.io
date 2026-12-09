@@ -2958,24 +2958,48 @@ html.beta-500-active .v5-wallet-card {
   transform: scale(0.97);
   transition: transform 0.18s ease, opacity 0.18s ease;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(#000, #000), radial-gradient(circle 22px at calc(100% - 22px) 22px, #000 22px, transparent 22.5px);
-  -webkit-mask-composite: destination-out;
-  mask-image: linear-gradient(#000, #000), radial-gradient(circle 22px at calc(100% - 22px) 22px, #000 22px, transparent 22.5px);
-  mask-composite: exclude;
+  -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 264 166' preserveAspectRatio='none'><path fill='%23000' d='M22,0 H198 Q214,0 214,16 V30 Q214,46 230,46 H248 Q264,46 264,62 V144 Q264,166 242,166 H22 Q0,166 0,144 V22 Q0,0 22,0 Z'/></svg>");
+  -webkit-mask-size: 100% 100%;
+  mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 264 166' preserveAspectRatio='none'><path fill='%23000' d='M22,0 H198 Q214,0 214,16 V30 Q214,46 230,46 H248 Q264,46 264,62 V144 Q264,166 242,166 H22 Q0,166 0,144 V22 Q0,0 22,0 Z'/></svg>");
+  mask-size: 100% 100%;
 }
 html.beta-500-active .v5-wallet-slide.is-selected .v5-wallet-card {
   opacity: 1;
   transform: translateY(-2px) scale(1);
 }
-html.beta-500-active .v5-wallet-slide.is-selected .v5-wallet-card::after {
+html.beta-500-active .v5-wallet-slide.is-selected::after {
   content: '';
   position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 0;
-  height: 3.5px;
+  left: 18px;
+  right: 18px;
+  bottom: -7px;
+  height: 4px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.9);
+  background: var(--v3-primary);
+}
+html.beta-500-active .v5-wallet-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: -4px;
+}
+html.beta-500-active .v5-wallet-dot {
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--v3-muted);
+  opacity: 0.35;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+html.beta-500-active .v5-wallet-dot.is-active {
+  width: 9px;
+  height: 9px;
+  background: var(--v3-primary);
+  opacity: 1;
 }
 html.beta-500-active .v5-wallet-slide.is-primary .v5-wallet-card {
   box-shadow: none;

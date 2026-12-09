@@ -3925,8 +3925,13 @@ function renderV5Wallets_(grid, balances) {
     }
   };
 
+  const dotsHtml = state.wallets.length > 1
+    ? `<div class="v5-wallet-dots">${state.wallets.map((w) => `<button type="button" class="v5-wallet-dot ${w.id === state.v5SelectedWalletId ? 'is-active' : ''}" data-v5-dot-wallet="${escapeHtml(w.id)}" aria-label="${escapeHtml(w.name)}"></button>`).join('')}</div>`
+    : '';
+
   grid.innerHTML = `
     <div class="v5-wallets-slider">${cardsHtml}</div>
+    ${dotsHtml}
     <div class="v5-wallet-tx-section">
       <div class="v5-wallet-tx-head">
         <h3 class="v5-wallet-tx-title">Riwayat:</h3>
@@ -3965,15 +3970,25 @@ function renderV5Wallets_(grid, balances) {
       }
     });
   });
+  const selectWallet = (id) => {
+    if (!id || id === state.v5SelectedWalletId) return;
+    state.v5SelectedWalletId = id;
+    grid.querySelectorAll('.v5-wallet-slide').forEach((s) => s.classList.toggle('is-selected', s.getAttribute('data-v5-select-wallet') === id));
+    grid.querySelectorAll('.v5-wallet-dot').forEach((d) => d.classList.toggle('is-active', d.getAttribute('data-v5-dot-wallet') === id));
+    renderTxSection();
+  };
   grid.querySelectorAll('[data-v5-select-wallet]').forEach((slide) => {
     slide.addEventListener('click', (e) => {
       if (e.target.closest('.v5-wallet-corner')) return;
-      const id = slide.getAttribute('data-v5-select-wallet');
-      if (id && id !== state.v5SelectedWalletId) {
-        state.v5SelectedWalletId = id;
-        grid.querySelectorAll('.v5-wallet-slide').forEach((s) => s.classList.toggle('is-selected', s.getAttribute('data-v5-select-wallet') === id));
-        renderTxSection();
-      }
+      selectWallet(slide.getAttribute('data-v5-select-wallet'));
+    });
+  });
+  grid.querySelectorAll('[data-v5-dot-wallet]').forEach((dot) => {
+    dot.addEventListener('click', () => {
+      const id = dot.getAttribute('data-v5-dot-wallet');
+      selectWallet(id);
+      const slide = grid.querySelector(`.v5-wallet-slide[data-v5-select-wallet="${CSS.escape(id)}"]`);
+      slide?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     });
   });
   const searchEl = $('v5-wallet-tx-search');
