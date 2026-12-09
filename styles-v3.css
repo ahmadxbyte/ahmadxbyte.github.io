@@ -2918,3 +2918,272 @@ html.beta-500-active .v5-tx-actions {
   align-items: center;
   gap: 4px;
 }
+
+/* v5.0.0-beta.1 Wallets Slider & Per-Wallet History */
+html.beta-500-active .v5-wallets-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+}
+html.beta-500-active .v5-wallets-slider {
+  display: flex;
+  flex-direction: row;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 4px 2px 10px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+html.beta-500-active .v5-wallets-slider::-webkit-scrollbar {
+  display: none;
+}
+html.beta-500-active .v5-wallet-slide {
+  position: relative;
+  flex: 0 0 264px;
+  scroll-snap-align: start;
+  cursor: pointer;
+}
+html.beta-500-active .v5-wallet-card {
+  position: relative;
+  border-radius: 22px;
+  padding: 16px;
+  background: radial-gradient(circle at 50% 115%, rgba(163, 230, 53, 0.28), transparent 62%), #16181c;
+  color: #f8fafc;
+  border: 1.5px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
+  transition: transform 0.18s ease, border-color 0.18s ease;
+  overflow: hidden;
+}
+html.beta-500-active .v5-wallet-slide.is-selected .v5-wallet-card {
+  border-color: #a3e635;
+  transform: translateY(-2px);
+}
+html.beta-500-active .v5-wallet-slide.is-primary .v5-wallet-card {
+  box-shadow: 0 10px 26px rgba(132, 204, 22, 0.22);
+}
+html.beta-500-active .v5-wallet-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: 46px;
+}
+html.beta-500-active .v5-wallet-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #bef264;
+  color: #14171a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+html.beta-500-active .v5-wallet-name {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html.beta-500-active .v5-primary-dot {
+  margin-left: 6px;
+  color: #bef264;
+  font-size: 0.85rem;
+}
+html.beta-500-active .v5-wallet-balance {
+  font-size: 1.55rem;
+  font-weight: 800;
+  margin: 14px 0 16px;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+}
+html.beta-500-active .v5-wallet-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+html.beta-500-active .v5-wallet-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+html.beta-500-active .v5-ws-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  color: #94a3b8;
+}
+html.beta-500-active .v5-ws-arrow {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.68rem;
+}
+html.beta-500-active .v5-ws-val {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+html.beta-500-active .v5-wallet-corner {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: var(--bg, #f1f5f9);
+  padding: 0 0 8px 8px;
+  border-bottom-left-radius: 22px;
+  z-index: 3;
+}
+html.beta-500-active[data-theme="dark"] .v5-wallet-corner {
+  background: var(--bg, #0b1120);
+}
+html.beta-500-active .v5-wallet-menu-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: #ffffff;
+  color: #0f172a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+}
+html.beta-500-active[data-theme="dark"] .v5-wallet-menu-btn {
+  background: #1e293b;
+  color: #f8fafc;
+  border-color: rgba(148, 163, 184, 0.22);
+}
+html.beta-500-active .v5-wallet-dropdown {
+  display: none;
+  position: absolute;
+  top: 44px;
+  right: 2px;
+  flex-direction: column;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
+  z-index: 10;
+}
+html.beta-500-active[data-theme="dark"] .v5-wallet-dropdown {
+  background: rgba(30, 41, 59, 0.96);
+  border-color: rgba(148, 163, 184, 0.22);
+}
+html.beta-500-active .v5-wallet-slide.is-menu-open .v5-wallet-dropdown {
+  display: flex;
+}
+html.beta-500-active .v5-wd-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  background: #f1f5f9;
+  color: #0f172a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+html.beta-500-active[data-theme="dark"] .v5-wd-btn {
+  background: #0f172a;
+  color: #f8fafc;
+}
+html.beta-500-active .v5-wd-btn.is-danger {
+  color: #e11d48;
+}
+html.beta-500-active .v5-wd-btn.is-active {
+  background: #bef264;
+  color: #14171a;
+}
+html.beta-500-active .v5-wallet-tx-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+html.beta-500-active .v5-wallet-tx-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+html.beta-500-active .v5-wallet-tx-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+html.beta-500-active .v5-wallet-tx-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+html.beta-500-active .v5-wallet-search {
+  flex: 1 1 180px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  padding: 0 14px;
+  background: var(--surface, #ffffff);
+  color: var(--v3-text);
+  font-size: 0.85rem;
+}
+html.beta-500-active .v5-month-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: var(--surface, #ffffff);
+}
+html.beta-500-active .v5-month-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  background: #f1f5f9;
+  color: #0f172a;
+  font-weight: 700;
+  cursor: pointer;
+}
+html.beta-500-active[data-theme="dark"] .v5-month-btn {
+  background: #1e293b;
+  color: #f8fafc;
+}
+html.beta-500-active .v5-month-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  min-width: 108px;
+  text-align: center;
+}
+html.beta-500-active .v5-wallet-tx-section .table-wrap {
+  overflow-x: visible !important;
+  width: 100% !important;
+}
+html.beta-500-active .v5-wallet-tx-table {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+html.beta-500-active .v5-wallet-tx-table tbody {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  width: 100% !important;
+}

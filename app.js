@@ -3817,11 +3817,180 @@ function renderTransactions() {
   hydrateDriveThumbs();
 }
 
+function getV5PrimaryWalletId_() {
+  const saved = localStorage.getItem('mm_v5_primary_wallet') || '';
+  if (saved && state.wallets.some((w) => w.id === saved)) return saved;
+  return state.wallets[0]?.id || '';
+}
+
+function renderV5Wallets_(grid, balances) {
+  grid.className = 'v5-wallets-wrap';
+  const primaryId = getV5PrimaryWalletId_();
+  if (!state.v5SelectedWalletId || !state.wallets.some((w) => w.id === state.v5SelectedWalletId)) {
+    state.v5SelectedWalletId = primaryId;
+  }
+  if (!state.v5WalletMonth) {
+    const now = new Date();
+    state.v5WalletMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  }
+  if (typeof state.v5WalletSearch !== 'string') state.v5WalletSearch = '';
+
+  const [selYear, selMonth] = state.v5WalletMonth.split('-').map(Number);
+  const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const monthLabel = `${monthNames[(selMonth || 1) - 1] || ''} ${selYear || ''}`.trim();
+
+  const tuneSvg = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="8" x2="20" y2="8"/><circle cx="9" cy="8" r="2.2" fill="currentColor"/><line x1="4" y1="16" x2="20" y2="16"/><circle cx="15" cy="16" r="2.2" fill="currentColor"/></svg>';
+  const editSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+  const delSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
+  const starSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+
+  const cardsHtml = state.wallets.map((w) => {
+    const bal = balances[w.id] ?? Number(w.balance || 0);
+    const isPrimary = w.id === primaryId;
+    const isSelected = w.id === state.v5SelectedWalletId;
+    let wIncome = 0;
+    let wExpense = 0;
+    state.transactions.forEach((tx) => {
+      if (tx.wallet_id !== w.id && tx.target_wallet_id !== w.id) return;
+      const amt = Number(tx.amount || 0);
+      if (tx.type === 'income' && tx.wallet_id === w.id) wIncome += amt;
+      else if (tx.type === 'expense' && tx.wallet_id === w.id) wExpense += amt;
+      else if (tx.type === 'transfer') {
+        if (tx.target_wallet_id === w.id) wIncome += amt;
+        if (tx.wallet_id === w.id) wExpense += amt;
+      }
+    });
+    const typeIcon = String(w.type || '').toLowerCase().includes('cash') || String(w.name || '').toLowerCase().includes('tunai')
+      ? '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.66 3.13 3 7 3s7-1.34 7-3V6"/><path d="M5 12v6c0 1.66 3.13 3 7 3s7-1.34 7-3v-6"/></svg>'
+      : '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>';
+
+    return `
+      <div class="v5-wallet-slide ${isSelected ? 'is-selected' : ''} ${isPrimary ? 'is-primary' : ''}" data-v5-select-wallet="${escapeHtml(w.id)}">
+        <div class="v5-wallet-card">
+          <div class="v5-wallet-top">
+            <span class="v5-wallet-icon">${typeIcon}</span>
+            <span class="v5-wallet-name">${escapeHtml(w.name)}${isPrimary ? '<span class="v5-primary-dot" title="Dompet Utama">★</span>' : ''}</span>
+          </div>
+          <div class="v5-wallet-balance mono">${formatTxAmountDisplay(bal)}</div>
+          <div class="v5-wallet-stats">
+            <div class="v5-wallet-stat">
+              <span class="v5-ws-label"><span class="v5-ws-arrow in">↓</span> Pemasukan</span>
+              <span class="v5-ws-val mono">${formatTxAmountDisplay(wIncome)}</span>
+            </div>
+            <div class="v5-wallet-stat">
+              <span class="v5-ws-label"><span class="v5-ws-arrow out">↑</span> Pengeluaran</span>
+              <span class="v5-ws-val mono">${formatTxAmountDisplay(wExpense)}</span>
+            </div>
+          </div>
+        </div>
+        <div class="v5-wallet-corner">
+          <button type="button" class="v5-wallet-menu-btn" data-v5-wallet-menu="${escapeHtml(w.id)}" aria-label="Menu Dompet">${tuneSvg}</button>
+          <div class="v5-wallet-dropdown" role="menu">
+            <button type="button" class="v5-wd-btn" data-edit-wallet="${escapeHtml(w.id)}" title="Edit" aria-label="Edit">${editSvg}</button>
+            <button type="button" class="v5-wd-btn is-danger" data-del-wallet="${escapeHtml(w.id)}" title="Hapus" aria-label="Hapus">${delSvg}</button>
+            <button type="button" class="v5-wd-btn ${isPrimary ? 'is-active' : ''}" data-v5-primary-wallet="${escapeHtml(w.id)}" title="Jadikan Dompet Utama" aria-label="Jadikan Dompet Utama">${starSvg}</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const selWallet = state.wallets.find((w) => w.id === state.v5SelectedWalletId);
+  const q = state.v5WalletSearch.trim().toLowerCase();
+  const walletTxs = state.transactions
+    .filter((tx) => {
+      if (tx.wallet_id !== state.v5SelectedWalletId && tx.target_wallet_id !== state.v5SelectedWalletId) return false;
+      const dk = toLocalDateKey(tx.date);
+      if (!dk || !dk.startsWith(state.v5WalletMonth)) return false;
+      if (q) {
+        const hay = `${tx.title || ''} ${tx.category || ''} ${tx.notes || ''} ${tx.amount || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    })
+    .sort(compareTxDesc);
+
+  const txRowsHtml = walletTxs.length
+    ? walletTxs.map((tx) => renderV5TxCardRow_(tx, { colspan: 1, showActions: false })).join('')
+    : `<tr><td class="muted" style="padding:18px;text-align:center">Tidak ada transaksi di ${escapeHtml(selWallet?.name || 'dompet ini')} pada ${escapeHtml(monthLabel)}.</td></tr>`;
+
+  grid.innerHTML = `
+    <div class="v5-wallets-slider">${cardsHtml}</div>
+    <div class="v5-wallet-tx-section">
+      <div class="v5-wallet-tx-head">
+        <h3 class="v5-wallet-tx-title">Riwayat: ${escapeHtml(selWallet?.name || '')}</h3>
+        <div class="v5-wallet-tx-filters">
+          <input type="search" id="v5-wallet-tx-search" class="v5-wallet-search" placeholder="Cari transaksi..." value="${escapeHtml(state.v5WalletSearch)}"/>
+          <div class="v5-month-stepper">
+            <button type="button" id="v5-wallet-month-prev" class="v5-month-btn" aria-label="Bulan Sebelumnya">&lt;</button>
+            <span class="v5-month-label">${escapeHtml(monthLabel)}</span>
+            <button type="button" id="v5-wallet-month-next" class="v5-month-btn" aria-label="Bulan Berikutnya">&gt;</button>
+          </div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="v5-wallet-tx-table"><tbody>${txRowsHtml}</tbody></table>
+      </div>
+    </div>
+  `;
+
+  grid.querySelectorAll('[data-v5-wallet-menu]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const slide = btn.closest('.v5-wallet-slide');
+      const wasOpen = slide?.classList.contains('is-menu-open');
+      grid.querySelectorAll('.v5-wallet-slide.is-menu-open').forEach((s) => s.classList.remove('is-menu-open'));
+      if (slide && !wasOpen) slide.classList.add('is-menu-open');
+    });
+  });
+  grid.querySelectorAll('[data-v5-primary-wallet]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = btn.getAttribute('data-v5-primary-wallet');
+      if (id) {
+        localStorage.setItem('mm_v5_primary_wallet', id);
+        renderWallets();
+      }
+    });
+  });
+  grid.querySelectorAll('[data-v5-select-wallet]').forEach((slide) => {
+    slide.addEventListener('click', (e) => {
+      if (e.target.closest('.v5-wallet-corner')) return;
+      const id = slide.getAttribute('data-v5-select-wallet');
+      if (id && id !== state.v5SelectedWalletId) {
+        state.v5SelectedWalletId = id;
+        renderWallets();
+      }
+    });
+  });
+  const searchEl = $('v5-wallet-tx-search');
+  if (searchEl) {
+    searchEl.addEventListener('input', (e) => {
+      state.v5WalletSearch = e.target.value || '';
+      renderWallets();
+      const el = $('v5-wallet-tx-search');
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    });
+  }
+  const stepMonth = (delta) => {
+    const [y, m] = state.v5WalletMonth.split('-').map(Number);
+    const d = new Date(y, (m || 1) - 1 + delta, 1);
+    state.v5WalletMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    renderWallets();
+  };
+  $('v5-wallet-month-prev')?.addEventListener('click', () => stepMonth(-1));
+  $('v5-wallet-month-next')?.addEventListener('click', () => stepMonth(1));
+}
+
 function renderWallets() {
   const grid = $('wallets-grid');
   const balances = computeWalletBalances();
   if (!state.wallets.length) {
     grid.innerHTML = `<p class="muted">${escapeHtml(t('common.no_wallets'))}</p>`;
+    return;
+  }
+  if (typeof isBeta500Active === 'function' && isBeta500Active()) {
+    renderV5Wallets_(grid, balances);
     return;
   }
   grid.className = 'atm-stack-wrap';
