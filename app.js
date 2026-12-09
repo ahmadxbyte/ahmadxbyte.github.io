@@ -3942,6 +3942,9 @@ function renderV5Wallets_(grid, balances) {
             <span class="v5-month-label">${escapeHtml(monthLabel)}</span>
             <button type="button" id="v5-wallet-month-next" class="v5-month-btn" aria-label="Bulan Berikutnya">&gt;</button>
           </div>
+          <button type="button" id="btn-v5-add-wallet" class="v5-add-wallet-circle" title="Tambah Dompet" aria-label="Tambah Dompet">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/><path d="M12 10v4M10 12h4"/></svg>
+          </button>
         </div>
       </div>
       <div class="table-wrap">
@@ -4006,6 +4009,7 @@ function renderV5Wallets_(grid, balances) {
   };
   $('v5-wallet-month-prev')?.addEventListener('click', () => stepMonth(-1));
   $('v5-wallet-month-next')?.addEventListener('click', () => stepMonth(1));
+  $('btn-v5-add-wallet')?.addEventListener('click', () => $('btn-add-wallet')?.click());
 }
 
 function renderWallets() {

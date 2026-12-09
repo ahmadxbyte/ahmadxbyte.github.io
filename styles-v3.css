@@ -3175,12 +3175,28 @@ html.beta-500-active .v5-wallet-tx-title {
   font-size: 1rem;
   font-weight: 700;
 }
+html.beta-500-active #wallets-panel-list > .toolbar {
+  display: none !important;
+}
 html.beta-500-active .v5-wallet-tx-filters {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr auto auto;
   align-items: center;
   gap: 8px;
   width: 100%;
+}
+html.beta-500-active .v5-add-wallet-circle {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: var(--v3-primary);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
 }
 html.beta-500-active .v5-wallet-search {
   min-width: 0;
