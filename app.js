@@ -3417,11 +3417,12 @@ function renderV5TxCardRow_(tx, opts = {}) {
   const stLabel = stRaw === 'Pending' ? t('tx.status.pending') : stRaw === 'Cicilan' ? t('tx.status.installment') : t('tx.status.paid');
   const stCls = stRaw === 'Pending' ? 'pending' : stRaw === 'Cicilan' ? 'cicilan' : 'paid';
   const noteText = tx.notes || tx.payment_method || tx.category || (tx.type === 'income' ? 'Pemasukan' : tx.type === 'transfer' ? 'Transfer' : 'Pengeluaran');
+  // Ikon arah: uang masuk = arrow down, uang keluar = arrow up
   const iconSvg = tx.type === 'income'
-    ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'
+    ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>'
     : tx.type === 'transfer'
       ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>'
-      : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>';
+      : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
   const iconCls = tx.type === 'income' ? 'is-income' : tx.type === 'transfer' ? 'is-transfer' : 'is-expense';
   const isTalanganOut = tx.type === 'expense' && tx.category === 'Talangan';
   const repayBtnHtml = opts.showActions && isTalanganOut && stRaw !== 'Lunas'
