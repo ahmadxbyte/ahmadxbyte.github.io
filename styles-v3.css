@@ -2756,7 +2756,7 @@ html.beta-400-active .v4-fam-wallet-card {
   }
 }
 
-/* v5.0.0-beta.1 Two-Tier Transaction Cards (Beranda & History) */
+/* v5.0.0 Two-Tier Transaction Cards (Beranda & History) */
 html.beta-500-active #view-dashboard .table-wrap,
 html.beta-500-active #view-transactions .table-wrap {
   overflow-x: visible !important;
@@ -2935,7 +2935,7 @@ html.beta-500-active .v5-tx-actions {
   justify-content: flex-start !important;
 }
 
-/* v5.0.0-beta.1 Wallets Slider & Per-Wallet History */
+/* v5.0.0 Wallets Slider & Per-Wallet History */
 html.beta-500-active .v5-wallets-wrap {
   display: flex;
   flex-direction: column;

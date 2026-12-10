@@ -188,7 +188,11 @@ async function verifyBoot(versionLabel, extraStorage = {}, envOpts = {}) {
   assert(byId.get('wallets-grid').innerHTML.length > 100, `[${versionLabel}] wallets-grid empty`);
   assert(byId.get('portfolio-list').innerHTML.length > 100, `[${versionLabel}] portfolio-list empty`);
 
-  if (versionLabel.startsWith('v3.') || versionLabel.startsWith('v4.')) {
+  if (versionLabel.startsWith('v5.')) {
+    assert(byId.get('wallets-grid').innerHTML.includes('v5-wallets-slider'), `[${versionLabel}] missing v5-wallets-slider`);
+    assert(byId.get('wallets-grid').innerHTML.includes('v5-wallet-card'), `[${versionLabel}] missing v5-wallet-card`);
+    assert(byId.get('tx-table-body').innerHTML.includes('v5-tx-card'), `[${versionLabel}] missing v5-tx-card`);
+  } else if (versionLabel.startsWith('v3.') || versionLabel.startsWith('v4.')) {
     assert(byId.get('wallets-grid').innerHTML.includes('v3-wallet-summary'), `[${versionLabel}] missing v3-wallet-summary`);
     assert(byId.get('wallets-grid').innerHTML.includes('is-stacked'), `[${versionLabel}] missing is-stacked`);
   } else if (versionLabel.startsWith('v2.')) {
@@ -249,6 +253,18 @@ await verifyBoot('v4.0.0-beta.1 (mobile)', {
   mm_installed_version: '3.0.0',
   mm_beta_optin: '1',
   mm_installed_beta_version: '4.0.0-beta.1',
+  mm_theme: 'dark',
+}, {
+  innerWidth: 390,
+  innerHeight: 844,
+  userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/120.0.0.0 Mobile/15E148 Safari/604.1',
+});
+await verifyBoot('v5.0.0', {
+  mm_installed_version: '5.0.0',
+  mm_theme: 'light',
+});
+await verifyBoot('v5.0.0 (mobile)', {
+  mm_installed_version: '5.0.0',
   mm_theme: 'dark',
 }, {
   innerWidth: 390,

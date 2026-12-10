@@ -1,22 +1,16 @@
 {
-  "version": "4.0.0",
-  "releasedAt": "2026-12-08",
+  "version": "5.0.0",
+  "releasedAt": "2026-12-10",
   "notes": [
-    "[Paket Family] Mode Keluarga (Pribadi ↔ Family): kelola keuangan & tagihan rumah tangga bersama hingga 5 anggota keluarga menggunakan kode undangan 6 digit.",
-    "[Paket Family] Dompet Bersama: atur urutan dompet dengan tahan & geser, catat transaksi keluarga, serta transfer antar dompet keluarga dengan aman.",
-    "[Paket Family] Tagihan Keluarga Anti Lupa & Anti Dobel Bayar: pilih dompet saat membayar tagihan, status otomatis berubah menjadi \"Terbayar\", dan reset otomatis setiap bulan baru.",
-    "[Semua Paket] Aplikasi Jauh Lebih Cepat & Responsif: simpan, ubah, hapus transaksi, serta analisa AI langsung tampil seketika tanpa menunggu loading lama.",
-    "[Semua Paket] Tampilan Landscape HP Lebih Rapi: menu navigasi pindah ke sisi kanan, tombol Mode & Support ringkas di pojok kanan atas, dan kartu saldo tetap jelas.",
-    "[Semua Paket] Mode Offline Lebih Stabil: foto profil, banner status offline, dan antrean catatan tetap tampil rapi meski internet sedang mati."
+    "[Semua Paket] Catatan transaksi tampil sebagai kartu dua tingkat: judul, dompet, dan nominal di atas, lalu catatan, status Lunas/Pending/Cicilan, serta tombol ubah & hapus di bawahnya — dipakai di Beranda dan menu Transaksi.",
+    "[Semua Paket] Menu Dompet tampil baru: kartu dompet bisa digeser ke samping, masing-masing menampilkan saldo, panah pemasukan & pengeluaran, tombol Action, dan penanda dompet utama.",
+    "[Semua Paket] Riwayat per dompet: ketuk kartu dompet untuk melihat transaksinya saja, lengkap dengan pencarian dan pilihan bulan yang langsung berubah tanpa memuat ulang halaman.",
+    "[Semua Paket] Tambah dompet lebih cepat lewat tombol bulat di samping pilihan bulan.",
+    "[Semua Paket] Arah uang lebih mudah dibaca: uang masuk bertanda panah ke bawah (hijau), uang keluar bertanda panah ke atas (merah).",
+    "[Semua Paket] Aplikasi lebih ringan & hemat kuota: permintaan data yang sama secara bersamaan otomatis digabung, jadi tidak ada permintaan dobel.",
+    "[Paket Family] Kartu Family lebih ringkas: daftar anggota cukup satu baris, kode undangan dengan tombol salin, serta status sinkronisasi di pojok kartu.",
+    "[Semua Paket] Perbaikan tampilan: garis kartu tidak lagi dobel, lebar kartu transaksi penuh, dan tombol menu bawah tidak bertumpuk di tema v3/v4."
   ],
-  "beta": {
-    "version": "5.0.0-beta.1",
-    "releasedAt": "2026-12-09",
-    "notes": [
-      "[Semua Paket] Pengambilan data lebih pintar: permintaan data yang sama secara bersamaan otomatis digabung agar loading lebih cepat dan hemat kuota.",
-      "[Semua Paket] Fondasi optimasi performa v5.0.0 untuk mempercepat sinkronisasi latar belakang."
-    ]
-  },
   "beta_changelogs": [
     {
       "version": "5.0.0-beta.1",
@@ -27,6 +21,20 @@
     }
   ],
   "history": [
+    {
+      "version": "5.0.0",
+      "releasedAt": "2026-12-10",
+      "notes": [
+        "[Semua Paket] Catatan transaksi tampil sebagai kartu dua tingkat: judul, dompet, dan nominal di atas, lalu catatan, status Lunas/Pending/Cicilan, serta tombol ubah & hapus di bawahnya — dipakai di Beranda dan menu Transaksi.",
+        "[Semua Paket] Menu Dompet tampil baru: kartu dompet bisa digeser ke samping, masing-masing menampilkan saldo, panah pemasukan & pengeluaran, tombol Action, dan penanda dompet utama.",
+        "[Semua Paket] Riwayat per dompet: ketuk kartu dompet untuk melihat transaksinya saja, lengkap dengan pencarian dan pilihan bulan yang langsung berubah tanpa memuat ulang halaman.",
+        "[Semua Paket] Tambah dompet lebih cepat lewat tombol bulat di samping pilihan bulan.",
+        "[Semua Paket] Arah uang lebih mudah dibaca: uang masuk bertanda panah ke bawah (hijau), uang keluar bertanda panah ke atas (merah).",
+        "[Semua Paket] Aplikasi lebih ringan & hemat kuota: permintaan data yang sama secara bersamaan otomatis digabung, jadi tidak ada permintaan dobel.",
+        "[Paket Family] Kartu Family lebih ringkas: daftar anggota cukup satu baris, kode undangan dengan tombol salin, serta status sinkronisasi di pojok kartu.",
+        "[Semua Paket] Perbaikan tampilan: garis kartu tidak lagi dobel, lebar kartu transaksi penuh, dan tombol menu bawah tidak bertumpuk di tema v3/v4."
+      ]
+    },
     {
       "version": "4.0.0",
       "releasedAt": "2026-12-08",
