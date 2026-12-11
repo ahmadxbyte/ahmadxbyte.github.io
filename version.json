@@ -13,15 +13,6 @@
   ],
   "beta_changelogs": [
     {
-      "version": "5.1.0-beta.1",
-      "releasedAt": "2026-12-11",
-      "notes": [
-        "Service Worker menggunakan strategi Stale-While-Revalidate untuk aset statis.",
-        "Google Identity Services tersedia untuk login akun yang sudah terdaftar.",
-        "Push API dan event push Service Worker ditambahkan sebagai fondasi notifikasi background."
-      ]
-    },
-    {
       "version": "5.0.0-beta.1",
       "releasedAt": "2026-12-09",
       "notes": [
@@ -127,14 +118,5 @@
         "[Khusus Extra] Asisten Keuangan AI The Hawa"
       ]
     }
-  ],
-  "beta": {
-    "version": "5.1.0-beta.1",
-    "releasedAt": "2026-12-11",
-    "notes": [
-      "Service Worker menggunakan strategi Stale-While-Revalidate untuk aset statis.",
-      "Google Identity Services tersedia untuk login akun yang sudah terdaftar.",
-      "Push API dan event push Service Worker ditambahkan sebagai fondasi notifikasi background."
-    ]
-  }
+  ]
 }
