@@ -114,13 +114,4 @@ buildCss('styles-v3.css');
 buildHtml('index.html');
 buildHtml('adminLogin/index.html');
 
-function buildServiceWorker() {
-  const rel = 'sw.js';
-  const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-  const buildId = process.env.BUILD_ID || `${new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14)}-${execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim()}`;
-  fs.writeFileSync(path.join(OUT, rel), src.replace('__BUILD_ID__', buildId), 'utf8');
-  console.log(`✓ SW cache version: ${buildId}`);
-}
-
-buildServiceWorker();
-
+console.log('✓ Build public-dist/ selesai.');

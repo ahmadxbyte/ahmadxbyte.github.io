@@ -1,5 +1,5 @@
 {
-  "version": "5.1.0-beta.1",
+  "version": "5.0.0",
   "releasedAt": "2026-12-10",
   "notes": [
     "[Semua Paket] Catatan transaksi tampil sebagai kartu dua tingkat: judul, dompet, dan nominal di atas, lalu catatan, status Lunas/Pending/Cicilan, serta tombol ubah & hapus di bawahnya — dipakai di Beranda dan menu Transaksi.",
