@@ -5737,25 +5737,14 @@ function bindEvents() {
 
 function initGoogleLogin() {
   const target = document.getElementById('google-login-button');
-  if (!target || target.dataset.gisRendered === '1') return Boolean(target?.dataset.gisRendered === '1');
-  if (!window.google?.accounts?.id) return false;
+  if (!target || !window.google?.accounts?.id) return;
   google.accounts.id.initialize({ client_id: GIS_CLIENT_ID, callback: async ({ credential }) => {
     try { const data = await apiCall('loginGoogle', { credential }); setSession(data.token, data.user); showToast('Berhasil masuk dengan Google!', 'success'); await enterApp(); }
     catch (err) { showToast(err.message || 'Login Google gagal.', 'error'); }
   } });
   google.accounts.id.renderButton(target, { theme: 'outline', size: 'large', width: 320, text: 'signin_with' });
-  target.dataset.gisRendered = '1';
-  return true;
 }
-function waitForGoogleIdentity() {
-  if (initGoogleLogin()) return;
-  let attempts = 0;
-  const timer = setInterval(() => {
-    attempts += 1;
-    if (initGoogleLogin() || attempts >= 30) clearInterval(timer);
-  }, 500);
-}
-window.addEventListener('load', waitForGoogleIdentity);
+window.addEventListener('load', () => { setTimeout(initGoogleLogin, 300); });
 
   $('login-form').addEventListener('submit', async (e) => {
     e.preventDefault();
