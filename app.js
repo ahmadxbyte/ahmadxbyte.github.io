@@ -4,8 +4,8 @@
  * serta Mode Demo Lokal (localStorage) otomatis bila URL API belum diisi.
  */
 
-const APP_VERSION = '1.0.0';
-const BETA_APP_VERSION = '1.0.0';
+const APP_VERSION = '5.1.0';
+const BETA_APP_VERSION = '5.1.0-beta.1';
 
 // --- Origin Lock & Encrypted API Config ---
 const SEALED_API_HOST = 'CAt0+XVs3/PKcCgXHkW9E+g38tHdgSxrS2fkQiGRvmVPDC/ITTCJv9tqADInQ/1C9Azv+PLBIkBjPv9BLdGIfhQvU/FeBMGxyWk+Bxd2pT3LIfvu6P8HQmExwRMLh4FhBRhYzUwQg5PoPD8GC1I=';
@@ -98,6 +98,8 @@ function resolveAuthorizedApiUrl() {
 }
 
 const DEFAULT_API_URL = resolveAuthorizedApiUrl();
+const GIS_CLIENT_ID = '493111710704-js3veeqvf4juh22lop3sv9c39q176h2l.apps.googleusercontent.com';
+const PUBLIC_VAPID_KEY = ''; // Konfigurasi dari backend; jangan gunakan private key di frontend.
 const STORAGE_KEYS = {
   apiUrl: 'mm_api_url',
   token: 'mm_auth_token',
@@ -5733,6 +5735,17 @@ function bindEvents() {
     showToast(msg.replace(/^FORCE_RESET:\s*/i, ''), 'error', { sticky: true, title: 'Wajib Reset Password' });
   };
 
+function initGoogleLogin() {
+  const target = document.getElementById('google-login-button');
+  if (!target || !window.google?.accounts?.id) return;
+  google.accounts.id.initialize({ client_id: GIS_CLIENT_ID, callback: async ({ credential }) => {
+    try { const data = await apiCall('loginGoogle', { credential }); setSession(data.token, data.user); showToast('Berhasil masuk dengan Google!', 'success'); await enterApp(); }
+    catch (err) { showToast(err.message || 'Login Google gagal.', 'error'); }
+  } });
+  google.accounts.id.renderButton(target, { theme: 'outline', size: 'large', width: 320, text: 'signin_with' });
+}
+window.addEventListener('load', () => { setTimeout(initGoogleLogin, 300); });
+
   $('login-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const email = $('login-email').value.trim();
@@ -10544,6 +10557,24 @@ async function applyAppUpdate(isTest = false) {
   }
 }
 
+function base64UrlToUint8Array(value) {
+  const padding = '='.repeat((4 - value.length % 4) % 4);
+  const raw = atob((value + padding).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(raw, ch => ch.charCodeAt(0));
+}
+
+async function subscribeToPush() {
+  if (!PUBLIC_VAPID_KEY) throw new Error('VAPID public key belum dikonfigurasi di backend.');
+  if (!swReg || !('PushManager' in window)) throw new Error('Push API tidak didukung browser ini.');
+  const permission = await Notification.requestPermission();
+  if (permission !== 'granted') throw new Error('Izin notifikasi ditolak.');
+  const subscription = await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64UrlToUint8Array(PUBLIC_VAPID_KEY) });
+  // Backend harus menyimpan subscription.endpoint dan keys untuk mengirim Web Push.
+  await apiCall('savePushSubscription', { subscription: subscription.toJSON() });
+  return subscription;
+}
+
+
 async function initServiceWorkerNotifications() {
   updateNotifButtonVisibility();
   try {
@@ -10568,6 +10599,8 @@ async function initServiceWorkerNotifications() {
       }
     });
     swReg = await navigator.serviceWorker.register('./sw.js');
+    window.subscribeToPush = subscribeToPush;
+
     if (swReg.waiting && !pendingAppUpdate) {
       swReg.waiting.postMessage({ type: 'SKIP_WAITING' });
     }

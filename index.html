@@ -93,6 +93,8 @@
               <span>Anda sedang <strong>Offline</strong>. Masuk dengan Biometrik tetap tersedia jika perangkat sudah terdaftar.</span>
             </div>
             <button type="submit" class="btn btn-primary btn-block">Masuk ke Dashboard</button>
+            <div id="google-login-button" style="margin-top:12px"></div>
+            <p class="muted" style="font-size:0.78rem;text-align:center;margin:8px 0 0">Login Google hanya tersedia untuk akun yang sudah terdaftar.</p>
             <button type="button" id="btn-biometric-login" class="btn btn-outline btn-block hidden" hidden style="margin-top:8px">
               <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>
               <span>Masuk dengan Face ID / Sidik Jari</span>
@@ -3175,6 +3177,7 @@
     <script src="i18n.js?v=20261210r184"></script>
     <script src="src/idb-cache.js?v=20261210r184"></script>
     <script src="src/ihsg.js?v=20261210r184"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="app.js?v=20261210r184"></script>
     <div id="modal-attachment-preview" class="modal hidden" role="dialog" aria-modal="true" aria-label="Pratinjau Lampiran" style="z-index:9999">
     <div class="modal-card" style="max-width:min(94vw,760px);width:100%;max-height:90dvh;display:flex;flex-direction:column;gap:10px;padding:14px">
