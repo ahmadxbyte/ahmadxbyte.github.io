@@ -4,7 +4,7 @@
  * serta Mode Demo Lokal (localStorage) otomatis bila URL API belum diisi.
  */
 
-const APP_VERSION = '5.1.0';
+const APP_VERSION = '5.0.0';
 const BETA_APP_VERSION = '5.1.0-beta.1';
 
 // --- Origin Lock & Encrypted API Config ---
