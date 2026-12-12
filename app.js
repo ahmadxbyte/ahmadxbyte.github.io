@@ -1823,9 +1823,9 @@ function renderPricingShowcase() {
         `Maksimal ${getPricingForTier('extra').max_wallets} Dompet / Rekening`,
         'Tema Eksklusif GTA VI (Vice Neon)',
         'Skor Kesehatan Keuangan (0–100), Dana Darurat & Rasio Utang',
-        'Ringkasan & Saran Mingguan Otomatis dari Asisten The Hawa',
+        'Ringkasan & Saran Mingguan Otomatis dari Asisten Clown',
         'Pantau Nilai Investasi (Reksa Dana, Saham & Kripto)',
-        'Asisten Keuangan The Hawa + Scan Foto Struk Belanja Otomatis',
+        'Asisten Keuangan Clown + Scan Foto Struk Belanja Otomatis',
         'Analisa 50 Saham Indonesia, 50 Saham Luar & 50 Kripto',
         'Konversi Otomatis Harga Pasar ke Mata Uang Anda',
         'Pilih Bahasa Aplikasi (Indonesia, English, 日本語)',
@@ -2179,10 +2179,10 @@ function getAiProvider() {
   return 'gemini';
 }
 function getAiProviderLabel() {
-  return typeof isBeta300Active === 'function' && isBeta300Active() ? 'Clown' : 'The Hawa';
+  return 'Clown';
 }
 function getAiPersonaParam_() {
-  return typeof isBeta300Active === 'function' && isBeta300Active() ? 'clown' : 'hawa';
+  return 'clown';
 }
 function syncAiProviderLabels() {
   const label = getAiProviderLabel();
@@ -10798,7 +10798,7 @@ function renderTxPresets() {
     : '<span class="muted" style="font-size:0.76rem">Belum ada template. Catat transaksi atau klik + Simpan Template.</span>';
 }
 
-function computeWeeklyTheHawaInsights() {
+function computeWeeklyClownInsights() {
   const now = Date.now();
   const ms7 = 7 * 86400000;
   const thisWeekStart = now - ms7;
@@ -10896,7 +10896,7 @@ function renderDashboardInsights() {
   const expDiffPct = prevExp > 0 ? Math.round(((curExp - prevExp) / prevExp) * 100) : null;
   const incDiffPct = prevInc > 0 ? Math.round(((curInc - prevInc) / prevInc) * 100) : null;
   const topCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]).slice(0, 3);
-  const weeklyInsights = (beta102 && rank >= 3) ? computeWeeklyTheHawaInsights() : [];
+  const weeklyInsights = (beta102 && rank >= 3) ? computeWeeklyClownInsights() : [];
 
   monthlyEl.innerHTML = `
     <div class="insight-stats">
@@ -10921,7 +10921,7 @@ function renderDashboardInsights() {
     </div>
     ${weeklyInsights.length ? `
       <div class="weekly-insight-box">
-        <strong>Insight Mingguan The Hawa</strong>
+        <strong>Insight Mingguan Clown</strong>
         <ul>${weeklyInsights.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>
       </div>
     ` : ''}
@@ -11396,7 +11396,7 @@ function simulateDemoAiAssist(payload) {
     return {
       reply: isV3
         ? '• Hmph, portofolio lo masih aman-aman aja sih... jangan geer dulu, gue cuma cek fakta!\n• RDPU lumayan buat jaga napas biar lo gak panik pas pasar merah.\n• Jangan serakah taruh Crypto kegedean (>20%), nanti nangis di pojokan.\n\n(Mode Demo Preview — pada akun aktif, analisa dihitung langsung oleh Clown)'
-        : '• Alokasi portofolio cukup berimbang antara aset rendah risiko (RDPU) dan aset bertumbuh (Stockbit & Crypto).\n• RDPU memberi bantalan likuiditas yang aman untuk dana darurat.\n• Pertahankan DCA bulanan secara disiplin dan evaluasi ulang bobot Crypto jika melebihi 20% total aset.\n\n(Simulasi Demo Preview — pada akun aktif, analisa dihitung langsung oleh The Hawa)',
+        : '• Alokasi portofolio cukup berimbang antara aset rendah risiko (RDPU) dan aset bertumbuh (Stockbit & Crypto).\n• RDPU memberi bantalan likuiditas yang aman untuk dana darurat.\n• Pertahankan DCA bulanan secara disiplin dan evaluasi ulang bobot Crypto jika melebihi 20% total aset.\n\n(Simulasi Demo Preview — pada akun aktif, analisa dihitung langsung oleh Clown)',
       remaining: 15,
     };
   }
@@ -11404,7 +11404,7 @@ function simulateDemoAiAssist(payload) {
   return {
     reply: isV3
       ? '• Cek lagi pengeluaran jajan lo bulan ini — masih untung pemasukan belum jebol, jangan kepedean dulu!\n• 3 pos paling boros ada di Makan & Minum, Belanja Harian, sama Tagihan — sisihin tabungan di awal gajian biar gak habis duluan.\n• Pertahanin terus batas harian, hmph... bukan berarti gue muji lo ya!\n\n(Mode Demo Preview — pada akun aktif, roasting/analisa dihasilkan oleh Clown)'
-      : '• Arus kas bulan ini sehat dengan Saving Rate positif dan rasio dana darurat mendekati target 6 bulan.\n• 3 pos terbesar masih di Makan & Minum, Belanja Harian, dan Tagihan — sisihkan tabungan di awal bulan agar lebih konsisten.\n• Pertahankan pengeluaran harian di bawah batas rata-rata untuk menjaga status Hemat.\n\n(Simulasi Demo Preview — pada akun aktif, jawaban dihasilkan langsung oleh The Hawa)',
+      : '• Arus kas bulan ini sehat dengan Saving Rate positif dan rasio dana darurat mendekati target 6 bulan.\n• 3 pos terbesar masih di Makan & Minum, Belanja Harian, dan Tagihan — sisihkan tabungan di awal bulan agar lebih konsisten.\n• Pertahankan pengeluaran harian di bawah batas rata-rata untuk menjaga status Hemat.\n\n(Simulasi Demo Preview — pada akun aktif, jawaban dihasilkan langsung oleh Clown)',
     remaining: 15,
   };
 }
@@ -11906,7 +11906,7 @@ function bindSmartFeatureHandlers() {
     }
 
     if (getAiProvider() === 'gemini') {
-      await withSubmitLock(triggerBtn, 'Membaca foto (The Hawa)...', async () => {
+      await withSubmitLock(triggerBtn, 'Membaca foto (Clown)...', async () => {
         try {
           const b64 = await compressImageForVision(file);
           const res = await apiCall('aiAssist', {
@@ -11917,9 +11917,9 @@ function bindSmartFeatureHandlers() {
             categories: getMasterList('categories'),
             wallets: getAiWalletsList(),
           });
-          applyParsedTxToForm(res.parsed, file.name, 'Struk terbaca oleh The Hawa. Cek lalu klik Simpan Transaksi.');
+          applyParsedTxToForm(res.parsed, file.name, 'Struk terbaca oleh Clown. Cek lalu klik Simpan Transaksi.');
         } catch (err) {
-          showToast(err.message || 'Gagal scan foto dengan The Hawa.', 'error');
+          showToast(err.message || 'Gagal scan foto dengan Clown.', 'error');
         }
       });
       return;
@@ -13398,8 +13398,8 @@ const TOUR_CATALOG = {
     },
     {
       selectors: ['#btn-mobile-fab-tx', '#btn-quick-tx'],
-      title: 'Catat Cepat & Scan Struk The Hawa',
-      desc: 'Catat pemasukan/pengeluaran dengan cepat, atau foto struk belanja agar otomatis terbaca oleh The Hawa.',
+      title: 'Catat Cepat & Scan Struk Clown',
+      desc: 'Catat pemasukan/pengeluaran dengan cepat, atau foto struk belanja agar otomatis terbaca oleh Clown.',
     },
     {
       selectors: ['.bottom-nav-btn[data-view="wallets"]', '.nav-item[data-view="wallets"]'],
