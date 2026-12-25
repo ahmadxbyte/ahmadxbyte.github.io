@@ -7413,6 +7413,12 @@ function bindEvents() {
       state.documents = [];
       state.subscriptions = [];
       state.subscriptionPayments = [];
+      try {
+        if (typeof STORAGE_KEYS !== 'undefined' && STORAGE_KEYS.cache) localStorage.removeItem(STORAGE_KEYS.cache);
+        if (typeof STORAGE_KEYS !== 'undefined' && STORAGE_KEYS.offlineQueue) localStorage.removeItem(STORAGE_KEYS.offlineQueue);
+        localStorage.removeItem('mm_v5_primary_wallet');
+        if (window.mmIdbCache?.clear) window.mmIdbCache.clear();
+      } catch {}
       renderAll();
       showToast('Seluruh data akun berhasil direset (file Drive tetap aman).', 'success');
     } catch (err) {
