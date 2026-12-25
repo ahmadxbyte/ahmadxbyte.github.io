@@ -4023,6 +4023,15 @@ function renderWallets() {
   const grid = $('wallets-grid');
   const balances = computeWalletBalances();
   if (!state.wallets.length) {
+    if (typeof isBeta500Active === 'function' && isBeta500Active()) {
+      grid.className = 'v5-wallets-empty';
+      grid.innerHTML = `
+        <p class="muted" style="margin:0 0 12px">${escapeHtml(t('common.no_wallets'))}</p>
+        <button type="button" id="btn-v5-empty-add-wallet" class="btn btn-primary">${escapeHtml(t('wallets.add'))}</button>
+      `;
+      $('btn-v5-empty-add-wallet')?.addEventListener('click', () => $('btn-add-wallet')?.click());
+      return;
+    }
     grid.innerHTML = `<p class="muted">${escapeHtml(t('common.no_wallets'))}</p>`;
     return;
   }
@@ -7124,15 +7133,25 @@ function bindEvents() {
       showLoading('Mengunggah foto profil...');
       try {
         const b64 = await resizeAvatarImage(file, 300);
-        const res = await apiCall('uploadAvatar', {
-          base64: b64,
-          mime_type: 'image/jpeg',
-          filename: `avatar_${Date.now()}.jpg`,
-        });
-        if (res && res.user) {
-          state.user = res.user;
-          localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(res.user));
-          renderUserProfile();
+        try {
+          const res = await apiCall('uploadAvatar', {
+            base64: b64,
+            mime_type: 'image/jpeg',
+            filename: `avatar_${Date.now()}.jpg`,
+          });
+          if (res && res.user) {
+            state.user = res.user;
+            localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(res.user));
+            renderUserProfile();
+          }
+        } catch (uploadErr) {
+          if (/Action tidak dikenal/i.test(String(uploadErr?.message || ''))) {
+            state.user = Object.assign({}, state.user || {}, { avatar_url: b64 });
+            localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(state.user));
+            renderUserProfile();
+          } else {
+            throw uploadErr;
+          }
         }
         showToast('Foto profil diperbarui.', 'success');
       } catch (err) {
