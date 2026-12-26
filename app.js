@@ -7406,7 +7406,9 @@ function bindEvents() {
       } else {
         localStorage.removeItem(STORAGE_KEYS.demoDb);
       }
-      state.wallets = [];
+      state.wallets = (state.wallets || [])
+        .filter((w) => String(w.type || '').toLowerCase() === 'cash' || /tunai|cash/i.test(String(w.name || '')))
+        .map((w) => Object.assign({}, w, { balance: 0, initial_balance: 0 }));
       state.transactions = [];
       state.budgets = [];
       state.goals = [];
