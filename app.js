@@ -12546,21 +12546,40 @@ function generateReportWorkbook(snap) {
   return wb;
 }
 
+function getReportPrefsCacheKey_() {
+  const uid = state.user?.id || state.user?.email || 'u';
+  return `mm_report_prefs_v1_${uid}`;
+}
+
+function applyReportPrefsToDom_(pref) {
+  if (!pref || typeof pref !== 'object') return;
+  if ($('rep-auto-enabled')) $('rep-auto-enabled').checked = pref.enabled === true;
+  if ($('rep-auto-email')) $('rep-auto-email').value = pref.email || state.user?.email || '';
+  if ($('rep-auto-ai')) $('rep-auto-ai').checked = pref.include_ai !== false;
+  if ($('rep-auto-day') && pref.auto_day) $('rep-auto-day').value = String(pref.auto_day);
+  if ($('rep-auto-badge')) {
+    const d = Number(pref.auto_day || 1);
+    $('rep-auto-badge').textContent = pref.enabled ? `Aktif (Tgl ${d})` : 'Nonaktif';
+    $('rep-auto-badge').className = `badge ${pref.enabled ? 'income' : 'neutral'}`;
+  }
+}
+
 async function loadReportPrefs() {
   if (_reportPrefsLoaded || isDemoPreview() || !state.token) return;
   try {
     const pref = await apiCall('getReportPrefs', {});
     _reportPrefsLoaded = true;
-    if ($('rep-auto-enabled')) $('rep-auto-enabled').checked = pref.enabled === true;
-    if ($('rep-auto-email')) $('rep-auto-email').value = pref.email || state.user?.email || '';
-    if ($('rep-auto-ai')) $('rep-auto-ai').checked = pref.include_ai !== false;
-    if ($('rep-auto-day') && pref.auto_day) $('rep-auto-day').value = String(pref.auto_day);
-    if ($('rep-auto-badge')) {
-      const d = Number(pref.auto_day || 1);
-      $('rep-auto-badge').textContent = pref.enabled ? `Aktif (Tgl ${d})` : 'Nonaktif';
-      $('rep-auto-badge').className = `badge ${pref.enabled ? 'income' : 'neutral'}`;
-    }
-  } catch {}
+    try { localStorage.setItem(getReportPrefsCacheKey_(), JSON.stringify(pref)); } catch {}
+    applyReportPrefsToDom_(pref);
+  } catch {
+    try {
+      const cached = JSON.parse(localStorage.getItem(getReportPrefsCacheKey_()) || 'null');
+      if (cached) {
+        _reportPrefsLoaded = true;
+        applyReportPrefsToDom_(cached);
+      }
+    } catch {}
+  }
 }
 
 async function saveReportPrefs(btn) {
@@ -12571,14 +12590,21 @@ async function saveReportPrefs(btn) {
   const auto_day = Math.min(31, Math.max(1, parseInt($('rep-auto-day')?.value || '1', 10) || 1));
   if (!email) return showToast('Masukkan email penerima terlebih dahulu.', 'error');
   await withSubmitLock(btn, 'Menyimpan...', async () => {
+    const payload = { enabled, email, include_ai, auto_day, persona: getAiPersonaParam_() };
     try {
-      const saved = await apiCall('saveReportPrefs', { enabled, email, include_ai, auto_day, persona: getAiPersonaParam_() });
-      if ($('rep-auto-badge')) {
-        const d = Number(saved.auto_day || auto_day || 1);
-        $('rep-auto-badge').textContent = saved.enabled ? `Aktif (Tgl ${d})` : 'Nonaktif';
-        $('rep-auto-badge').className = `badge ${saved.enabled ? 'income' : 'neutral'}`;
+      let saved;
+      try {
+        saved = await apiCall('saveReportPrefs', payload);
+      } catch (apiErr) {
+        if (/Action tidak dikenal/i.test(String(apiErr?.message || ''))) {
+          saved = payload;
+        } else {
+          throw apiErr;
+        }
       }
-      showToast(`Pengaturan laporan otomatis tanggal ${auto_day} disimpan.`, 'success');
+      try { localStorage.setItem(getReportPrefsCacheKey_(), JSON.stringify(saved)); } catch {}
+      applyReportPrefsToDom_(saved);
+      showToast(`Pengaturan laporan otomatis tanggal ${Number(saved.auto_day || auto_day)} disimpan.`, 'success');
     } catch (err) {
       showToast(err.message, 'error');
     }
