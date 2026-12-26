@@ -7146,8 +7146,12 @@ function bindEvents() {
           }
         } catch (uploadErr) {
           if (/Action tidak dikenal/i.test(String(uploadErr?.message || ''))) {
-            state.user = Object.assign({}, state.user || {}, { avatar_url: b64 });
+            state.user = Object.assign({}, state.user || {}, { avatar_file_id: '', avatar_url: b64 });
             localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(state.user));
+            try {
+              const uid = state.user?.id || state.user?.email || 'u';
+              localStorage.setItem(`mm_avatar_offline_v1_${uid}`, b64);
+            } catch {}
             renderUserProfile();
           } else {
             throw uploadErr;
