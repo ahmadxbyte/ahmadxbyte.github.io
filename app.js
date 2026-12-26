@@ -7146,11 +7146,12 @@ function bindEvents() {
           }
         } catch (uploadErr) {
           if (/Action tidak dikenal/i.test(String(uploadErr?.message || ''))) {
-            state.user = Object.assign({}, state.user || {}, { avatar_file_id: '', avatar_url: b64 });
+            const dataUrl = String(b64).startsWith('data:') ? b64 : `data:image/jpeg;base64,${b64}`;
+            state.user = Object.assign({}, state.user || {}, { avatar_file_id: '', avatar_url: dataUrl });
             localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(state.user));
             try {
               const uid = state.user?.id || state.user?.email || 'u';
-              localStorage.setItem(`mm_avatar_offline_v1_${uid}`, b64);
+              localStorage.setItem(`mm_avatar_offline_v1_${uid}`, dataUrl);
             } catch {}
             renderUserProfile();
           } else {
@@ -7172,11 +7173,25 @@ function bindEvents() {
     await withSubmitLock(btn, 'Menghapus...', async () => {
       showLoading('Menghapus foto profil...');
       try {
-        const res = await apiCall('deleteAvatar');
-        if (res && res.user) {
-          state.user = res.user;
-          localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(res.user));
-          renderUserProfile();
+        try {
+          const res = await apiCall('deleteAvatar');
+          if (res && res.user) {
+            state.user = res.user;
+            localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(res.user));
+            renderUserProfile();
+          }
+        } catch (delErr) {
+          if (/Action tidak dikenal/i.test(String(delErr?.message || ''))) {
+            state.user = Object.assign({}, state.user || {}, { avatar_file_id: '', avatar_url: '' });
+            localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(state.user));
+            try {
+              const uid = state.user?.id || state.user?.email || 'u';
+              localStorage.removeItem(`mm_avatar_offline_v1_${uid}`);
+            } catch {}
+            renderUserProfile();
+          } else {
+            throw delErr;
+          }
         }
         showToast('Foto profil dihapus.', 'success');
       } catch (err) {
