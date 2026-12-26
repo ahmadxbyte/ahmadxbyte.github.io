@@ -2598,7 +2598,7 @@ function openKpiDetailModal(kind) {
     const totModal = allItems.reduce((s, r) => s + r.modal, 0);
     const totCur = allItems.reduce((s, r) => s + r.cur, 0);
     const totPnl = totCur - totModal;
-    const totPct = totModal > 0 ? ((totPnl / totModal) * 100).toFixed(1) : '0.0';
+    const totPct = totModal > 0 ? ((totPnl / totModal) * 100).toFixed(2) : '0.00';
     titleEl.textContent = kind === 'asset_current'
       ? 'Rincian Nilai Aset Sekarang'
       : kind === 'asset_modal'
@@ -2630,7 +2630,7 @@ function openKpiDetailModal(kind) {
             ${byMarket.map((g) => {
               const val = kind === 'asset_modal' ? g.mod : (kind === 'asset_pnl' ? g.pnl : g.cur);
               const pct = kind === 'asset_pnl'
-                ? (g.mod > 0 ? ((g.pnl / g.mod) * 100).toFixed(1) : '0.0')
+                ? (g.mod > 0 ? ((g.pnl / g.mod) * 100).toFixed(2) : '0.00')
                 : Math.round((Math.max(0, val) / basePct) * 100);
               const barPct = kind === 'asset_pnl'
                 ? Math.min(100, Math.max(4, Math.abs(Number(pct))))
@@ -2655,7 +2655,7 @@ function openKpiDetailModal(kind) {
           <div class="muted" style="font-size:0.78rem;font-weight:700;margin-bottom:6px">Daftar Aset (${allItems.length})</div>
           <div style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto">
             ${allItems.map((r) => {
-              const rPct = r.modal > 0 ? ((r.pnl / r.modal) * 100).toFixed(1) : '0.0';
+              const rPct = r.modal > 0 ? ((r.pnl / r.modal) * 100).toFixed(2) : '0.00';
               return `
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--surface-alt)">
                   <div style="min-width:0">
