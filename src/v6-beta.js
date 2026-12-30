@@ -1451,10 +1451,7 @@
       V6_STATE.mounted = true;
 
       if (typeof applyV3AccentColor === 'function') {
-        const savedAccent = (localStorage.getItem('mm_v3_accent_color') || '').trim().toLowerCase();
-        if (!savedAccent || savedAccent === '#1e3a8a') {
-          applyV3AccentColor('#ea580c');
-        }
+        applyV3AccentColor('#ea580c');
       }
 
       el('v6-topbar-actions')?.classList.remove('v6-hidden');

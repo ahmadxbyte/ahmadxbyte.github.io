@@ -1,26 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <radialGradient id="bgGlow" cx="50%" cy="42%" r="58%">
-      <stop offset="0%" stop-color="#1d1838"/>
-      <stop offset="62%" stop-color="#0b0c12"/>
-      <stop offset="100%" stop-color="#06070a"/>
-    </radialGradient>
-    <linearGradient id="walletGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#b4b5ff"/>
-      <stop offset="50%" stop-color="#8b8df8"/>
-      <stop offset="100%" stop-color="#6c6ee6"/>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#EA580C"/>
+      <stop offset="100%" stop-color="#C2410C"/>
     </linearGradient>
-    <linearGradient id="pocketGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#7c7ef0"/>
-      <stop offset="100%" stop-color="#5658d2"/>
+    <linearGradient id="billGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF7ED"/>
+      <stop offset="100%" stop-color="#FED7AA"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" fill="url(#bgGlow)"/>
-  <g transform="translate(116, 84)">
-    <path d="M40 52 C40 30 58 14 82 14 L232 14 C244 14 252 22 252 34 L252 56 L40 56 Z" fill="#6365dc" opacity="0.88"/>
-    <rect x="0" y="48" width="280" height="196" rx="42" fill="url(#walletGrad)"/>
-    <path d="M188 112 L284 112 C292 112 298 118 298 126 L298 168 C298 176 292 182 284 182 L188 182 C169 182 154 166 154 147 C154 128 169 112 188 112 Z" fill="url(#pocketGrad)"/>
-    <circle cx="192" cy="147" r="14" fill="#ffffff"/>
+  <rect width="512" height="512" rx="112" fill="url(#bgGrad)"/>
+  <!-- Curved Banknote forming "C" -->
+  <g transform="translate(52, 168)">
+    <!-- Top inner curl of banknote -->
+    <path d="M96 18 C48 18 16 42 16 74 L16 112 C16 80 48 58 96 58 L96 18 Z" fill="#FDBA74"/>
+    <!-- Front curved banknote body forming C -->
+    <path d="M16 74 C16 112 54 134 114 134 L144 134 L144 182 L108 182 C46 182 16 154 16 112 Z" fill="url(#billGrad)"/>
+    <!-- Coin / $ emblem on the banknote -->
+    <circle cx="62" cy="128" r="24" fill="#EA580C"/>
+    <text x="62" y="137" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="28" fill="#FFF7ED">$</text>
   </g>
-  <text x="256" y="408" text-anchor="middle" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Plus Jakarta Sans', 'Segoe UI', sans-serif" font-size="48" font-weight="800" letter-spacing="-0.5">Manage Money</text>
+  <!-- Bold "ash" connected to the banknote C -->
+  <text x="202" y="346" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-weight="900" font-size="146" letter-spacing="-4" fill="#FFFFFF">ash</text>
 </svg>

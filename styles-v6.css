@@ -7,12 +7,12 @@
 
 /* --- 0. Design Tokens (Override ALL --v3-* & base tokens — Light & Dark) --- */
 html.beta-600-active.beta-600-active.beta-600-active {
-  --v6-navy: var(--v3-primary, #EA580C);
+  --v6-navy: #EA580C;
   --v6-navy-deep: #1F1510;
-  --v6-coral: var(--v3-primary, #F97316);
-  --v6-coral-soft: var(--v3-primary-soft, #FFF1E6);
-  --v6-ice: var(--v3-primary-soft, #FFF5ED);
-  --v6-ice-strong: var(--v3-border, #FED7AA);
+  --v6-coral: #F97316;
+  --v6-coral-soft: #FFF1E6;
+  --v6-ice: #FFF5ED;
+  --v6-ice-strong: #FED7AA;
   --v6-bg: #FCF8F4;
   --v6-surface: #FFFFFF;
   --v6-border: #EFE2D6;
@@ -26,12 +26,12 @@ html.beta-600-active.beta-600-active.beta-600-active {
 }
 
 html.beta-600-active.beta-600-active.beta-600-active[data-theme="dark"] {
-  --v6-navy: var(--v3-primary, #F97316);
+  --v6-navy: #F97316;
   --v6-navy-deep: #FAF7F5;
-  --v6-coral: var(--v3-primary, #FB923C);
-  --v6-coral-soft: var(--v3-primary-soft, rgba(249, 115, 22, 0.2));
+  --v6-coral: #FB923C;
+  --v6-coral-soft: rgba(249, 115, 22, 0.2);
   --v6-ice: #241C17;
-  --v6-ice-strong: var(--v3-border, rgba(249, 115, 22, 0.36));
+  --v6-ice-strong: rgba(249, 115, 22, 0.36);
   --v6-bg: #110E0C;
   --v6-surface: #1B1613;
   --v6-border: rgba(255, 255, 255, 0.12);
@@ -54,19 +54,19 @@ html.beta-600-active.beta-600-active.beta-600-active #app-view {
 html.beta-600-active.beta-600-active.beta-600-active #app-view > .main-content {
   background-color: var(--v6-bg) !important;
   background-image:
-    radial-gradient(circle at 92% 4%, rgba(234, 88, 12, 0.14) 0%, transparent 44%),
-    radial-gradient(circle at 6% 90%, rgba(249, 115, 22, 0.10) 0%, transparent 42%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='40' viewBox='0 0 80 40'%3E%3Cg fill='none' stroke='%23EA580C' stroke-opacity='0.095' stroke-width='1.2'%3E%3Cpath d='M0 40 A40 40 0 0 1 80 40'/%3E%3Cpath d='M12 40 A28 28 0 0 1 68 40'/%3E%3Cpath d='M-40 20 A40 40 0 0 1 40 20'/%3E%3Cpath d='M40 20 A40 40 0 0 1 120 20'/%3E%3C/g%3E%3C/svg%3E") !important;
-  background-size: 100% 100%, 100% 100%, 80px 40px !important;
+    radial-gradient(circle at 92% 4%, rgba(234, 88, 12, 0.13) 0%, transparent 44%),
+    radial-gradient(circle at 6% 90%, rgba(249, 115, 22, 0.09) 0%, transparent 42%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23EA580C' stroke-opacity='0.085' stroke-width='1.1'%3E%3Cellipse cx='32' cy='16' rx='10' ry='16'/%3E%3Cellipse cx='32' cy='48' rx='10' ry='16'/%3E%3Cellipse cx='16' cy='32' rx='16' ry='10'/%3E%3Cellipse cx='48' cy='32' rx='16' ry='10'/%3E%3Ccircle cx='32' cy='32' r='3' fill='%23EA580C' fill-opacity='0.085'/%3E%3C/g%3E%3C/svg%3E") !important;
+  background-size: 100% 100%, 100% 100%, 64px 64px !important;
   color: var(--v6-text) !important;
 }
 
 html.beta-600-active.beta-600-active.beta-600-active[data-theme="dark"] #app-view > .main-content {
   background-image:
-    radial-gradient(circle at 92% 4%, rgba(249, 115, 22, 0.16) 0%, transparent 44%),
-    radial-gradient(circle at 6% 90%, rgba(234, 88, 12, 0.10) 0%, transparent 42%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='40' viewBox='0 0 80 40'%3E%3Cg fill='none' stroke='%23FB923C' stroke-opacity='0.10' stroke-width='1.2'%3E%3Cpath d='M0 40 A40 40 0 0 1 80 40'/%3E%3Cpath d='M12 40 A28 28 0 0 1 68 40'/%3E%3Cpath d='M-40 20 A40 40 0 0 1 40 20'/%3E%3Cpath d='M40 20 A40 40 0 0 1 120 20'/%3E%3C/g%3E%3C/svg%3E") !important;
-  background-size: 100% 100%, 100% 100%, 80px 40px !important;
+    radial-gradient(circle at 92% 4%, rgba(249, 115, 22, 0.15) 0%, transparent 44%),
+    radial-gradient(circle at 6% 90%, rgba(234, 88, 12, 0.09) 0%, transparent 42%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23FB923C' stroke-opacity='0.09' stroke-width='1.1'%3E%3Cellipse cx='32' cy='16' rx='10' ry='16'/%3E%3Cellipse cx='32' cy='48' rx='10' ry='16'/%3E%3Cellipse cx='16' cy='32' rx='16' ry='10'/%3E%3Cellipse cx='48' cy='32' rx='16' ry='10'/%3E%3Ccircle cx='32' cy='32' r='3' fill='%23FB923C' fill-opacity='0.09'/%3E%3C/g%3E%3C/svg%3E") !important;
+  background-size: 100% 100%, 100% 100%, 64px 64px !important;
 }
 
 /* Modal & input padding + dark mode contrast */
@@ -191,6 +191,7 @@ html.beta-600-active .btn-outline {
 
 /* --- 1. Declutter: Hide removed / duplicate / noisy UI in v6 only --- */
 html.beta-600-active #other-apps-fab,
+html.beta-600-active #v3-theme-color-wrap,
 html.beta-600-active #liquid-dock-tint-wrap,
 html.beta-600-active #liquid-dock-svg-filters,
 html.beta-600-active #btn-enable-notif-goal,
