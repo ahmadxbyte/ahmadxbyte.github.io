@@ -185,6 +185,7 @@
           <strong id="v6-av-name">Pengguna</strong>
           <span id="v6-av-email">-</span>
         </div>
+        <button type="button" class="v6-popover-item v6-hidden" id="v6-av-family">Mode Family</button>
         <button type="button" class="v6-popover-item" id="v6-av-theme">Ganti Tema (Terang / Gelap)</button>
         <button type="button" class="v6-popover-item" id="v6-av-reports">Laporan Keuangan</button>
         <button type="button" class="v6-popover-item" id="v6-av-settings">Pengaturan</button>
@@ -245,6 +246,11 @@
       syncAvatarMenu();
     });
 
+    el('v6-av-family').addEventListener('click', () => {
+      closeAllPops();
+      el('btn-v4-mobile-family')?.click();
+    });
+
     el('v6-av-reports').addEventListener('click', () => {
       closeAllPops();
       switchView('reports');
@@ -283,6 +289,13 @@
       } else {
         inner.textContent = initial;
       }
+    }
+    const famSrc = el('btn-v4-mobile-family');
+    const famItem = el('v6-av-family');
+    if (famItem) {
+      const famOk = Boolean(famSrc) && getComputedStyle(famSrc).display !== 'none' || (famSrc && !famSrc.hidden && typeof getTierRank === 'function' && getTierRank() >= 4);
+      famItem.classList.toggle('v6-hidden', !famOk);
+      famItem.textContent = state?.v4Mode === 'family' ? 'Kembali ke Mode Pribadi' : 'Mode Family';
     }
     if (nameEl) nameEl.textContent = u.name || 'Pengguna';
     if (emailEl) emailEl.textContent = u.email || '-';

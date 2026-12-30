@@ -204,74 +204,201 @@ html.beta-600-active .v6-notif-item span {
   color: var(--muted, #64748b);
 }
 
-/* --- 3. Symmetric 5-Slot Mobile Bottom Dock (No Liquid/Goo Filter) --- */
+/* --- 3. Symmetric 5-Slot Mobile Bottom Dock ---
+   Repeated .beta-600-active classes + IDs raise specificity above the
+   older dock rules (html.beta-300-active.beta-400-active …, #id{…!important}). */
 @media (max-width: 900px) {
-  html.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) {
+  /* Shell: v4 pins it to the right as a vertical column — turn it into a full-width bottom bar */
+  html.beta-600-active.beta-600-active.beta-600-active .v4-mobile-dock-shell {
     position: fixed !important;
+    inset: auto 12px calc(10px + env(safe-area-inset-bottom, 0px)) 12px !important;
     left: 12px !important;
     right: 12px !important;
     bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+    top: auto !important;
     width: auto !important;
     max-width: 520px !important;
-    height: auto !important;
-    min-height: 62px !important;
     margin: 0 auto !important;
     transform: none !important;
-    border-radius: 22px !important;
+    display: block !important;
+    z-index: 60 !important;
+  }
+
+  html.beta-600-active.beta-600-active.beta-600-active .v4-mobile-dock-shell #btn-v4-mobile-family {
+    display: none !important;
+  }
+
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) {
+    position: relative !important;
+    inset: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    top: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 64px !important;
+    min-height: 64px !important;
+    margin: 0 !important;
+    transform: none !important;
+    box-sizing: border-box !important;
     display: grid !important;
     grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    grid-auto-flow: column !important;
+    flex-direction: row !important;
     align-items: center !important;
-    justify-items: center !important;
-    gap: 2px !important;
-    padding: 8px 8px !important;
+    justify-items: stretch !important;
+    gap: 0 !important;
+    padding: 6px 6px !important;
+    border-radius: 22px !important;
     overflow: visible !important;
+    touch-action: auto !important;
     filter: none !important;
+    background: rgba(255, 255, 255, 0.92) !important;
+    border: 1px solid var(--border, rgba(148, 163, 184, 0.28)) !important;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14) !important;
     backdrop-filter: blur(18px) saturate(140%) !important;
     -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
   }
 
-  html.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .dock-liquid-pill,
-  html.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .dock-glass-highlight {
+  html.beta-600-active.beta-600-active.beta-600-active[data-theme="dark"] .mobile-bottom-nav:not(.admin-bottom-nav) {
+    background: rgba(23, 27, 46, 0.92) !important;
+  }
+
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav)::before,
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav)::after {
+    display: none !important;
+    content: none !important;
+  }
+
+  /* Removed slots */
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .dock-liquid-pill,
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .dock-glass-highlight,
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) #dock-app-version,
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) #btn-mobile-more,
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) #btn-mobile-reports-v3,
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) #btn-mobile-settings-v2 {
     display: none !important;
   }
 
-  html.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn {
-    position: static !important;
+  /* 4 nav buttons: icon on top, label below */
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn,
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn.active {
+    position: relative !important;
+    z-index: 1 !important;
+    box-sizing: border-box !important;
+    flex: none !important;
     width: 100% !important;
-    height: auto !important;
     min-width: 0 !important;
+    max-width: none !important;
+    height: 52px !important;
+    min-height: 52px !important;
+    max-height: none !important;
+    aspect-ratio: auto !important;
     margin: 0 !important;
+    padding: 4px 2px !important;
     transform: none !important;
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
     justify-content: center !important;
     gap: 3px !important;
-    padding: 6px 2px !important;
+    border: none !important;
     border-radius: 14px !important;
-    font-size: 0.68rem !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--muted, #64748b) !important;
+    font-size: 0.66rem !important;
+    font-weight: 600 !important;
     line-height: 1.1 !important;
   }
 
-  html.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn[data-view="dashboard"] { order: 1; }
-  html.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn[data-view="transactions"] { order: 2; }
-  html.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) #btn-mobile-fab-tx {
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn.active {
+    color: var(--primary, #2563eb) !important;
+    background: rgba(37, 99, 235, 0.10) !important;
+  }
+
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn svg {
+    display: block !important;
+    width: 20px !important;
+    height: 20px !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* Show exactly one label per button */
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn > span:not(.nav-count-badge) {
+    display: none !important;
+  }
+
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn[data-view="dashboard"] > span:first-of-type,
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn[data-view="budgets"] > span:first-of-type,
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn[data-view="transactions"] > span.v1-label,
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn[data-view="wallets"] > span.v3-label {
+    display: block !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    font-size: 0.66rem !important;
+    font-weight: 600 !important;
+  }
+
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .nav-count-badge:not(.hidden) {
+    position: absolute !important;
+    top: 2px !important;
+    right: calc(50% - 20px) !important;
+  }
+
+  /* Slot order: Beranda, Mutasi, +, Dompet, Rencana */
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn[data-view="dashboard"] { order: 1 !important; }
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn[data-view="transactions"] { order: 2 !important; }
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) #btn-mobile-fab-tx { order: 3 !important; }
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn[data-view="wallets"] { order: 4 !important; }
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) #btn-mobile-budgets-v2 {
+    order: 5 !important;
+    display: flex !important;
+  }
+
+  /* Center + button */
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) #btn-mobile-fab-tx {
     position: relative !important;
-    order: 3 !important;
-    width: 50px !important;
-    height: 50px !important;
-    margin: -22px 0 0 0 !important;
-    border-radius: 999px !important;
-    background: linear-gradient(135deg, var(--primary, #2563eb), #4f46e5) !important;
-    color: #fff !important;
-    box-shadow: 0 10px 22px rgba(37, 99, 235, 0.36) !important;
-    border: 3px solid var(--surface, #fff) !important;
+    justify-self: center !important;
+    align-self: center !important;
+    flex: none !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
+    width: 52px !important;
+    height: 52px !important;
+    min-width: 52px !important;
+    margin: -26px 0 0 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+    border-radius: 999px !important;
+    border: 4px solid var(--bg, #f1f5f9) !important;
+    background: linear-gradient(135deg, var(--primary, #2563eb), #4f46e5) !important;
+    color: #fff !important;
+    box-shadow: 0 10px 22px rgba(37, 99, 235, 0.36) !important;
   }
-  html.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn[data-view="wallets"] { order: 4; }
-  html.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn[data-view="budgets"] { order: 5; }
+
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) #btn-mobile-fab-tx::before,
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) #btn-mobile-fab-tx::after {
+    display: none !important;
+    content: none !important;
+  }
+
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) #btn-mobile-fab-tx svg {
+    display: block !important;
+    width: 22px !important;
+    height: 22px !important;
+    color: #fff !important;
+  }
+
+  /* Keep page content clear of the fixed bar */
+  html.beta-600-active.beta-600-active.beta-600-active .main-content,
+  html.beta-600-active.beta-600-active.beta-600-active main {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+  }
 }
 
 /* --- 4. FAB Quick Action Sheet --- */
