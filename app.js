@@ -6894,6 +6894,7 @@ function bindEvents() {
     if (localStorage.getItem('mm_perm_notif') === 'granted' || (('Notification' in window) && Notification.permission === 'granted' && localStorage.getItem('mm_perm_notif') !== 'disabled')) {
       localStorage.setItem('mm_perm_notif', 'disabled');
       if (notifTimer) { clearInterval(notifTimer); notifTimer = null; }
+      unsubscribeWebPush(swReg).catch(() => {});
       updateNotifButtonVisibility();
       refreshPermissionsUi();
       showToast('Notifikasi aplikasi dinonaktifkan.', 'info');
@@ -10634,6 +10635,9 @@ async function initServiceWorkerNotifications() {
         openNotifTarget(ev.data.notification);
       }
     });
+    if (('Notification' in window) && Notification.permission === 'granted' && localStorage.getItem('mm_perm_notif') !== 'disabled') {
+      subscribeWebPush(swReg).catch(() => {});
+    }
   } catch {}
   checkAppUpdate(false);
   document.addEventListener('visibilitychange', () => {
@@ -10647,6 +10651,54 @@ async function initServiceWorkerNotifications() {
   });
   ensureUserNotifPolling();
   return swReg;
+}
+
+const WEB_PUSH_VAPID_PUBLIC_KEY = '';
+
+function getVapidPublicKey_() {
+  try {
+    return (localStorage.getItem('mm_vapid_public_key') || WEB_PUSH_VAPID_PUBLIC_KEY || '').trim();
+  } catch {
+    return WEB_PUSH_VAPID_PUBLIC_KEY;
+  }
+}
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
+async function subscribeWebPush(reg) {
+  if (!reg || !reg.pushManager || !state.token) return null;
+  if (!('Notification' in window) || Notification.permission !== 'granted') return null;
+  const vapidKey = getVapidPublicKey_();
+  if (!vapidKey) return null;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) {
+    sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(vapidKey),
+    });
+  }
+  await apiCall('savePushSubscription', { subscription: sub.toJSON() });
+  return sub;
+}
+
+async function unsubscribeWebPush(reg) {
+  if (!reg || !reg.pushManager) return;
+  const sub = await reg.pushManager.getSubscription();
+  if (!sub) return;
+  const endpoint = sub.endpoint;
+  await sub.unsubscribe();
+  if (state.token && endpoint) {
+    await apiCall('removePushSubscription', { endpoint });
+  }
 }
 
 function ensureUserNotifPolling() {

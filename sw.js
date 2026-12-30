@@ -78,6 +78,26 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
+self.addEventListener('push', (event) => {
+  let payload = {};
+  if (event.data) {
+    try {
+      payload = event.data.json();
+    } catch {
+      payload = { body: event.data.text() };
+    }
+  }
+  const title = payload.title || 'ManageMoney';
+  const options = {
+    body: payload.body || 'Ada notifikasi baru.',
+    icon: payload.icon || './apple-touch-icon.png',
+    badge: payload.badge || './apple-touch-icon.png',
+    tag: payload.tag || undefined,
+    data: payload.data || payload,
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const data = event.notification.data || {};
