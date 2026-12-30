@@ -522,9 +522,11 @@
       localStorage.setItem('mm_hide_transactions', '0');
     } catch {}
     if (typeof afterHideChange === 'function') afterHideChange();
-    else if (typeof renderAll === 'function') renderAll();
+    if (typeof renderAll === 'function') renderAll();
     renderDashPocket();
     renderWalletsPocket();
+    renderSafeToSpend();
+    renderDebts();
   }
 
   function ensureDashboardCards() {

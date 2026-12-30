@@ -5,52 +5,52 @@
    so v1–v5 remain completely unaffected.
    ========================================================================== */
 
-/* --- 0. Design Tokens --- */
+/* --- 0. Design Tokens (Warm Vibrant Orange — Light & Dark) --- */
 html.beta-600-active {
-  --v6-navy: #1B2D15;
-  --v6-navy-deep: #142210;
-  --v6-coral: #5AA834;
-  --v6-coral-soft: #E8F5E1;
-  --v6-ice: #ECF4E8;
-  --v6-ice-strong: #CCE3C2;
-  --v6-bg: #F4F7F2;
+  --v6-navy: #EA580C;
+  --v6-navy-deep: #1F1612;
+  --v6-coral: #F97316;
+  --v6-coral-soft: #FFF1E6;
+  --v6-ice: #FFF4EC;
+  --v6-ice-strong: #FED7AA;
+  --v6-bg: #FBF8F5;
   --v6-surface: #FFFFFF;
-  --v6-border: #DCE7D6;
-  --v6-text: #142210;
-  --v6-muted: #5D7056;
-  --v6-income: #2E8B3C;
-  --v6-danger: #D94848;
-  --v6-danger-soft: #FDECEC;
-  --v6-shadow: 0 6px 20px rgba(27, 45, 21, 0.07);
-  --v6-shadow-lg: 0 14px 34px rgba(27, 45, 21, 0.16);
-  --v3-primary: #1B2D15;
-  --v3-primary-soft: #E8F5E1;
-  --primary: #1B2D15;
+  --v6-border: #EFE4D8;
+  --v6-text: #1F1612;
+  --v6-muted: #78695E;
+  --v6-income: #16A34A;
+  --v6-danger: #DC2626;
+  --v6-danger-soft: #FEE2E2;
+  --v6-shadow: 0 6px 20px rgba(31, 22, 18, 0.06);
+  --v6-shadow-lg: 0 14px 34px rgba(31, 22, 18, 0.16);
+  --v3-primary: #EA580C;
+  --v3-primary-soft: #FFF1E6;
+  --primary: #EA580C;
 }
 
 html.beta-600-active[data-theme="dark"] {
   --v6-navy: #F97316;
   --v6-navy-deep: #F8FAFC;
   --v6-coral: #FB923C;
-  --v6-coral-soft: rgba(249, 115, 22, 0.18);
-  --v6-ice: #1E2430;
-  --v6-ice-strong: rgba(249, 115, 22, 0.34);
-  --v6-bg: #0F1115;
-  --v6-surface: #181C23;
-  --v6-border: rgba(255, 255, 255, 0.12);
+  --v6-coral-soft: rgba(249, 115, 22, 0.2);
+  --v6-ice: #221B16;
+  --v6-ice-strong: rgba(249, 115, 22, 0.36);
+  --v6-bg: #110E0C;
+  --v6-surface: #1B1613;
+  --v6-border: rgba(249, 115, 22, 0.22);
   --v6-text: #F8FAFC;
-  --v6-muted: #9CA3AF;
+  --v6-muted: #A89A90;
   --v6-income: #34D399;
   --v6-danger: #F87171;
   --v6-danger-soft: rgba(248, 113, 113, 0.18);
   --v6-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   --v6-shadow-lg: 0 16px 38px rgba(0, 0, 0, 0.65);
   --v3-primary: #F97316;
-  --v3-primary-soft: rgba(249, 115, 22, 0.18);
+  --v3-primary-soft: rgba(249, 115, 22, 0.2);
   --primary: #F97316;
 }
 
-/* Global canvas with clear dot-grid + radial glow motif */
+/* Global canvas with diagonal diamond-lattice + warm radial glow motif */
 html.beta-600-active body,
 html.beta-600-active #app-view {
   background-color: var(--v6-bg) !important;
@@ -60,19 +60,21 @@ html.beta-600-active #app-view {
 html.beta-600-active #app-view > .main-content {
   background-color: var(--v6-bg) !important;
   background-image:
-    radial-gradient(circle at 92% 6%, rgba(90, 168, 52, 0.14) 0%, transparent 44%),
-    radial-gradient(circle at 8% 88%, rgba(27, 45, 21, 0.09) 0%, transparent 42%),
-    radial-gradient(rgba(27, 45, 21, 0.15) 1.2px, transparent 1.2px) !important;
-  background-size: 100% 100%, 100% 100%, 18px 18px !important;
+    radial-gradient(circle at 92% 6%, rgba(234, 88, 12, 0.11) 0%, transparent 45%),
+    radial-gradient(circle at 8% 88%, rgba(249, 115, 22, 0.08) 0%, transparent 42%),
+    repeating-linear-gradient(45deg, rgba(234, 88, 12, 0.045) 0 1px, transparent 1px 22px),
+    repeating-linear-gradient(-45deg, rgba(234, 88, 12, 0.045) 0 1px, transparent 1px 22px) !important;
+  background-size: 100% 100%, 100% 100%, auto, auto !important;
   color: var(--v6-text) !important;
 }
 
 html.beta-600-active[data-theme="dark"] #app-view > .main-content {
   background-image:
-    radial-gradient(circle at 92% 6%, rgba(249, 115, 22, 0.12) 0%, transparent 44%),
-    radial-gradient(circle at 8% 88%, rgba(249, 115, 22, 0.07) 0%, transparent 42%),
-    radial-gradient(rgba(255, 255, 255, 0.085) 1.2px, transparent 1.2px) !important;
-  background-size: 100% 100%, 100% 100%, 18px 18px !important;
+    radial-gradient(circle at 92% 6%, rgba(249, 115, 22, 0.13) 0%, transparent 45%),
+    radial-gradient(circle at 8% 88%, rgba(234, 88, 12, 0.08) 0%, transparent 42%),
+    repeating-linear-gradient(45deg, rgba(249, 115, 22, 0.06) 0 1px, transparent 1px 22px),
+    repeating-linear-gradient(-45deg, rgba(249, 115, 22, 0.06) 0 1px, transparent 1px 22px) !important;
+  background-size: 100% 100%, 100% 100%, auto, auto !important;
 }
 
 /* Modal & input padding + dark mode contrast */
@@ -104,28 +106,28 @@ html.beta-600-active .v6-dash-balance-card {
   overflow: hidden;
   padding: 20px 20px;
   border-radius: 22px;
-  background-color: #1B2D15;
+  background-color: #2A160B;
   background-image:
-    radial-gradient(circle at 88% 18%, rgba(134, 180, 100, 0.28) 0%, transparent 45%),
-    radial-gradient(circle at 12% 92%, rgba(90, 168, 52, 0.22) 0%, transparent 48%),
-    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 14px),
-    linear-gradient(135deg, #1B2D15 0%, #263E1D 100%);
-  color: #F4F9F1;
-  box-shadow: 0 14px 30px rgba(27, 45, 21, 0.26);
-  border: 1px solid rgba(134, 180, 100, 0.3);
+    radial-gradient(circle at 88% 18%, rgba(251, 146, 60, 0.35) 0%, transparent 45%),
+    radial-gradient(circle at 12% 92%, rgba(234, 88, 12, 0.28) 0%, transparent 48%),
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.055) 0 1px, transparent 1px 14px),
+    linear-gradient(135deg, #2A160B 0%, #7C2D12 58%, #EA580C 100%);
+  color: #FFF7ED;
+  box-shadow: 0 14px 30px rgba(234, 88, 12, 0.26);
+  border: 1px solid rgba(251, 146, 60, 0.35);
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
 html.beta-600-active[data-theme="dark"] .v6-dash-balance-card {
-  background-color: #1C212B;
+  background-color: #1F140E;
   background-image:
-    radial-gradient(circle at 88% 18%, rgba(249, 115, 22, 0.26) 0%, transparent 45%),
-    radial-gradient(circle at 12% 92%, rgba(251, 146, 60, 0.16) 0%, transparent 48%),
-    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 14px),
-    linear-gradient(135deg, #1E2430 0%, #151922 100%);
-  border-color: rgba(249, 115, 22, 0.35);
+    radial-gradient(circle at 88% 18%, rgba(249, 115, 22, 0.32) 0%, transparent 45%),
+    radial-gradient(circle at 12% 92%, rgba(251, 146, 60, 0.18) 0%, transparent 48%),
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 14px),
+    linear-gradient(135deg, #24160E 0%, #5C240E 60%, #C2410C 100%);
+  border-color: rgba(249, 115, 22, 0.4);
 }
 
 html.beta-600-active .v6-dash-balance-card::after {
@@ -467,27 +469,34 @@ html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas:not(.hidden
   display: flex !important;
   flex-direction: column !important;
   align-items: stretch !important;
-  gap: 14px !important;
+  gap: 12px !important;
   width: 100% !important;
 }
 
 html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas > *,
 html.beta-600-active.beta-600-active.beta-600-active #v6-dash-pocket,
 html.beta-600-active.beta-600-active.beta-600-active #v6-sts-card,
-html.beta-600-active.beta-600-active.beta-600-active #v6-qt-strip,
 html.beta-600-active.beta-600-active.beta-600-active #v3-dash-chart-grid {
   width: 100% !important;
   max-width: 100% !important;
   box-sizing: border-box !important;
   grid-column: auto !important;
+  margin-bottom: 0 !important;
 }
 
 html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-grid {
   display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 12px !important;
+  gap: 10px !important;
   width: 100% !important;
   margin: 0 !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card {
+  grid-column: auto !important;
+  width: 100% !important;
+  margin: 0 !important;
+  min-width: 0 !important;
 }
 
 /* Hide legacy hero card — replaced by stitched Pocket Wallet card */
@@ -527,7 +536,41 @@ html.beta-600-active.beta-600-active.beta-600-active #wallets-grid .v5-wallet-to
   display: none !important;
 }
 
-/* Match v5 wallet history & transaction cards (remove leftover purple/blue) */
+/* Remove all leftover purple/blue across inputs, date bars, tx cards, goals & reports */
+html.beta-600-active input:not([type="checkbox"]):not([type="radio"]),
+html.beta-600-active select,
+html.beta-600-active textarea,
+html.beta-600-active .ss-trigger,
+html.beta-600-active .v3-date-pill,
+html.beta-600-active .v3-date-btn,
+html.beta-600-active .v3-tx-date-bar button,
+html.beta-600-active .v5-wallet-search,
+html.beta-600-active .v5-month-stepper,
+html.beta-600-active .rep-preview-row,
+html.beta-600-active .rep-range-pill {
+  background: var(--v6-surface) !important;
+  border-color: var(--v6-border) !important;
+  color: var(--v6-text) !important;
+}
+
+html.beta-600-active input[type="checkbox"],
+html.beta-600-active input[type="radio"] {
+  accent-color: var(--v6-navy) !important;
+}
+
+html.beta-600-active #budget-panel-goals .kpi-card.highlight,
+html.beta-600-active .asset-kpi-main {
+  background: linear-gradient(135deg, #EA580C 0%, #F97316 100%) !important;
+  border-color: #EA580C !important;
+  color: #FFFFFF !important;
+}
+
+html.beta-600-active #budget-panel-goals .kpi-card.highlight .kpi-label,
+html.beta-600-active #budget-panel-goals .kpi-card.highlight .kpi-value,
+html.beta-600-active #budget-panel-goals .kpi-card.highlight .kpi-sub {
+  color: #FFFFFF !important;
+}
+
 html.beta-600-active .v5-add-wallet-circle {
   background: var(--v6-navy) !important;
   color: #FFFFFF !important;
@@ -535,18 +578,21 @@ html.beta-600-active .v5-add-wallet-circle {
 }
 
 html.beta-600-active .v5-month-btn {
-  background: var(--v6-surface) !important;
+  background: var(--v6-ice) !important;
   color: var(--v6-text) !important;
   border-color: var(--v6-border) !important;
 }
 
-html.beta-600-active .v5-wallet-search,
-html.beta-600-active .v5-month-stepper,
-html.beta-600-active .v5-tx-card,
-html.beta-600-active .v5-tx-card-row > td {
+html.beta-600-active .v5-tx-card {
   background: var(--v6-surface) !important;
-  border-color: var(--v6-border) !important;
-  color: var(--v6-text) !important;
+  border: 1px solid var(--v6-border) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--v6-shadow) !important;
+}
+
+html.beta-600-active .v5-tx-card-row > td {
+  background: transparent !important;
+  border: none !important;
 }
 
 html.beta-600-active .v5-tx-icon {
@@ -1271,9 +1317,9 @@ html.beta-600-active.beta-600-active.beta-600-active #view-budgets .subtabs .sub
     transform: none !important;
     border-radius: 999px !important;
     border: 4px solid var(--v6-bg) !important;
-    background: linear-gradient(135deg, #1B2D15 0%, #3E7A26 100%) !important;
+    background: linear-gradient(135deg, #EA580C 0%, #F97316 100%) !important;
     color: #FFFFFF !important;
-    box-shadow: 0 10px 22px rgba(27, 45, 21, 0.36) !important;
+    box-shadow: 0 10px 22px rgba(234, 88, 12, 0.36) !important;
   }
 
   html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) #btn-mobile-fab-tx::before,
