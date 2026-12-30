@@ -565,19 +565,28 @@ html.beta-600-active.beta-600-active.beta-600-active #wallets-grid .v5-wallet-to
 }
 
 /* Remove all leftover purple/blue across inputs, date bars, tx cards, goals & reports */
-html.beta-600-active input:not([type="checkbox"]):not([type="radio"]),
-html.beta-600-active select,
-html.beta-600-active textarea,
-html.beta-600-active .ss-trigger,
-html.beta-600-active .v3-date-pill,
-html.beta-600-active .v3-date-btn,
-html.beta-600-active .v3-tx-date-bar button,
-html.beta-600-active .v5-wallet-search,
-html.beta-600-active .v5-month-stepper,
-html.beta-600-active .rep-preview-row,
-html.beta-600-active .rep-range-pill {
+html.beta-600-active.beta-600-active.beta-600-active input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.beta-600-active.beta-600-active.beta-600-active select,
+html.beta-600-active.beta-600-active.beta-600-active textarea,
+html.beta-600-active.beta-600-active.beta-600-active .ss-trigger,
+html.beta-600-active.beta-600-active.beta-600-active .v3-date-pill,
+html.beta-600-active.beta-600-active.beta-600-active .v3-date-pill-wrap,
+html.beta-600-active.beta-600-active.beta-600-active .v3-date-step-btn,
+html.beta-600-active.beta-600-active.beta-600-active .v3-refresh-icon-btn,
+html.beta-600-active.beta-600-active.beta-600-active .v3-date-btn,
+html.beta-600-active.beta-600-active.beta-600-active .v3-tx-date-bar button,
+html.beta-600-active.beta-600-active.beta-600-active .v5-wallet-search,
+html.beta-600-active.beta-600-active.beta-600-active .v5-month-stepper,
+html.beta-600-active.beta-600-active.beta-600-active .rep-preview-row,
+html.beta-600-active.beta-600-active.beta-600-active .rep-range-pill,
+html.beta-600-active.beta-600-active.beta-600-active .subtabs,
+html.beta-600-active.beta-600-active.beta-600-active .v3-chart-tabs,
+html.beta-600-active.beta-600-active.beta-600-active #tx-subtabs,
+html.beta-600-active.beta-600-active.beta-600-active #wallets-subtabs,
+html.beta-600-active.beta-600-active.beta-600-active #view-budgets .subtabs,
+html.beta-600-active.beta-600-active.beta-600-active #view-dashboard .subtabs {
   background: var(--v6-surface) !important;
-  border-color: var(--v6-border) !important;
+  border: 1px solid var(--v6-border) !important;
   color: var(--v6-text) !important;
 }
 
@@ -897,9 +906,9 @@ html.beta-600-active .v6-pb-actions .is-danger {
 html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card:has(#kpi-income) {
   padding: 14px 14px !important;
   border-radius: 18px !important;
-  background: var(--v6-ice) !important;
-  border: 1px solid var(--v6-ice-strong) !important;
-  box-shadow: none !important;
+  background: var(--v6-surface) !important;
+  border: 1px solid var(--v6-border) !important;
+  box-shadow: var(--v6-shadow) !important;
   color: var(--v6-navy-deep) !important;
 }
 
@@ -1009,8 +1018,8 @@ html.beta-600-active .v6-sts-pill {
   font-weight: 600;
   padding: 5px 10px;
   border-radius: 999px;
-  background: var(--v6-ice);
-  border: 1px solid var(--v6-ice-strong);
+  background: var(--v6-surface);
+  border: 1px solid var(--v6-border);
   color: var(--v6-navy-deep);
   white-space: nowrap;
 }
