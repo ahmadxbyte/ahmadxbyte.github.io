@@ -1353,16 +1353,16 @@
           </div>
         `;
         body.insertBefore(wpCard, body.firstChild);
+        const stEl = wpCard.querySelector('#v6-wp-status');
+        const wpBtn = wpCard.querySelector('#v6-btn-webpush');
         const syncWpUi = () => {
-          const st = el('v6-wp-status');
-          const btn = el('v6-btn-webpush');
-          if (!st || !btn) return;
+          if (!stEl || !wpBtn) return;
           const granted = ('Notification' in window) && Notification.permission === 'granted' && localStorage.getItem('mm_perm_notif') !== 'disabled';
-          st.textContent = granted ? 'Aktif (Web Push siap)' : 'Belum aktif';
-          btn.textContent = granted ? 'Nonaktifkan' : 'Izinkan';
+          stEl.textContent = granted ? 'Aktif (Web Push siap)' : 'Belum aktif';
+          wpBtn.textContent = granted ? 'Nonaktifkan' : 'Izinkan';
         };
         syncWpUi();
-        el('v6-btn-webpush').addEventListener('click', async () => {
+        wpBtn?.addEventListener('click', async () => {
           if (!('Notification' in window)) {
             if (typeof showToast === 'function') showToast('Browser tidak mendukung notifikasi.', 'error');
             return;
