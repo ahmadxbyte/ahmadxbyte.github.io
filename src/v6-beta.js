@@ -513,6 +513,20 @@
     `;
   }
 
+  function toggleBalanceDirectV6() {
+    if (typeof state !== 'object') return;
+    state.hideBalance = !state.hideBalance;
+    state.hideTransactions = false;
+    try {
+      localStorage.setItem('mm_hide_balance', state.hideBalance ? '1' : '0');
+      localStorage.setItem('mm_hide_transactions', '0');
+    } catch {}
+    if (typeof afterHideChange === 'function') afterHideChange();
+    else if (typeof renderAll === 'function') renderAll();
+    renderDashPocket();
+    renderWalletsPocket();
+  }
+
   function ensureDashboardCards() {
     const kasPanel = el('dash-panel-kas') || el('view-dashboard');
     if (!kasPanel) return;
@@ -529,20 +543,12 @@
       sts.id = 'v6-sts-card';
       sts.className = 'v6-sts-card';
     }
-    let qt = el('v6-qt-strip');
-    if (!qt) {
-      qt = document.createElement('section');
-      qt.id = 'v6-qt-strip';
-      qt.className = 'v6-qt-strip';
-    }
     if (kpiGrid && kpiGrid.parentNode === kasPanel) {
       if (pocket.nextSibling !== kpiGrid) kasPanel.insertBefore(pocket, kpiGrid);
       if (sts.previousSibling !== kpiGrid) kasPanel.insertBefore(sts, kpiGrid.nextSibling);
-      if (qt.previousSibling !== sts) kasPanel.insertBefore(qt, sts.nextSibling);
     } else {
       if (pocket.parentNode !== kasPanel) kasPanel.insertBefore(pocket, kasPanel.firstChild);
       if (sts.previousSibling !== pocket) kasPanel.insertBefore(sts, pocket.nextSibling);
-      if (qt.previousSibling !== sts) kasPanel.insertBefore(qt, sts.nextSibling);
     }
   }
 
@@ -576,13 +582,7 @@
     `;
     host.querySelector('[data-v6-pocket-eye]')?.addEventListener('click', (e) => {
       e.stopPropagation();
-      el('btn-toggle-balance')?.click();
-      setTimeout(() => {
-        if (isV6Active()) {
-          renderDashPocket();
-          renderWalletsPocket();
-        }
-      }, 40);
+      toggleBalanceDirectV6();
     });
     host.querySelector('[data-v6-pocket-ai]')?.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -649,13 +649,7 @@
 
     host.querySelector('[data-v6-pocket-eye]')?.addEventListener('click', (e) => {
       e.stopPropagation();
-      el('btn-toggle-balance')?.click();
-      setTimeout(() => {
-        if (isV6Active()) {
-          renderWalletsPocket();
-          renderDashPocket();
-        }
-      }, 40);
+      toggleBalanceDirectV6();
     });
     host.querySelectorAll('[data-v6-pocket-wallet]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1620,7 +1614,6 @@
       ensureDashboardCards();
       renderDashPocket();
       renderSafeToSpend();
-      renderQuickTemplates();
     } else if (viewName === 'wallets') {
       ensureWalletsPocket();
       renderWalletsPocket();
@@ -1650,7 +1643,6 @@
     renderDashPocket();
     renderWalletsPocket();
     renderSafeToSpend();
-    renderQuickTemplates();
     renderDebts();
     renderNotifPopover();
     syncAvatarMenu();
@@ -1676,7 +1668,6 @@
       el('v6-dash-pocket')?.classList.remove('v6-hidden');
       el('v6-wallets-pocket')?.classList.remove('v6-hidden');
       el('v6-sts-card')?.classList.remove('v6-hidden');
-      el('v6-qt-strip')?.classList.remove('v6-hidden');
 
       window.mmRenderV6Beta();
       window.mmOnV6ViewChange(state?.currentView || 'dashboard');
