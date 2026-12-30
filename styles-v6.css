@@ -1,43 +1,47 @@
 /* ==========================================================================
-   E-Management Money — v6.0.0-beta.1 Modern Banking Design System
-   Palette: Royal Navy (#22408C) · Coral (#EE5A36) · Ice (#E9F0FC) · White (#FFFFFF)
+   E-Management Money — v6.0.0-beta.1 Forest-Green Leather Design System
+   Palette: Deep Forest (#1B2D15) · Fresh Green (#5AA834) · Sage (#ECF4E8) · White (#FFFFFF)
    STRICT ISOLATION: Every selector MUST start with html.beta-600-active
    so v1–v5 remain completely unaffected.
    ========================================================================== */
 
 /* --- 0. Design Tokens --- */
 html.beta-600-active {
-  --v6-navy: #22408C;
-  --v6-navy-deep: #162447;
-  --v6-coral: #EE5A36;
-  --v6-coral-soft: #FFF0EC;
-  --v6-ice: #E9F0FC;
-  --v6-ice-strong: #C9DCFB;
-  --v6-bg: #F2F6FC;
+  --v6-navy: #1B2D15;
+  --v6-navy-deep: #142210;
+  --v6-coral: #5AA834;
+  --v6-coral-soft: #E8F5E1;
+  --v6-ice: #ECF4E8;
+  --v6-ice-strong: #CCE3C2;
+  --v6-bg: #F4F7F2;
   --v6-surface: #FFFFFF;
-  --v6-border: #E2EAF6;
-  --v6-text: #162447;
-  --v6-muted: #6B7A99;
-  --v6-income: #0F9D6E;
-  --v6-shadow: 0 6px 20px rgba(34, 64, 140, 0.06);
-  --v6-shadow-lg: 0 14px 34px rgba(34, 64, 140, 0.14);
+  --v6-border: #DCE7D6;
+  --v6-text: #142210;
+  --v6-muted: #5D7056;
+  --v6-income: #2E8B3C;
+  --v6-danger: #D94848;
+  --v6-danger-soft: #FDECEC;
+  --v6-shadow: 0 6px 20px rgba(27, 45, 21, 0.07);
+  --v6-shadow-lg: 0 14px 34px rgba(27, 45, 21, 0.16);
 }
 
 html.beta-600-active[data-theme="dark"] {
-  --v6-navy: #1D377A;
-  --v6-navy-deep: #F1F5FF;
-  --v6-coral: #F26A48;
-  --v6-coral-soft: rgba(242, 106, 72, 0.16);
-  --v6-ice: rgba(59, 107, 214, 0.2);
-  --v6-ice-strong: rgba(96, 142, 238, 0.32);
-  --v6-bg: #0E1629;
-  --v6-surface: #162038;
-  --v6-border: rgba(148, 175, 224, 0.18);
-  --v6-text: #F1F5FF;
-  --v6-muted: #94A6C9;
-  --v6-income: #34D399;
-  --v6-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
-  --v6-shadow-lg: 0 14px 34px rgba(0, 0, 0, 0.44);
+  --v6-navy: #2A4620;
+  --v6-navy-deep: #F0F6EC;
+  --v6-coral: #7ED352;
+  --v6-coral-soft: rgba(126, 211, 82, 0.16);
+  --v6-ice: rgba(126, 211, 82, 0.12);
+  --v6-ice-strong: rgba(126, 211, 82, 0.28);
+  --v6-bg: #0D140B;
+  --v6-surface: #152112;
+  --v6-border: rgba(154, 198, 134, 0.18);
+  --v6-text: #F0F6EC;
+  --v6-muted: #8FA885;
+  --v6-income: #7ED352;
+  --v6-danger: #F87171;
+  --v6-danger-soft: rgba(248, 113, 113, 0.16);
+  --v6-shadow: 0 6px 20px rgba(0, 0, 0, 0.34);
+  --v6-shadow-lg: 0 14px 34px rgba(0, 0, 0, 0.5);
 }
 
 /* Global canvas & clean banking cards */
@@ -60,7 +64,7 @@ html.beta-600-active .btn-primary {
   border-color: var(--v6-navy) !important;
   color: #FFFFFF !important;
   border-radius: 12px !important;
-  box-shadow: 0 6px 16px rgba(34, 64, 140, 0.22) !important;
+  box-shadow: 0 6px 16px rgba(27, 45, 21, 0.22) !important;
 }
 
 html.beta-600-active .btn-outline {
@@ -200,7 +204,7 @@ html.beta-600-active .v6-tb-icon {
   justify-content: center;
   cursor: pointer;
   padding: 0;
-  box-shadow: 0 2px 8px rgba(22, 36, 71, 0.06);
+  box-shadow: 0 2px 8px rgba(27, 45, 21, 0.07);
   transition: transform 0.15s ease, border-color 0.15s ease;
 }
 
@@ -217,10 +221,10 @@ html.beta-600-active .v6-tb-avatar {
   overflow: hidden;
   font-weight: 800;
   font-size: 0.84rem;
-  background: var(--v6-coral);
-  color: #FFFFFF;
-  border: 2px solid var(--v6-surface);
-  box-shadow: 0 4px 12px rgba(238, 90, 54, 0.28);
+  background: #1B2D15;
+  color: #F0F6EC;
+  border: 2px solid #86B464;
+  box-shadow: 0 4px 12px rgba(27, 45, 21, 0.26);
 }
 
 html.beta-600-active .v6-tb-avatar img {
@@ -307,7 +311,7 @@ html.beta-600-active .v6-popover-item:hover {
 }
 
 html.beta-600-active .v6-popover-item.danger {
-  color: var(--v6-coral);
+  color: var(--v6-danger);
 }
 
 html.beta-600-active .v6-notif-list {
@@ -393,11 +397,26 @@ html.beta-600-active.beta-600-active.beta-600-active #wallets-subtabs .subtab-bt
 }
 
 html.beta-600-active.beta-600-active.beta-600-active #wallets-panel-list > .toolbar,
+html.beta-600-active.beta-600-active.beta-600-active #wallets-grid .v5-wallets-slider,
+html.beta-600-active.beta-600-active.beta-600-active #wallets-grid .v5-wallet-slide,
 html.beta-600-active.beta-600-active.beta-600-active #wallets-grid .v5-wallet-carousel,
 html.beta-600-active.beta-600-active.beta-600-active #wallets-grid .v5-wallet-dots,
 html.beta-600-active.beta-600-active.beta-600-active #wallets-grid .atm-stack,
 html.beta-600-active.beta-600-active.beta-600-active #wallets-grid .v5-wallet-topbar {
   display: none !important;
+}
+
+/* Match v5 wallet history toolbar accents to forest-green theme */
+html.beta-600-active .v5-add-wallet-circle {
+  background: var(--v6-navy) !important;
+  color: #FFFFFF !important;
+  border-color: var(--v6-navy) !important;
+}
+
+html.beta-600-active .v5-month-btn {
+  background: var(--v6-ice) !important;
+  color: var(--v6-navy-deep) !important;
+  border-color: var(--v6-border) !important;
 }
 
 /* Stitched Forest-Green Leather Pocket Wallet (Matches Image 3) */
@@ -644,8 +663,8 @@ html.beta-600-active .v6-pb-actions {
 }
 
 html.beta-600-active .v6-pb-actions .is-danger {
-  color: var(--v6-coral) !important;
-  border-color: rgba(238, 90, 54, 0.35) !important;
+  color: var(--v6-danger) !important;
+  border-color: rgba(217, 72, 72, 0.35) !important;
 }
 
 html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card:has(#kpi-income) {
@@ -663,21 +682,21 @@ html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card:h
 }
 
 html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card:has(#kpi-income) #kpi-income {
-  color: var(--v6-navy) !important;
+  color: var(--v6-income) !important;
   font-size: clamp(0.95rem, 4vw, 1.16rem) !important;
   font-weight: 800 !important;
 }
 
 html.beta-600-active.beta-600-active.beta-600-active[data-theme="dark"] #dash-panel-kas .kpi-card:has(#kpi-income) #kpi-income {
-  color: #60A5FA !important;
+  color: #7ED352 !important;
 }
 
 html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card:has(#kpi-expense) {
   padding: 14px 14px !important;
   border-radius: 18px !important;
-  background: var(--v6-coral) !important;
-  border: 1px solid var(--v6-coral) !important;
-  box-shadow: 0 8px 20px rgba(238, 90, 54, 0.24) !important;
+  background: var(--v6-navy) !important;
+  border: 1px solid var(--v6-navy) !important;
+  box-shadow: 0 8px 20px rgba(27, 45, 21, 0.24) !important;
   color: #FFFFFF !important;
 }
 
@@ -745,7 +764,7 @@ html.beta-600-active .v6-sts-eyebrow {
 }
 
 html.beta-600-active[data-theme="dark"] .v6-sts-eyebrow {
-  color: #93C5FD;
+  color: #86B464;
 }
 
 html.beta-600-active .v6-sts-daily {
@@ -803,7 +822,7 @@ html.beta-600-active .v6-sts-meta b {
 }
 
 html.beta-600-active .v6-sts-meta .is-neg {
-  color: var(--v6-coral);
+  color: var(--v6-danger);
 }
 
 /* --- 5. Quick-Add 1-Tap Template Strip --- */
@@ -859,7 +878,7 @@ html.beta-600-active .v6-qt-chip {
   cursor: pointer;
   font-size: 0.8rem;
   font-weight: 600;
-  box-shadow: 0 2px 8px rgba(34, 64, 140, 0.05);
+  box-shadow: 0 2px 8px rgba(27, 45, 21, 0.06);
 }
 
 html.beta-600-active .v6-qt-chip small {
@@ -1006,7 +1025,7 @@ html.beta-600-active.beta-600-active.beta-600-active #view-budgets .subtabs .sub
     filter: none !important;
     background: var(--v6-surface) !important;
     border: 1px solid var(--v6-border) !important;
-    box-shadow: 0 -4px 24px rgba(34, 64, 140, 0.1) !important;
+    box-shadow: 0 -4px 24px rgba(27, 45, 21, 0.12) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
@@ -1117,9 +1136,9 @@ html.beta-600-active.beta-600-active.beta-600-active #view-budgets .subtabs .sub
     transform: none !important;
     border-radius: 999px !important;
     border: 4px solid var(--v6-bg) !important;
-    background: var(--v6-coral) !important;
+    background: linear-gradient(135deg, #1B2D15 0%, #3E7A26 100%) !important;
     color: #FFFFFF !important;
-    box-shadow: 0 10px 22px rgba(238, 90, 54, 0.36) !important;
+    box-shadow: 0 10px 22px rgba(27, 45, 21, 0.36) !important;
   }
 
   html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) #btn-mobile-fab-tx::before,
@@ -1149,7 +1168,7 @@ html.beta-600-active #v6-fab-sheet {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(22, 36, 71, 0.48);
+  background: rgba(17, 29, 13, 0.52);
   backdrop-filter: blur(4px);
   padding: 16px;
   padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
@@ -1286,11 +1305,11 @@ html.beta-600-active .v6-nw-stat strong {
 }
 
 html.beta-600-active .v6-nw-stat.is-debt {
-  background: var(--v6-coral-soft);
+  background: var(--v6-danger-soft);
 }
 
 html.beta-600-active .v6-nw-stat.is-debt strong {
-  color: var(--v6-coral);
+  color: var(--v6-danger);
 }
 
 html.beta-600-active .v6-nw-stat.is-net strong {
@@ -1340,7 +1359,7 @@ html.beta-600-active .v6-debt-amt {
   text-align: right;
   font-weight: 800;
   font-size: 0.9rem;
-  color: var(--v6-coral);
+  color: var(--v6-danger);
 }
 
 html.beta-600-active .v6-debt-amt small {
