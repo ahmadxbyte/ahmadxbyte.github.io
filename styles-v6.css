@@ -1,80 +1,121 @@
 /* ==========================================================================
-   E-Management Money — v6.0.0-beta.1 Forest-Green Leather Design System
-   Palette: Deep Forest (#1B2D15) · Fresh Green (#5AA834) · Sage (#ECF4E8) · White (#FFFFFF)
+   E-Management Money — v6.0.0-beta.1 Warm Orange & Espresso Design System
+   Palette: Vibrant Orange (#EA580C / #F97316) · Espresso (#1E130E) · Cream (#FCF8F4)
    STRICT ISOLATION: Every selector MUST start with html.beta-600-active
    so v1–v5 remain completely unaffected.
    ========================================================================== */
 
-/* --- 0. Design Tokens (Warm Vibrant Orange — Light & Dark) --- */
-html.beta-600-active {
+/* --- 0. Design Tokens (Override ALL --v3-* & base tokens — Light & Dark) --- */
+html.beta-600-active.beta-600-active.beta-600-active {
   --v6-navy: #EA580C;
-  --v6-navy-deep: #1F1612;
+  --v6-navy-deep: #1F1510;
   --v6-coral: #F97316;
   --v6-coral-soft: #FFF1E6;
-  --v6-ice: #FFF4EC;
+  --v6-ice: #FFF5ED;
   --v6-ice-strong: #FED7AA;
-  --v6-bg: #FBF8F5;
+  --v6-bg: #FCF8F4;
   --v6-surface: #FFFFFF;
-  --v6-border: #EFE4D8;
-  --v6-text: #1F1612;
-  --v6-muted: #78695E;
+  --v6-border: #EFE2D6;
+  --v6-text: #1F1510;
+  --v6-muted: #78675C;
   --v6-income: #16A34A;
   --v6-danger: #DC2626;
   --v6-danger-soft: #FEE2E2;
-  --v6-shadow: 0 6px 20px rgba(31, 22, 18, 0.06);
-  --v6-shadow-lg: 0 14px 34px rgba(31, 22, 18, 0.16);
+  --v6-shadow: 0 6px 20px rgba(31, 21, 16, 0.06);
+  --v6-shadow-lg: 0 14px 34px rgba(31, 21, 16, 0.16);
+
+  /* Override ALL styles-v3.css & root variables */
+  --v3-bg: #FCF8F4;
+  --v3-surface: #FFFFFF;
+  --v3-surface-soft: #FFF5ED;
+  --v3-header-grad: linear-gradient(135deg, #EA580C 0%, #C2410C 100%);
+  --v3-tile-tint: linear-gradient(135deg, #F97316 0%, #EA580C 100%);
   --v3-primary: #EA580C;
-  --v3-primary-soft: #FFF1E6;
-  --primary: #EA580C;
+  --v3-primary-dark: #C2410C;
+  --v3-primary-soft: rgba(234, 88, 12, 0.14);
+  --v3-text: #1F1510;
+  --v3-muted: #78675C;
+  --v3-border: rgba(234, 88, 12, 0.18);
+  --v3-elev: 0 6px 20px rgba(31, 21, 16, 0.06);
+  --v3-header-shadow: 0 12px 28px rgba(234, 88, 12, 0.24);
+  --bg: var(--v3-bg);
+  --surface: var(--v3-surface);
+  --surface-alt: var(--v3-surface-soft);
+  --text: var(--v3-text);
+  --muted: var(--v3-muted);
+  --primary: var(--v3-primary);
+  --border: var(--v3-border);
+  --neu-shadow-out: 0 6px 20px rgba(31, 21, 16, 0.06);
+  --neu-shadow-in: inset 0 0 0 1px rgba(234, 88, 12, 0.16);
+  --neu-shadow-sm: 0 2px 10px rgba(31, 21, 16, 0.05);
 }
 
-html.beta-600-active[data-theme="dark"] {
+html.beta-600-active.beta-600-active.beta-600-active[data-theme="dark"] {
   --v6-navy: #F97316;
-  --v6-navy-deep: #F8FAFC;
+  --v6-navy-deep: #FAF7F5;
   --v6-coral: #FB923C;
   --v6-coral-soft: rgba(249, 115, 22, 0.2);
-  --v6-ice: #221B16;
+  --v6-ice: #241C17;
   --v6-ice-strong: rgba(249, 115, 22, 0.36);
   --v6-bg: #110E0C;
   --v6-surface: #1B1613;
   --v6-border: rgba(249, 115, 22, 0.22);
-  --v6-text: #F8FAFC;
-  --v6-muted: #A89A90;
+  --v6-text: #FAF7F5;
+  --v6-muted: #ADA097;
   --v6-income: #34D399;
   --v6-danger: #F87171;
   --v6-danger-soft: rgba(248, 113, 113, 0.18);
   --v6-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   --v6-shadow-lg: 0 16px 38px rgba(0, 0, 0, 0.65);
+
+  --v3-bg: #110E0C;
+  --v3-surface: #1B1613;
+  --v3-surface-soft: #251D18;
+  --v3-header-grad: linear-gradient(135deg, #F97316 0%, #C2410C 100%);
+  --v3-tile-tint: linear-gradient(135deg, #EA580C 0%, #9A3412 100%);
   --v3-primary: #F97316;
+  --v3-primary-dark: #EA580C;
   --v3-primary-soft: rgba(249, 115, 22, 0.2);
-  --primary: #F97316;
+  --v3-text: #FAF7F5;
+  --v3-muted: #ADA097;
+  --v3-border: rgba(249, 115, 22, 0.22);
+  --v3-elev: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --v3-header-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  --bg: var(--v3-bg);
+  --surface: var(--v3-surface);
+  --surface-alt: var(--v3-surface-soft);
+  --text: var(--v3-text);
+  --muted: var(--v3-muted);
+  --primary: var(--v3-primary);
+  --border: var(--v3-border);
+  --neu-shadow-out: 0 6px 20px rgba(0, 0, 0, 0.42);
+  --neu-shadow-in: inset 0 0 0 1px rgba(249, 115, 22, 0.22);
+  --neu-shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.32);
 }
 
-/* Global canvas with diagonal diamond-lattice + warm radial glow motif */
-html.beta-600-active body,
-html.beta-600-active #app-view {
+/* Global canvas with geometric wave-arc SVG contour motif */
+html.beta-600-active.beta-600-active.beta-600-active body,
+html.beta-600-active.beta-600-active.beta-600-active #app-view {
   background-color: var(--v6-bg) !important;
   color: var(--v6-text) !important;
 }
 
-html.beta-600-active #app-view > .main-content {
+html.beta-600-active.beta-600-active.beta-600-active #app-view > .main-content {
   background-color: var(--v6-bg) !important;
   background-image:
-    radial-gradient(circle at 92% 6%, rgba(234, 88, 12, 0.11) 0%, transparent 45%),
-    radial-gradient(circle at 8% 88%, rgba(249, 115, 22, 0.08) 0%, transparent 42%),
-    repeating-linear-gradient(45deg, rgba(234, 88, 12, 0.045) 0 1px, transparent 1px 22px),
-    repeating-linear-gradient(-45deg, rgba(234, 88, 12, 0.045) 0 1px, transparent 1px 22px) !important;
-  background-size: 100% 100%, 100% 100%, auto, auto !important;
+    radial-gradient(circle at 92% 4%, rgba(234, 88, 12, 0.14) 0%, transparent 44%),
+    radial-gradient(circle at 6% 90%, rgba(249, 115, 22, 0.10) 0%, transparent 42%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='40' viewBox='0 0 80 40'%3E%3Cg fill='none' stroke='%23EA580C' stroke-opacity='0.095' stroke-width='1.2'%3E%3Cpath d='M0 40 A40 40 0 0 1 80 40'/%3E%3Cpath d='M12 40 A28 28 0 0 1 68 40'/%3E%3Cpath d='M-40 20 A40 40 0 0 1 40 20'/%3E%3Cpath d='M40 20 A40 40 0 0 1 120 20'/%3E%3C/g%3E%3C/svg%3E") !important;
+  background-size: 100% 100%, 100% 100%, 80px 40px !important;
   color: var(--v6-text) !important;
 }
 
-html.beta-600-active[data-theme="dark"] #app-view > .main-content {
+html.beta-600-active.beta-600-active.beta-600-active[data-theme="dark"] #app-view > .main-content {
   background-image:
-    radial-gradient(circle at 92% 6%, rgba(249, 115, 22, 0.13) 0%, transparent 45%),
-    radial-gradient(circle at 8% 88%, rgba(234, 88, 12, 0.08) 0%, transparent 42%),
-    repeating-linear-gradient(45deg, rgba(249, 115, 22, 0.06) 0 1px, transparent 1px 22px),
-    repeating-linear-gradient(-45deg, rgba(249, 115, 22, 0.06) 0 1px, transparent 1px 22px) !important;
-  background-size: 100% 100%, 100% 100%, auto, auto !important;
+    radial-gradient(circle at 92% 4%, rgba(249, 115, 22, 0.16) 0%, transparent 44%),
+    radial-gradient(circle at 6% 90%, rgba(234, 88, 12, 0.10) 0%, transparent 42%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='40' viewBox='0 0 80 40'%3E%3Cg fill='none' stroke='%23FB923C' stroke-opacity='0.10' stroke-width='1.2'%3E%3Cpath d='M0 40 A40 40 0 0 1 80 40'/%3E%3Cpath d='M12 40 A28 28 0 0 1 68 40'/%3E%3Cpath d='M-40 20 A40 40 0 0 1 40 20'/%3E%3Cpath d='M40 20 A40 40 0 0 1 120 20'/%3E%3C/g%3E%3C/svg%3E") !important;
+  background-size: 100% 100%, 100% 100%, 80px 40px !important;
 }
 
 /* Modal & input padding + dark mode contrast */
@@ -344,10 +385,10 @@ html.beta-600-active .v6-tb-avatar {
   overflow: hidden;
   font-weight: 800;
   font-size: 0.84rem;
-  background: #1B2D15;
-  color: #F0F6EC;
-  border: 2px solid #86B464;
-  box-shadow: 0 4px 12px rgba(27, 45, 21, 0.26);
+  background: linear-gradient(135deg, #EA580C 0%, #F97316 100%);
+  color: #FFFFFF;
+  border: 2px solid var(--v6-surface);
+  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.3);
 }
 
 html.beta-600-active .v6-tb-avatar img {
@@ -464,7 +505,7 @@ html.beta-600-active .v6-notif-item span {
   color: var(--v6-muted);
 }
 
-/* --- 3. Dashboard Single-Column Flow + Pocket Wallet Card (Image 3) --- */
+/* --- 3. Dashboard Single-Column Flow (Zero Phantom Gaps, 1-Row 2-Col KPI) --- */
 html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas:not(.hidden) {
   display: flex !important;
   flex-direction: column !important;
@@ -473,18 +514,19 @@ html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas:not(.hidden
   width: 100% !important;
 }
 
-html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas > *,
-html.beta-600-active.beta-600-active.beta-600-active #v6-dash-pocket,
-html.beta-600-active.beta-600-active.beta-600-active #v6-sts-card,
-html.beta-600-active.beta-600-active.beta-600-active #v3-dash-chart-grid {
-  width: 100% !important;
-  max-width: 100% !important;
-  box-sizing: border-box !important;
-  grid-column: auto !important;
-  margin-bottom: 0 !important;
+html.beta-600-active.beta-600-active.beta-600-active .v3-dash-col-left,
+html.beta-600-active.beta-600-active.beta-600-active .v3-dash-col-right {
+  display: contents !important;
 }
 
-html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-grid {
+html.beta-600-active.beta-600-active.beta-600-active #v6-dash-pocket {
+  order: 1 !important;
+  width: 100% !important;
+  margin: 0 !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active .v3-kpi-pair-row {
+  order: 2 !important;
   display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   gap: 10px !important;
@@ -492,14 +534,49 @@ html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-grid {
   margin: 0 !important;
 }
 
+html.beta-600-active.beta-600-active.beta-600-active #v6-sts-card {
+  order: 3 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #v3-dash-chart-grid {
+  order: 4 !important;
+  width: 100% !important;
+  margin: 0 !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas > article.panel:last-child,
+html.beta-600-active.beta-600-active.beta-600-active .v3-dash-col-left > article.panel:last-child {
+  order: 5 !important;
+  width: 100% !important;
+  margin: 0 !important;
+}
+
+/* Hide legacy kpi-grid wrapper (its income/expense cards live in .v3-kpi-pair-row) */
+html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  width: 100% !important;
+  order: 2 !important;
+  margin: 0 !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-grid:not(:has([data-kpi-detail="income"])) {
+  display: none !important;
+}
+
 html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card {
   grid-column: auto !important;
   width: 100% !important;
   margin: 0 !important;
   min-width: 0 !important;
+  box-sizing: border-box !important;
 }
 
-/* Hide legacy hero card — replaced by stitched Pocket Wallet card */
+/* Hide legacy hero card — replaced by special Beranda Total Saldo card */
 html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card.highlight {
   display: none !important;
 }
@@ -583,24 +660,42 @@ html.beta-600-active .v5-month-btn {
   border-color: var(--v6-border) !important;
 }
 
-html.beta-600-active .v5-tx-card {
-  background: var(--v6-surface) !important;
+/* Fix .v5-tx-card defect & remove ALL blue/purple remnants across transaction cards */
+html.beta-600-active.beta-600-active.beta-600-active .v5-wallet-tx-section .table-wrap,
+html.beta-600-active.beta-600-active.beta-600-active .v5-wallet-tx-table,
+html.beta-600-active.beta-600-active.beta-600-active .v5-wallet-tx-table tbody,
+html.beta-600-active.beta-600-active.beta-600-active tr.v5-tx-card-row,
+html.beta-600-active.beta-600-active.beta-600-active td.v5-tx-card-cell {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active .v5-tx-card {
+  background: var(--v6-ice) !important;
   border: 1px solid var(--v6-border) !important;
-  border-radius: 16px !important;
+  border-radius: 18px !important;
+  overflow: hidden !important;
   box-shadow: var(--v6-shadow) !important;
 }
 
-html.beta-600-active .v5-tx-card-row > td {
-  background: transparent !important;
-  border: none !important;
+html.beta-600-active.beta-600-active.beta-600-active .v5-tx-card-main {
+  background: var(--v6-surface) !important;
+  border-radius: 16px !important;
+  box-shadow: none !important;
+  border-bottom: 1px solid var(--v6-border) !important;
 }
 
-html.beta-600-active .v5-tx-icon {
+html.beta-600-active.beta-600-active.beta-600-active .v5-tx-status {
+  color: var(--v6-navy) !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active .v5-tx-icon {
   background: var(--v6-ice) !important;
   color: var(--v6-navy) !important;
 }
 
-/* Stitched Forest-Green Leather Pocket Wallet (Matches Image 3) */
+/* Stitched Espresso Leather Pocket Wallet (Orange/Warm Luxury — Zero Green/Purple) */
 html.beta-600-active .v6-pocket-wrap {
   width: 100%;
   max-width: 390px;
@@ -609,10 +704,10 @@ html.beta-600-active .v6-pocket-wrap {
 
 html.beta-600-active .v6-pocket-back {
   position: relative;
-  background: linear-gradient(180deg, #273F20 0%, #1E3118 100%);
+  background: linear-gradient(180deg, #322017 0%, #1E130E 100%);
   border-radius: 26px 26px 46px 46px;
   padding: 16px 14px 0;
-  box-shadow: 0 18px 34px rgba(20, 38, 16, 0.22), 0 4px 10px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 18px 34px rgba(30, 19, 14, 0.28), 0 4px 10px rgba(0, 0, 0, 0.14);
 }
 
 html.beta-600-active .v6-pocket-cards {
@@ -681,34 +776,34 @@ html.beta-600-active .v6-pc-bal {
 }
 
 html.beta-600-active .v6-pc-0 {
-  background: linear-gradient(180deg, #A7F3D0 0%, #6EE7B7 48%, #34D399 100%);
-  color: #0E3323;
+  background: linear-gradient(180deg, #FDBA74 0%, #FB923C 50%, #F97316 100%);
+  color: #431407;
 }
-html.beta-600-active .v6-pc-0 .v6-pc-bal { color: #164E35; }
+html.beta-600-active .v6-pc-0 .v6-pc-bal { color: #7C2D12; }
 
 html.beta-600-active .v6-pc-1 {
-  background: linear-gradient(180deg, #B4ED88 0%, #8FE063 48%, #78CE4B 100%);
-  color: #132F0E;
+  background: linear-gradient(180deg, #FBF9F7 0%, #F1EBE4 55%, #E5DBD0 100%);
+  color: #292524;
 }
-html.beta-600-active .v6-pc-1 .v6-pc-bal { color: #345A2C; }
+html.beta-600-active .v6-pc-1 .v6-pc-bal { color: #78350F; }
 
 html.beta-600-active .v6-pc-2 {
-  background: linear-gradient(180deg, #F8F9FB 0%, #E7E9EE 55%, #D9DCE4 100%);
-  color: #1463B8;
+  background: linear-gradient(180deg, #FDE68A 0%, #FCD34D 52%, #F59E0B 100%);
+  color: #451A03;
 }
-html.beta-600-active .v6-pc-2 .v6-pc-bal { color: #566070; }
+html.beta-600-active .v6-pc-2 .v6-pc-bal { color: #78350F; }
 
 html.beta-600-active .v6-pc-3 {
-  background: linear-gradient(180deg, #FBC2B0 0%, #F39679 52%, #EA7D5C 100%);
-  color: #46170C;
+  background: linear-gradient(180deg, #FED7AA 0%, #EA580C 62%, #C2410C 100%);
+  color: #FFFFFF;
 }
-html.beta-600-active .v6-pc-3 .v6-pc-bal { color: #632415; }
+html.beta-600-active .v6-pc-3 .v6-pc-bal { color: #FFEDD5; }
 
 html.beta-600-active .v6-pc-4 {
-  background: linear-gradient(180deg, #B3DEFD 0%, #7CC4F8 52%, #59AFF1 100%);
-  color: #0D3055;
+  background: linear-gradient(180deg, #E7D8C9 0%, #D6BEA6 52%, #C2A184 100%);
+  color: #2C1D12;
 }
-html.beta-600-active .v6-pc-4 .v6-pc-bal { color: #1C4B7A; }
+html.beta-600-active .v6-pc-4 .v6-pc-bal { color: #5C3D26; }
 
 /* Foreground Stitched Leather Flap */
 html.beta-600-active .v6-pocket-flap {
@@ -722,12 +817,12 @@ html.beta-600-active .v6-pocket-notch {
   width: 100%;
   height: 22px;
   margin-bottom: -1px;
-  filter: drop-shadow(0 -3px 6px rgba(0, 0, 0, 0.22));
+  filter: drop-shadow(0 -3px 6px rgba(0, 0, 0, 0.24));
 }
 
 html.beta-600-active .v6-pocket-flap-inner {
   position: relative;
-  background: #1B2D15;
+  background: #1E130E;
   border-radius: 0 0 46px 46px;
   padding: 22px 20px 26px;
   text-align: center;
@@ -741,7 +836,7 @@ html.beta-600-active .v6-pocket-flap-inner::before {
   content: "";
   position: absolute;
   inset: 0 9px 9px;
-  border: 1.5px dashed rgba(255, 255, 255, 0.14);
+  border: 1.5px dashed rgba(251, 146, 60, 0.22);
   border-top: none;
   border-radius: 0 0 38px 38px;
   pointer-events: none;
@@ -750,7 +845,7 @@ html.beta-600-active .v6-pocket-flap-inner::before {
 html.beta-600-active .v6-pocket-total {
   font-size: clamp(1.55rem, 7vw, 2.05rem);
   font-weight: 800;
-  color: #F4F7F2;
+  color: #FFF7ED;
   letter-spacing: -0.02em;
   line-height: 1.15;
 }
@@ -758,14 +853,14 @@ html.beta-600-active .v6-pocket-total {
 html.beta-600-active .v6-pocket-sub {
   font-size: 0.78rem;
   font-weight: 600;
-  color: #7D9573;
+  color: #B69E8E;
   margin-bottom: 4px;
 }
 
 html.beta-600-active .v6-pocket-pill {
-  border: 1px solid rgba(134, 180, 100, 0.45);
-  background: rgba(134, 180, 100, 0.18);
-  color: #C7E8AE;
+  border: 1px solid rgba(251, 146, 60, 0.5);
+  background: rgba(249, 115, 22, 0.2);
+  color: #FED7AA;
   font-size: 0.68rem;
   font-weight: 700;
   padding: 3px 10px;
@@ -791,7 +886,7 @@ html.beta-600-active .v6-pocket-eye-btn {
   height: 36px;
   border: 0;
   background: transparent;
-  color: #86B464;
+  color: #FB923C;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -801,7 +896,7 @@ html.beta-600-active .v6-pocket-eye-btn {
 }
 
 html.beta-600-active .v6-pocket-eye-btn:hover {
-  color: #A5D680;
+  color: #FDBA74;
   transform: scale(1.08);
 }
 
@@ -868,16 +963,12 @@ html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card:h
   font-weight: 800 !important;
 }
 
-html.beta-600-active.beta-600-active.beta-600-active[data-theme="dark"] #dash-panel-kas .kpi-card:has(#kpi-income) #kpi-income {
-  color: #7ED352 !important;
-}
-
 html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card:has(#kpi-expense) {
   padding: 14px 14px !important;
   border-radius: 18px !important;
-  background: var(--v6-navy) !important;
-  border: 1px solid var(--v6-navy) !important;
-  box-shadow: 0 8px 20px rgba(27, 45, 21, 0.24) !important;
+  background: linear-gradient(135deg, #EA580C 0%, #F97316 100%) !important;
+  border: 1px solid #EA580C !important;
+  box-shadow: 0 8px 20px rgba(234, 88, 12, 0.24) !important;
   color: #FFFFFF !important;
 }
 
@@ -945,7 +1036,7 @@ html.beta-600-active .v6-sts-eyebrow {
 }
 
 html.beta-600-active[data-theme="dark"] .v6-sts-eyebrow {
-  color: #86B464;
+  color: #FB923C;
 }
 
 html.beta-600-active .v6-sts-daily {
@@ -985,7 +1076,7 @@ html.beta-600-active .v6-sts-bar > span {
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--v6-navy), var(--v6-coral));
+  background: linear-gradient(90deg, #C2410C, #FB923C);
   transition: width 0.35s ease;
 }
 
@@ -1006,78 +1097,9 @@ html.beta-600-active .v6-sts-meta .is-neg {
   color: var(--v6-danger);
 }
 
-/* --- 5. Quick-Add 1-Tap Template Strip --- */
-html.beta-600-active .v6-qt-strip {
-  margin-bottom: 16px;
-}
-
-html.beta-600-active .v6-qt-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-
-html.beta-600-active .v6-qt-head span {
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--v6-muted);
-}
-
-html.beta-600-active .v6-qt-manage-btn {
-  border: 0;
-  background: transparent;
-  color: var(--v6-coral);
-  font-size: 0.76rem;
-  font-weight: 700;
-  cursor: pointer;
-  padding: 2px 6px;
-}
-
-html.beta-600-active .v6-qt-list {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-  scrollbar-width: none;
-}
-
-html.beta-600-active .v6-qt-list::-webkit-scrollbar {
-  display: none;
-}
-
-html.beta-600-active .v6-qt-chip {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 13px;
-  border-radius: 999px;
-  border: 1px solid var(--v6-border);
-  background: var(--v6-surface);
-  color: var(--v6-navy-deep);
-  cursor: pointer;
-  font-size: 0.8rem;
-  font-weight: 600;
-  box-shadow: 0 2px 8px rgba(27, 45, 21, 0.06);
-}
-
-html.beta-600-active .v6-qt-chip small {
-  font-weight: 600;
-  color: var(--v6-coral);
-  font-size: 0.73rem;
-}
-
-html.beta-600-active .v6-qt-chip.is-income small {
-  color: var(--v6-income);
-}
-
-html.beta-600-active .v6-qt-chip.is-add {
-  border-style: dashed;
-  border-color: var(--v6-ice-strong);
-  color: var(--v6-navy);
-  background: var(--v6-ice);
-  box-shadow: none;
+/* Removed Quick-Add 1-Tap Template Strip */
+html.beta-600-active #v6-qt-strip {
+  display: none !important;
 }
 
 /* --- 6. Fix Mutasi Tabs & Table Overflow --- */

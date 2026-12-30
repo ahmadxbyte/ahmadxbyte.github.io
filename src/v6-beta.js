@@ -497,7 +497,7 @@
           <div class="v6-pocket-cards">${cardsHtml}</div>
           <div class="v6-pocket-flap">
             <svg class="v6-pocket-notch" viewBox="0 0 340 24" preserveAspectRatio="none" aria-hidden="true">
-              <path d="M0,24 L0,16 Q0,8 10,8 L84,8 Q98,8 106,3 Q112,0 120,0 L220,0 Q228,0 234,3 Q242,8 256,8 L330,8 Q340,8 340,16 L340,24 Z" fill="#1B2D15"/>
+              <path d="M0,24 L0,16 Q0,8 10,8 L84,8 Q98,8 106,3 Q112,0 120,0 L220,0 Q228,0 234,3 Q242,8 256,8 L330,8 Q340,8 340,16 L340,24 Z" fill="#1E130E"/>
             </svg>
             <div class="v6-pocket-flap-inner">
               <div class="v6-pocket-total mono">${fmtBal(total)}</div>
@@ -521,7 +521,7 @@
       localStorage.setItem('mm_hide_balance', state.hideBalance ? '1' : '0');
       localStorage.setItem('mm_hide_transactions', '0');
     } catch {}
-    if (typeof afterHideChange === 'function') afterHideChange();
+    if (typeof updateBalanceEyeIcon === 'function') updateBalanceEyeIcon();
     if (typeof renderAll === 'function') renderAll();
     renderDashPocket();
     renderWalletsPocket();
@@ -532,7 +532,6 @@
   function ensureDashboardCards() {
     const kasPanel = el('dash-panel-kas') || el('view-dashboard');
     if (!kasPanel) return;
-    const kpiGrid = kasPanel.querySelector('.kpi-grid');
     let pocket = el('v6-dash-pocket');
     if (!pocket) {
       pocket = document.createElement('section');
@@ -545,13 +544,8 @@
       sts.id = 'v6-sts-card';
       sts.className = 'v6-sts-card';
     }
-    if (kpiGrid && kpiGrid.parentNode === kasPanel) {
-      if (pocket.nextSibling !== kpiGrid) kasPanel.insertBefore(pocket, kpiGrid);
-      if (sts.previousSibling !== kpiGrid) kasPanel.insertBefore(sts, kpiGrid.nextSibling);
-    } else {
-      if (pocket.parentNode !== kasPanel) kasPanel.insertBefore(pocket, kasPanel.firstChild);
-      if (sts.previousSibling !== pocket) kasPanel.insertBefore(sts, pocket.nextSibling);
-    }
+    if (pocket.parentNode !== kasPanel) kasPanel.insertBefore(pocket, kasPanel.firstChild);
+    if (sts.parentNode !== kasPanel) kasPanel.appendChild(sts);
   }
 
   function renderDashPocket() {
@@ -728,222 +722,12 @@
     `;
   }
 
-  function renderQuickTemplates() {
-    const strip = el('v6-qt-strip');
-    if (!strip || !isV6Active()) return;
-    const tpls = Array.isArray(state?.quickTemplates) ? state.quickTemplates : [];
-    const chipsHtml = tpls.map((t) => {
-      const incCls = t.type === 'income' ? 'is-income' : '';
-      const sign = t.type === 'income' ? '+' : '-';
-      return `<button type="button" class="v6-qt-chip ${incCls}" data-v6-qt-run="${esc(t.id)}">
-        <span>${esc(t.icon || '⚡')}</span>
-        <span>${esc(t.title)}</span>
-        <small>${sign}${fmtMoney(t.amount || 0)}</small>
-      </button>`;
-    }).join('');
-
-    strip.innerHTML = `
-      <div class="v6-qt-head">
-        <span>Catat Cepat 1-Tap</span>
-        <button type="button" class="v6-qt-manage-btn" id="v6-qt-open-mgr">${tpls.length ? 'Kelola' : '+ Buat Template'}</button>
-      </div>
-      <div class="v6-qt-list">
-        ${chipsHtml}
-        <button type="button" class="v6-qt-chip is-add" id="v6-qt-add-chip">+ Template Baru</button>
-      </div>
-    `;
-
-    el('v6-qt-open-mgr')?.addEventListener('click', () => openTemplateModal());
-    el('v6-qt-add-chip')?.addEventListener('click', () => openTemplateModal());
-    strip.querySelectorAll('[data-v6-qt-run]').forEach((btn) => {
-      btn.addEventListener('click', () => runQuickTemplate(btn.dataset.v6QtRun));
-    });
-  }
-
-  async function runQuickTemplate(tplId) {
-    const tpl = (state?.quickTemplates || []).find((t) => t.id === tplId);
-    if (!tpl) return;
-    const walletId = tpl.wallet_id || (state?.wallets?.[0]?.id || '');
-    if (!walletId) {
-      if (typeof showToast === 'function') showToast('Buat dompet terlebih dahulu sebelum memakai template.', 'error');
-      return;
-    }
-    const amt = Math.max(0, Number(tpl.amount || 0));
-    if (tpl.type === 'expense') {
-      const balances = getWalletBalancesSafe();
-      const avail = Number(balances[walletId] || 0);
-      if (amt > avail) {
-        if (typeof showToast === 'function') showToast(`Saldo dompet tidak cukup (${fmtMoney(avail)}).`, 'error');
-        return;
-      }
-    }
-    const candidate = {
-      type: tpl.type || 'expense',
-      date: new Date().toISOString(),
-      title: tpl.title,
-      amount: amt,
-      category: tpl.category || 'Lainnya',
-      wallet_id: walletId,
-      target_wallet_id: '',
-      payment_method: tpl.payment_method || 'Tunai',
-      status: 'Lunas',
-      notes: tpl.notes || 'Dicatat via Template 1-Tap',
-    };
-    const ok = await window.mmCheckV6DuplicateTx(candidate);
-    if (!ok) return;
-    try {
-      const res = await apiCall('upsertItem', { module: 'transactions', item: candidate });
-      if (res?.item) {
-        state.transactions.push(res.item);
-        if (typeof renderAll === 'function') renderAll();
-        if (typeof showToast === 'function') showToast(`"${tpl.title}" tercatat!`, 'success');
-      }
-    } catch (err) {
-      if (typeof showToast === 'function') showToast(err?.message || 'Gagal mencatat template.', 'error');
-    }
-  }
-
-  function ensureTemplateModal() {
-    if (el('modal-v6-template')) return;
-    const m = document.createElement('div');
-    m.id = 'modal-v6-template';
-    m.className = 'modal hidden';
-    m.setAttribute('role', 'dialog');
-    m.setAttribute('aria-modal', 'true');
-    m.innerHTML = `
-      <div class="modal-card sm v6-modal-scroll">
-        <div class="modal-header">
-          <h3 style="margin:0">Template Cepat 1-Tap</h3>
-          <button type="button" class="icon-btn" id="v6-tpl-close" aria-label="Tutup">&times;</button>
-        </div>
-        <form id="v6-tpl-form" class="stack-form">
-          <input type="hidden" id="v6-tpl-id"/>
-          <div class="field-row">
-            <div class="field" style="flex:0 0 74px">
-              <label for="v6-tpl-icon">Ikon</label>
-              <input id="v6-tpl-icon" type="text" maxlength="4" value="☕" placeholder="☕"/>
-            </div>
-            <div class="field" style="flex:1">
-              <label for="v6-tpl-title">Nama Transaksi</label>
-              <input id="v6-tpl-title" type="text" required placeholder="Kopi Susu / Parkir"/>
-            </div>
-          </div>
-          <div class="field-row">
-            <div class="field">
-              <label for="v6-tpl-type">Tipe</label>
-              <select id="v6-tpl-type">
-                <option value="expense">Pengeluaran</option>
-                <option value="income">Pemasukan</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="v6-tpl-amount">Nominal (Rp)</label>
-              <input id="v6-tpl-amount" type="number" min="0" required placeholder="25000"/>
-            </div>
-          </div>
-          <div class="field-row">
-            <div class="field">
-              <label for="v6-tpl-category">Kategori</label>
-              <select id="v6-tpl-category"></select>
-            </div>
-            <div class="field">
-              <label for="v6-tpl-wallet">Dompet</label>
-              <select id="v6-tpl-wallet"></select>
-            </div>
-          </div>
-          <div class="btn-row" style="justify-content:flex-end">
-            <button type="button" class="btn btn-outline" id="v6-tpl-reset">Reset</button>
-            <button type="submit" class="btn btn-primary" id="v6-tpl-save">Simpan Template</button>
-          </div>
-        </form>
-        <div id="v6-tpl-mgr-list" class="v6-tpl-mgr-list"></div>
-      </div>
-    `;
-    document.body.appendChild(m);
-    el('v6-tpl-close').addEventListener('click', () => closeModal('modal-v6-template'));
-    el('v6-tpl-reset').addEventListener('click', () => {
-      el('v6-tpl-form').reset();
-      el('v6-tpl-id').value = '';
-      el('v6-tpl-icon').value = '☕';
-    });
-    el('v6-tpl-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const item = {
-        id: el('v6-tpl-id').value || undefined,
-        icon: (el('v6-tpl-icon').value || '⚡').trim(),
-        title: el('v6-tpl-title').value.trim(),
-        type: el('v6-tpl-type').value,
-        amount: Math.max(0, Number(el('v6-tpl-amount').value || 0)),
-        category: el('v6-tpl-category').value || 'Lainnya',
-        wallet_id: el('v6-tpl-wallet').value || '',
-        payment_method: 'Tunai',
-        notes: '',
-      };
-      if (!item.title) return;
-      try {
-        const res = await apiCall('upsertItem', { module: 'quick_templates', item });
-        if (res?.item) {
-          const list = Array.isArray(state.quickTemplates) ? state.quickTemplates : (state.quickTemplates = []);
-          const idx = list.findIndex((x) => x.id === res.item.id);
-          if (idx !== -1) list[idx] = res.item;
-          else list.push(res.item);
-          el('v6-tpl-form').reset();
-          el('v6-tpl-id').value = '';
-          el('v6-tpl-icon').value = '☕';
-          renderTemplateMgrList();
-          renderQuickTemplates();
-          if (typeof showToast === 'function') showToast('Template disimpan.', 'success');
-        }
-      } catch (err) {
-        if (typeof showToast === 'function') showToast(err?.message || 'Gagal menyimpan template.', 'error');
-      }
-    });
-  }
-
   function populateSelectFromSource(targetSel, sourceSel) {
     if (!targetSel) return;
     if (sourceSel && sourceSel.options && sourceSel.options.length) {
       targetSel.innerHTML = Array.from(sourceSel.options)
         .map((o) => `<option value="${esc(o.value)}">${esc(o.text)}</option>`).join('');
     }
-  }
-
-  function openTemplateModal() {
-    ensureTemplateModal();
-    populateSelectFromSource(el('v6-tpl-category'), el('tx-category'));
-    populateSelectFromSource(el('v6-tpl-wallet'), el('tx-wallet'));
-    renderTemplateMgrList();
-    openModal('modal-v6-template');
-  }
-
-  function renderTemplateMgrList() {
-    const listEl = el('v6-tpl-mgr-list');
-    if (!listEl) return;
-    const tpls = Array.isArray(state?.quickTemplates) ? state.quickTemplates : [];
-    if (!tpls.length) {
-      listEl.innerHTML = `<div class="muted" style="font-size:0.78rem;text-align:center;padding:10px">Belum ada template tersimpan.</div>`;
-      return;
-    }
-    listEl.innerHTML = tpls.map((t) => `
-      <div class="v6-tpl-mgr-row">
-        <div><strong>${esc(t.icon || '⚡')} ${esc(t.title)}</strong><div class="muted" style="font-size:0.72rem">${t.type === 'income' ? 'Masuk' : 'Keluar'} • ${fmtMoney(t.amount || 0)} • ${esc(t.category || '-')}</div></div>
-        <button type="button" class="btn btn-outline v6-btn-sm" data-v6-tpl-del="${esc(t.id)}">Hapus</button>
-      </div>
-    `).join('');
-    listEl.querySelectorAll('[data-v6-tpl-del]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const id = btn.dataset.v6TplDel;
-        try {
-          await apiCall('deleteItem', { module: 'quick_templates', id });
-          state.quickTemplates = (state.quickTemplates || []).filter((x) => x.id !== id);
-          renderTemplateMgrList();
-          renderQuickTemplates();
-          if (typeof showToast === 'function') showToast('Template dihapus.', 'info');
-        } catch (err) {
-          if (typeof showToast === 'function') showToast(err?.message || 'Gagal menghapus template.', 'error');
-        }
-      });
-    });
   }
 
   /* ------------------------------------------------------------------
