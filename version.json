@@ -1,6 +1,18 @@
 {
   "version": "5.0.0",
   "releasedAt": "2026-12-10",
+  "beta": {
+    "version": "6.0.0-beta.1",
+    "releasedAt": "2026-12-30",
+    "notes": [
+      "[Beta v6] Layout baru lebih bersih: Bottom bar 5 slot, Topbar 3 ikon, Langganan pindah ke Rencana, Pengaturan 4 grup ringkas.",
+      "[Beta v6] Kartu Safe-to-Spend (Aman Belanja Hari Ini) berdasarkan saldo dompet harian, tagihan rutin, dan siklus tanggal gajian.",
+      "[Beta v6] Quick-Add Template 1-Tap untuk catat transaksi favorit seketika dari Beranda.",
+      "[Beta v6] Tracker Hutang & Cicilan (PayLater/Kartu Kredit/KPR) dengan perhitungan dampak ke Net Worth.",
+      "[Beta v6] Split Bill + generator pesan tagihan WhatsApp yang otomatis masuk ke Talangan.",
+      "[Beta v6] Auto-Kategorisasi cerdas saat mengetik judul & deteksi transaksi duplikat sebelum simpan."
+    ]
+  },
   "notes": [
     "[Semua Paket] Catatan transaksi tampil sebagai kartu dua tingkat: judul, dompet, dan nominal di atas, lalu catatan, status Lunas/Pending/Cicilan, serta tombol ubah & hapus di bawahnya — dipakai di Beranda dan menu Transaksi.",
     "[Semua Paket] Menu Dompet tampil baru: kartu dompet bisa digeser ke samping, masing-masing menampilkan saldo, panah pemasukan & pengeluaran, tombol Action, dan penanda dompet utama.",
@@ -12,6 +24,18 @@
     "[Semua Paket] Perbaikan tampilan: garis kartu tidak lagi dobel, lebar kartu transaksi penuh, dan tombol menu bawah tidak bertumpuk di tema v3/v4."
   ],
   "beta_changelogs": [
+    {
+      "version": "6.0.0-beta.1",
+      "releasedAt": "2026-12-30",
+      "notes": [
+        "[Beta v6] Layout baru lebih bersih: Bottom bar 5 slot, Topbar 3 ikon, Langganan pindah ke Rencana, Pengaturan 4 grup ringkas.",
+        "[Beta v6] Kartu Safe-to-Spend (Aman Belanja Hari Ini) berdasarkan saldo dompet harian, tagihan rutin, dan siklus tanggal gajian.",
+        "[Beta v6] Quick-Add Template 1-Tap untuk catat transaksi favorit seketika dari Beranda.",
+        "[Beta v6] Tracker Hutang & Cicilan (PayLater/Kartu Kredit/KPR) dengan perhitungan dampak ke Net Worth.",
+        "[Beta v6] Split Bill + generator pesan tagihan WhatsApp yang otomatis masuk ke Talangan.",
+        "[Beta v6] Auto-Kategorisasi cerdas saat mengetik judul & deteksi transaksi duplikat sebelum simpan."
+      ]
+    },
     {
       "version": "5.0.0-beta.1",
       "releasedAt": "2026-12-09",

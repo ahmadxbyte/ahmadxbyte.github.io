@@ -117,6 +117,8 @@ const state = {
   budgets: [],
   goals: [],
   documents: [],
+  debts: [],
+  quickTemplates: [],
   subscriptions: [],
   subscriptionPayments: [],
   subscriptionInvites: [],
@@ -931,13 +933,15 @@ async function localDemoApi(action, payload = {}) {
       budgets: db.budgets.filter((r) => r.user_id === userId),
       goals: (db.goals || []).filter((r) => r.user_id === userId),
       documents: db.documents.filter((r) => r.user_id === userId),
+      debts: (db.debts || []).filter((r) => r.user_id === userId),
+      quick_templates: (db.quick_templates || []).filter((r) => r.user_id === userId),
     };
   }
 
   if (action === 'upsertItem') {
     const mod = payload.module;
     const item = payload.item || {};
-    if (mod === 'goals' && !Array.isArray(db.goals)) db.goals = [];
+    if ((mod === 'goals' || mod === 'debts' || mod === 'quick_templates') && !Array.isArray(db[mod])) db[mod] = [];
     const list = db[mod];
     if (!Array.isArray(list)) throw new Error('Module tidak dikenal.');
     if (item.id) {
@@ -2269,6 +2273,8 @@ function applyAllData_(data, persistProfile = true) {
   state.goals = data.goals || [];
   state.documents = data.documents || [];
   state.assets = data.assets || [];
+  state.debts = data.debts || [];
+  state.quickTemplates = data.quick_templates || [];
   state.subscriptions = data.subscriptions || [];
   state.subscriptionPayments = data.subscription_payments || [];
   state.subscriptionInvites = data.subscription_invites || [];
@@ -2490,6 +2496,7 @@ function renderAll() {
   safeRender_(renderDocuments, 'renderDocuments');
   safeRender_(renderSubscriptions, 'renderSubscriptions');
   safeRender_(() => renderCollabList('goal'), 'renderCollabList');
+  safeRender_(() => { if (typeof window.mmRenderV6Beta === 'function') window.mmRenderV6Beta(); }, 'v6Beta');
 }
 
 function populateWalletSelects() {
@@ -3601,9 +3608,12 @@ let activeTxSubtab = 'riwayat';
 
 function setTxSubtab(tab = 'riwayat') {
   const v3On = typeof isBeta300Active === 'function' && isBeta300Active();
+  const v6On = typeof isBeta600Active === 'function' && isBeta600Active();
   if (v3On) {
     const talanganOk = getTierRank() >= 2;
-    const allowed = talanganOk ? ['riwayat', 'talangan', 'subs', 'receipts'] : ['riwayat', 'subs', 'receipts'];
+    const allowed = v6On
+      ? (talanganOk ? ['riwayat', 'talangan', 'receipts'] : ['riwayat', 'receipts'])
+      : (talanganOk ? ['riwayat', 'talangan', 'subs', 'receipts'] : ['riwayat', 'subs', 'receipts']);
     const nextTab = allowed.includes(tab) ? tab : 'riwayat';
     activeTxSubtab = nextTab;
     try { localStorage.setItem('mm_tx_subtab', nextTab); } catch {}
@@ -3622,7 +3632,7 @@ function setTxSubtab(tab = 'riwayat') {
     const host = $('v3-tx-extra-host');
     const subsPanel = $('doc-panel-subs');
     const archPanel = $('doc-panel-archive');
-    if (host && subsPanel && subsPanel.parentNode !== host) host.appendChild(subsPanel);
+    if (!v6On && host && subsPanel && subsPanel.parentNode !== host) host.appendChild(subsPanel);
     if (host && archPanel && archPanel.parentNode !== host) host.appendChild(archPanel);
     if ($('tx-riwayat-toolbar')) {
       $('tx-riwayat-toolbar').hidden = nextTab !== 'riwayat';
@@ -3632,7 +3642,7 @@ function setTxSubtab(tab = 'riwayat') {
       $('tx-table-panel').hidden = nextTab !== 'riwayat';
       $('tx-table-panel').classList.toggle('hidden', nextTab !== 'riwayat');
     }
-    if (subsPanel) subsPanel.classList.toggle('hidden', nextTab !== 'subs');
+    if (!v6On && subsPanel) subsPanel.classList.toggle('hidden', nextTab !== 'subs');
     if (archPanel) archPanel.classList.toggle('hidden', nextTab !== 'receipts');
     const isTal = nextTab === 'talangan';
     const talTb = $('tx-talangan-toolbar-panel');
@@ -3646,7 +3656,8 @@ function setTxSubtab(tab = 'riwayat') {
       $('talangan-pending-card').classList.add('hidden');
     }
     if (nextTab === 'receipts' && typeof renderDocuments === 'function') renderDocuments();
-    if (nextTab === 'subs' && typeof renderSubscriptions === 'function') renderSubscriptions();
+    if (!v6On && nextTab === 'subs' && typeof renderSubscriptions === 'function') renderSubscriptions();
+    if (v6On && typeof window.mmOnV6TxSubtab === 'function') window.mmOnV6TxSubtab(nextTab);
     return;
   }
   const betaOn = isBeta102Active() && getTierRank() >= 2;
@@ -5177,6 +5188,11 @@ function animateV3ViewTransition_(prevView, nextView) {
 
 function switchView(viewName) {
   if (!viewName || !$(`view-${viewName}`)) return;
+  if (typeof isBeta600Active === 'function' && isBeta600Active() && viewName === 'documents') {
+    switchView('transactions');
+    if (typeof setTxSubtab === 'function') setTxSubtab('receipts');
+    return;
+  }
   const prevView = state.currentView;
   const v3On = typeof isBeta300Active === 'function' && isBeta300Active();
   state.currentView = viewName;
@@ -5273,6 +5289,9 @@ function switchView(viewName) {
       aiOut.classList.add('hidden');
       aiOut.innerHTML = '';
     }
+  }
+  if (typeof isBeta600Active === 'function' && isBeta600Active() && typeof window.mmOnV6ViewChange === 'function') {
+    window.mmOnV6ViewChange(viewName);
   }
 }
 
@@ -6160,6 +6179,10 @@ function bindEvents() {
           receipt_name: receiptName,
           receipt_uploaded_at: receiptUploadedAt,
         };
+        if (typeof isBeta600Active === 'function' && isBeta600Active() && !existingId && typeof window.mmCheckV6DuplicateTx === 'function') {
+          const okToSave = await window.mmCheckV6DuplicateTx(item);
+          if (!okToSave) return;
+        }
         if (isBeta400Active() && !isDemoPreview()) {
           const prevTxs = state.transactions.slice();
           const txId = existingId || makeV4ClientId_('tra');
@@ -9485,7 +9508,7 @@ function getEffectiveAppVersion() {
     }
     if (isBetaOptIn()) {
       const installedBeta = localStorage.getItem('mm_installed_beta_version') || '';
-      if (installedBeta && compareSemver(installedBeta, '4.0.0-beta.1') >= 0) {
+      if (installedBeta && compareSemver(installedBeta, '4.0.0-beta.1') >= 0 && compareSemver(installedBeta, '6.0.0-beta.1') < 0) {
         try { localStorage.removeItem('mm_installed_beta_version'); } catch {}
       } else if (installedBeta && compareSemver(installedBeta, best) > 0) {
         best = installedBeta;
@@ -9536,6 +9559,10 @@ function isBeta500Active() {
   return compareSemver(getEffectiveAppVersion(), '5.0.0-beta.1') >= 0;
 }
 
+function isBeta600Active() {
+  return compareSemver(getEffectiveAppVersion(), '6.0.0-beta.1') >= 0;
+}
+
 function sanitizeSafeUrl_(raw) {
   const s = String(raw || '').trim();
   if (!s) return '';
@@ -9565,6 +9592,7 @@ function isLiquidDockTheme_() {
 }
 
 function isLiquidDockActive_() {
+  if (typeof isBeta600Active === 'function' && isBeta600Active()) return false;
   if (!isLiquidDockTheme_()) return false;
   if (document.documentElement.classList.contains('admin-panel-active')) return true;
   return compareSemver(getEffectiveAppVersion(), LIQUID_DOCK_VERSION) >= 0;
@@ -9625,10 +9653,13 @@ function syncBetaUiClass() {
     const v3On = isBeta300Active();
     const v4On = isBeta400Active();
     const v5On = typeof isBeta500Active === 'function' && isBeta500Active();
+    const v6On = typeof isBeta600Active === 'function' && isBeta600Active();
     document.documentElement.classList.toggle('beta-200-active', isBeta200Active() && !v3On);
     document.documentElement.classList.toggle('beta-300-active', v3On);
     document.documentElement.classList.toggle('beta-400-active', v4On);
     document.documentElement.classList.toggle('beta-500-active', v5On);
+    document.documentElement.classList.toggle('beta-600-active', v6On);
+    if (typeof window.mmSyncV6Beta === 'function') window.mmSyncV6Beta(v6On);
     if (v3On && typeof applyFontSize === 'function') applyFontSize('small');
     if (typeof syncAiProviderLabels === 'function') syncAiProviderLabels();
     syncLiquidDockGate_();
