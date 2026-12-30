@@ -23,33 +23,120 @@ html.beta-600-active {
   --v6-danger-soft: #FDECEC;
   --v6-shadow: 0 6px 20px rgba(27, 45, 21, 0.07);
   --v6-shadow-lg: 0 14px 34px rgba(27, 45, 21, 0.16);
+  --v3-primary: #1B2D15;
+  --v3-primary-soft: #E8F5E1;
+  --primary: #1B2D15;
 }
 
 html.beta-600-active[data-theme="dark"] {
-  --v6-navy: #2A4620;
-  --v6-navy-deep: #F0F6EC;
+  --v6-navy: #2F5223;
+  --v6-navy-deep: #F4F9F1;
   --v6-coral: #7ED352;
-  --v6-coral-soft: rgba(126, 211, 82, 0.16);
-  --v6-ice: rgba(126, 211, 82, 0.12);
-  --v6-ice-strong: rgba(126, 211, 82, 0.28);
-  --v6-bg: #0D140B;
-  --v6-surface: #152112;
-  --v6-border: rgba(154, 198, 134, 0.18);
-  --v6-text: #F0F6EC;
-  --v6-muted: #8FA885;
+  --v6-coral-soft: rgba(126, 211, 82, 0.2);
+  --v6-ice: #1D2C19;
+  --v6-ice-strong: rgba(163, 217, 139, 0.34);
+  --v6-bg: #0A0F09;
+  --v6-surface: #141E12;
+  --v6-border: rgba(163, 217, 139, 0.24);
+  --v6-text: #F4F9F1;
+  --v6-muted: #A3B89B;
   --v6-income: #7ED352;
   --v6-danger: #F87171;
-  --v6-danger-soft: rgba(248, 113, 113, 0.16);
-  --v6-shadow: 0 6px 20px rgba(0, 0, 0, 0.34);
-  --v6-shadow-lg: 0 14px 34px rgba(0, 0, 0, 0.5);
+  --v6-danger-soft: rgba(248, 113, 113, 0.18);
+  --v6-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --v6-shadow-lg: 0 16px 38px rgba(0, 0, 0, 0.65);
+  --v3-primary: #7ED352;
+  --v3-primary-soft: rgba(126, 211, 82, 0.2);
+  --primary: #7ED352;
 }
 
-/* Global canvas & clean banking cards */
+/* Global canvas with subtle dot-grid + radial glow motif */
 html.beta-600-active body,
-html.beta-600-active #app-view,
+html.beta-600-active #app-view {
+  background-color: var(--v6-bg) !important;
+  color: var(--v6-text) !important;
+}
+
 html.beta-600-active #app-view > .main-content {
+  background-color: var(--v6-bg) !important;
+  background-image:
+    radial-gradient(circle at 92% 6%, rgba(90, 168, 52, 0.10) 0%, transparent 42%),
+    radial-gradient(circle at 8% 88%, rgba(27, 45, 21, 0.06) 0%, transparent 40%),
+    radial-gradient(rgba(27, 45, 21, 0.075) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 100% 100%, 20px 20px !important;
+  color: var(--v6-text) !important;
+}
+
+html.beta-600-active[data-theme="dark"] #app-view > .main-content {
+  background-image:
+    radial-gradient(circle at 92% 6%, rgba(126, 211, 82, 0.09) 0%, transparent 44%),
+    radial-gradient(circle at 8% 88%, rgba(47, 82, 35, 0.16) 0%, transparent 42%),
+    radial-gradient(rgba(163, 217, 139, 0.07) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 100% 100%, 20px 20px !important;
+}
+
+/* Modal & input padding + dark mode contrast */
+html.beta-600-active .modal-card {
+  background: var(--v6-surface) !important;
+  border: 1px solid var(--v6-border) !important;
+  color: var(--v6-text) !important;
+}
+
+html.beta-600-active .modal-card input[type="text"],
+html.beta-600-active .modal-card input[type="number"],
+html.beta-600-active .modal-card input[type="search"],
+html.beta-600-active .modal-card input[type="date"],
+html.beta-600-active .modal-card input[type="time"],
+html.beta-600-active .modal-card select,
+html.beta-600-active .modal-card textarea,
+html.beta-600-active #ai-chat-input {
+  padding: 12px 14px !important;
+  box-sizing: border-box !important;
   background: var(--v6-bg) !important;
   color: var(--v6-text) !important;
+  border: 1px solid var(--v6-border) !important;
+  border-radius: 12px !important;
+}
+
+/* Beranda single Total Saldo card */
+html.beta-600-active .v6-dash-balance-card {
+  padding: 18px 20px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #1B2D15 0%, #27401E 100%);
+  color: #F4F9F1;
+  box-shadow: 0 12px 28px rgba(27, 45, 21, 0.24);
+  border: 1px solid rgba(134, 180, 100, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+html.beta-600-active .v6-dbc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+html.beta-600-active .v6-dbc-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #A9C29E;
+}
+
+html.beta-600-active .v6-dbc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+html.beta-600-active .v6-dbc-total {
+  font-size: clamp(1.5rem, 6.5vw, 2rem);
+  font-weight: 800;
+  color: #FFFFFF;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
 }
 
 html.beta-600-active .panel {
@@ -500,10 +587,10 @@ html.beta-600-active .v6-pc-bal {
 }
 
 html.beta-600-active .v6-pc-0 {
-  background: linear-gradient(180deg, #B5BAFC 0%, #8E95F5 48%, #7C84EC 100%);
-  color: #FFFFFF;
+  background: linear-gradient(180deg, #A7F3D0 0%, #6EE7B7 48%, #34D399 100%);
+  color: #0E3323;
 }
-html.beta-600-active .v6-pc-0 .v6-pc-bal { color: #363C74; }
+html.beta-600-active .v6-pc-0 .v6-pc-bal { color: #164E35; }
 
 html.beta-600-active .v6-pc-1 {
   background: linear-gradient(180deg, #B4ED88 0%, #8FE063 48%, #78CE4B 100%);

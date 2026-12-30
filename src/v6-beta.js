@@ -551,10 +551,29 @@
     if (!host || !isV6Active()) return;
     const wallets = Array.isArray(state?.wallets) ? state.wallets : [];
     const balances = getWalletBalancesSafe();
-    host.innerHTML = buildPocketWalletHtml(wallets, balances, {
-      maxCards: 4,
-      showHematPill: true,
-    });
+    const total = wallets.reduce((s, w) => s + Number(balances[w.id] || 0), 0);
+    const isHidden = Boolean(state?.hideBalance);
+
+    const srcPill = el('v3-daily-ai-pill');
+    const pillText = (el('v3-daily-ai-label')?.textContent || 'Hemat').trim();
+    const pillCls = srcPill?.classList.contains('status-boros')
+      ? 'is-boros'
+      : (srcPill?.classList.contains('status-normal') ? 'is-normal' : 'is-hemat');
+
+    host.innerHTML = `
+      <div class="v6-dash-balance-card">
+        <div class="v6-dbc-top">
+          <span class="v6-dbc-label">Total Saldo (${wallets.length} Dompet)</span>
+          <button type="button" class="v6-pocket-pill ${pillCls}" data-v6-pocket-ai="1">${esc(pillText)}</button>
+        </div>
+        <div class="v6-dbc-row">
+          <strong class="v6-dbc-total mono">${fmtBal(total)}</strong>
+          <button type="button" class="v6-pocket-eye-btn" data-v6-pocket-eye="1" aria-label="Sembunyikan / Tampilkan Saldo" title="Sembunyikan / Tampilkan Saldo">
+            ${isHidden ? POCKET_EYE_CLOSED : POCKET_EYE_OPEN}
+          </button>
+        </div>
+      </div>
+    `;
     host.querySelector('[data-v6-pocket-eye]')?.addEventListener('click', (e) => {
       e.stopPropagation();
       el('btn-toggle-balance')?.click();
@@ -568,15 +587,6 @@
     host.querySelector('[data-v6-pocket-ai]')?.addEventListener('click', (e) => {
       e.stopPropagation();
       el('v3-daily-ai-pill')?.click();
-    });
-    host.querySelectorAll('[data-v6-pocket-wallet]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const id = btn.dataset.v6PocketWallet;
-        if (id && typeof state === 'object') state.v5SelectedWalletId = id;
-        switchView('wallets');
-        if (typeof renderWallets === 'function') renderWallets();
-        renderWalletsPocket();
-      });
     });
   }
 
@@ -607,6 +617,11 @@
     const selWallet = wallets.find((w) => w.id === selId) || wallets[0] || null;
     const isPrimary = selWallet && selWallet.id === primaryId;
 
+    // Order so the selected wallet sits at the bottom of the stack (in front, right above the flap)
+    const orderedWallets = selWallet
+      ? [...wallets.filter((w) => w.id !== selWallet.id), selWallet]
+      : wallets;
+
     const barHtml = selWallet
       ? `<div class="v6-pocket-bar">
           <div class="v6-pb-info">
@@ -627,7 +642,7 @@
           </div>
         </div>`;
 
-    host.innerHTML = buildPocketWalletHtml(wallets, balances, {
+    host.innerHTML = buildPocketWalletHtml(orderedWallets, balances, {
       selectedId: selId,
       showHematPill: false,
     }) + barHtml;
@@ -647,6 +662,12 @@
         const id = btn.dataset.v6PocketWallet;
         if (!id) return;
         state.v5SelectedWalletId = id;
+        try { localStorage.setItem('mm_v5_primary_wallet', id); } catch {}
+        const txWal = el('tx-wallet');
+        if (txWal && Array.from(txWal.options).some((o) => o.value === id)) {
+          txWal.value = id;
+          if (typeof syncSearchSelect === 'function') syncSearchSelect(txWal);
+        }
         const hiddenSlide = document.querySelector(`#wallets-grid [data-v5-select-wallet="${CSS.escape(id)}"]`);
         if (hiddenSlide) hiddenSlide.click();
         else if (typeof renderWallets === 'function') renderWallets();
