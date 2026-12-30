@@ -15,11 +15,13 @@
     origRecParent: null,
     origRecNext: null,
     origTalLabel: '',
+    origBudgetLimitLabel: '',
+    origBudgetGoalsLabel: '',
+    origFabSvg: '',
     origThemeClickWired: false,
     fabIntercepted: false,
     autoCatWired: false,
     budgetSubsWired: false,
-    splitRows: [],
   };
 
   function el(id) {
@@ -361,7 +363,7 @@
   }
 
   /* ------------------------------------------------------------------
-   * 2. FAB Quick Action Sheet (Manual, Scan AI, Voice AI, Split Bill)
+   * 2. FAB Quick Action Sheet (Manual, Scan AI, Voice AI, Catat Hutang)
    * ------------------------------------------------------------------ */
   function ensureFabSheet() {
     if (!el('v6-fab-sheet')) {
@@ -392,10 +394,10 @@
               <strong>Suara AI</strong>
               <span>Ucapkan transaksi langsung</span>
             </button>
-            <button type="button" class="v6-fab-opt" data-v6-fab="split">
-              <span class="v6-fab-opt-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
-              <strong>Split Bill</strong>
-              <span>Bagi rata &amp; kirim WA</span>
+            <button type="button" class="v6-fab-opt" data-v6-fab="debt">
+              <span class="v6-fab-opt-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span>
+              <strong>Catat Hutang</strong>
+              <span>PayLater, kartu kredit, KPR</span>
             </button>
           </div>
         </div>
@@ -419,8 +421,8 @@
           } else if (mode === 'voice') {
             if (typeof openTxModal === 'function') openTxModal();
             setTimeout(() => el('btn-tx-voice-ai')?.click(), 180);
-          } else if (mode === 'split') {
-            openSplitBillModal();
+          } else if (mode === 'debt') {
+            openDebtModal();
           }
         });
       });
@@ -444,21 +446,27 @@
    * 3. Dashboard: Safe-to-Spend + Quick-Add 1-Tap Templates
    * ------------------------------------------------------------------ */
   function ensureDashboardCards() {
-    const dash = el('view-dashboard');
-    if (!dash) return;
-    if (!el('v6-sts-card')) {
-      const sts = document.createElement('section');
+    const kasPanel = el('dash-panel-kas') || el('view-dashboard');
+    if (!kasPanel) return;
+    const kpiGrid = kasPanel.querySelector('.kpi-grid');
+    let sts = el('v6-sts-card');
+    if (!sts) {
+      sts = document.createElement('section');
       sts.id = 'v6-sts-card';
       sts.className = 'v6-sts-card';
-      dash.insertBefore(sts, dash.firstChild);
     }
-    if (!el('v6-qt-strip')) {
-      const qt = document.createElement('section');
+    let qt = el('v6-qt-strip');
+    if (!qt) {
+      qt = document.createElement('section');
       qt.id = 'v6-qt-strip';
       qt.className = 'v6-qt-strip';
-      const sts = el('v6-sts-card');
-      if (sts && sts.nextSibling) dash.insertBefore(qt, sts.nextSibling);
-      else dash.appendChild(qt);
+    }
+    if (kpiGrid && kpiGrid.parentNode === kasPanel) {
+      if (sts.previousSibling !== kpiGrid) kasPanel.insertBefore(sts, kpiGrid.nextSibling);
+      if (qt.previousSibling !== sts) kasPanel.insertBefore(qt, sts.nextSibling);
+    } else {
+      if (sts.parentNode !== kasPanel) kasPanel.insertBefore(sts, kasPanel.firstChild);
+      if (qt.previousSibling !== sts) kasPanel.insertBefore(qt, sts.nextSibling);
     }
   }
 
@@ -729,7 +737,6 @@
       <div class="v6-debt-head">
         <h3>Hutang &amp; Cicilan <span class="v6-badge-beta">v6</span></h3>
         <div class="v6-debt-head-actions">
-          <button type="button" class="btn btn-outline v6-btn-sm" id="v6-btn-open-split">+ Split Bill</button>
           <button type="button" class="btn btn-primary v6-btn-sm" id="v6-btn-add-debt">+ Catat Hutang</button>
         </div>
       </div>
@@ -739,7 +746,6 @@
     if (host.parentNode) host.parentNode.insertBefore(card, host.nextSibling);
     else host.appendChild(card);
 
-    el('v6-btn-open-split')?.addEventListener('click', () => openSplitBillModal());
     el('v6-btn-add-debt')?.addEventListener('click', () => openDebtModal());
   }
 
@@ -1031,198 +1037,7 @@
     openModal('modal-v6-debt-pay');
   }
 
-  /* ------------------------------------------------------------------
-   * 5. Split Bill + WhatsApp Tagih Generator (auto-saves to Talangan)
-   * ------------------------------------------------------------------ */
-  function ensureSplitBillModal() {
-    if (el('modal-v6-split-bill')) return;
-    const m = document.createElement('div');
-    m.id = 'modal-v6-split-bill';
-    m.className = 'modal hidden';
-    m.setAttribute('role', 'dialog');
-    m.setAttribute('aria-modal', 'true');
-    m.innerHTML = `
-      <div class="modal-card v6-modal-scroll" style="max-width:520px;width:100%">
-        <div class="modal-header">
-          <h3 style="margin:0">Split Bill &amp; Tagih WA <span class="v6-badge-beta">v6</span></h3>
-          <button type="button" class="icon-btn" id="v6-sb-close" aria-label="Tutup">&times;</button>
-        </div>
-        <div class="stack-form">
-          <div class="field-row">
-            <div class="field"><label for="v6-sb-title">Acara / Tagihan</label><input id="v6-sb-title" type="text" placeholder="Makan Bareng Ramen"/></div>
-            <div class="field"><label for="v6-sb-date">Tanggal</label><input id="v6-sb-date" type="date"/></div>
-          </div>
-          <div class="field-row">
-            <div class="field"><label for="v6-sb-total">Total Tagihan (Rp)</label><input id="v6-sb-total" type="number" min="0" placeholder="200000"/></div>
-            <div class="field"><label for="v6-sb-wallet">Dompet Pembayar</label><select id="v6-sb-wallet"></select></div>
-          </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-            <strong style="font-size:0.84rem">Peserta</strong>
-            <div style="display:flex;gap:6px">
-              <button type="button" class="btn btn-outline v6-btn-sm" id="v6-sb-split-even">Bagi Rata</button>
-              <button type="button" class="btn btn-outline v6-btn-sm" id="v6-sb-add-person">+ Orang</button>
-            </div>
-          </div>
-          <div id="v6-sb-list" class="v6-split-list"></div>
-          <div class="field">
-            <label>Pratinjau Pesan WhatsApp</label>
-            <textarea id="v6-sb-wa" class="v6-wa-preview" readonly></textarea>
-          </div>
-          <div class="btn-row" style="justify-content:flex-end;flex-wrap:wrap">
-            <button type="button" class="btn btn-outline v6-btn-sm" id="v6-sb-copy">Salin Teks</button>
-            <button type="button" class="btn btn-outline v6-btn-sm" id="v6-sb-send-wa">Kirim WA</button>
-            <button type="button" class="btn btn-primary v6-btn-sm" id="v6-sb-save-tal">Simpan ke Talangan</button>
-          </div>
-        </div>
-      </div>
-    `;
-    document.body.appendChild(m);
-    el('v6-sb-close').addEventListener('click', () => closeModal('modal-v6-split-bill'));
-    ['v6-sb-title', 'v6-sb-date', 'v6-sb-total', 'v6-sb-wallet'].forEach((id) => {
-      el(id).addEventListener('input', updateSplitPreview);
-      el(id).addEventListener('change', updateSplitPreview);
-    });
-    el('v6-sb-split-even').addEventListener('click', () => {
-      const total = Math.max(0, Number(el('v6-sb-total').value || 0));
-      const n = Math.max(1, V6_STATE.splitRows.length);
-      const each = Math.round(total / n);
-      V6_STATE.splitRows.forEach((r) => { r.amount = each; });
-      renderSplitRows();
-      updateSplitPreview();
-    });
-    el('v6-sb-add-person').addEventListener('click', () => {
-      V6_STATE.splitRows.push({ name: `Teman ${V6_STATE.splitRows.length}`, amount: 0, paid: false });
-      renderSplitRows();
-      updateSplitPreview();
-    });
-    el('v6-sb-copy').addEventListener('click', async () => {
-      const txt = el('v6-sb-wa').value;
-      try {
-        await navigator.clipboard.writeText(txt);
-        if (typeof showToast === 'function') showToast('Teks tagihan WA disalin!', 'success');
-      } catch {
-        if (typeof showToast === 'function') showToast('Gagal menyalin teks.', 'error');
-      }
-    });
-    el('v6-sb-send-wa').addEventListener('click', () => {
-      const txt = el('v6-sb-wa').value;
-      window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank', 'noopener,noreferrer');
-    });
-    el('v6-sb-save-tal').addEventListener('click', saveSplitBillToTalangan);
-  }
 
-  function openSplitBillModal() {
-    ensureSplitBillModal();
-    el('v6-sb-date').value = todayStr();
-    populateSelectFromSource(el('v6-sb-wallet'), el('tx-wallet'));
-    if (!V6_STATE.splitRows.length) {
-      V6_STATE.splitRows = [
-        { name: 'Saya', amount: 0, paid: true },
-        { name: 'Teman 1', amount: 0, paid: false },
-      ];
-    }
-    renderSplitRows();
-    updateSplitPreview();
-    openModal('modal-v6-split-bill');
-  }
-
-  function renderSplitRows() {
-    const list = el('v6-sb-list');
-    if (!list) return;
-    list.innerHTML = V6_STATE.splitRows.map((r, i) => `
-      <div class="v6-split-row">
-        <input type="text" value="${esc(r.name)}" placeholder="Nama" data-sb-name="${i}"/>
-        <input type="number" min="0" value="${Number(r.amount || 0)}" placeholder="Rp" data-sb-amt="${i}"/>
-        <label class="v6-split-paid"><input type="checkbox" ${r.paid ? 'checked' : ''} data-sb-paid="${i}"/> Lunas</label>
-        <button type="button" class="btn btn-outline v6-btn-sm" data-sb-del="${i}" aria-label="Hapus">&times;</button>
-      </div>
-    `).join('');
-    list.querySelectorAll('[data-sb-name]').forEach((inp) => {
-      inp.addEventListener('input', () => {
-        V6_STATE.splitRows[Number(inp.dataset.sbName)].name = inp.value;
-        updateSplitPreview();
-      });
-    });
-    list.querySelectorAll('[data-sb-amt]').forEach((inp) => {
-      inp.addEventListener('input', () => {
-        V6_STATE.splitRows[Number(inp.dataset.sbAmt)].amount = Math.max(0, Number(inp.value || 0));
-        updateSplitPreview();
-      });
-    });
-    list.querySelectorAll('[data-sb-paid]').forEach((inp) => {
-      inp.addEventListener('change', () => {
-        V6_STATE.splitRows[Number(inp.dataset.sbPaid)].paid = inp.checked;
-        updateSplitPreview();
-      });
-    });
-    list.querySelectorAll('[data-sb-del]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        if (V6_STATE.splitRows.length <= 1) return;
-        V6_STATE.splitRows.splice(Number(btn.dataset.sbDel), 1);
-        renderSplitRows();
-        updateSplitPreview();
-      });
-    });
-  }
-
-  function updateSplitPreview() {
-    const wa = el('v6-sb-wa');
-    if (!wa) return;
-    const title = (el('v6-sb-title').value || 'Split Bill').trim();
-    const date = el('v6-sb-date').value || todayStr();
-    const total = Number(el('v6-sb-total').value || 0);
-    const walletId = el('v6-sb-wallet').value;
-    const wallet = (state?.wallets || []).find((w) => w.id === walletId);
-    const lines = [
-      `Halo guys! Rekap patungan *${title}* (${date})`,
-      total > 0 ? `Total: ${fmtMoney(total)}` : '',
-      '',
-      ...V6_STATE.splitRows.map((r) => `- ${r.name || 'Teman'}: ${fmtMoney(r.amount || 0)}${r.paid ? ' (Lunas)' : ''}`),
-      '',
-      wallet ? `Transfer ke: ${wallet.bank_name || wallet.name}${wallet.account_number ? ` — ${wallet.account_number}` : ''}` : 'Terima kasih!',
-    ].filter((l, idx, arr) => l !== '' || arr[idx - 1] !== '');
-    wa.value = lines.join('\n').trim();
-  }
-
-  async function saveSplitBillToTalangan() {
-    const title = (el('v6-sb-title').value || 'Split Bill').trim();
-    const dateVal = el('v6-sb-date').value || todayStr();
-    const walletId = el('v6-sb-wallet').value || (state?.wallets?.[0]?.id || '');
-    const unpaid = V6_STATE.splitRows.filter((r) => !r.paid && Number(r.amount || 0) > 0);
-    if (!unpaid.length) {
-      if (typeof showToast === 'function') showToast('Tidak ada peserta belum lunas dengan nominal > 0.', 'info');
-      return;
-    }
-    if (!walletId) {
-      if (typeof showToast === 'function') showToast('Pilih dompet pembayar terlebih dahulu.', 'error');
-      return;
-    }
-    try {
-      for (const r of unpaid) {
-        const res = await apiCall('upsertItem', {
-          module: 'transactions',
-          item: {
-            type: 'expense',
-            date: new Date(`${dateVal}T12:00:00`).toISOString(),
-            title: `Split Bill: ${title} (${r.name || 'Teman'})`,
-            amount: Math.round(Number(r.amount || 0)),
-            category: 'Talangan',
-            wallet_id: walletId,
-            target_wallet_id: '',
-            payment_method: 'Transfer',
-            status: 'Pending',
-            notes: `[Teman: ${r.name || 'Teman'}] Split Bill ${title}`,
-          },
-        });
-        if (res?.item) state.transactions.push(res.item);
-      }
-      closeModal('modal-v6-split-bill');
-      if (typeof renderAll === 'function') renderAll();
-      if (typeof showToast === 'function') showToast(`${unpaid.length} catatan talangan dibuat!`, 'success');
-    } catch (err) {
-      if (typeof showToast === 'function') showToast(err?.message || 'Gagal menyimpan talangan.', 'error');
-    }
-  }
 
   /* ------------------------------------------------------------------
    * 6. Auto-Categorisasi & Deteksi Duplikat
@@ -1352,19 +1167,31 @@
     const tabBar = view.querySelector('.subtabs');
     if (!tabBar) return;
 
+    const limBtn = tabBar.querySelector('[data-budget-tab="limit"]');
+    const goalBtn = tabBar.querySelector('[data-budget-tab="goals"]');
+    if (limBtn) {
+      if (!V6_STATE.origBudgetLimitLabel) V6_STATE.origBudgetLimitLabel = limBtn.textContent;
+      limBtn.textContent = 'Anggaran';
+    }
+    if (goalBtn) {
+      if (!V6_STATE.origBudgetGoalsLabel) V6_STATE.origBudgetGoalsLabel = goalBtn.textContent;
+      goalBtn.textContent = 'Tabungan';
+    }
+
     if (!el('v6-budget-tab-subs')) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.id = 'v6-budget-tab-subs';
       btn.className = 'subtab-btn';
       btn.dataset.budgetTab = 'subs';
-      btn.textContent = 'Tagihan & Langganan';
+      btn.textContent = 'Tagihan';
       tabBar.appendChild(btn);
       btn.addEventListener('click', () => {
         if (!isV6Active()) return;
         activateBudgetTab('subs');
       });
     } else {
+      el('v6-budget-tab-subs').textContent = 'Tagihan';
       el('v6-budget-tab-subs').classList.remove('v6-hidden');
     }
 
@@ -1404,9 +1231,18 @@
       }
       panel.appendChild(recPanel);
     }
+
+    const subsActive = el('v6-budget-tab-subs')?.classList.contains('active');
+    panel.classList.toggle('hidden', !subsActive);
   }
 
   function unmountBudgetSubsTab() {
+    const view = el('view-budgets');
+    const limBtn = view?.querySelector('[data-budget-tab="limit"]');
+    const goalBtn = view?.querySelector('[data-budget-tab="goals"]');
+    if (limBtn && V6_STATE.origBudgetLimitLabel) limBtn.textContent = V6_STATE.origBudgetLimitLabel;
+    if (goalBtn && V6_STATE.origBudgetGoalsLabel) goalBtn.textContent = V6_STATE.origBudgetGoalsLabel;
+
     el('v6-budget-tab-subs')?.classList.add('v6-hidden');
     el('budget-panel-subs')?.classList.add('hidden');
 
@@ -1525,6 +1361,17 @@
     if (row) row.classList.toggle('v6-gyro-row-hidden', Boolean(hide));
   }
 
+  function updateFabIcon(v6On) {
+    const fab = el('btn-mobile-fab-tx');
+    if (!fab) return;
+    if (v6On) {
+      if (!V6_STATE.origFabSvg) V6_STATE.origFabSvg = fab.innerHTML;
+      fab.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+    } else if (V6_STATE.origFabSvg) {
+      fab.innerHTML = V6_STATE.origFabSvg;
+    }
+  }
+
   function updateTalanganTabLabel(v6On) {
     const lbl = document.querySelector('#btn-tab-talangan .v3-label');
     if (!lbl) return;
@@ -1543,10 +1390,14 @@
     const hidePeriod = viewName === 'wallets' || viewName === 'budgets' || viewName === 'settings';
     document.body.classList.toggle('v6-hide-period', hidePeriod);
     if (viewName === 'dashboard') {
+      ensureDashboardCards();
       renderSafeToSpend();
       renderQuickTemplates();
     } else if (viewName === 'transactions') {
+      mountBudgetSubsTab();
       renderDebts();
+    } else if (viewName === 'budgets') {
+      mountBudgetSubsTab();
     }
     renderNotifPopover();
     syncAvatarMenu();
@@ -1554,12 +1405,17 @@
 
   window.mmOnV6TxSubtab = function () {
     if (!isV6Active()) return;
+    const subsPanel = el('doc-panel-subs');
+    if (subsPanel && subsPanel.closest('#view-transactions')) {
+      mountBudgetSubsTab();
+    }
     renderDebts();
   };
 
   window.mmRenderV6Beta = function () {
     if (!isV6Active()) return;
     if (!V6_STATE.mounted) window.mmSyncV6Beta(true);
+    ensureDashboardCards();
     renderSafeToSpend();
     renderQuickTemplates();
     renderDebts();
@@ -1579,6 +1435,7 @@
       wireAutoCategorize();
       toggleGyroRowHidden(true);
       updateTalanganTabLabel(true);
+      updateFabIcon(true);
       V6_STATE.mounted = true;
 
       el('v6-topbar-actions')?.classList.remove('v6-hidden');
@@ -1600,6 +1457,7 @@
       unmountSettingsGroups();
       toggleGyroRowHidden(false);
       updateTalanganTabLabel(false);
+      updateFabIcon(false);
     }
   };
 

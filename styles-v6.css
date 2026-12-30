@@ -1,8 +1,74 @@
 /* ==========================================================================
-   E-Management Money — v6.0.0-beta.1 Scoped Stylesheet
+   E-Management Money — v6.0.0-beta.1 Modern Banking Design System
+   Palette: Royal Navy (#22408C) · Coral (#EE5A36) · Ice (#E9F0FC) · White (#FFFFFF)
    STRICT ISOLATION: Every selector MUST start with html.beta-600-active
    so v1–v5 remain completely unaffected.
    ========================================================================== */
+
+/* --- 0. Design Tokens --- */
+html.beta-600-active {
+  --v6-navy: #22408C;
+  --v6-navy-deep: #162447;
+  --v6-coral: #EE5A36;
+  --v6-coral-soft: #FFF0EC;
+  --v6-ice: #E9F0FC;
+  --v6-ice-strong: #C9DCFB;
+  --v6-bg: #F2F6FC;
+  --v6-surface: #FFFFFF;
+  --v6-border: #E2EAF6;
+  --v6-text: #162447;
+  --v6-muted: #6B7A99;
+  --v6-income: #0F9D6E;
+  --v6-shadow: 0 6px 20px rgba(34, 64, 140, 0.06);
+  --v6-shadow-lg: 0 14px 34px rgba(34, 64, 140, 0.14);
+}
+
+html.beta-600-active[data-theme="dark"] {
+  --v6-navy: #1D377A;
+  --v6-navy-deep: #F1F5FF;
+  --v6-coral: #F26A48;
+  --v6-coral-soft: rgba(242, 106, 72, 0.16);
+  --v6-ice: rgba(59, 107, 214, 0.2);
+  --v6-ice-strong: rgba(96, 142, 238, 0.32);
+  --v6-bg: #0E1629;
+  --v6-surface: #162038;
+  --v6-border: rgba(148, 175, 224, 0.18);
+  --v6-text: #F1F5FF;
+  --v6-muted: #94A6C9;
+  --v6-income: #34D399;
+  --v6-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+  --v6-shadow-lg: 0 14px 34px rgba(0, 0, 0, 0.44);
+}
+
+/* Global canvas & clean banking cards */
+html.beta-600-active body,
+html.beta-600-active #app-view,
+html.beta-600-active #app-view > .main-content {
+  background: var(--v6-bg) !important;
+  color: var(--v6-text) !important;
+}
+
+html.beta-600-active .panel {
+  background: var(--v6-surface) !important;
+  border: 1px solid var(--v6-border) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--v6-shadow) !important;
+}
+
+html.beta-600-active .btn-primary {
+  background: var(--v6-navy) !important;
+  border-color: var(--v6-navy) !important;
+  color: #FFFFFF !important;
+  border-radius: 12px !important;
+  box-shadow: 0 6px 16px rgba(34, 64, 140, 0.22) !important;
+}
+
+html.beta-600-active .btn-outline {
+  background: var(--v6-surface) !important;
+  border: 1px solid var(--v6-border) !important;
+  color: var(--v6-navy-deep) !important;
+  border-radius: 12px !important;
+}
 
 /* --- 1. Declutter: Hide removed / duplicate / noisy UI in v6 only --- */
 html.beta-600-active #other-apps-fab,
@@ -15,10 +81,12 @@ html.beta-600-active #v3-quick-tiles,
 html.beta-600-active #ai-finance-panel,
 html.beta-600-active #v3-clown-action-row,
 html.beta-600-active #btn-mobile-more,
+html.beta-600-active .v3-budgets-topbar,
 html.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) [data-view="reports"],
 html.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) [data-view="settings"],
 html.beta-600-active .sidebar-nav [data-view="documents"],
 html.beta-600-active [data-tx-subtab="subs"],
+html.beta-600-active #v3-tx-extra-host #doc-panel-subs,
 html.beta-600-active [data-wallets-tab="market"],
 html.beta-600-active #tx-table-panel #btn-export-excel,
 html.beta-600-active #tx-table-panel #btn-export-pdf,
@@ -41,53 +109,114 @@ html.beta-600-active body.v6-hide-period .v3-date-bar {
 }
 
 @media (max-width: 900px) {
-  html.beta-600-active #btn-quick-tx {
+  html.beta-600-active #btn-quick-tx,
+  html.beta-600-active .topbar .topbar-left,
+  html.beta-600-active .topbar .topbar-right {
     display: none !important;
   }
 }
 
-/* --- 2. Clean 3-Icon Topbar Actions & Avatar Menu --- */
+/* --- 2. Solid Royal Navy Topbar (NO overlap, NO dots, NO popover clipping) --- */
+html.beta-600-active.beta-600-active.beta-600-active #app-view:not(.hidden) > .main-content > .topbar,
+html.beta-600-active.beta-600-active.beta-600-active body.v3-on-dashboard #app-view:not(.hidden) > .main-content > .topbar {
+  display: block !important;
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  z-index: 50 !important;
+  overflow: visible !important;
+  background: var(--v6-navy) !important;
+  color: #FFFFFF !important;
+  margin: 0 -14px 16px !important;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 14px !important;
+  border-radius: 0 0 22px 22px !important;
+  border: none !important;
+  box-shadow: 0 8px 24px rgba(34, 64, 140, 0.22) !important;
+}
+
+@media (min-width: 901px) {
+  html.beta-600-active.beta-600-active.beta-600-active #app-view:not(.hidden) > .main-content > .topbar,
+  html.beta-600-active.beta-600-active.beta-600-active body.v3-on-dashboard #app-view:not(.hidden) > .main-content > .topbar {
+    margin: 0 0 18px !important;
+    padding: 14px 20px !important;
+    border-radius: 18px !important;
+  }
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #app-view:not(.hidden) > .main-content > .topbar::before,
+html.beta-600-active.beta-600-active.beta-600-active #app-view:not(.hidden) > .main-content > .topbar::after {
+  display: none !important;
+  content: none !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active .topbar-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  width: 100% !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active .topbar-title-wrap {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  text-align: left !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active .topbar h2 {
+  color: #FFFFFF !important;
+  font-size: 1.08rem !important;
+  font-weight: 700 !important;
+  margin: 0 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* 3-Icon Topbar Actions */
 html.beta-600-active #v6-topbar-actions {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  flex: 0 0 auto;
   margin-left: auto;
   position: relative;
-  z-index: 40;
+  z-index: 60;
 }
 
 html.beta-600-active .v6-tb-icon {
   position: relative;
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 999px;
-  border: 1px solid var(--border, rgba(148, 163, 184, 0.28));
-  background: var(--surface, rgba(255, 255, 255, 0.85));
-  color: var(--text, #0f172a);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   padding: 0;
-  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+  transition: transform 0.15s ease, background 0.15s ease;
 }
 
 html.beta-600-active .v6-tb-icon:hover {
-  border-color: var(--primary, #2563eb);
+  background: rgba(255, 255, 255, 0.26);
   transform: translateY(-1px);
 }
 
 html.beta-600-active .v6-tb-icon:active {
-  transform: scale(0.95);
+  transform: scale(0.94);
 }
 
 html.beta-600-active .v6-tb-avatar {
   overflow: hidden;
-  font-weight: 700;
+  font-weight: 800;
   font-size: 0.82rem;
-  background: linear-gradient(135deg, var(--primary, #2563eb), #6366f1);
-  color: #fff;
-  border-color: transparent;
+  background: var(--v6-coral);
+  color: #FFFFFF;
+  border: 2px solid rgba(255, 255, 255, 0.72);
 }
 
 html.beta-600-active .v6-tb-avatar img {
@@ -99,19 +228,19 @@ html.beta-600-active .v6-tb-avatar img {
 
 html.beta-600-active .v6-tb-badge {
   position: absolute;
-  top: -3px;
-  right: -3px;
+  top: -4px;
+  right: -4px;
   min-width: 17px;
   height: 17px;
   padding: 0 4px;
   border-radius: 999px;
-  background: var(--expense, #ef4444);
-  color: #fff;
-  font-size: 0.65rem;
-  font-weight: 700;
+  background: var(--v6-coral);
+  color: #FFFFFF;
+  font-size: 0.64rem;
+  font-weight: 800;
   line-height: 17px;
   text-align: center;
-  border: 2px solid var(--surface, #fff);
+  border: 2px solid var(--v6-navy);
 }
 
 html.beta-600-active .v6-popover {
@@ -121,32 +250,33 @@ html.beta-600-active .v6-popover {
   width: 248px;
   max-width: calc(100vw - 24px);
   border-radius: 16px;
-  background: var(--surface, #fff);
-  border: 1px solid var(--border, rgba(148, 163, 184, 0.25));
-  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18);
+  background: var(--v6-surface);
+  border: 1px solid var(--v6-border);
+  box-shadow: var(--v6-shadow-lg);
   padding: 8px;
-  z-index: 1200;
+  z-index: 1400;
   display: flex;
   flex-direction: column;
   gap: 2px;
+  color: var(--v6-text);
 }
 
 html.beta-600-active .v6-popover-head {
   padding: 8px 10px 10px;
-  border-bottom: 1px solid var(--border, rgba(148, 163, 184, 0.2));
+  border-bottom: 1px solid var(--v6-border);
   margin-bottom: 4px;
 }
 
 html.beta-600-active .v6-popover-head strong {
   display: block;
   font-size: 0.88rem;
-  color: var(--text, #0f172a);
+  color: var(--v6-navy-deep);
 }
 
 html.beta-600-active .v6-popover-head span {
   display: block;
   font-size: 0.74rem;
-  color: var(--muted, #64748b);
+  color: var(--v6-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -157,24 +287,23 @@ html.beta-600-active .v6-popover-item {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 10px;
+  padding: 10px;
   border-radius: 10px;
   border: 0;
   background: transparent;
-  color: var(--text, #0f172a);
+  color: var(--v6-text);
   font-size: 0.85rem;
   font-weight: 500;
   text-align: left;
   cursor: pointer;
-  transition: background 0.14s ease;
 }
 
 html.beta-600-active .v6-popover-item:hover {
-  background: rgba(148, 163, 184, 0.14);
+  background: var(--v6-ice);
 }
 
 html.beta-600-active .v6-popover-item.danger {
-  color: var(--expense, #ef4444);
+  color: var(--v6-coral);
 }
 
 html.beta-600-active .v6-notif-list {
@@ -189,26 +318,392 @@ html.beta-600-active .v6-notif-list {
 html.beta-600-active .v6-notif-item {
   padding: 8px 10px;
   border-radius: 10px;
-  background: rgba(148, 163, 184, 0.1);
+  background: var(--v6-ice);
   font-size: 0.78rem;
   line-height: 1.35;
 }
 
 html.beta-600-active .v6-notif-item strong {
   display: block;
-  color: var(--text, #0f172a);
+  color: var(--v6-navy-deep);
   font-size: 0.8rem;
 }
 
 html.beta-600-active .v6-notif-item span {
-  color: var(--muted, #64748b);
+  color: var(--v6-muted);
 }
 
-/* --- 3. Symmetric 5-Slot Mobile Bottom Dock ---
-   Repeated .beta-600-active classes + IDs raise specificity above the
-   older dock rules (html.beta-300-active.beta-400-active …, #id{…!important}). */
+/* --- 3. Dashboard Hero Balance Card & Coral/Ice KPI Pair --- */
+html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+  margin-bottom: 14px !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card.highlight {
+  grid-column: 1 / -1 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  padding: 16px 18px !important;
+  border-radius: 20px !important;
+  background: var(--v6-surface) !important;
+  border: 1px solid var(--v6-border) !important;
+  box-shadow: var(--v6-shadow) !important;
+  color: var(--v6-navy-deep) !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card.highlight .v3-hero-avatar {
+  width: 50px !important;
+  height: 50px !important;
+  border-radius: 999px !important;
+  background: var(--v6-coral) !important;
+  color: #FFFFFF !important;
+  border: 2px solid var(--v6-coral-soft) !important;
+  box-shadow: 0 6px 16px rgba(238, 90, 54, 0.25) !important;
+  font-size: 1.15rem !important;
+  font-weight: 800 !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card.highlight .kpi-label {
+  color: var(--v6-muted) !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card.highlight #kpi-total-balance {
+  color: var(--v6-navy-deep) !important;
+  font-size: clamp(1.38rem, 6vw, 1.85rem) !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card.highlight #kpi-wallet-count {
+  color: var(--v6-muted) !important;
+  font-size: 0.74rem !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card.highlight #btn-toggle-balance {
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 12px !important;
+  background: var(--v6-ice) !important;
+  color: var(--v6-navy) !important;
+  border: 1px solid var(--v6-border) !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card:has(#kpi-income) {
+  padding: 14px 14px !important;
+  border-radius: 18px !important;
+  background: var(--v6-ice) !important;
+  border: 1px solid var(--v6-ice-strong) !important;
+  box-shadow: none !important;
+  color: var(--v6-navy-deep) !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card:has(#kpi-income) .kpi-label,
+html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card:has(#kpi-income) .kpi-sub {
+  color: var(--v6-muted) !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card:has(#kpi-income) #kpi-income {
+  color: var(--v6-navy) !important;
+  font-size: clamp(0.95rem, 4vw, 1.16rem) !important;
+  font-weight: 800 !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active[data-theme="dark"] #dash-panel-kas .kpi-card:has(#kpi-income) #kpi-income {
+  color: #60A5FA !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card:has(#kpi-expense) {
+  padding: 14px 14px !important;
+  border-radius: 18px !important;
+  background: var(--v6-coral) !important;
+  border: 1px solid var(--v6-coral) !important;
+  box-shadow: 0 8px 20px rgba(238, 90, 54, 0.24) !important;
+  color: #FFFFFF !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card:has(#kpi-expense) .kpi-label,
+html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card:has(#kpi-expense) #kpi-expense,
+html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card:has(#kpi-expense) .kpi-sub {
+  color: #FFFFFF !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card:has(#kpi-expense) #kpi-expense {
+  font-size: clamp(0.95rem, 4vw, 1.16rem) !important;
+  font-weight: 800 !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card:has(#kpi-net),
+html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas #kpi-daily-card {
+  display: none !important;
+}
+
+/* Segmented chart tabs on dashboard */
+html.beta-600-active.beta-600-active.beta-600-active #view-dashboard .subtabs,
+html.beta-600-active.beta-600-active.beta-600-active .v3-chart-tabs {
+  background: var(--v6-ice) !important;
+  border: 1px solid var(--v6-border) !important;
+  border-radius: 14px !important;
+  padding: 4px !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active .subtab-btn.active {
+  background: var(--v6-navy) !important;
+  color: #FFFFFF !important;
+  border-radius: 11px !important;
+}
+
+/* --- 4. Safe-to-Spend Hero Card --- */
+html.beta-600-active .v6-sts-card {
+  margin-bottom: 14px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: var(--v6-surface);
+  border: 1px solid var(--v6-border);
+  box-shadow: var(--v6-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+html.beta-600-active .v6-sts-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+html.beta-600-active .v6-sts-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--v6-navy);
+}
+
+html.beta-600-active[data-theme="dark"] .v6-sts-eyebrow {
+  color: #93C5FD;
+}
+
+html.beta-600-active .v6-sts-daily {
+  font-size: clamp(1.3rem, 5vw, 1.7rem);
+  font-weight: 800;
+  color: var(--v6-navy-deep);
+  line-height: 1.15;
+  margin-top: 2px;
+}
+
+html.beta-600-active .v6-sts-daily small {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--v6-muted);
+}
+
+html.beta-600-active .v6-sts-pill {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--v6-ice);
+  border: 1px solid var(--v6-ice-strong);
+  color: var(--v6-navy-deep);
+  white-space: nowrap;
+}
+
+html.beta-600-active .v6-sts-bar {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--v6-ice);
+  overflow: hidden;
+}
+
+html.beta-600-active .v6-sts-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--v6-navy), var(--v6-coral));
+  transition: width 0.35s ease;
+}
+
+html.beta-600-active .v6-sts-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  font-size: 0.74rem;
+  color: var(--v6-muted);
+}
+
+html.beta-600-active .v6-sts-meta b {
+  color: var(--v6-navy-deep);
+  font-weight: 700;
+}
+
+html.beta-600-active .v6-sts-meta .is-neg {
+  color: var(--v6-coral);
+}
+
+/* --- 5. Quick-Add 1-Tap Template Strip --- */
+html.beta-600-active .v6-qt-strip {
+  margin-bottom: 16px;
+}
+
+html.beta-600-active .v6-qt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+html.beta-600-active .v6-qt-head span {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--v6-muted);
+}
+
+html.beta-600-active .v6-qt-manage-btn {
+  border: 0;
+  background: transparent;
+  color: var(--v6-coral);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+
+html.beta-600-active .v6-qt-list {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+
+html.beta-600-active .v6-qt-list::-webkit-scrollbar {
+  display: none;
+}
+
+html.beta-600-active .v6-qt-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--v6-border);
+  background: var(--v6-surface);
+  color: var(--v6-navy-deep);
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(34, 64, 140, 0.05);
+}
+
+html.beta-600-active .v6-qt-chip small {
+  font-weight: 600;
+  color: var(--v6-coral);
+  font-size: 0.73rem;
+}
+
+html.beta-600-active .v6-qt-chip.is-income small {
+  color: var(--v6-income);
+}
+
+html.beta-600-active .v6-qt-chip.is-add {
+  border-style: dashed;
+  border-color: var(--v6-ice-strong);
+  color: var(--v6-navy);
+  background: var(--v6-ice);
+  box-shadow: none;
+}
+
+/* --- 6. Fix Mutasi Tabs & Table Overflow --- */
+html.beta-600-active.beta-600-active.beta-600-active #tx-subtabs {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  background: var(--v6-ice) !important;
+  border: 1px solid var(--v6-border) !important;
+  border-radius: 14px !important;
+  padding: 4px !important;
+  gap: 4px !important;
+  width: 100% !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #tx-subtabs:has(#btn-tab-talangan:not(.hidden)) {
+  grid-template-columns: 0.9fr 1.3fr 0.9fr !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #tx-subtabs .subtab-btn {
+  white-space: nowrap !important;
+  padding: 9px 6px !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  border-radius: 11px !important;
+  text-align: center !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+html.beta-600-active #tx-talangan-history-panel,
+html.beta-600-active #tx-table-panel {
+  overflow: hidden !important;
+}
+
+html.beta-600-active #tx-talangan-history-panel .table-wrap,
+html.beta-600-active #tx-table-panel .table-wrap {
+  width: 100% !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+
+@media (max-width: 700px) {
+  html.beta-600-active #tx-talangan-history-panel .data-table {
+    font-size: 0.75rem !important;
+    min-width: 560px !important;
+  }
+
+  html.beta-600-active #tx-talangan-history-panel .data-table th,
+  html.beta-600-active #tx-talangan-history-panel .data-table td {
+    padding: 8px 6px !important;
+    white-space: nowrap !important;
+  }
+}
+
+/* --- 7. Fix Rencana 3-Tab Single Row --- */
+html.beta-600-active.beta-600-active.beta-600-active #view-budgets .subtabs {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  padding: 4px !important;
+  border-radius: 14px !important;
+  background: var(--v6-ice) !important;
+  border: 1px solid var(--v6-border) !important;
+  width: 100% !important;
+  margin-bottom: 14px !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #view-budgets .subtabs .subtab-btn {
+  white-space: nowrap !important;
+  font-size: 0.8rem !important;
+  font-weight: 600 !important;
+  padding: 9px 6px !important;
+  border-radius: 11px !important;
+  text-align: center !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* --- 8. Banking 5-Slot Mobile Bottom Dock --- */
 @media (max-width: 900px) {
-  /* Shell: v4 pins it to the right as a vertical column — turn it into a full-width bottom bar */
   html.beta-600-active.beta-600-active.beta-600-active .v4-mobile-dock-shell {
     position: fixed !important;
     inset: auto 12px calc(10px + env(safe-area-inset-bottom, 0px)) 12px !important;
@@ -249,20 +744,16 @@ html.beta-600-active .v6-notif-item span {
     align-items: center !important;
     justify-items: stretch !important;
     gap: 0 !important;
-    padding: 6px 6px !important;
-    border-radius: 22px !important;
+    padding: 6px !important;
+    border-radius: 20px !important;
     overflow: visible !important;
     touch-action: auto !important;
     filter: none !important;
-    background: rgba(255, 255, 255, 0.92) !important;
-    border: 1px solid var(--border, rgba(148, 163, 184, 0.28)) !important;
-    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14) !important;
-    backdrop-filter: blur(18px) saturate(140%) !important;
-    -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
-  }
-
-  html.beta-600-active.beta-600-active.beta-600-active[data-theme="dark"] .mobile-bottom-nav:not(.admin-bottom-nav) {
-    background: rgba(23, 27, 46, 0.92) !important;
+    background: var(--v6-surface) !important;
+    border: 1px solid var(--v6-border) !important;
+    box-shadow: 0 -4px 24px rgba(34, 64, 140, 0.1) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
   }
 
   html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav)::before,
@@ -271,7 +762,6 @@ html.beta-600-active .v6-notif-item span {
     content: none !important;
   }
 
-  /* Removed slots */
   html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .dock-liquid-pill,
   html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .dock-glass-highlight,
   html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) #dock-app-version,
@@ -281,7 +771,6 @@ html.beta-600-active .v6-notif-item span {
     display: none !important;
   }
 
-  /* 4 nav buttons: icon on top, label below */
   html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn,
   html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn.active {
     position: relative !important;
@@ -307,15 +796,15 @@ html.beta-600-active .v6-notif-item span {
     border-radius: 14px !important;
     background: transparent !important;
     box-shadow: none !important;
-    color: var(--muted, #64748b) !important;
+    color: var(--v6-muted) !important;
     font-size: 0.66rem !important;
     font-weight: 600 !important;
     line-height: 1.1 !important;
   }
 
   html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn.active {
-    color: var(--primary, #2563eb) !important;
-    background: rgba(37, 99, 235, 0.10) !important;
+    color: var(--v6-coral) !important;
+    background: var(--v6-coral-soft) !important;
   }
 
   html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn svg {
@@ -325,7 +814,6 @@ html.beta-600-active .v6-notif-item span {
     flex-shrink: 0 !important;
   }
 
-  /* Show exactly one label per button */
   html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn > span:not(.nav-count-badge) {
     display: none !important;
   }
@@ -340,7 +828,7 @@ html.beta-600-active .v6-notif-item span {
     text-overflow: ellipsis !important;
     white-space: nowrap !important;
     font-size: 0.66rem !important;
-    font-weight: 600 !important;
+    font-weight: 700 !important;
   }
 
   html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .nav-count-badge:not(.hidden) {
@@ -349,7 +837,6 @@ html.beta-600-active .v6-notif-item span {
     right: calc(50% - 20px) !important;
   }
 
-  /* Slot order: Beranda, Mutasi, +, Dompet, Rencana */
   html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn[data-view="dashboard"] { order: 1 !important; }
   html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn[data-view="transactions"] { order: 2 !important; }
   html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) #btn-mobile-fab-tx { order: 3 !important; }
@@ -359,7 +846,6 @@ html.beta-600-active .v6-notif-item span {
     display: flex !important;
   }
 
-  /* Center + button */
   html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) #btn-mobile-fab-tx {
     position: relative !important;
     justify-self: center !important;
@@ -375,10 +861,10 @@ html.beta-600-active .v6-notif-item span {
     padding: 0 !important;
     transform: none !important;
     border-radius: 999px !important;
-    border: 4px solid var(--bg, #f1f5f9) !important;
-    background: linear-gradient(135deg, var(--primary, #2563eb), #4f46e5) !important;
-    color: #fff !important;
-    box-shadow: 0 10px 22px rgba(37, 99, 235, 0.36) !important;
+    border: 4px solid var(--v6-bg) !important;
+    background: var(--v6-coral) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 10px 22px rgba(238, 90, 54, 0.36) !important;
   }
 
   html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) #btn-mobile-fab-tx::before,
@@ -389,19 +875,18 @@ html.beta-600-active .v6-notif-item span {
 
   html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) #btn-mobile-fab-tx svg {
     display: block !important;
-    width: 22px !important;
-    height: 22px !important;
-    color: #fff !important;
+    width: 24px !important;
+    height: 24px !important;
+    color: #FFFFFF !important;
   }
 
-  /* Keep page content clear of the fixed bar */
   html.beta-600-active.beta-600-active.beta-600-active .main-content,
   html.beta-600-active.beta-600-active.beta-600-active main {
-    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
 
-/* --- 4. FAB Quick Action Sheet --- */
+/* --- 9. FAB Quick Action Sheet --- */
 html.beta-600-active #v6-fab-sheet {
   position: fixed;
   inset: 0;
@@ -409,7 +894,7 @@ html.beta-600-active #v6-fab-sheet {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(15, 23, 42, 0.45);
+  background: rgba(22, 36, 71, 0.48);
   backdrop-filter: blur(4px);
   padding: 16px;
   padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
@@ -419,9 +904,9 @@ html.beta-600-active .v6-fab-sheet-card {
   width: 100%;
   max-width: 440px;
   border-radius: 22px;
-  background: var(--surface, #fff);
-  border: 1px solid var(--border, rgba(148, 163, 184, 0.25));
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+  background: var(--v6-surface);
+  border: 1px solid var(--v6-border);
+  box-shadow: var(--v6-shadow-lg);
   padding: 16px;
 }
 
@@ -434,7 +919,7 @@ html.beta-600-active .v6-fab-sheet-head {
 
 html.beta-600-active .v6-fab-sheet-head strong {
   font-size: 0.98rem;
-  color: var(--text, #0f172a);
+  color: var(--v6-navy-deep);
 }
 
 html.beta-600-active .v6-fab-grid {
@@ -450,25 +935,23 @@ html.beta-600-active .v6-fab-opt {
   gap: 8px;
   padding: 14px;
   border-radius: 16px;
-  border: 1px solid var(--border, rgba(148, 163, 184, 0.25));
-  background: rgba(148, 163, 184, 0.08);
-  color: var(--text, #0f172a);
+  border: 1px solid var(--v6-border);
+  background: var(--v6-ice);
+  color: var(--v6-navy-deep);
   cursor: pointer;
   text-align: left;
-  transition: transform 0.14s ease, border-color 0.14s ease;
 }
 
 html.beta-600-active .v6-fab-opt:hover {
-  border-color: var(--primary, #2563eb);
-  transform: translateY(-1px);
+  border-color: var(--v6-navy);
 }
 
 html.beta-600-active .v6-fab-opt-icon {
   width: 36px;
   height: 36px;
   border-radius: 11px;
-  background: rgba(37, 99, 235, 0.12);
-  color: var(--primary, #2563eb);
+  background: var(--v6-navy);
+  color: #FFFFFF;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -481,184 +964,18 @@ html.beta-600-active .v6-fab-opt strong {
 
 html.beta-600-active .v6-fab-opt span {
   font-size: 0.72rem;
-  color: var(--muted, #64748b);
+  color: var(--v6-muted);
   line-height: 1.25;
 }
 
-/* --- 5. Safe-to-Spend Hero Card --- */
-html.beta-600-active .v6-sts-card {
-  margin-bottom: 14px;
-  padding: 16px 18px;
-  border-radius: 20px;
-  background: linear-gradient(135deg, rgba(37, 99, 235, 0.11), rgba(16, 185, 129, 0.08));
-  border: 1px solid rgba(37, 99, 235, 0.22);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-html.beta-600-active .v6-sts-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-html.beta-600-active .v6-sts-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--primary, #2563eb);
-}
-
-html.beta-600-active .v6-sts-daily {
-  font-size: clamp(1.35rem, 5vw, 1.85rem);
-  font-weight: 800;
-  color: var(--text, #0f172a);
-  line-height: 1.15;
-  margin-top: 2px;
-}
-
-html.beta-600-active .v6-sts-daily small {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--muted, #64748b);
-}
-
-html.beta-600-active .v6-sts-pill {
-  font-size: 0.73rem;
-  font-weight: 600;
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: var(--surface, rgba(255, 255, 255, 0.78));
-  border: 1px solid var(--border, rgba(148, 163, 184, 0.26));
-  color: var(--text, #0f172a);
-  white-space: nowrap;
-}
-
-html.beta-600-active .v6-sts-bar {
-  width: 100%;
-  height: 7px;
-  border-radius: 999px;
-  background: rgba(148, 163, 184, 0.22);
-  overflow: hidden;
-}
-
-html.beta-600-active .v6-sts-bar > span {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--income, #10b981), var(--primary, #2563eb));
-  transition: width 0.35s ease;
-}
-
-html.beta-600-active .v6-sts-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-  font-size: 0.75rem;
-  color: var(--muted, #64748b);
-}
-
-html.beta-600-active .v6-sts-meta b {
-  color: var(--text, #0f172a);
-  font-weight: 600;
-}
-
-html.beta-600-active .v6-sts-meta .is-neg {
-  color: var(--expense, #ef4444);
-}
-
-/* --- 6. Quick-Add 1-Tap Template Strip --- */
-html.beta-600-active .v6-qt-strip {
-  margin-bottom: 16px;
-}
-
-html.beta-600-active .v6-qt-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-
-html.beta-600-active .v6-qt-head span {
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--muted, #64748b);
-  letter-spacing: 0.02em;
-}
-
-html.beta-600-active .v6-qt-manage-btn {
-  border: 0;
-  background: transparent;
-  color: var(--primary, #2563eb);
-  font-size: 0.76rem;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 2px 6px;
-}
-
-html.beta-600-active .v6-qt-list {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-  scrollbar-width: none;
-}
-
-html.beta-600-active .v6-qt-list::-webkit-scrollbar {
-  display: none;
-}
-
-html.beta-600-active .v6-qt-chip {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--border, rgba(148, 163, 184, 0.28));
-  background: var(--surface, #fff);
-  color: var(--text, #0f172a);
-  cursor: pointer;
-  font-size: 0.8rem;
-  font-weight: 600;
-  transition: transform 0.14s ease, border-color 0.14s ease;
-}
-
-html.beta-600-active .v6-qt-chip:hover {
-  border-color: var(--primary, #2563eb);
-  transform: translateY(-1px);
-}
-
-html.beta-600-active .v6-qt-chip small {
-  font-weight: 500;
-  color: var(--muted, #64748b);
-  font-size: 0.74rem;
-}
-
-html.beta-600-active .v6-qt-chip.is-income small {
-  color: var(--income, #10b981);
-}
-
-html.beta-600-active .v6-qt-chip.is-add {
-  border-style: dashed;
-  color: var(--primary, #2563eb);
-  background: transparent;
-}
-
-/* --- 7. Tracker Hutang & Cicilan + Net Worth Bar --- */
+/* --- 10. Tracker Hutang & Cicilan + Net Worth Bar --- */
 html.beta-600-active .v6-debt-card {
   margin-top: 16px;
   padding: 16px;
   border-radius: 18px;
-  background: var(--surface, #fff);
-  border: 1px solid var(--border, rgba(148, 163, 184, 0.24));
+  background: var(--v6-surface);
+  border: 1px solid var(--v6-border);
+  box-shadow: var(--v6-shadow);
 }
 
 html.beta-600-active .v6-debt-head {
@@ -673,6 +990,7 @@ html.beta-600-active .v6-debt-head {
 html.beta-600-active .v6-debt-head h3 {
   margin: 0;
   font-size: 1rem;
+  color: var(--v6-navy-deep);
 }
 
 html.beta-600-active .v6-debt-head-actions {
@@ -697,27 +1015,31 @@ html.beta-600-active .v6-networth-bar {
 html.beta-600-active .v6-nw-stat {
   padding: 10px 12px;
   border-radius: 12px;
-  background: rgba(148, 163, 184, 0.09);
+  background: var(--v6-ice);
 }
 
 html.beta-600-active .v6-nw-stat span {
   display: block;
   font-size: 0.7rem;
-  color: var(--muted, #64748b);
+  color: var(--v6-muted);
   margin-bottom: 2px;
 }
 
 html.beta-600-active .v6-nw-stat strong {
   font-size: 0.92rem;
-  color: var(--text, #0f172a);
+  color: var(--v6-navy-deep);
+}
+
+html.beta-600-active .v6-nw-stat.is-debt {
+  background: var(--v6-coral-soft);
 }
 
 html.beta-600-active .v6-nw-stat.is-debt strong {
-  color: var(--expense, #ef4444);
+  color: var(--v6-coral);
 }
 
 html.beta-600-active .v6-nw-stat.is-net strong {
-  color: var(--primary, #2563eb);
+  color: var(--v6-navy);
 }
 
 html.beta-600-active .v6-debt-list {
@@ -729,8 +1051,8 @@ html.beta-600-active .v6-debt-list {
 html.beta-600-active .v6-debt-item {
   padding: 12px 14px;
   border-radius: 14px;
-  border: 1px solid var(--border, rgba(148, 163, 184, 0.22));
-  background: rgba(148, 163, 184, 0.04);
+  border: 1px solid var(--v6-border);
+  background: var(--v6-bg);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -750,33 +1072,33 @@ html.beta-600-active .v6-debt-row {
 html.beta-600-active .v6-debt-title {
   font-weight: 700;
   font-size: 0.9rem;
-  color: var(--text, #0f172a);
+  color: var(--v6-navy-deep);
 }
 
 html.beta-600-active .v6-debt-sub {
   font-size: 0.74rem;
-  color: var(--muted, #64748b);
+  color: var(--v6-muted);
   margin-top: 2px;
 }
 
 html.beta-600-active .v6-debt-amt {
   text-align: right;
-  font-weight: 700;
+  font-weight: 800;
   font-size: 0.9rem;
-  color: var(--expense, #ef4444);
+  color: var(--v6-coral);
 }
 
 html.beta-600-active .v6-debt-amt small {
   display: block;
   font-size: 0.71rem;
   font-weight: 500;
-  color: var(--muted, #64748b);
+  color: var(--v6-muted);
 }
 
 html.beta-600-active .v6-debt-prog {
   height: 6px;
   border-radius: 999px;
-  background: rgba(148, 163, 184, 0.22);
+  background: var(--v6-ice-strong);
   overflow: hidden;
 }
 
@@ -784,7 +1106,7 @@ html.beta-600-active .v6-debt-prog > span {
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: var(--primary, #2563eb);
+  background: var(--v6-navy);
 }
 
 html.beta-600-active .v6-debt-actions {
@@ -800,58 +1122,7 @@ html.beta-600-active .v6-debt-btns {
   gap: 6px;
 }
 
-/* --- 8. Split Bill Modal --- */
-html.beta-600-active .v6-split-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 6px;
-}
-
-html.beta-600-active .v6-split-row {
-  display: grid;
-  grid-template-columns: 1fr 120px auto auto;
-  gap: 6px;
-  align-items: center;
-}
-
-@media (max-width: 480px) {
-  html.beta-600-active .v6-split-row {
-    grid-template-columns: 1fr 100px auto;
-  }
-}
-
-html.beta-600-active .v6-split-row input[type="text"],
-html.beta-600-active .v6-split-row input[type="number"] {
-  min-height: 36px;
-  padding: 6px 10px;
-  font-size: 0.82rem;
-}
-
-html.beta-600-active .v6-split-paid {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.72rem;
-  color: var(--muted, #64748b);
-  white-space: nowrap;
-}
-
-html.beta-600-active .v6-wa-preview {
-  width: 100%;
-  min-height: 92px;
-  padding: 10px;
-  border-radius: 12px;
-  border: 1px dashed var(--border, rgba(148, 163, 184, 0.35));
-  background: rgba(16, 185, 129, 0.06);
-  color: var(--text, #0f172a);
-  font-size: 0.76rem;
-  line-height: 1.4;
-  white-space: pre-wrap;
-  font-family: inherit;
-}
-
-/* --- 9. Auto-Categorize Subtle Badge --- */
+/* --- 11. Auto-Categorize Subtle Badge --- */
 html.beta-600-active .v6-autocat-badge {
   display: inline-flex;
   align-items: center;
@@ -859,14 +1130,14 @@ html.beta-600-active .v6-autocat-badge {
   margin-left: 6px;
   padding: 1px 7px;
   border-radius: 999px;
-  background: rgba(37, 99, 235, 0.12);
-  color: var(--primary, #2563eb);
+  background: var(--v6-ice);
+  color: var(--v6-navy);
   font-size: 0.66rem;
   font-weight: 700;
   vertical-align: middle;
 }
 
-/* --- 10. Settings 4-Group Accordion --- */
+/* --- 12. Settings 4-Group Accordion --- */
 html.beta-600-active #v6-settings-groups {
   display: flex;
   flex-direction: column;
@@ -876,8 +1147,9 @@ html.beta-600-active #v6-settings-groups {
 
 html.beta-600-active .v6-settings-group {
   border-radius: 18px;
-  border: 1px solid var(--border, rgba(148, 163, 184, 0.25));
-  background: var(--surface, #fff);
+  border: 1px solid var(--v6-border);
+  background: var(--v6-surface);
+  box-shadow: var(--v6-shadow);
   overflow: hidden;
 }
 
@@ -899,13 +1171,13 @@ html.beta-600-active .v6-settings-group-head::-webkit-details-marker {
 html.beta-600-active .v6-settings-group-head strong {
   display: block;
   font-size: 0.94rem;
-  color: var(--text, #0f172a);
+  color: var(--v6-navy-deep);
 }
 
 html.beta-600-active .v6-settings-group-head span {
   display: block;
   font-size: 0.74rem;
-  color: var(--muted, #64748b);
+  color: var(--v6-muted);
   margin-top: 2px;
 }
 
@@ -923,7 +1195,7 @@ html.beta-600-active .v6-settings-group-body > .panel {
 
 html.beta-600-active .v6-settings-chevron {
   transition: transform 0.2s ease;
-  color: var(--muted, #64748b);
+  color: var(--v6-navy);
   flex-shrink: 0;
 }
 
@@ -931,7 +1203,7 @@ html.beta-600-active .v6-settings-group[open] .v6-settings-chevron {
   transform: rotate(180deg);
 }
 
-/* --- 11. Template Manager List --- */
+/* --- 13. Template Manager List & Misc --- */
 html.beta-600-active .v6-tpl-mgr-list {
   display: flex;
   flex-direction: column;
@@ -948,12 +1220,11 @@ html.beta-600-active .v6-tpl-mgr-row {
   gap: 10px;
   padding: 9px 12px;
   border-radius: 12px;
-  border: 1px solid var(--border, rgba(148, 163, 184, 0.22));
-  background: rgba(148, 163, 184, 0.06);
+  border: 1px solid var(--v6-border);
+  background: var(--v6-bg);
   font-size: 0.82rem;
 }
 
-/* --- 12. Rencana 3rd Tab Panel Spacing --- */
 html.beta-600-active #budget-panel-subs {
   display: flex;
   flex-direction: column;
@@ -973,8 +1244,8 @@ html.beta-600-active #v6-debt-empty {
   padding: 18px 12px;
   text-align: center;
   font-size: 0.82rem;
-  color: var(--muted, #64748b);
-  border: 1px dashed var(--border, rgba(148, 163, 184, 0.3));
+  color: var(--v6-muted);
+  border: 1px dashed var(--v6-ice-strong);
   border-radius: 12px;
 }
 
@@ -993,8 +1264,8 @@ html.beta-600-active .v6-badge-beta {
   font-size: 0.62rem;
   font-weight: 800;
   letter-spacing: 0.03em;
-  background: rgba(99, 102, 241, 0.16);
-  color: #6366f1;
+  background: var(--v6-coral-soft);
+  color: var(--v6-coral);
 }
 
 html.beta-600-active .v6-modal-scroll {
