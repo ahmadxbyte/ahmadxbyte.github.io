@@ -4,8 +4,8 @@
  * serta Mode Demo Lokal (localStorage) otomatis bila URL API belum diisi.
  */
 
-const APP_VERSION = '1.0.0';
-const BETA_APP_VERSION = '1.0.0';
+const APP_VERSION = '5.0.0';
+const BETA_APP_VERSION = '5.0.0';
 
 // --- Origin Lock & Encrypted API Config ---
 const SEALED_API_HOST = 'CAt0+XVs3/PKcCgXHkW9E+g38tHdgSxrS2fkQiGRvmVPDC/ITTCJv9tqADInQ/1C9Azv+PLBIkBjPv9BLdGIfhQvU/FeBMGxyWk+Bxd2pT3LIfvu6P8HQmExwRMLh4FhBRhYzUwQg5PoPD8GC1I=';
@@ -9498,19 +9498,13 @@ function getEffectiveAppVersion() {
       return '2.0.0';
     }
     let best = APP_VERSION;
-    let installedStable = localStorage.getItem('mm_installed_version') || '';
-    if (installedStable === '3.0.1') {
-      installedStable = '3.0.0';
-      try { localStorage.setItem('mm_installed_version', '3.0.0'); } catch {}
-    }
+    const installedStable = localStorage.getItem('mm_installed_version') || '';
     if (installedStable && compareSemver(installedStable, best) > 0) {
       best = installedStable;
     }
     if (isBetaOptIn()) {
       const installedBeta = localStorage.getItem('mm_installed_beta_version') || '';
-      if (installedBeta && compareSemver(installedBeta, '4.0.0-beta.1') >= 0 && compareSemver(installedBeta, '6.0.0-beta.1') < 0) {
-        try { localStorage.removeItem('mm_installed_beta_version'); } catch {}
-      } else if (installedBeta && compareSemver(installedBeta, best) > 0) {
+      if (installedBeta && compareSemver(installedBeta, best) > 0) {
         best = installedBeta;
       }
     }
@@ -9519,45 +9513,16 @@ function getEffectiveAppVersion() {
   return APP_VERSION;
 }
 
-function isV101Active() {
-  return compareSemver(getEffectiveAppVersion(), '1.0.1') >= 0;
-}
-
-function isBeta102Active() {
-  return compareSemver(getEffectiveAppVersion(), '1.0.2-beta.1') >= 0;
-}
-
-function isBeta102b2Active() {
-  return compareSemver(getEffectiveAppVersion(), '1.0.2-beta.2') >= 0;
-}
-
-function isBeta103Active() {
-  return compareSemver(getEffectiveAppVersion(), '1.0.3-beta.1') >= 0;
-}
-
-function isBeta103b2Active() {
-  return compareSemver(getEffectiveAppVersion(), '1.0.3-beta.2') >= 0;
-}
-
-function isBeta200Active() {
-  return compareSemver(getEffectiveAppVersion(), '2.0.0-beta.1') >= 0;
-}
-
-function isBeta202Active() {
-  return compareSemver(getEffectiveAppVersion(), '2.0.0-beta.2') >= 0;
-}
-
-function isBeta300Active() {
-  return compareSemver(getEffectiveAppVersion(), '3.0.0-beta.1') >= 0;
-}
-
-function isBeta400Active() {
-  return compareSemver(getEffectiveAppVersion(), '4.0.0-beta.1') >= 0;
-}
-
-function isBeta500Active() {
-  return compareSemver(getEffectiveAppVersion(), '5.0.0-beta.1') >= 0;
-}
+function isV101Active() { return true; }
+function isBeta102Active() { return true; }
+function isBeta102b2Active() { return true; }
+function isBeta103Active() { return true; }
+function isBeta103b2Active() { return true; }
+function isBeta200Active() { return true; }
+function isBeta202Active() { return true; }
+function isBeta300Active() { return true; }
+function isBeta400Active() { return true; }
+function isBeta500Active() { return true; }
 
 function isBeta600Active() {
   return compareSemver(getEffectiveAppVersion(), '6.0.0-beta.1') >= 0;
