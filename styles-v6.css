@@ -116,7 +116,7 @@ html.beta-600-active body.v6-hide-period .v3-date-bar {
   }
 }
 
-/* --- 2. Solid Royal Navy Topbar (NO overlap, NO dots, NO popover clipping) --- */
+/* --- 2. Clean Flat Minimalist Header (NO heavy blue block, NO overlap) --- */
 html.beta-600-active.beta-600-active.beta-600-active #app-view:not(.hidden) > .main-content > .topbar,
 html.beta-600-active.beta-600-active.beta-600-active body.v3-on-dashboard #app-view:not(.hidden) > .main-content > .topbar {
   display: block !important;
@@ -126,21 +126,22 @@ html.beta-600-active.beta-600-active.beta-600-active body.v3-on-dashboard #app-v
   right: auto !important;
   z-index: 50 !important;
   overflow: visible !important;
-  background: var(--v6-navy) !important;
-  color: #FFFFFF !important;
-  margin: 0 -14px 16px !important;
-  padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 14px !important;
-  border-radius: 0 0 22px 22px !important;
+  background: var(--v6-bg) !important;
+  color: var(--v6-navy-deep) !important;
+  margin: 0 -14px 12px !important;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 12px !important;
+  border-radius: 0 !important;
   border: none !important;
-  box-shadow: 0 8px 24px rgba(34, 64, 140, 0.22) !important;
+  border-bottom: 1px solid var(--v6-border) !important;
+  box-shadow: none !important;
 }
 
 @media (min-width: 901px) {
   html.beta-600-active.beta-600-active.beta-600-active #app-view:not(.hidden) > .main-content > .topbar,
   html.beta-600-active.beta-600-active.beta-600-active body.v3-on-dashboard #app-view:not(.hidden) > .main-content > .topbar {
-    margin: 0 0 18px !important;
-    padding: 14px 20px !important;
-    border-radius: 18px !important;
+    margin: 0 0 16px !important;
+    padding: 8px 4px 14px !important;
+    border-radius: 0 !important;
   }
 }
 
@@ -165,9 +166,10 @@ html.beta-600-active.beta-600-active.beta-600-active .topbar-title-wrap {
 }
 
 html.beta-600-active.beta-600-active.beta-600-active .topbar h2 {
-  color: #FFFFFF !important;
-  font-size: 1.08rem !important;
-  font-weight: 700 !important;
+  color: var(--v6-navy-deep) !important;
+  font-size: 1.24rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em !important;
   margin: 0 !important;
   white-space: nowrap !important;
   overflow: hidden !important;
@@ -187,22 +189,23 @@ html.beta-600-active #v6-topbar-actions {
 
 html.beta-600-active .v6-tb-icon {
   position: relative;
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: rgba(255, 255, 255, 0.16);
-  color: #FFFFFF;
+  border: 1px solid var(--v6-border);
+  background: var(--v6-surface);
+  color: var(--v6-navy-deep);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   padding: 0;
-  transition: transform 0.15s ease, background 0.15s ease;
+  box-shadow: 0 2px 8px rgba(22, 36, 71, 0.06);
+  transition: transform 0.15s ease, border-color 0.15s ease;
 }
 
 html.beta-600-active .v6-tb-icon:hover {
-  background: rgba(255, 255, 255, 0.26);
+  border-color: var(--v6-navy);
   transform: translateY(-1px);
 }
 
@@ -213,10 +216,11 @@ html.beta-600-active .v6-tb-icon:active {
 html.beta-600-active .v6-tb-avatar {
   overflow: hidden;
   font-weight: 800;
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   background: var(--v6-coral);
   color: #FFFFFF;
-  border: 2px solid rgba(255, 255, 255, 0.72);
+  border: 2px solid var(--v6-surface);
+  box-shadow: 0 4px 12px rgba(238, 90, 54, 0.28);
 }
 
 html.beta-600-active .v6-tb-avatar img {
@@ -240,7 +244,7 @@ html.beta-600-active .v6-tb-badge {
   font-weight: 800;
   line-height: 17px;
   text-align: center;
-  border: 2px solid var(--v6-navy);
+  border: 2px solid var(--v6-surface);
 }
 
 html.beta-600-active .v6-popover {
@@ -333,64 +337,315 @@ html.beta-600-active .v6-notif-item span {
   color: var(--v6-muted);
 }
 
-/* --- 3. Dashboard Hero Balance Card & Coral/Ice KPI Pair --- */
+/* --- 3. Dashboard Single-Column Flow + Pocket Wallet Card (Image 3) --- */
+html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas:not(.hidden) {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 14px !important;
+  width: 100% !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas > *,
+html.beta-600-active.beta-600-active.beta-600-active #v6-dash-pocket,
+html.beta-600-active.beta-600-active.beta-600-active #v6-sts-card,
+html.beta-600-active.beta-600-active.beta-600-active #v6-qt-strip,
+html.beta-600-active.beta-600-active.beta-600-active #v3-dash-chart-grid {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  grid-column: auto !important;
+}
+
 html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-grid {
   display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   gap: 12px !important;
+  width: 100% !important;
+  margin: 0 !important;
+}
+
+/* Hide legacy hero card — replaced by stitched Pocket Wallet card */
+html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card.highlight {
+  display: none !important;
+}
+
+/* Fix Wallets 2-tab bar (removes empty 3rd slot) & hide legacy cards */
+html.beta-600-active.beta-600-active.beta-600-active #wallets-subtabs {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  padding: 4px !important;
+  border-radius: 14px !important;
+  background: var(--v6-ice) !important;
+  border: 1px solid var(--v6-border) !important;
+  width: 100% !important;
   margin-bottom: 14px !important;
 }
 
-html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card.highlight {
-  grid-column: 1 / -1 !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 14px !important;
-  padding: 16px 18px !important;
-  border-radius: 20px !important;
-  background: var(--v6-surface) !important;
-  border: 1px solid var(--v6-border) !important;
-  box-shadow: var(--v6-shadow) !important;
-  color: var(--v6-navy-deep) !important;
+html.beta-600-active.beta-600-active.beta-600-active #wallets-subtabs .subtab-btn {
+  white-space: nowrap !important;
+  font-size: 0.84rem !important;
+  font-weight: 700 !important;
+  padding: 9px 10px !important;
+  border-radius: 11px !important;
+  text-align: center !important;
 }
 
-html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card.highlight .v3-hero-avatar {
-  width: 50px !important;
-  height: 50px !important;
-  border-radius: 999px !important;
-  background: var(--v6-coral) !important;
-  color: #FFFFFF !important;
-  border: 2px solid var(--v6-coral-soft) !important;
-  box-shadow: 0 6px 16px rgba(238, 90, 54, 0.25) !important;
-  font-size: 1.15rem !important;
-  font-weight: 800 !important;
+html.beta-600-active.beta-600-active.beta-600-active #wallets-panel-list > .toolbar,
+html.beta-600-active.beta-600-active.beta-600-active #wallets-grid .v5-wallet-carousel,
+html.beta-600-active.beta-600-active.beta-600-active #wallets-grid .v5-wallet-dots,
+html.beta-600-active.beta-600-active.beta-600-active #wallets-grid .atm-stack,
+html.beta-600-active.beta-600-active.beta-600-active #wallets-grid .v5-wallet-topbar {
+  display: none !important;
 }
 
-html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card.highlight .kpi-label {
-  color: var(--v6-muted) !important;
-  font-size: 0.78rem !important;
-  font-weight: 600 !important;
+/* Stitched Forest-Green Leather Pocket Wallet (Matches Image 3) */
+html.beta-600-active .v6-pocket-wrap {
+  width: 100%;
+  max-width: 390px;
+  margin: 22px auto 6px;
 }
 
-html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card.highlight #kpi-total-balance {
-  color: var(--v6-navy-deep) !important;
-  font-size: clamp(1.38rem, 6vw, 1.85rem) !important;
-  font-weight: 800 !important;
-  line-height: 1.2 !important;
+html.beta-600-active .v6-pocket-back {
+  position: relative;
+  background: linear-gradient(180deg, #273F20 0%, #1E3118 100%);
+  border-radius: 26px 26px 46px 46px;
+  padding: 16px 14px 0;
+  box-shadow: 0 18px 34px rgba(20, 38, 16, 0.22), 0 4px 10px rgba(0, 0, 0, 0.12);
 }
 
-html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card.highlight #kpi-wallet-count {
-  color: var(--v6-muted) !important;
-  font-size: 0.74rem !important;
+html.beta-600-active .v6-pocket-cards {
+  display: flex;
+  flex-direction: column;
+  padding: 0 6px;
+  margin-top: -28px;
 }
 
-html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card.highlight #btn-toggle-balance {
-  width: 38px !important;
-  height: 38px !important;
-  border-radius: 12px !important;
-  background: var(--v6-ice) !important;
-  color: var(--v6-navy) !important;
-  border: 1px solid var(--v6-border) !important;
+html.beta-600-active .v6-pocket-card {
+  position: relative;
+  width: 100%;
+  border: 0;
+  border-radius: 18px 18px 10px 10px;
+  padding: 13px 16px 26px;
+  margin-top: -16px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.72), 0 -4px 12px rgba(0, 0, 0, 0.12);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+html.beta-600-active .v6-pocket-card:first-child {
+  margin-top: 0;
+}
+
+html.beta-600-active .v6-pocket-card:hover,
+html.beta-600-active .v6-pocket-card.is-selected {
+  transform: translateY(-6px);
+  box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.85), 0 -6px 18px rgba(0, 0, 0, 0.2);
+}
+
+html.beta-600-active .v6-pc-left {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+html.beta-600-active .v6-pc-name {
+  font-size: 1.02rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html.beta-600-active .v6-pc-bank {
+  font-size: 0.68rem;
+  font-weight: 600;
+  opacity: 0.78;
+  margin-top: 1px;
+}
+
+html.beta-600-active .v6-pc-bal {
+  font-size: 0.88rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  opacity: 0.82;
+}
+
+html.beta-600-active .v6-pc-0 {
+  background: linear-gradient(180deg, #B5BAFC 0%, #8E95F5 48%, #7C84EC 100%);
+  color: #FFFFFF;
+}
+html.beta-600-active .v6-pc-0 .v6-pc-bal { color: #363C74; }
+
+html.beta-600-active .v6-pc-1 {
+  background: linear-gradient(180deg, #B4ED88 0%, #8FE063 48%, #78CE4B 100%);
+  color: #132F0E;
+}
+html.beta-600-active .v6-pc-1 .v6-pc-bal { color: #345A2C; }
+
+html.beta-600-active .v6-pc-2 {
+  background: linear-gradient(180deg, #F8F9FB 0%, #E7E9EE 55%, #D9DCE4 100%);
+  color: #1463B8;
+}
+html.beta-600-active .v6-pc-2 .v6-pc-bal { color: #566070; }
+
+html.beta-600-active .v6-pc-3 {
+  background: linear-gradient(180deg, #FBC2B0 0%, #F39679 52%, #EA7D5C 100%);
+  color: #46170C;
+}
+html.beta-600-active .v6-pc-3 .v6-pc-bal { color: #632415; }
+
+html.beta-600-active .v6-pc-4 {
+  background: linear-gradient(180deg, #B3DEFD 0%, #7CC4F8 52%, #59AFF1 100%);
+  color: #0D3055;
+}
+html.beta-600-active .v6-pc-4 .v6-pc-bal { color: #1C4B7A; }
+
+/* Foreground Stitched Leather Flap */
+html.beta-600-active .v6-pocket-flap {
+  position: relative;
+  margin: -18px -14px 0;
+  z-index: 5;
+}
+
+html.beta-600-active .v6-pocket-notch {
+  display: block;
+  width: 100%;
+  height: 22px;
+  margin-bottom: -1px;
+  filter: drop-shadow(0 -3px 6px rgba(0, 0, 0, 0.22));
+}
+
+html.beta-600-active .v6-pocket-flap-inner {
+  position: relative;
+  background: #1B2D15;
+  border-radius: 0 0 46px 46px;
+  padding: 22px 20px 26px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+html.beta-600-active .v6-pocket-flap-inner::before {
+  content: "";
+  position: absolute;
+  inset: 0 9px 9px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.14);
+  border-top: none;
+  border-radius: 0 0 38px 38px;
+  pointer-events: none;
+}
+
+html.beta-600-active .v6-pocket-total {
+  font-size: clamp(1.55rem, 7vw, 2.05rem);
+  font-weight: 800;
+  color: #F4F7F2;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+html.beta-600-active .v6-pocket-sub {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #7D9573;
+  margin-bottom: 4px;
+}
+
+html.beta-600-active .v6-pocket-pill {
+  border: 1px solid rgba(134, 180, 100, 0.45);
+  background: rgba(134, 180, 100, 0.18);
+  color: #C7E8AE;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  margin-bottom: 6px;
+}
+
+html.beta-600-active .v6-pocket-pill.is-normal {
+  border-color: rgba(253, 224, 71, 0.45);
+  background: rgba(253, 224, 71, 0.16);
+  color: #FEF08A;
+}
+
+html.beta-600-active .v6-pocket-pill.is-boros {
+  border-color: rgba(248, 113, 113, 0.5);
+  background: rgba(248, 113, 113, 0.18);
+  color: #FECACA;
+}
+
+html.beta-600-active .v6-pocket-eye-btn {
+  width: 44px;
+  height: 36px;
+  border: 0;
+  background: transparent;
+  color: #86B464;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  margin-top: 2px;
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+html.beta-600-active .v6-pocket-eye-btn:hover {
+  color: #A5D680;
+  transform: scale(1.08);
+}
+
+/* Action bar below Pocket Wallet on Wallets view */
+html.beta-600-active .v6-pocket-bar {
+  margin: 14px auto 16px;
+  max-width: 390px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--v6-surface);
+  border: 1px solid var(--v6-border);
+  box-shadow: var(--v6-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+html.beta-600-active .v6-pb-info {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+html.beta-600-active .v6-pb-info strong {
+  font-size: 0.92rem;
+  color: var(--v6-navy-deep);
+}
+
+html.beta-600-active .v6-pb-info span {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--v6-muted);
+}
+
+html.beta-600-active .v6-pb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+html.beta-600-active .v6-pb-actions .is-danger {
+  color: var(--v6-coral) !important;
+  border-color: rgba(238, 90, 54, 0.35) !important;
 }
 
 html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card:has(#kpi-income) {

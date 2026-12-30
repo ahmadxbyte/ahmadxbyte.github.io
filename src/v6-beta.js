@@ -445,10 +445,84 @@
   /* ------------------------------------------------------------------
    * 3. Dashboard: Safe-to-Spend + Quick-Add 1-Tap Templates
    * ------------------------------------------------------------------ */
+  /* ------------------------------------------------------------------
+   * 3. Stitched Leather Pocket Wallet Card (Beranda & Aset/Dompet)
+   * ------------------------------------------------------------------ */
+  const POCKET_EYE_OPEN = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12s4-7 10.5-7 10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const POCKET_EYE_CLOSED = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.5 0-10.5-7-10.5-7a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 5c6.5 0 10.5 7 10.5 7a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+
+  function buildPocketWalletHtml(wallets, balances, opts = {}) {
+    const list = Array.isArray(wallets) ? wallets : [];
+    const maxShow = opts.maxCards > 0 ? opts.maxCards : list.length;
+    const shown = list.slice(0, maxShow);
+    const total = list.reduce((s, w) => s + Number(balances[w.id] || 0), 0);
+    const selectedId = opts.selectedId || '';
+    const isHidden = Boolean(state?.hideBalance);
+
+    const cardsHtml = shown.length
+      ? shown.map((w, idx) => {
+          const bal = Number(balances[w.id] || 0);
+          const selCls = selectedId && w.id === selectedId ? 'is-selected' : '';
+          const bankTag = w.bank_name && String(w.bank_name).toLowerCase() !== String(w.name || '').toLowerCase()
+            ? `<small class="v6-pc-bank">${esc(w.bank_name)}</small>`
+            : '';
+          return `<button type="button" class="v6-pocket-card v6-pc-${idx % 5} ${selCls}" data-v6-pocket-wallet="${esc(w.id)}">
+            <span class="v6-pc-left"><span class="v6-pc-name">${esc(w.name || 'Dompet')}</span>${bankTag}</span>
+            <span class="v6-pc-bal mono">${fmtBal(bal)}</span>
+          </button>`;
+        }).join('')
+      : `<div class="v6-pocket-card v6-pc-0">
+          <span class="v6-pc-left"><span class="v6-pc-name">Belum ada dompet</span></span>
+          <span class="v6-pc-bal mono">${fmtBal(0)}</span>
+        </div>`;
+
+    const extraCount = list.length > maxShow ? list.length - maxShow : 0;
+    const subLabel = extraCount > 0
+      ? `Total Saldo · +${extraCount} dompet lainnya`
+      : 'Total Saldo';
+
+    let pillHtml = '';
+    if (opts.showHematPill) {
+      const srcPill = el('v3-daily-ai-pill');
+      const pillText = (el('v3-daily-ai-label')?.textContent || 'Hemat').trim();
+      const cls = srcPill?.classList.contains('status-boros')
+        ? 'is-boros'
+        : (srcPill?.classList.contains('status-normal') ? 'is-normal' : 'is-hemat');
+      pillHtml = `<button type="button" class="v6-pocket-pill ${cls}" data-v6-pocket-ai="1">${esc(pillText)}</button>`;
+    }
+
+    return `
+      <div class="v6-pocket-wrap">
+        <div class="v6-pocket-back">
+          <div class="v6-pocket-cards">${cardsHtml}</div>
+          <div class="v6-pocket-flap">
+            <svg class="v6-pocket-notch" viewBox="0 0 340 24" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0,24 L0,16 Q0,8 10,8 L84,8 Q98,8 106,3 Q112,0 120,0 L220,0 Q228,0 234,3 Q242,8 256,8 L330,8 Q340,8 340,16 L340,24 Z" fill="#1B2D15"/>
+            </svg>
+            <div class="v6-pocket-flap-inner">
+              <div class="v6-pocket-total mono">${fmtBal(total)}</div>
+              <div class="v6-pocket-sub">${esc(subLabel)}</div>
+              ${pillHtml}
+              <button type="button" class="v6-pocket-eye-btn" data-v6-pocket-eye="1" aria-label="Sembunyikan / Tampilkan Saldo" title="Sembunyikan / Tampilkan Saldo">
+                ${isHidden ? POCKET_EYE_CLOSED : POCKET_EYE_OPEN}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function ensureDashboardCards() {
     const kasPanel = el('dash-panel-kas') || el('view-dashboard');
     if (!kasPanel) return;
     const kpiGrid = kasPanel.querySelector('.kpi-grid');
+    let pocket = el('v6-dash-pocket');
+    if (!pocket) {
+      pocket = document.createElement('section');
+      pocket.id = 'v6-dash-pocket';
+      pocket.className = 'v6-dash-pocket';
+    }
     let sts = el('v6-sts-card');
     if (!sts) {
       sts = document.createElement('section');
@@ -462,12 +536,144 @@
       qt.className = 'v6-qt-strip';
     }
     if (kpiGrid && kpiGrid.parentNode === kasPanel) {
+      if (pocket.nextSibling !== kpiGrid) kasPanel.insertBefore(pocket, kpiGrid);
       if (sts.previousSibling !== kpiGrid) kasPanel.insertBefore(sts, kpiGrid.nextSibling);
       if (qt.previousSibling !== sts) kasPanel.insertBefore(qt, sts.nextSibling);
     } else {
-      if (sts.parentNode !== kasPanel) kasPanel.insertBefore(sts, kasPanel.firstChild);
+      if (pocket.parentNode !== kasPanel) kasPanel.insertBefore(pocket, kasPanel.firstChild);
+      if (sts.previousSibling !== pocket) kasPanel.insertBefore(sts, pocket.nextSibling);
       if (qt.previousSibling !== sts) kasPanel.insertBefore(qt, sts.nextSibling);
     }
+  }
+
+  function renderDashPocket() {
+    const host = el('v6-dash-pocket');
+    if (!host || !isV6Active()) return;
+    const wallets = Array.isArray(state?.wallets) ? state.wallets : [];
+    const balances = getWalletBalancesSafe();
+    host.innerHTML = buildPocketWalletHtml(wallets, balances, {
+      maxCards: 4,
+      showHematPill: true,
+    });
+    host.querySelector('[data-v6-pocket-eye]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      el('btn-toggle-balance')?.click();
+      setTimeout(() => {
+        if (isV6Active()) {
+          renderDashPocket();
+          renderWalletsPocket();
+        }
+      }, 40);
+    });
+    host.querySelector('[data-v6-pocket-ai]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      el('v3-daily-ai-pill')?.click();
+    });
+    host.querySelectorAll('[data-v6-pocket-wallet]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.v6PocketWallet;
+        if (id && typeof state === 'object') state.v5SelectedWalletId = id;
+        switchView('wallets');
+        if (typeof renderWallets === 'function') renderWallets();
+        renderWalletsPocket();
+      });
+    });
+  }
+
+  function ensureWalletsPocket() {
+    const panel = el('wallets-panel-list');
+    const grid = el('wallets-grid');
+    if (!panel || !grid) return;
+    let host = el('v6-wallets-pocket');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'v6-wallets-pocket';
+      host.className = 'v6-wallets-pocket';
+      panel.insertBefore(host, grid);
+    }
+  }
+
+  function renderWalletsPocket() {
+    ensureWalletsPocket();
+    const host = el('v6-wallets-pocket');
+    if (!host || !isV6Active()) return;
+    const wallets = Array.isArray(state?.wallets) ? state.wallets : [];
+    const balances = getWalletBalancesSafe();
+    const primaryId = localStorage.getItem('mm_v5_primary_wallet') || (wallets[0]?.id || '');
+    if (!state.v5SelectedWalletId || !wallets.some((w) => w.id === state.v5SelectedWalletId)) {
+      state.v5SelectedWalletId = primaryId;
+    }
+    const selId = state.v5SelectedWalletId || '';
+    const selWallet = wallets.find((w) => w.id === selId) || wallets[0] || null;
+    const isPrimary = selWallet && selWallet.id === primaryId;
+
+    const barHtml = selWallet
+      ? `<div class="v6-pocket-bar">
+          <div class="v6-pb-info">
+            <strong>${esc(selWallet.name)}${isPrimary ? ' ★' : ''}</strong>
+            <span class="mono">${fmtBal(balances[selWallet.id] || 0)}</span>
+          </div>
+          <div class="v6-pb-actions">
+            <button type="button" class="btn btn-outline v6-btn-sm" id="v6-wb-primary">${isPrimary ? 'Utama' : 'Set Utama'}</button>
+            <button type="button" class="btn btn-outline v6-btn-sm" id="v6-wb-edit">Edit</button>
+            <button type="button" class="btn btn-outline v6-btn-sm is-danger" id="v6-wb-del">Hapus</button>
+            <button type="button" class="btn btn-primary v6-btn-sm" id="v6-wb-add">+ Dompet</button>
+          </div>
+        </div>`
+      : `<div class="v6-pocket-bar">
+          <div class="v6-pb-info"><strong>Belum ada dompet</strong><span>Tambahkan rekening atau kas tunai pertama</span></div>
+          <div class="v6-pb-actions">
+            <button type="button" class="btn btn-primary v6-btn-sm" id="v6-wb-add">+ Dompet</button>
+          </div>
+        </div>`;
+
+    host.innerHTML = buildPocketWalletHtml(wallets, balances, {
+      selectedId: selId,
+      showHematPill: false,
+    }) + barHtml;
+
+    host.querySelector('[data-v6-pocket-eye]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      el('btn-toggle-balance')?.click();
+      setTimeout(() => {
+        if (isV6Active()) {
+          renderWalletsPocket();
+          renderDashPocket();
+        }
+      }, 40);
+    });
+    host.querySelectorAll('[data-v6-pocket-wallet]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.v6PocketWallet;
+        if (!id) return;
+        state.v5SelectedWalletId = id;
+        const hiddenSlide = document.querySelector(`#wallets-grid [data-v5-select-wallet="${CSS.escape(id)}"]`);
+        if (hiddenSlide) hiddenSlide.click();
+        else if (typeof renderWallets === 'function') renderWallets();
+        renderWalletsPocket();
+      });
+    });
+    el('v6-wb-primary')?.addEventListener('click', () => {
+      if (!selWallet) return;
+      const src = document.querySelector(`#wallets-grid [data-v5-primary-wallet="${CSS.escape(selWallet.id)}"]`);
+      if (src) src.click();
+      else {
+        localStorage.setItem('mm_v5_primary_wallet', selWallet.id);
+        if (typeof renderWallets === 'function') renderWallets();
+      }
+      setTimeout(renderWalletsPocket, 30);
+    });
+    el('v6-wb-edit')?.addEventListener('click', () => {
+      if (!selWallet) return;
+      document.querySelector(`#wallets-grid [data-edit-wallet="${CSS.escape(selWallet.id)}"]`)?.click();
+    });
+    el('v6-wb-del')?.addEventListener('click', () => {
+      if (!selWallet) return;
+      document.querySelector(`#wallets-grid [data-del-wallet="${CSS.escape(selWallet.id)}"]`)?.click();
+    });
+    el('v6-wb-add')?.addEventListener('click', () => {
+      el('btn-add-wallet')?.click();
+    });
   }
 
   function renderSafeToSpend() {
@@ -1391,8 +1597,12 @@
     document.body.classList.toggle('v6-hide-period', hidePeriod);
     if (viewName === 'dashboard') {
       ensureDashboardCards();
+      renderDashPocket();
       renderSafeToSpend();
       renderQuickTemplates();
+    } else if (viewName === 'wallets') {
+      ensureWalletsPocket();
+      renderWalletsPocket();
     } else if (viewName === 'transactions') {
       mountBudgetSubsTab();
       renderDebts();
@@ -1416,6 +1626,8 @@
     if (!isV6Active()) return;
     if (!V6_STATE.mounted) window.mmSyncV6Beta(true);
     ensureDashboardCards();
+    renderDashPocket();
+    renderWalletsPocket();
     renderSafeToSpend();
     renderQuickTemplates();
     renderDebts();
@@ -1429,6 +1641,7 @@
       ensureTopbarActions();
       ensureFabSheet();
       ensureDashboardCards();
+      ensureWalletsPocket();
       ensureDebtPanel();
       mountBudgetSubsTab();
       mountSettingsGroups();
@@ -1439,6 +1652,8 @@
       V6_STATE.mounted = true;
 
       el('v6-topbar-actions')?.classList.remove('v6-hidden');
+      el('v6-dash-pocket')?.classList.remove('v6-hidden');
+      el('v6-wallets-pocket')?.classList.remove('v6-hidden');
       el('v6-sts-card')?.classList.remove('v6-hidden');
       el('v6-qt-strip')?.classList.remove('v6-hidden');
 
@@ -1449,6 +1664,8 @@
       document.body.classList.remove('v6-hide-period');
       el('v6-topbar-actions')?.classList.add('v6-hidden');
       el('v6-fab-sheet')?.classList.add('v6-hidden');
+      el('v6-dash-pocket')?.classList.add('v6-hidden');
+      el('v6-wallets-pocket')?.classList.add('v6-hidden');
       el('v6-sts-card')?.classList.add('v6-hidden');
       el('v6-qt-strip')?.classList.add('v6-hidden');
       el('v6-debt-panel')?.classList.add('v6-hidden');
