@@ -1450,6 +1450,12 @@
       updateFabIcon(true);
       V6_STATE.mounted = true;
 
+      const loaderIcon = document.querySelector('#modal-loading .v3-loader-icon');
+      if (loaderIcon && !loaderIcon.dataset.v6Cash) {
+        loaderIcon.dataset.v6Cash = '1';
+        loaderIcon.innerHTML = '<svg viewBox="0 0 64 64" width="36" height="36" aria-hidden="true"><path d="M16 18 C8 18 4 22 4 28 L4 36 C4 30 8 26 16 26 Z" fill="#FDBA74"/><path d="M4 28 C4 36 10 40 20 40 L25 40 L25 48 L18 48 C8 48 4 42 4 36 Z" fill="#FFFFFF"/><circle cx="12" cy="37" r="4.5" fill="#EA580C"/><text x="12" y="39.2" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="6.5" fill="#FFFFFF">$</text><text x="27" y="45" font-family="system-ui,sans-serif" font-weight="900" font-size="22" letter-spacing="-0.8" fill="#FFFFFF">ash</text></svg>';
+      }
+
       if (typeof applyV3AccentColor === 'function') {
         applyV3AccentColor('#ea580c');
       }
