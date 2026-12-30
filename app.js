@@ -14456,8 +14456,9 @@ async function toggleTxVoiceRecording_(btn, parseTextFn, applyParsedFn) {
 function applyV3AccentColor(hexInput) {
   const root = document.documentElement;
   if (!root || typeof isBeta300Active !== 'function' || !isBeta300Active()) return;
-  const raw = String(hexInput || localStorage.getItem('mm_v3_accent_color') || '#1e3a8a').trim();
-  const hex = /^#[0-9a-f]{6}$/i.test(raw) ? raw.toLowerCase() : '#1e3a8a';
+  const defaultHex = (typeof isBeta600Active === 'function' && isBeta600Active()) ? '#ea580c' : '#1e3a8a';
+  const raw = String(hexInput || localStorage.getItem('mm_v3_accent_color') || defaultHex).trim();
+  const hex = /^#[0-9a-f]{6}$/i.test(raw) ? raw.toLowerCase() : defaultHex;
   const r = parseInt(hex.slice(1, 3), 16);
   const g = parseInt(hex.slice(3, 5), 16);
   const b = parseInt(hex.slice(5, 7), 16);
@@ -15498,7 +15499,8 @@ function bindV3Events_() {
       sw.classList.toggle('active', String(sw.dataset.v3Color || '').toLowerCase() === norm);
     });
   };
-  syncV3ColorSwatches(localStorage.getItem('mm_v3_accent_color') || '#1e3a8a');
+  const defaultAccent = (typeof isBeta600Active === 'function' && isBeta600Active()) ? '#ea580c' : '#1e3a8a';
+  syncV3ColorSwatches(localStorage.getItem('mm_v3_accent_color') || defaultAccent);
   if (typeof applyV3AccentColor === 'function') applyV3AccentColor();
   document.querySelectorAll('#v3-color-presets [data-v3-color]').forEach((sw) => {
     sw.addEventListener('click', () => {
