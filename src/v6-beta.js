@@ -1339,6 +1339,58 @@
           body.appendChild(n);
         }
       });
+      if (def.title === 'Aplikasi & Notifikasi' && !el('v6-webpush-card')) {
+        const wpCard = document.createElement('article');
+        wpCard.id = 'v6-webpush-card';
+        wpCard.className = 'panel';
+        wpCard.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <div>
+              <strong style="font-size:0.94rem">Notifikasi Web Push</strong>
+              <div id="v6-wp-status" class="muted" style="font-size:0.76rem;margin-top:2px"></div>
+            </div>
+            <button type="button" id="v6-btn-webpush" class="btn btn-primary v6-btn-sm">Izinkan</button>
+          </div>
+        `;
+        body.insertBefore(wpCard, body.firstChild);
+        const syncWpUi = () => {
+          const st = el('v6-wp-status');
+          const btn = el('v6-btn-webpush');
+          if (!st || !btn) return;
+          const granted = ('Notification' in window) && Notification.permission === 'granted' && localStorage.getItem('mm_perm_notif') !== 'disabled';
+          st.textContent = granted ? 'Aktif (Web Push siap)' : 'Belum aktif';
+          btn.textContent = granted ? 'Nonaktifkan' : 'Izinkan';
+        };
+        syncWpUi();
+        el('v6-btn-webpush').addEventListener('click', async () => {
+          if (!('Notification' in window)) {
+            if (typeof showToast === 'function') showToast('Browser tidak mendukung notifikasi.', 'error');
+            return;
+          }
+          const currentlyOn = Notification.permission === 'granted' && localStorage.getItem('mm_perm_notif') !== 'disabled';
+          if (currentlyOn) {
+            localStorage.setItem('mm_perm_notif', 'disabled');
+            if (typeof unsubscribeWebPush === 'function' && typeof swReg !== 'undefined') {
+              unsubscribeWebPush(swReg).catch(() => {});
+            }
+            syncWpUi();
+            if (typeof showToast === 'function') showToast('Notifikasi Web Push dinonaktifkan.', 'info');
+            return;
+          }
+          const perm = await Notification.requestPermission();
+          localStorage.setItem('mm_perm_notif', perm);
+          if (perm === 'granted') {
+            if (typeof initServiceWorkerNotifications === 'function') await initServiceWorkerNotifications();
+            if (typeof subscribeWebPush === 'function' && typeof swReg !== 'undefined') {
+              await subscribeWebPush(swReg).catch(() => {});
+            }
+            if (typeof showToast === 'function') showToast('Notifikasi Web Push aktif!', 'success');
+          } else {
+            if (typeof showToast === 'function') showToast('Izin notifikasi ditolak browser.', 'error');
+          }
+          syncWpUi();
+        });
+      }
       if (body.children.length > 0) wrap.appendChild(det);
     });
 
