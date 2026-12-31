@@ -309,14 +309,23 @@ function showToast(message, type = 'info', options = {}) {
 function confirmAction(title, text) {
   return new Promise((resolve) => {
     const modal = $('modal-confirm');
+    const loadModal = $('modal-loading');
+    const wasLoading = Boolean(loadModal && !loadModal.classList.contains('hidden'));
+    if (wasLoading) {
+      loadModal.classList.add('hidden');
+    }
     $('confirm-title').textContent = title || 'Konfirmasi';
     $('confirm-message').textContent = text || '';
+    modal.style.zIndex = '3200';
     modal.classList.remove('hidden');
 
     const cleanup = (result) => {
       modal.classList.add('hidden');
       $('btn-confirm-ok').onclick = null;
       $('btn-confirm-cancel').onclick = null;
+      if (wasLoading && result && loadModal) {
+        loadModal.classList.remove('hidden');
+      }
       resolve(result);
     };
 

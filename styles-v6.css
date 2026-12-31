@@ -2329,3 +2329,9 @@ html.beta-600-active .v6-notif-read-btn {
   font-weight: 700;
   cursor: pointer;
 }
+
+/* Ensure confirm & notify dialogs always appear above #modal-loading (z-index: 2600) */
+html.beta-600-active #modal-confirm,
+html.beta-600-active #modal-notify {
+  z-index: 3200 !important;
+}
