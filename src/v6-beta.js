@@ -354,8 +354,8 @@
     const famSrc = el('btn-v4-mobile-family');
     const famItem = el('v6-av-family');
     if (famItem) {
-      const famOk = Boolean(famSrc) && getComputedStyle(famSrc).display !== 'none' || (famSrc && !famSrc.hidden && typeof getTierRank === 'function' && getTierRank() >= 4);
-      famItem.classList.toggle('v6-hidden', !famOk);
+      const hasFamilyTier = typeof getTierRank === 'function' ? getTierRank() >= 4 : Boolean(famSrc && !famSrc.hidden);
+      famItem.classList.toggle('v6-hidden', !hasFamilyTier);
       famItem.textContent = state?.v4Mode === 'family' ? 'Kembali ke Mode Pribadi' : 'Mode Family';
     }
     if (nameEl) nameEl.textContent = u.name || 'Pengguna';
