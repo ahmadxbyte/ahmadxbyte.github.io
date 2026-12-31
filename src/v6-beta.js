@@ -108,12 +108,15 @@
 
   function getMonthStartDaySafe() {
     try {
+      const selVal = parseInt(el('set-month-start-day')?.value || '', 10);
+      if (selVal >= 1 && selVal <= 31) return selVal;
+      const raw = parseInt(localStorage.getItem('mm_month_start_day') || '', 10);
+      if (raw >= 1 && raw <= 31) return raw;
       if (typeof getMonthStartDay_ === 'function') {
         const v = parseInt(getMonthStartDay_(), 10);
         if (v >= 1 && v <= 31) return v;
       }
-      const raw = parseInt(localStorage.getItem('mm_month_start_day') || '1', 10);
-      return raw >= 1 && raw <= 31 ? raw : 1;
+      return 1;
     } catch {
       return 1;
     }
@@ -144,7 +147,10 @@
     if (!w) return false;
     const t = String(w.type || '').toLowerCase();
     const n = String(w.name || '').toLowerCase();
-    return t === 'investment' || t === 'investasi' || t === 'rdpu' || /\brdpu\b|reksadana|saham/.test(n);
+    const b = String(w.bank_name || '').toLowerCase();
+    const hay = `${t} ${n} ${b}`;
+    return t === 'investment' || t === 'investasi' || t === 'rdpu'
+      || /\brdpu\b|reksadana|reksa\s*dana|saham|investasi|bibit|obligasi|deposito/.test(hay);
   }
 
   function getTotalDebtRemaining() {
@@ -504,7 +510,8 @@
     const list = Array.isArray(wallets) ? wallets : [];
     const maxShow = opts.maxCards > 0 ? opts.maxCards : list.length;
     const shown = list.slice(0, maxShow);
-    const total = list.reduce((s, w) => s + Number(balances[w.id] || 0), 0);
+    const cashList = list.filter((w) => !isInvestmentWallet(w));
+    const total = cashList.reduce((s, w) => s + Number(balances[w.id] || 0), 0);
     const selectedId = opts.selectedId || '';
     const isHidden = Boolean(state?.hideBalance);
 
@@ -591,8 +598,9 @@
     const kpiEl = el('kpi-total-balance');
     if (kpiEl) {
       const wallets = Array.isArray(state?.wallets) ? state.wallets : [];
+      const cashWallets = wallets.filter((w) => !isInvestmentWallet(w));
       const balances = getWalletBalancesSafe();
-      const total = wallets.reduce((s, w) => s + Number(balances[w.id] || 0), 0);
+      const total = cashWallets.reduce((s, w) => s + Number(balances[w.id] || 0), 0);
       const realKpi = fmtBalReal(total);
       kpiEl.setAttribute('data-v6-real', realKpi);
       animateDigitsPerChar(kpiEl, realKpi, hideNow);
@@ -628,8 +636,9 @@
     const host = el('v6-dash-pocket');
     if (!host || !isV6Active()) return;
     const wallets = Array.isArray(state?.wallets) ? state.wallets : [];
+    const cashWallets = wallets.filter((w) => !isInvestmentWallet(w));
     const balances = getWalletBalancesSafe();
-    const total = wallets.reduce((s, w) => s + Number(balances[w.id] || 0), 0);
+    const total = cashWallets.reduce((s, w) => s + Number(balances[w.id] || 0), 0);
     const isHidden = Boolean(state?.hideBalance);
 
     const srcPill = el('v3-daily-ai-pill');
@@ -641,7 +650,7 @@
     host.innerHTML = `
       <div class="v6-dash-balance-card">
         <div class="v6-dbc-top">
-          <span class="v6-dbc-label">Total Saldo (${wallets.length} Dompet)</span>
+          <span class="v6-dbc-label">Total Saldo (${cashWallets.length} Dompet)</span>
           <button type="button" class="v6-pocket-pill ${pillCls}" data-v6-pocket-ai="1">${esc(pillText)}</button>
         </div>
         <div class="v6-dbc-row">
@@ -769,6 +778,8 @@
     const safeTotal = Math.max(0, liquid - obligations);
     const tKey = todayStr();
     const curMonth = tKey.slice(0, 7);
+    const startDay = getMonthStartDaySafe();
+    const cycle = typeof getCycleRangeForDate_ === 'function' ? getCycleRangeForDate_(tKey) : null;
     const txs = Array.isArray(state?.transactions) ? state.transactions : [];
     let monthExpense = 0;
     let todayExpense = 0;
@@ -777,16 +788,25 @@
       if (!tx || tx.type !== 'expense') continue;
       const dKey = typeof toLocalDateKey === 'function' ? toLocalDateKey(tx.date) : String(tx.date || '').slice(0, 10);
       const amt = Number(tx.amount || 0);
-      if (dKey.slice(0, 7) === curMonth) monthExpense += amt;
+      const inCycle = cycle ? (dKey >= cycle.startKey && dKey <= cycle.endKey) : (dKey.slice(0, 7) === curMonth);
+      if (inCycle) monthExpense += amt;
       if (dKey === tKey) todayExpense += amt;
     }
     const budgets = Array.isArray(state?.budgets) ? state.budgets : [];
     const monthlyBudget = budgets
       .filter((b) => !b.month || b.month === curMonth)
       .reduce((s, b) => s + Number(b.limit_amount || 0), 0);
-    const nowDay = new Date().getDate();
-    const startDay = getMonthStartDaySafe();
-    const daysElapsed = Math.max(1, nowDay >= startDay ? (nowDay - startDay + 1) : (31 - daysLeft));
+    let daysElapsed = 1;
+    if (cycle && cycle.startKey) {
+      const sp = cycle.startKey.split('-').map(Number);
+      const tp = tKey.split('-').map(Number);
+      const startDate = new Date(sp[0], (sp[1] || 1) - 1, sp[2] || 1);
+      const todayDate = new Date(tp[0], (tp[1] || 1) - 1, tp[2] || 1);
+      daysElapsed = Math.max(1, Math.round((todayDate - startDate) / 86400000) + 1);
+    } else {
+      const nowDay = new Date().getDate();
+      daysElapsed = Math.max(1, nowDay >= startDay ? (nowDay - startDay + 1) : (31 - daysLeft));
+    }
     const avgDaily = monthExpense > 0 ? Math.round(monthExpense / daysElapsed) : 0;
     const prudentCap = Math.floor(safeTotal / Math.max(daysLeft, 30));
 
@@ -813,12 +833,13 @@
       prudentCap,
       obligations,
       daysLeft,
+      startDay,
       liquid,
     };
   }
 
   function getAiStsCacheKey(m) {
-    return `${todayStr()}|${Math.round(m.safeTotal / 1000)}|${Math.round(m.monthExpense / 1000)}|${Math.round(m.obligations / 1000)}|${Math.round(m.monthlyBudget / 1000)}`;
+    return `${todayStr()}|d${m.startDay || 1}|${Math.round(m.safeTotal / 1000)}|${Math.round(m.monthExpense / 1000)}|${Math.round(m.obligations / 1000)}|${Math.round(m.monthlyBudget / 1000)}`;
   }
 
   function readAiStsCache(key) {
@@ -1670,6 +1691,8 @@
   /* ------------------------------------------------------------------
    * 9. Public Lifecycle Hooks (called by app.js)
    * ------------------------------------------------------------------ */
+  V6_STATE.lastRenderRev = -1;
+
   window.mmOnV6ViewChange = function (viewName) {
     if (!isV6Active()) {
       document.body.classList.remove('v6-hide-period');
@@ -1677,16 +1700,18 @@
     }
     const hidePeriod = viewName === 'wallets' || viewName === 'budgets' || viewName === 'settings';
     document.body.classList.toggle('v6-hide-period', hidePeriod);
+    const curRev = state?._mutRev || 0;
+    const dirty = V6_STATE.lastRenderRev !== curRev;
     if (viewName === 'dashboard') {
       ensureDashboardCards();
-      renderDashPocket();
-      renderSafeToSpend();
+      if (dirty || !el('v6-dash-pocket')?.children.length) renderDashPocket();
+      if (dirty || !el('v6-sts-card')?.children.length) renderSafeToSpend();
     } else if (viewName === 'wallets') {
       ensureWalletsPocket();
-      renderWalletsPocket();
+      if (dirty || !el('v6-wallets-pocket')?.children.length) renderWalletsPocket();
     } else if (viewName === 'transactions') {
       mountBudgetSubsTab();
-      renderDebts();
+      if (dirty || !el('v6-debt-list')?.children.length) renderDebts();
     } else if (viewName === 'budgets') {
       mountBudgetSubsTab();
     }
@@ -1704,6 +1729,7 @@
   window.mmRenderV6Beta = function () {
     if (!isV6Active()) return;
     if (!V6_STATE.mounted) window.mmSyncV6Beta(true);
+    V6_STATE.lastRenderRev = state?._mutRev || 0;
     ensureDashboardCards();
     renderDashPocket();
     renderWalletsPocket();

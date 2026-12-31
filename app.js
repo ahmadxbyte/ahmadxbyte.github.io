@@ -2482,6 +2482,7 @@ function safeRender_(fn, label) {
 }
 
 function renderAll() {
+  state._mutRev = (state._mutRev || 0) + 1;
   safeRender_(updateModeIndicators, 'updateModeIndicators');
   safeRender_(populateWalletSelects, 'populateWalletSelects');
   safeRender_(renderDashboard, 'renderDashboard');
@@ -2497,6 +2498,11 @@ function renderAll() {
   safeRender_(renderSubscriptions, 'renderSubscriptions');
   safeRender_(() => renderCollabList('goal'), 'renderCollabList');
   safeRender_(() => { if (typeof window.mmRenderV6Beta === 'function') window.mmRenderV6Beta(); }, 'v6Beta');
+  if (typeof _viewLastSig === 'object') {
+    ['dashboard', 'wallets', 'budgets', 'transactions', 'reports', 'settings'].forEach((v) => {
+      _viewLastSig[v] = _getViewDataSig(v);
+    });
+  }
 }
 
 function populateWalletSelects() {
@@ -2911,7 +2917,10 @@ function getCycleRangeForDate_(refDateStr) {
 
 function renderDashboard() {
   const balances = computeWalletBalances();
-  const isRdpuWallet = (w) => ['RDPU', 'RDPU PASAR UANG'].includes(String(w?.bank_name || '').toUpperCase());
+  const isRdpuWallet = (w) => {
+    const hay = `${w?.type || ''} ${w?.name || ''} ${w?.bank_name || ''}`;
+    return /\brdpu\b|reksadana|reksa\s*dana|saham|investasi|bibit|obligasi|deposito/i.test(hay);
+  };
   const activeCashWallets = state.wallets.filter((w) => !isRdpuWallet(w));
   const totalBalance = activeCashWallets.reduce((sum, w) => sum + Number(balances[w.id] || 0), 0);
   const selDate = state.selectedDate;
@@ -3449,6 +3458,7 @@ function renderV5TxCardRow_(tx, opts = {}) {
   const receiptUrl = tx.receipt_url ? String(tx.receipt_url) : '';
   const isImgUrl = receiptUrl && (receiptUrl.startsWith('data:image/') || /\.(png|jpe?g|webp|gif)(\?|$)/i.test(receiptUrl) || receiptUrl.startsWith('./apple-touch-icon'));
   const driveMatch = receiptUrl.match(/\/d\/([a-zA-Z0-9_-]+)/);
+  if (typeof _ensureThumbLsHydrated === 'function') _ensureThumbLsHydrated();
   const cachedDriveThumb = driveMatch && state.thumbCache ? state.thumbCache[driveMatch[1]] : '';
   const cashLogoMiniSvg = '<svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true"><path d="M16 18 C8 18 4 22 4 28 L4 36 C4 30 8 26 16 26 Z" fill="#FDBA74"/><path d="M4 28 C4 36 10 40 20 40 L25 40 L25 48 L18 48 C8 48 4 42 4 36 Z" fill="#FFFFFF"/><circle cx="12" cy="37" r="4.5" fill="#EA580C"/><text x="12" y="39.2" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="6.5" fill="#FFFFFF">$</text><text x="27" y="45" font-family="system-ui,sans-serif" font-weight="900" font-size="22" letter-spacing="-0.8" fill="#FFFFFF">ash</text></svg>';
   const docThumbSvg = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
@@ -3459,8 +3469,8 @@ function renderV5TxCardRow_(tx, opts = {}) {
           : driveMatch
             ? (cachedDriveThumb
                 ? `<img src="${cachedDriveThumb}" alt="${escapeHtml(tx.receipt_name || tx.title)}" decoding="async" />`
-                : `<img data-drive-thumb="${escapeHtml(driveMatch[1])}" alt="${escapeHtml(tx.receipt_name || tx.title)}" loading="lazy" decoding="async" style="display:none" />${docThumbSvg}`)
-            : docThumbSvg
+                : `<img src="https://drive.google.com/thumbnail?id=${encodeURIComponent(driveMatch[1])}&sz=w120" data-drive-thumb="${escapeHtml(driveMatch[1])}" alt="${escapeHtml(tx.receipt_name || tx.title)}" loading="lazy" decoding="async" onload="this.dataset.thumbLoaded='1';if(this.nextElementSibling)this.nextElementSibling.style.display='none'" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';window._queueDriveThumbFallback&&window._queueDriveThumbFallback(this)" /><span class="v5-tx-thumb-fb">${docThumbSvg}</span>`)
+            : `<span class="v5-tx-thumb-fb">${docThumbSvg}</span>`
       }</button>`
     : `<div class="v5-tx-thumb is-app-logo" aria-hidden="true">${cashLogoMiniSvg}</div>`;
   return `
@@ -5011,13 +5021,48 @@ function renderCollabList(kind = 'sub') {
   }).join('');
 }
 
+const MM_THUMB_LS_KEY = 'mm_thumb_cache_v1';
+let _thumbLsHydrated = false;
+
+function _ensureThumbLsHydrated() {
+  if (_thumbLsHydrated) return;
+  _thumbLsHydrated = true;
+  try {
+    const saved = JSON.parse(localStorage.getItem(MM_THUMB_LS_KEY) || '{}');
+    if (saved && typeof saved === 'object') {
+      if (!state.thumbCache) state.thumbCache = {};
+      Object.keys(saved).forEach((k) => {
+        if (!state.thumbCache[k] && typeof saved[k] === 'string') {
+          state.thumbCache[k] = saved[k];
+        }
+      });
+    }
+  } catch {}
+}
+
+function _persistDriveThumb(fileId, dataUrl) {
+  if (!fileId || !dataUrl || dataUrl.length >= 48000) return;
+  try {
+    const saved = JSON.parse(localStorage.getItem(MM_THUMB_LS_KEY) || '{}') || {};
+    delete saved[fileId];
+    saved[fileId] = dataUrl;
+    const keys = Object.keys(saved);
+    while (keys.length > 32) {
+      delete saved[keys.shift()];
+    }
+    localStorage.setItem(MM_THUMB_LS_KEY, JSON.stringify(saved));
+  } catch {}
+}
+
 async function fetchDriveThumb(fileId) {
   if (!fileId || fileId === 'local' || !isOnlineMode()) return '';
+  _ensureThumbLsHydrated();
   if (state.thumbCache[fileId]) return state.thumbCache[fileId];
   try {
     const res = await apiCall('getFilePreview', { file_id: fileId });
     if (res && res.dataUrl) {
       state.thumbCache[fileId] = res.dataUrl;
+      _persistDriveThumb(fileId, res.dataUrl);
       return res.dataUrl;
     }
   } catch {
@@ -5031,14 +5076,16 @@ const _driveThumbQueue = [];
 let _driveThumbActive = 0;
 
 function _pumpDriveThumbQueue() {
-  while (_driveThumbActive < 3 && _driveThumbQueue.length > 0) {
+  while (_driveThumbActive < 4 && _driveThumbQueue.length > 0) {
     const img = _driveThumbQueue.shift();
     if (!img || !img.isConnected) continue;
+    if (img.dataset.thumbLoaded === '1') continue;
     const fileId = img.dataset.driveThumb;
     if (!fileId) continue;
     _driveThumbActive++;
     fetchDriveThumb(fileId).then((dataUrl) => {
       if (dataUrl && img.isConnected) {
+        img.dataset.thumbLoaded = '1';
         img.src = dataUrl;
         img.style.display = '';
         if (img.nextElementSibling) img.nextElementSibling.style.display = 'none';
@@ -5050,7 +5097,15 @@ function _pumpDriveThumbQueue() {
   }
 }
 
+window._queueDriveThumbFallback = (img) => {
+  if (!img || img.dataset.thumbFallbackQueued === '1' || img.dataset.thumbLoaded === '1') return;
+  img.dataset.thumbFallbackQueued = '1';
+  _driveThumbQueue.push(img);
+  _pumpDriveThumbQueue();
+};
+
 function hydrateDriveThumbs() {
+  _ensureThumbLsHydrated();
   const imgs = document.querySelectorAll('img[data-drive-thumb]');
   if (!imgs.length) return;
   if (!_driveThumbObserver && typeof IntersectionObserver === 'function') {
@@ -5059,6 +5114,7 @@ function hydrateDriveThumbs() {
         if (!entry.isIntersecting) return;
         const img = entry.target;
         _driveThumbObserver.unobserve(img);
+        if (img.dataset.thumbLoaded === '1') return;
         _driveThumbQueue.push(img);
       });
       _pumpDriveThumbQueue();
@@ -5066,12 +5122,17 @@ function hydrateDriveThumbs() {
   }
   imgs.forEach((img) => {
     const fileId = img.dataset.driveThumb;
-    if (!fileId) return;
+    if (!fileId || img.dataset.thumbLoaded === '1') return;
     const cached = state.thumbCache && state.thumbCache[fileId];
     if (cached) {
+      img.dataset.thumbLoaded = '1';
       img.src = cached;
       img.style.display = '';
       if (img.nextElementSibling) img.nextElementSibling.style.display = 'none';
+      return;
+    }
+    const curSrc = img.getAttribute('src') || '';
+    if (curSrc.startsWith('https://drive.google.com/thumbnail') || curSrc.startsWith('data:')) {
       return;
     }
     if (img.dataset.thumbObserved === '1') return;
@@ -5294,6 +5355,13 @@ function animateV3ViewTransition_(prevView, nextView) {
   });
 }
 
+const _viewLastSig = Object.create(null);
+let _v3LayoutBound = false;
+
+function _getViewDataSig(viewName) {
+  return `${state._mutRev || 0}|${state.transactions.length}|${state.wallets.length}|${state.budgets.length}|${state.documents.length}|${state.selectedDate || ''}|${state.selectedMonth || ''}|${state.hideBalance ? 1 : 0}|${state.hideTransactions ? 1 : 0}|${typeof activeTxSubtab !== 'undefined' ? activeTxSubtab : ''}|${localStorage.getItem('mm_month_start_day') || '1'}`;
+}
+
 function switchView(viewName) {
   if (!viewName || !$(`view-${viewName}`)) return;
   if (typeof isBeta600Active === 'function' && isBeta600Active() && viewName === 'documents') {
@@ -5303,10 +5371,14 @@ function switchView(viewName) {
   }
   const prevView = state.currentView;
   const v3On = typeof isBeta300Active === 'function' && isBeta300Active();
+  const v6On = typeof isBeta600Active === 'function' && isBeta600Active();
   state.currentView = viewName;
   localStorage.setItem(ACTIVE_VIEW_KEY, viewName);
   if (typeof document !== 'undefined' && document.body) {
     document.body.classList.toggle('v3-on-dashboard', v3On && viewName === 'dashboard');
+    if (v6On) {
+      document.body.classList.toggle('v6-hide-period', viewName === 'wallets' || viewName === 'budgets' || viewName === 'settings');
+    }
   }
   if (typeof syncV4ModeSwitcher_ === 'function') syncV4ModeSwitcher_();
   try {
@@ -5340,38 +5412,46 @@ function switchView(viewName) {
   if (typeof closeAppTour === 'function') closeAppTour(false);
   _pendingTourKey = '';
 
+  const sig = _getViewDataSig(viewName);
+  const visitedBefore = Object.prototype.hasOwnProperty.call(_viewLastSig, viewName);
+  const needsRender = _viewLastSig[viewName] !== sig;
+
   const runDeferredViewWork = () => {
     if (v3On) {
-      syncV3LayoutBindings_();
-      if (viewName === 'dashboard') {
-        state.selectedDate = '';
-        state.selectedMonth = new Date().toISOString().slice(0, 7);
-        if (typeof renderDashboard === 'function') renderDashboard();
-        if (typeof renderCashflowChart === 'function') renderCashflowChart();
-      } else if (viewName === 'transactions') {
-        const todayStr = toLocalDateKey(new Date());
-        const df = $('v3-tx-date-filter');
-        const ddf = $('v3-doc-date-filter');
-        if (df && !df.dataset.v3Inited) {
-          df.value = todayStr;
-          df.dataset.v3Inited = '1';
+      if (!_v3LayoutBound) {
+        syncV3LayoutBindings_();
+        _v3LayoutBound = true;
+      }
+      if (needsRender) {
+        if (viewName === 'dashboard') {
+          state.selectedDate = '';
+          state.selectedMonth = new Date().toISOString().slice(0, 7);
+          if (typeof renderDashboard === 'function') renderDashboard();
+          if (typeof renderCashflowChart === 'function') renderCashflowChart();
+        } else if (viewName === 'transactions') {
+          const todayStr = toLocalDateKey(new Date());
+          const df = $('v3-tx-date-filter');
+          const ddf = $('v3-doc-date-filter');
+          if (df && !df.dataset.v3Inited) {
+            df.value = todayStr;
+            df.dataset.v3Inited = '1';
+          }
+          if (ddf && !ddf.dataset.v3Inited) {
+            ddf.value = todayStr;
+            ddf.dataset.v3Inited = '1';
+          }
+          if (typeof syncV3DateLabels_ === 'function') syncV3DateLabels_();
+          const activeSub = activeTxSubtab || 'riwayat';
+          state.selectedDate = activeSub === 'receipts' ? (ddf?.value || '') : (df?.value || '');
+          if (typeof setTxSubtab === 'function') setTxSubtab(activeSub);
+          if (typeof renderTransactions === 'function') renderTransactions();
+        } else if (viewName === 'settings') {
+          document.querySelector('#view-settings > .settings-grid')?.classList.remove('hidden');
+          $('v3-settings-reports-host')?.classList.add('hidden');
         }
-        if (ddf && !ddf.dataset.v3Inited) {
-          ddf.value = todayStr;
-          ddf.dataset.v3Inited = '1';
-        }
-        if (typeof syncV3DateLabels_ === 'function') syncV3DateLabels_();
-        const activeSub = activeTxSubtab || 'riwayat';
-        state.selectedDate = activeSub === 'receipts' ? (ddf?.value || '') : (df?.value || '');
-        if (typeof setTxSubtab === 'function') setTxSubtab(activeSub);
-        if (typeof renderTransactions === 'function') renderTransactions();
-      } else if (viewName === 'settings') {
-        document.querySelector('#view-settings > .settings-grid')?.classList.remove('hidden');
-        $('v3-settings-reports-host')?.classList.add('hidden');
       }
       if (!_isEnteringApp && !isDemoPreview() && state.token && navigator.onLine) {
         const nowTs = Date.now();
-        const v6On = typeof isBeta600Active === 'function' && isBeta600Active();
         const cooldownMs = v6On ? 90000 : (isBeta400Active() ? 60000 : 8000);
         if (nowTs - _v3LastBgReloadTs > cooldownMs && typeof loadAllData === 'function') {
           _v3LastBgReloadTs = nowTs;
@@ -5379,13 +5459,16 @@ function switchView(viewName) {
         }
       }
     }
-    if (viewName === 'settings') {
-      refreshPermissionsUi();
-      renderUserProfile();
-    }
-    if (viewName === 'reports') {
-      renderReportsView();
-      loadReportPrefs();
+    if (needsRender) {
+      if (viewName === 'settings') {
+        refreshPermissionsUi();
+        renderUserProfile();
+      }
+      if (viewName === 'reports') {
+        renderReportsView();
+        loadReportPrefs();
+      }
+      _viewLastSig[viewName] = _getViewDataSig(viewName);
     }
     if (viewName === 'wallets' && typeof syncIhsgCards_ === 'function') {
       syncIhsgCards_(true);
@@ -5398,14 +5481,20 @@ function switchView(viewName) {
         aiOut.innerHTML = '';
       }
     }
-    if (typeof isBeta600Active === 'function' && isBeta600Active() && typeof window.mmOnV6ViewChange === 'function') {
+    if (v6On && typeof window.mmOnV6ViewChange === 'function') {
       window.mmOnV6ViewChange(viewName);
     }
   };
-  if (typeof requestAnimationFrame === 'function') {
-    requestAnimationFrame(runDeferredViewWork);
-  } else {
-    runDeferredViewWork();
+  if (needsRender) {
+    if (!_isEnteringApp && visitedBefore) {
+      setTimeout(runDeferredViewWork, 195);
+    } else if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(runDeferredViewWork);
+    } else {
+      runDeferredViewWork();
+    }
+  } else if (v6On && typeof window.mmOnV6ViewChange === 'function') {
+    window.mmOnV6ViewChange(viewName);
   }
   if (!_isEnteringApp && typeof triggerViewContextTour === 'function') {
     setTimeout(() => triggerViewContextTour(viewName), 350);
@@ -15823,9 +15912,14 @@ function bindV3Events_() {
     mStartSel.value = String(getMonthStartDay_());
     if (typeof syncSearchSelect === 'function') syncSearchSelect(mStartSel);
     mStartSel.addEventListener('change', () => {
-      try { localStorage.setItem('mm_month_start_day', String(mStartSel.value || '1')); } catch {}
+      try {
+        localStorage.setItem('mm_month_start_day', String(mStartSel.value || '1'));
+        localStorage.removeItem('mm_v6_ai_sts_v1');
+      } catch {}
+      state._mutRev = (state._mutRev || 0) + 1;
       if (typeof renderDashboard === 'function') renderDashboard();
       if (typeof renderReportsView === 'function') renderReportsView();
+      if (typeof window.mmRenderV6Beta === 'function') window.mmRenderV6Beta();
       showToast(`Siklus awal bulan diatur ke tanggal ${mStartSel.value}.`, 'success');
     });
   }

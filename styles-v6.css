@@ -236,31 +236,34 @@ html.beta-600-active body.v6-hide-period .v3-date-bar {
   }
 }
 
-/* --- 2. Clean Flat Minimalist Header (NO heavy blue block, NO overlap) --- */
+/* --- 2. Transparent Always-Sticky Floating Header with Pill Title --- */
 html.beta-600-active.beta-600-active.beta-600-active #app-view:not(.hidden) > .main-content > .topbar,
 html.beta-600-active.beta-600-active.beta-600-active body.v3-on-dashboard #app-view:not(.hidden) > .main-content > .topbar {
   display: block !important;
-  position: relative !important;
-  top: auto !important;
-  left: auto !important;
-  right: auto !important;
-  z-index: 50 !important;
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 95 !important;
   overflow: visible !important;
-  background: var(--v6-bg) !important;
+  background: transparent !important;
   color: var(--v6-navy-deep) !important;
-  margin: 0 -14px 12px !important;
-  padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 12px !important;
+  margin: 0 !important;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 8px !important;
   border-radius: 0 !important;
   border: none !important;
-  border-bottom: 1px solid var(--v6-border) !important;
   box-shadow: none !important;
+  pointer-events: none !important;
 }
 
 @media (min-width: 901px) {
   html.beta-600-active.beta-600-active.beta-600-active #app-view:not(.hidden) > .main-content > .topbar,
   html.beta-600-active.beta-600-active.beta-600-active body.v3-on-dashboard #app-view:not(.hidden) > .main-content > .topbar {
-    margin: 0 0 16px !important;
-    padding: 8px 4px 14px !important;
+    position: sticky !important;
+    top: 0 !important;
+    left: auto !important;
+    right: auto !important;
+    padding: 12px 4px 10px !important;
     border-radius: 0 !important;
   }
 }
@@ -280,20 +283,41 @@ html.beta-600-active.beta-600-active.beta-600-active .topbar-row {
 }
 
 html.beta-600-active.beta-600-active.beta-600-active .topbar-title-wrap {
-  flex: 1 1 auto !important;
+  flex: 0 1 auto !important;
   min-width: 0 !important;
+  max-width: calc(100% - 144px) !important;
   text-align: left !important;
+  pointer-events: none !important;
 }
 
 html.beta-600-active.beta-600-active.beta-600-active .topbar h2 {
+  display: inline-flex !important;
+  align-items: center !important;
+  max-width: 100% !important;
+  padding: 8px 18px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.82) !important;
+  backdrop-filter: blur(16px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(160%) !important;
+  border: 1px solid rgba(234, 88, 12, 0.18) !important;
+  box-shadow: 0 6px 20px rgba(30, 19, 14, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04) !important;
   color: var(--v6-navy-deep) !important;
-  font-size: 1.24rem !important;
+  font-size: 1.02rem !important;
   font-weight: 800 !important;
   letter-spacing: -0.02em !important;
+  line-height: 1.2 !important;
   margin: 0 !important;
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
+  pointer-events: auto !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active[data-theme="dark"] .topbar h2 {
+  background: rgba(26, 17, 13, 0.78) !important;
+  border-color: rgba(251, 146, 60, 0.26) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38) !important;
+  color: #FFF7ED !important;
 }
 
 /* 3-Icon Topbar Actions */
@@ -305,6 +329,7 @@ html.beta-600-active #v6-topbar-actions {
   margin-left: auto;
   position: relative;
   z-index: 60;
+  pointer-events: auto !important;
 }
 
 html.beta-600-active .v6-tb-icon {
@@ -312,16 +337,25 @@ html.beta-600-active .v6-tb-icon {
   width: 38px;
   height: 38px;
   border-radius: 999px;
-  border: 1px solid var(--v6-border);
-  background: var(--v6-surface);
+  border: 1px solid rgba(234, 88, 12, 0.18);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
   color: var(--v6-navy-deep);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   padding: 0;
-  box-shadow: 0 2px 8px rgba(27, 45, 21, 0.07);
+  box-shadow: 0 6px 18px rgba(30, 19, 14, 0.09);
   transition: transform 0.15s ease, border-color 0.15s ease;
+  pointer-events: auto !important;
+}
+
+html.beta-600-active[data-theme="dark"] .v6-tb-icon {
+  background: rgba(26, 17, 13, 0.78);
+  border-color: rgba(251, 146, 60, 0.24);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.36);
 }
 
 html.beta-600-active .v6-tb-icon:hover {
@@ -1320,6 +1354,7 @@ html.beta-600-active.beta-600-active.beta-600-active #view-budgets .subtabs .sub
 
   html.beta-600-active.beta-600-active.beta-600-active .main-content,
   html.beta-600-active.beta-600-active.beta-600-active main {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 66px) !important;
     padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
@@ -1780,8 +1815,19 @@ html.beta-600-active .v5-tx-thumb img {
 }
 html.beta-600-active .v5-tx-thumb.has-doc {
   cursor: pointer;
-  border-color: var(--v6-orange);
-  box-shadow: 0 2px 6px rgba(249, 115, 22, 0.18);
+  position: relative;
+  color: var(--v6-orange);
+  background: rgba(234, 88, 12, 0.08);
+  border-color: rgba(234, 88, 12, 0.35);
+  box-shadow: 0 2px 6px rgba(249, 115, 22, 0.16);
+}
+html.beta-600-active .v5-tx-thumb-fb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--v6-orange);
 }
 html.beta-600-active .v5-tx-thumb.has-doc:active {
   transform: scale(0.95);
