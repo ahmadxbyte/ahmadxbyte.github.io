@@ -2517,3 +2517,181 @@ html.beta-600-active.beta-600-active.beta-600-active #tx-table-panel > .table-wr
   padding: 0 !important;
   border-radius: 0 !important;
 }
+
+/* ==========================================================================
+   v6 Login / Auth Screen & Pricing Showcase (Always active on #auth-view)
+   ========================================================================== */
+#auth-view {
+  --v6-bg: #FCF8F4;
+  --v6-surface: #FFFFFF;
+  --v6-border: #EFE2D6;
+  --v6-text: #1F1510;
+  --v6-muted: #78675C;
+  --v6-ice: #FFF5ED;
+  background-color: var(--v6-bg) !important;
+  background-image:
+    radial-gradient(circle at 92% 4%, rgba(234, 88, 12, 0.14) 0%, transparent 44%),
+    radial-gradient(circle at 6% 90%, rgba(249, 115, 22, 0.10) 0%, transparent 42%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23EA580C' stroke-opacity='0.085' stroke-width='1.1'%3E%3Cellipse cx='32' cy='16' rx='10' ry='16'/%3E%3Cellipse cx='32' cy='48' rx='10' ry='16'/%3E%3Cellipse cx='16' cy='32' rx='16' ry='10'/%3E%3Cellipse cx='48' cy='32' rx='16' ry='10'/%3E%3Ccircle cx='32' cy='32' r='3' fill='%23EA580C' fill-opacity='0.085'/%3E%3C/g%3E%3C/svg%3E") !important;
+  background-size: 100% 100%, 100% 100%, 64px 64px !important;
+  color: var(--v6-text) !important;
+}
+
+html[data-theme="dark"] #auth-view {
+  --v6-bg: #110E0C;
+  --v6-surface: #1B1613;
+  --v6-border: rgba(255, 255, 255, 0.12);
+  --v6-text: #FAF7F5;
+  --v6-muted: #ADA097;
+  --v6-ice: #241C17;
+  background-color: var(--v6-bg) !important;
+  background-image:
+    radial-gradient(circle at 92% 4%, rgba(249, 115, 22, 0.16) 0%, transparent 44%),
+    radial-gradient(circle at 6% 90%, rgba(234, 88, 12, 0.10) 0%, transparent 42%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23FB923C' stroke-opacity='0.09' stroke-width='1.1'%3E%3Cellipse cx='32' cy='16' rx='10' ry='16'/%3E%3Cellipse cx='32' cy='48' rx='10' ry='16'/%3E%3Cellipse cx='16' cy='32' rx='16' ry='10'/%3E%3Cellipse cx='48' cy='32' rx='16' ry='10'/%3E%3Ccircle cx='32' cy='32' r='3' fill='%23FB923C' fill-opacity='0.09'/%3E%3C/g%3E%3C/svg%3E") !important;
+  background-size: 100% 100%, 100% 100%, 64px 64px !important;
+}
+
+#auth-view .theme-toggle {
+  background: var(--v6-surface) !important;
+  color: var(--v6-text) !important;
+  border: 1px solid var(--v6-border) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 6px 16px rgba(234, 88, 12, 0.09) !important;
+  padding: 8px 16px !important;
+}
+
+#auth-view .auth-card {
+  background: var(--v6-surface) !important;
+  border: 1px solid var(--v6-border) !important;
+  border-radius: 26px !important;
+  box-shadow: 0 18px 40px rgba(124, 45, 18, 0.10) !important;
+  color: var(--v6-text) !important;
+}
+
+html[data-theme="dark"] #auth-view .auth-card {
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.42) !important;
+}
+
+#auth-view .brand-badge {
+  width: 56px !important;
+  height: 56px !important;
+  min-width: 56px !important;
+  border-radius: 16px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: linear-gradient(135deg, #F97316, #EA580C) !important;
+  box-shadow: 0 10px 22px rgba(234, 88, 12, 0.28) !important;
+}
+
+#auth-view .auth-brand h1 {
+  color: var(--v6-text) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em;
+}
+
+#auth-view .auth-brand p {
+  color: var(--v6-muted) !important;
+}
+
+#auth-view .auth-tabs,
+#auth-view #reg-mode-tabs {
+  background: var(--v6-ice) !important;
+  border: 1px solid var(--v6-border) !important;
+  border-radius: 14px !important;
+  padding: 4px !important;
+  box-shadow: none !important;
+}
+
+#auth-view .auth-tab,
+#auth-view #reg-mode-tabs .subtab-btn {
+  color: var(--v6-muted) !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+#auth-view .auth-tab.active,
+#auth-view #reg-mode-tabs .subtab-btn.active {
+  background: linear-gradient(135deg, #F97316, #EA580C) !important;
+  color: #FFFFFF !important;
+  border-radius: 10px !important;
+  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.26) !important;
+}
+
+#auth-view .field label {
+  color: var(--v6-text) !important;
+  font-weight: 600 !important;
+}
+
+#auth-view input[type="email"],
+#auth-view input[type="password"],
+#auth-view input[type="text"],
+#auth-view select {
+  background: var(--v6-bg) !important;
+  color: var(--v6-text) !important;
+  border: 1px solid var(--v6-border) !important;
+  border-radius: 14px !important;
+  padding: 12px 14px !important;
+  box-shadow: none !important;
+}
+
+#auth-view input:focus,
+#auth-view select:focus {
+  border-color: #EA580C !important;
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.16) !important;
+  outline: none !important;
+}
+
+#auth-view .btn-primary {
+  background: linear-gradient(135deg, #F97316, #EA580C) !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  border-radius: 14px !important;
+  box-shadow: 0 10px 22px rgba(234, 88, 12, 0.28) !important;
+  font-weight: 700 !important;
+}
+
+#auth-view .btn-outline {
+  background: var(--v6-surface) !important;
+  color: #EA580C !important;
+  border: 1px solid rgba(234, 88, 12, 0.34) !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+}
+
+#auth-view .btn-link {
+  color: #EA580C !important;
+}
+
+#auth-view .pricing-card {
+  background: var(--v6-surface) !important;
+  border: 1px solid var(--v6-border) !important;
+  border-radius: 22px !important;
+  box-shadow: 0 12px 28px rgba(124, 45, 18, 0.08) !important;
+  color: var(--v6-text) !important;
+}
+
+html[data-theme="dark"] #auth-view .pricing-card {
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.34) !important;
+}
+
+#auth-view .pricing-card.is-extra {
+  border-color: rgba(234, 88, 12, 0.55) !important;
+  background: linear-gradient(180deg, rgba(234, 88, 12, 0.06) 0%, var(--v6-surface) 38%) !important;
+}
+
+#auth-view .pricing-ribbon {
+  background: linear-gradient(135deg, #F97316, #EA580C) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 10px rgba(234, 88, 12, 0.28) !important;
+}
+
+#auth-view .price-tag {
+  color: #EA580C !important;
+}
+
+#auth-view .pricing-features li::before,
+#auth-view .pricing-features li::marker {
+  color: #EA580C !important;
+}

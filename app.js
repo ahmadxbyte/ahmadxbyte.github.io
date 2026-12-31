@@ -1798,14 +1798,13 @@ function renderPricingShowcase() {
       name: 'Paket Small',
       duration: '9 + 3 Bulan (12 Bulan)',
       features: [
-        'Ringkasan Keuangan, Grafik & Arus Kas Bersih',
-        'Catat Pemasukan, Pengeluaran, Transfer & Cari Transaksi',
-        'Tombol Catat Cepat untuk Transaksi Rutin',
+        'Tampilan v6 Modern (Mode Terang & Gelap + Motif Batik)',
+        'Ringkasan Saldo Total & Arus Kas (Kartu Pemasukan/Pengeluaran Berwarna)',
+        'Catat Pemasukan, Pengeluaran, Transfer & Filter Mutasi',
+        'Dompet Tumpuk Interaktif (Pilih Dompet Utama & Pisah Saldo Investasi RDPU)',
         `Maksimal ${getPricingForTier('small').max_wallets} Dompet / Rekening`,
-        'Sembunyikan / Tampilkan Saldo & Reset Data Aman',
-        'Program Referral (Diskon perpanjangan hingga 30%)',
-        'Lupa Password Mudah via Kode OTP Email',
-        'Tampilan Neumorphism (Mode Terang & Gelap)',
+        'Sembunyikan / Tampilkan Saldo Animasi Per Angka',
+        'Program Referral & Lupa Password OTP Email',
       ],
     },
     {
@@ -1815,15 +1814,14 @@ function renderPricingShowcase() {
       features: [
         'Semua fitur Paket Small',
         `Maksimal ${getPricingForTier('medium').max_wallets} Dompet / Rekening`,
-        'Catat Talangan / Piutang Teman (Cari, Pengingat & Ikhlaskan)',
+        'Aman Belanja Hari Ini (Otomatis sesuai Tanggal Awal Bulan)',
+        'Mode Offline-First + Cache Thumbnail Instan',
         'Kunci & Masuk Cepat dengan Face ID / Sidik Jari',
-        'Mode Offline (Tetap bisa mencatat tanpa internet, otomatis tersimpan saat online)',
-        'Atur Anggaran Bulanan & Target Tabungan',
-        'Pengingat Tagihan & Transaksi Berulang',
-        'Perbandingan Pengeluaran Bulan Ini vs Bulan Lalu',
-        'Simpan Struk ke Google Drive & Unduh Laporan Excel/PDF',
-        'Patungan / Langganan Bersama (Undang 1 teman + Notifikasi HP)',
-        '4 Pilihan Tema Tampilan (Neumorphism, Liquid Glass, Glasses Bubble, Hand-drawn)',
+        'Anggaran Bulanan, Target Tabungan & Pengingat Tagihan',
+        'Simpan Lampiran Struk ke Google Drive & Ekspor Laporan Excel/PDF',
+        'Foto Profil Tersinkron di Semua Perangkat',
+        'Notifikasi HP (Web Push) & Dynamic Island',
+        'Patungan / Langganan Bersama (Undang 1 teman)',
       ],
     },
     {
@@ -1834,14 +1832,11 @@ function renderPricingShowcase() {
       features: [
         'Semua fitur Paket Medium',
         `Maksimal ${getPricingForTier('extra').max_wallets} Dompet / Rekening`,
-        'Tema Eksklusif GTA VI (Vice Neon)',
+        'Asisten Keuangan AI Clown (GPT-6 Luna) + Scan Struk Kamera Langsung',
+        'Analisa Portofolio & Grafik Performa Aset Modern (Reksa Dana, Saham & Kripto)',
+        'Analisa 50 Saham Indonesia, 50 Saham Global & 50 Kripto',
         'Skor Kesehatan Keuangan (0–100), Dana Darurat & Rasio Utang',
-        'Ringkasan & Saran Mingguan Otomatis dari Asisten Clown',
-        'Pantau Nilai Investasi (Reksa Dana, Saham & Kripto)',
-        'Asisten Keuangan Clown + Scan Foto Struk Belanja Otomatis',
-        'Analisa 50 Saham Indonesia, 50 Saham Luar & 50 Kripto',
-        'Konversi Otomatis Harga Pasar ke Mata Uang Anda',
-        'Pilih Bahasa Aplikasi (Indonesia, English, 日本語)',
+        'Multi-Bahasa Lengkap (Indonesia, English, 日本語)',
         'Patungan & Tabungan Bersama (Hingga 10 teman + Notifikasi HP)',
       ],
     },
@@ -1853,9 +1848,9 @@ function renderPricingShowcase() {
       features: [
         'Semua fitur lengkap Paket Extra di Mode Pribadi',
         `Maksimal ${getPricingForTier('family').max_wallets} Dompet / Rekening`,
-        'Mode Keluarga (Sinkronisasi Pasutri / Keluarga hingga 5 User)',
-        'Tagihan Keluarga Anti Double-Bayar (Status Lunas oleh Siapa)',
+        'Mode Family (Sinkronisasi Pasutri / Keluarga hingga 5 User)',
         'Dompet Bersama & Catatan Kas Keluarga Real-time',
+        'Tagihan Keluarga Anti Double-Bayar (Status Lunas oleh Siapa)',
         'Notifikasi Otomatis ke Anggota saat Tagihan / Transaksi Dicatat',
       ],
     }] : []),
@@ -2064,19 +2059,34 @@ function renderAvatarInto(el, sizePx) {
   const url = getAvatarUrl();
   const uid = state.user?.id || state.user?.email || 'u';
   const cacheKey = `mm_avatar_offline_v1_${uid}`;
+  const fidKey = `mm_avatar_fid_v1_${uid}`;
+  const fid = String(state.user?.avatar_file_id || '').trim();
   let cachedOffline = '';
-  try { cachedOffline = localStorage.getItem(cacheKey) || ''; } catch {}
+  let cachedFid = '';
+  try {
+    cachedOffline = localStorage.getItem(cacheKey) || '';
+    cachedFid = localStorage.getItem(fidKey) || '';
+  } catch {}
+  if (fid && cachedFid && fid !== cachedFid) {
+    cachedOffline = '';
+    try { localStorage.removeItem(cacheKey); } catch {}
+  }
   const fallbackSvg = DEFAULT_AVATAR_SVG.replace(/width="20" height="20"/, `width="${sizePx}" height="${sizePx}"`);
   if (url || cachedOffline) {
     const img = document.createElement('img');
-    img.src = ((!navigator.onLine || !url) && cachedOffline) ? cachedOffline : url;
+    img.src = cachedOffline ? cachedOffline : url;
     img.alt = 'Profil';
     img.referrerPolicy = 'no-referrer';
-    const fid = String(state.user?.avatar_file_id || '').trim();
-    if (navigator.onLine && fid && !cachedOffline && typeof fetchDriveThumb === 'function' && !el.dataset.warmedAvatar) {
-      el.dataset.warmedAvatar = '1';
+    if (navigator.onLine && fid && !cachedOffline && typeof fetchDriveThumb === 'function' && el.dataset.warmedAvatarFid !== fid) {
+      el.dataset.warmedAvatarFid = fid;
       fetchDriveThumb(fid).then((dataUrl) => {
-        if (dataUrl) { try { localStorage.setItem(cacheKey, dataUrl); } catch {} }
+        if (dataUrl) {
+          try {
+            localStorage.setItem(cacheKey, dataUrl);
+            localStorage.setItem(fidKey, fid);
+          } catch {}
+          if (img.isConnected) img.src = dataUrl;
+        }
       }).catch(() => {});
     }
     img.onload = () => {
@@ -2086,6 +2096,7 @@ function renderAvatarInto(el, sizePx) {
         c.width = 96; c.height = 96;
         c.getContext('2d')?.drawImage(img, 0, 0, 96, 96);
         localStorage.setItem(cacheKey, c.toDataURL('image/jpeg', 0.82));
+        if (fid) localStorage.setItem(fidKey, fid);
       } catch {}
     };
     img.onerror = async () => {
@@ -2097,7 +2108,10 @@ function renderAvatarInto(el, sizePx) {
         img.dataset.retried = '1';
         const dataUrl = await fetchDriveThumb(fid);
         if (dataUrl) {
-          try { localStorage.setItem(cacheKey, dataUrl); } catch {}
+          try {
+            localStorage.setItem(cacheKey, dataUrl);
+            localStorage.setItem(fidKey, fid);
+          } catch {}
           img.src = dataUrl;
           return;
         }
@@ -2281,7 +2295,13 @@ function applyAllData_(data, persistProfile = true) {
   state.transactions = data.transactions || [];
   state.budgets = data.budgets || [];
   state.goals = data.goals || [];
-  state.documents = data.documents || [];
+  const rawDocs = data.documents || [];
+  const avatarDocs = rawDocs
+    .filter((d) => d && (String(d.doc_type || '').toLowerCase() === '__profile_avatar__' || String(d.title || '') === '__PROFILE_AVATAR__'))
+    .sort((a, b) => new Date(b.uploaded_at || b.created_at || 0).getTime() - new Date(a.uploaded_at || a.created_at || 0).getTime());
+  state._avatarDocs = avatarDocs;
+  state.documents = rawDocs.filter((d) => !avatarDocs.includes(d));
+  const latestAvatarDoc = avatarDocs[0] || null;
   state.assets = data.assets || [];
   state.debts = data.debts || [];
   state.quickTemplates = data.quick_templates || [];
@@ -2305,13 +2325,22 @@ function applyAllData_(data, persistProfile = true) {
   state.referral = data.referral || state.referral || null;
   if (persistProfile && data.user) {
     const merged = { ...state.user, ...data.user };
-    if (!data.user.avatar_url && !data.user.avatar_file_id && (state.user?.avatar_url || state.user?.avatar_file_id)) {
-      merged.avatar_url = state.user.avatar_url || '';
-      merged.avatar_file_id = state.user.avatar_file_id || '';
+    if (!data.user.avatar_url && !data.user.avatar_file_id) {
+      if (latestAvatarDoc) {
+        const docUrl = String(latestAvatarDoc.drive_url || '').trim();
+        const urlMatch = docUrl.match(/\/d\/([a-zA-Z0-9_-]+)/);
+        const docFid = String(latestAvatarDoc.drive_file_id || (urlMatch && urlMatch[1]) || '').trim();
+        merged.avatar_file_id = docFid;
+        merged.avatar_url = docUrl;
+      } else if (state.user?.avatar_url || state.user?.avatar_file_id) {
+        merged.avatar_url = state.user.avatar_url || '';
+        merged.avatar_file_id = state.user.avatar_file_id || '';
+      }
     }
     state.user = merged;
     localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(state.user));
     renderUserProfile();
+    if (typeof window.mmSyncV6Avatar === 'function') window.mmSyncV6Avatar();
   }
   renderReferralCard();
   if (persistProfile && isBeta102Active()) {
@@ -7546,9 +7575,12 @@ function bindEvents() {
       applyTheme(localStorage.getItem(THEME_KEY) || 'light');
       switchView(state.currentView || 'settings');
       renderAll();
+      if (typeof window.mmSyncV6Beta === 'function') window.mmSyncV6Beta(isBeta600Active());
+      if (typeof window.mmSyncV6Avatar === 'function') window.mmSyncV6Avatar();
       if (typeof renderAllIhsgCards_ === 'function') renderAllIhsgCards_();
       if (typeof refreshPermissionsUi === 'function') refreshPermissionsUi();
       if (typeof renderAppVersionUi === 'function') renderAppVersionUi();
+      if (typeof window.mmApplyFullI18n === 'function') window.mmApplyFullI18n(document.body);
       if (typeof t === 'function') showToast(t('toast.lang_changed'), 'success');
     });
   }
@@ -7606,14 +7638,34 @@ function bindEvents() {
           }
         } catch (uploadErr) {
           if (/Action tidak dikenal/i.test(String(uploadErr?.message || ''))) {
+            const rawBase64 = String(b64).replace(/^data:[^;]+;base64,/i, '');
             const dataUrl = String(b64).startsWith('data:') ? b64 : `data:image/jpeg;base64,${b64}`;
-            state.user = Object.assign({}, state.user || {}, { avatar_file_id: '', avatar_url: dataUrl });
+            const prevAvatarDocs = Array.isArray(state._avatarDocs) ? state._avatarDocs.slice() : [];
+            const uploadRes = await apiCall('uploadDocument', {
+              filename: `profile_avatar_${Date.now()}.jpg`,
+              mimeType: 'image/jpeg',
+              base64: rawBase64,
+              doc_type: '__profile_avatar__',
+              title: '__PROFILE_AVATAR__',
+              transaction_id: '',
+              notes: 'Profile Avatar',
+            });
+            const uploadedUrl = String(uploadRes?.url || uploadRes?.document?.drive_url || '').trim();
+            const idMatch = uploadedUrl.match(/\/d\/([a-zA-Z0-9_-]+)/);
+            const fid = String(uploadRes?.document?.drive_file_id || uploadRes?.file_id || (idMatch && idMatch[1]) || '').trim();
+            if (prevAvatarDocs.length) {
+              Promise.allSettled(prevAvatarDocs.map((d) => apiCall('deleteItem', { module: 'documents', id: d.id }))).catch(() => {});
+            }
+            state._avatarDocs = uploadRes?.document ? [uploadRes.document] : [];
+            state.user = Object.assign({}, state.user || {}, { avatar_file_id: fid, avatar_url: uploadedUrl || dataUrl });
             localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(state.user));
             try {
               const uid = state.user?.id || state.user?.email || 'u';
               localStorage.setItem(`mm_avatar_offline_v1_${uid}`, dataUrl);
+              if (fid) localStorage.setItem(`mm_avatar_fid_v1_${uid}`, fid);
             } catch {}
             renderUserProfile();
+            if (typeof window.mmSyncV6Avatar === 'function') window.mmSyncV6Avatar();
           } else {
             throw uploadErr;
           }
@@ -7642,13 +7694,20 @@ function bindEvents() {
           }
         } catch (delErr) {
           if (/Action tidak dikenal/i.test(String(delErr?.message || ''))) {
+            const prevAvatarDocs = Array.isArray(state._avatarDocs) ? state._avatarDocs.slice() : [];
+            if (prevAvatarDocs.length) {
+              await Promise.allSettled(prevAvatarDocs.map((d) => apiCall('deleteItem', { module: 'documents', id: d.id })));
+            }
+            state._avatarDocs = [];
             state.user = Object.assign({}, state.user || {}, { avatar_file_id: '', avatar_url: '' });
             localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(state.user));
             try {
               const uid = state.user?.id || state.user?.email || 'u';
               localStorage.removeItem(`mm_avatar_offline_v1_${uid}`);
+              localStorage.removeItem(`mm_avatar_fid_v1_${uid}`);
             } catch {}
             renderUserProfile();
+            if (typeof window.mmSyncV6Avatar === 'function') window.mmSyncV6Avatar();
           } else {
             throw delErr;
           }

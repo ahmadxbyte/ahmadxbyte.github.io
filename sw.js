@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'mm-v6.0.0-r216';
+const CACHE_VERSION = 'mm-v6.0.0-r217';
 const THUMB_CACHE = 'mm-thumbs-v1';
 const CORE_ASSETS = [
   './',
@@ -9,6 +9,7 @@ const CORE_ASSETS = [
   './styles-v6.css',
   './src/idb-cache.js',
   './src/ihsg.js',
+  './src/v6-i18n.js',
   './src/v6-beta.js',
   './app.js',
   './i18n.js',
