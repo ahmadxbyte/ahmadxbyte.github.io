@@ -2272,3 +2272,51 @@ html.beta-600-active #modal-loading[data-tx-mode="transfer"] .v3-loader-center s
 html.beta-600-active #modal-loading[data-tx-mode="transfer"] .v3-loader-bars span {
   background: #0EA5E9;
 }
+
+/* Notification Read / Read All Controls */
+html.beta-600-active .v6-notif-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+html.beta-600-active .v6-notif-head > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+html.beta-600-active .v6-notif-read-all {
+  flex-shrink: 0;
+  border: 1px solid rgba(234, 88, 12, 0.25);
+  background: rgba(234, 88, 12, 0.1);
+  color: var(--v6-orange);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+html.beta-600-active .v6-notif-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+html.beta-600-active .v6-notif-item-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+html.beta-600-active .v6-notif-read-btn {
+  flex-shrink: 0;
+  border: 1px solid var(--v6-border);
+  background: var(--v6-surface);
+  color: var(--v6-orange);
+  border-radius: 999px;
+  padding: 4px 9px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+}

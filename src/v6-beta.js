@@ -225,9 +225,12 @@
         <span id="v6-tb-avatar-inner">U</span>
       </button>
       <div id="v6-notif-popover" class="v6-popover v6-hidden" role="menu">
-        <div class="v6-popover-head">
-          <strong>Notifikasi &amp; Pengingat</strong>
-          <span id="v6-notif-sub">Ringkasan terbaru</span>
+        <div class="v6-popover-head v6-notif-head">
+          <div>
+            <strong>Notifikasi &amp; Pengingat</strong>
+            <span id="v6-notif-sub">Ringkasan terbaru</span>
+          </div>
+          <button type="button" class="v6-notif-read-all v6-hidden" id="v6-notif-read-all">Baca Semua</button>
         </div>
         <div id="v6-notif-list" class="v6-notif-list"></div>
         <button type="button" class="v6-popover-item" id="v6-notif-goto-plans">Buka Tagihan &amp; Langganan</button>
@@ -365,6 +368,7 @@
   window.mmSyncV6Avatar = syncAvatarMenu;
 
   const V6_NOTIF_LOG_KEY = 'mm_v6_phone_notifs_v1';
+  const V6_NOTIF_READ_KEY = 'mm_v6_read_notifs_v1';
 
   function readV6NotifLog() {
     try {
@@ -375,15 +379,54 @@
     }
   }
 
+  function readV6ReadSet() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(V6_NOTIF_READ_KEY) || '[]');
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch {
+      return new Set();
+    }
+  }
+
+  function saveV6ReadSet(set) {
+    try {
+      localStorage.setItem(V6_NOTIF_READ_KEY, JSON.stringify(Array.from(set).slice(-60)));
+    } catch {}
+  }
+
+  function markV6NotifRead(key) {
+    if (!key) return;
+    const log = readV6NotifLog().filter((n) => (n.key || `${n.title}|${n.body}|${n.ts || ''}`) !== key);
+    try { localStorage.setItem(V6_NOTIF_LOG_KEY, JSON.stringify(log)); } catch {}
+    const readSet = readV6ReadSet();
+    readSet.add(key);
+    saveV6ReadSet(readSet);
+    renderNotifPopover();
+  }
+
+  function markAllV6NotifsRead() {
+    const items = collectV6NotifItems();
+    const readSet = readV6ReadSet();
+    items.forEach((it) => { if (it.key) readSet.add(it.key); });
+    saveV6ReadSet(readSet);
+    try { localStorage.setItem(V6_NOTIF_LOG_KEY, '[]'); } catch {}
+    renderNotifPopover();
+  }
+
   function pushV6NotifLog(entry) {
     if (!entry || !entry.title) return;
     try {
+      const ts = Date.now();
+      const title = String(entry.title);
+      const body = String(entry.body || '');
+      const key = `log:${ts}:${title}:${body}`;
       const list = readV6NotifLog();
       list.unshift({
-        title: String(entry.title),
-        body: String(entry.body || ''),
+        key,
+        title,
+        body,
         kind: String(entry.kind || 'info'),
-        ts: Date.now(),
+        ts,
       });
       localStorage.setItem(V6_NOTIF_LOG_KEY, JSON.stringify(list.slice(0, 20)));
       renderNotifPopover();
@@ -392,22 +435,33 @@
   window.mmPushV6NotifLog = pushV6NotifLog;
 
   function collectV6NotifItems() {
+    const readSet = readV6ReadSet();
     const items = [];
     readV6NotifLog().forEach((n) => {
-      items.push({ title: n.title || 'Notifikasi', body: n.body || '' });
+      const key = n.key || `${n.title}|${n.body}|${n.ts || ''}`;
+      if (!readSet.has(key)) {
+        items.push({ key, title: n.title || 'Notifikasi', body: n.body || '' });
+      }
     });
     (state?.notifications || []).forEach((n) => {
-      items.push({ title: n.title || 'Notifikasi', body: n.body || '' });
+      const key = `srv:${n.id || n.title || ''}:${n.body || ''}`;
+      if (!readSet.has(key)) {
+        items.push({ key, title: n.title || 'Notifikasi', body: n.body || '' });
+      }
     });
     const pendingTal = (state?.transactions || []).filter(
       (t) => t.category === 'Talangan' && String(t.status || '').toLowerCase() === 'pending'
     );
     if (pendingTal.length > 0) {
       const sum = pendingTal.reduce((s, t) => s + Number(t.amount || 0), 0);
-      items.push({
-        title: `${pendingTal.length} Talangan Belum Diganti`,
-        body: `Total ${fmtMoney(sum)} menunggu pelunasan.`,
-      });
+      const key = `tal:${pendingTal.length}:${sum}`;
+      if (!readSet.has(key)) {
+        items.push({
+          key,
+          title: `${pendingTal.length} Talangan Belum Diganti`,
+          body: `Total ${fmtMoney(sum)} menunggu pelunasan.`,
+        });
+      }
     }
     const todayD = new Date().getDate();
     (state?.debts || []).forEach((d) => {
@@ -416,10 +470,14 @@
       if (due >= 1 && due <= 31) {
         const diff = due - todayD;
         if (diff >= 0 && diff <= 5) {
-          items.push({
-            title: `Cicilan Segera Jatuh Tempo: ${d.title}`,
-            body: `Tgl ${due} • ${fmtMoney(d.monthly_installment || 0)}`,
-          });
+          const key = `debt:${d.id || d.title}:${due}`;
+          if (!readSet.has(key)) {
+            items.push({
+              key,
+              title: `Cicilan Segera Jatuh Tempo: ${d.title}`,
+              body: `Tgl ${due} • ${fmtMoney(d.monthly_installment || 0)}`,
+            });
+          }
         }
       }
     });
@@ -433,9 +491,20 @@
       badge.textContent = items.length > 9 ? '9+' : String(items.length);
       badge.classList.toggle('v6-hidden', items.length === 0);
     }
+    const readAllBtn = el('v6-notif-read-all');
+    if (readAllBtn) {
+      readAllBtn.classList.toggle('v6-hidden', items.length === 0);
+      if (!readAllBtn.dataset.wired) {
+        readAllBtn.dataset.wired = '1';
+        readAllBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          markAllV6NotifsRead();
+        });
+      }
+    }
     const list = el('v6-notif-list');
     const sub = el('v6-notif-sub');
-    if (sub) sub.textContent = items.length ? `${items.length} item perlu perhatian` : 'Semua aman terkendali';
+    if (sub) sub.textContent = items.length ? `${items.length} belum dibaca` : 'Semua sudah dibaca';
     if (!list) return;
     if (!items.length) {
       list.innerHTML = `<div class="v6-notif-item"><span>Tidak ada notifikasi atau tagihan mendesak saat ini.</span></div>`;
@@ -443,10 +512,19 @@
     }
     list.innerHTML = items.slice(0, 12).map((it) => `
       <div class="v6-notif-item">
-        <strong>${esc(it.title)}</strong>
-        <span>${esc(it.body)}</span>
+        <div class="v6-notif-item-text">
+          <strong>${esc(it.title)}</strong>
+          <span>${esc(it.body)}</span>
+        </div>
+        <button type="button" class="v6-notif-read-btn" data-v6-read-notif="${esc(it.key)}" title="Tandai dibaca">Dibaca</button>
       </div>
     `).join('');
+    list.querySelectorAll('[data-v6-read-notif]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        markV6NotifRead(btn.getAttribute('data-v6-read-notif'));
+      });
+    });
   }
 
   /* ------------------------------------------------------------------
