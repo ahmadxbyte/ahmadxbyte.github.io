@@ -522,11 +522,17 @@
       localStorage.setItem('mm_hide_transactions', '0');
     } catch {}
     if (typeof updateBalanceEyeIcon === 'function') updateBalanceEyeIcon();
-    if (typeof renderAll === 'function') renderAll();
-    renderDashPocket();
-    renderWalletsPocket();
-    renderSafeToSpend();
-    renderDebts();
+    document.body.classList.add('v6-balance-anim');
+    requestAnimationFrame(() => {
+      renderDashPocket();
+      renderSafeToSpend();
+      renderWalletsPocket();
+      renderDebts();
+      setTimeout(() => {
+        document.body.classList.remove('v6-balance-anim');
+        if (typeof renderAll === 'function') renderAll();
+      }, 160);
+    });
   }
 
   function ensureDashboardCards() {

@@ -1790,3 +1790,23 @@ html.beta-600-active .v5-tx-thumb.is-app-logo {
   opacity: 0.72;
   pointer-events: none;
 }
+
+/* Smooth Show/Hide Balance Animation */
+html.beta-600-active .v6-pocket-balance,
+html.beta-600-active .v6-sts-val,
+html.beta-600-active .v6-sts-metric strong,
+html.beta-600-active .v6-wallet-balance,
+html.beta-600-active .v6-debt-amt,
+html.beta-600-active .v6-pocket-stat-val {
+  transition: filter 0.16s ease, opacity 0.16s ease, transform 0.16s ease;
+}
+html.beta-600-active body.v6-balance-anim .v6-pocket-balance,
+html.beta-600-active body.v6-balance-anim .v6-sts-val,
+html.beta-600-active body.v6-balance-anim .v6-sts-metric strong,
+html.beta-600-active body.v6-balance-anim .v6-wallet-balance,
+html.beta-600-active body.v6-balance-anim .v6-debt-amt,
+html.beta-600-active body.v6-balance-anim .v6-pocket-stat-val {
+  filter: blur(5px);
+  opacity: 0.45;
+  transform: scale(0.98);
+}
