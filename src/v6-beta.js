@@ -802,9 +802,12 @@
     const kind = DI_SVGS[opts.kind] ? opts.kind : 'expense';
     di.dataset.kind = kind;
     di.querySelector('.v6-di-icon').innerHTML = DI_SVGS[kind];
-    di.querySelector('.v6-di-badge').textContent = DI_LABELS[kind] || 'INFO';
-    di.querySelector('.v6-di-title').textContent = String(opts.title || 'Transaksi');
-    di.querySelector('.v6-di-sub').textContent = String(opts.subtitle || '');
+    const diBadgeRaw = DI_LABELS[kind] || 'INFO';
+    const diTitleRaw = String(opts.title || 'Transaksi');
+    const diSubRaw = String(opts.subtitle || '');
+    di.querySelector('.v6-di-badge').textContent = typeof window.mmT === 'function' ? window.mmT(diBadgeRaw) : diBadgeRaw;
+    di.querySelector('.v6-di-title').textContent = typeof window.mmT === 'function' ? window.mmT(diTitleRaw) : diTitleRaw;
+    di.querySelector('.v6-di-sub').textContent = typeof window.mmT === 'function' ? window.mmT(diSubRaw) : diSubRaw;
     di.querySelector('.v6-di-amt').textContent = String(opts.amountText || '');
 
     if (di._hideTimer) clearTimeout(di._hideTimer);

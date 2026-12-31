@@ -708,13 +708,210 @@
     ['Tulis pesan atau lampirkan file terlebih dahulu.', 'Please write a message or attach a file first.', '先にメッセージを入力またはファイルを添付してください。'],
     ['Update ditunda. Anda bisa memperbarui kapan saja di menu Pengaturan.', 'Update postponed. You can update anytime in Settings.', '更新を延期しました。設定からいつでも更新できます。'],
     ['Verifikasi biometrik berhasil!', 'Biometric verification successful!', '生体認証に成功しました。'],
+
+    // --- Missing v6-beta.js & app.js Audit Strings ---
+    ['MASUK', 'IN', '入金'],
+    ['KELUAR', 'OUT', '出金'],
+    ['TRANSFER', 'TRANSFER', '振替'],
+    ['TALANGAN', 'ADVANCE', '立替'],
+    ['CICILAN', 'INSTALLMENT', '分割'],
+    ['LUNAS', 'PAID', '完了'],
+    ['Tunai', 'Cash', '現金'],
+    ['Tarik Tunai', 'Cash Withdrawal', '現金引出'],
+    ['Pemasukan, keluar, transfer', 'Income, expense, transfer', '収入・支出・振替'],
+    ['Catat Cepat', 'Quick Add', 'クイック記録'],
+    ['Catat Manual', 'Manual Entry', '手動入力'],
+    ['Foto nota otomatis terisi', 'Auto-fill from receipt photo', 'レシート写真から自動入力'],
+    ['Suara AI', 'AI Voice', 'AI音声'],
+    ['Ucapkan transaksi langsung', 'Speak your transaction directly', '音声で直接入力'],
+    ['Catat Hutang', 'Add Debt', '借入を記録'],
+    ['PayLater, kartu kredit, KPR', 'PayLater, credit card, mortgage', '後払い・カード・住宅ローン'],
+    ['+ Catat Hutang', '+ Add Debt', '+ 借入を追加'],
+    ['Bayar Cicilan', 'Pay Installment', '分割払い'],
+    ['Bayar dari Dompet', 'Pay from Wallet', '支払い元の財布'],
+    ['Hutang & Cicilan', 'Debts & Installments', '借入・分割払い'],
+    ['Konfirmasi Bayar', 'Confirm Payment', '支払い確認'],
+    ['Nama Hutang / Cicilan', 'Debt / Installment Name', '借入・分割名'],
+    ['Pemberi Pinjaman', 'Lender', '貸し手'],
+    ['Cicilan / Bulan (Rp)', 'Monthly Installment (Rp)', '月額返済 (Rp)'],
+    ['Nominal Pembayaran (Rp)', 'Payment Amount (Rp)', '支払額 (Rp)'],
+    ['Sisa Hutang', 'Remaining Debt', '残債'],
+    ['Sisa Hutang (Rp)', 'Remaining Debt (Rp)', '残債 (Rp)'],
+    ['Sudah Bayar (bln)', 'Paid (months)', '支払済（月数）'],
+    ['Tenor (bulan)', 'Term (months)', '期間（ヶ月）'],
+    ['Total Aset', 'Total Assets', '総資産'],
+    ['Total Hutang (Rp)', 'Total Debt (Rp)', '総負債 (Rp)'],
+    ['Ubah', 'Edit', '編集'],
+    ['Jenis', 'Type', '種別'],
+    ['Catat juga sebagai transaksi pengeluaran', 'Also record as an expense transaction', '支出取引としても記録する'],
+    ['Saldo Harian:', 'Daily Balance:', '日別残高:'],
+    ['Tagihan & Cicilan:', 'Bills & Installments:', '請求・分割払い:'],
+    ['Sisa Bebas:', 'Free Remainder:', '自由残高:'],
+    ['Net Worth:', 'Net Worth:', '純資産:'],
+    ['Net Worth', 'Net Worth', '純資産'],
+    ['/ hari', '/ day', '/ 日'],
+    ['Ringkasan terbaru', 'Latest summary', '最新サマリー'],
+    ['Belum ada dompet', 'No wallets yet', '財布がありません'],
+    ['Tambahkan rekening atau kas tunai pertama', 'Add your first bank account or cash wallet', '最初の口座または現金財布を追加してください'],
+    ['Belum ada catatan hutang / cicilan. Tambahkan PayLater, Kartu Kredit, atau KPR agar Net Worth akurat.', 'No debt / installment records yet. Add PayLater, Credit Card, or Mortgage for accurate Net Worth.', '借入・分割の記録がありません。正確な純資産のため後払いやカード、ローンを追加してください。'],
+    ['Ganti Tema (Terang / Gelap)', 'Switch Theme (Light / Dark)', 'テーマ切替（ライト / ダーク）'],
+    ['PayLater', 'PayLater', '後払い'],
+    ['KPR', 'Mortgage', '住宅ローン'],
+    ['KPR Rumah / PayLater HP', 'Home Mortgage / Phone PayLater', '住宅ローン / スマホ後払い'],
+    ['BCA / SPayLater', 'BCA / SPayLater', 'BCA / SPayLater'],
+    ['Aktif', 'Active', '有効'],
+    ['Nonaktif', 'Inactive', '無効'],
+    ['Belum Aktif', 'Inactive', '未設定'],
+    ['Ditolak', 'Denied', '拒否'],
+    ['Tersalin!', 'Copied!', 'コピーしました！'],
+    ['Gagal Salin', 'Copy Failed', 'コピー失敗'],
+    ['Batalkan', 'Cancel', 'キャンセル'],
+    ['Batalkan Keluar', 'Cancel Removal', '退出取消'],
+    ['Keluarkan', 'Remove', '退出させる'],
+    ['Setuju Keluar', 'Approve Removal', '退出を承認'],
+    ['Tolak', 'Reject', '却下'],
+    ['Stop', 'Stop', '停止'],
+    ['Asal', 'Source', '振替元'],
+    ['Tujuan', 'Destination', '振替先'],
+    ['Asisten Keuangan', 'Financial Assistant', '財務アシスタント'],
+    ['Analisa & Saran AI:', 'AI Analysis & Advice:', 'AI分析・アドバイス:'],
+    ['Catatan AI', 'AI Note', 'AIメモ'],
+    ['Catatan:', 'Notes:', 'メモ:'],
+    ['Insight Mingguan Clown', 'Weekly Clown Insight', 'Clown週次インサイト'],
+    ['Keuangan Pribadi', 'Personal Finance', '個人家計'],
+    ['Kas Bersama', 'Shared Cash', '共有資金'],
+    ['Buat Grup Keluarga', 'Create Family Group', 'ファミリーグループ作成'],
+    ['Gabung Grup', 'Join Group', 'グループに参加'],
+    ['Gabung dengan Kode Undangan', 'Join with Invite Code', '招待コードで参加'],
+    ['Nama Grup Keluarga', 'Family Group Name', 'ファミリーグループ名'],
+    ['Sinkronisasi Keluarga (Maks 5 User)', 'Family Sync (Max 5 Users)', 'ファミリー同期（最大5名）'],
+    ['Buat Tabungan Target Bersama', 'Create Shared Savings Goal', '共同貯蓄目標を作成'],
+    ['Gabung Tabungan Bersama (Kode 6 Digit)', 'Join Shared Goal (6-Digit Code)', '共同目標に参加（6桁コード）'],
+    ['Beli / Pindah ke Aset', 'Buy / Move to Asset', '資産へ購入・移動'],
+    ['+ Pantau', '+ Watch', '+ ウォッチ'],
+    ['+ Tambah Aset', '+ Add Asset', '+ 資産を追加'],
+    ['+ Tambah Dompet', '+ Add Wallet', '+ 財布を追加'],
+    ['-- Bebas / Semua Dompet --', '-- Any / All Wallets --', '-- すべて / 指定なし --'],
+    ['-- Pilih / Cari Ticker --', '-- Select / Search Ticker --', '-- ティッカー選択・検索 --'],
+    ['Edit Anggaran', 'Edit Budget', '予算を編集'],
+    ['Edit Dompet', 'Edit Wallet', '財布を編集'],
+    ['Edit Target Tabungan', 'Edit Savings Goal', '貯蓄目標を編集'],
+    ['Catat Talangan', 'Add Advance', '立替を記録'],
+    ['Simpan Talangan', 'Save Advance', '立替を保存'],
+    ['Sudah Diganti', 'Repaid', '返済済'],
+    ['Tandai Sudah Diganti', 'Mark as Repaid', '返済済みにする'],
+    ['Ikhlaskan', 'Write Off', '免除する'],
+    ['Lihat Bukti', 'View Receipt', '証憑を表示'],
+    ['Lihat Dokumen', 'View Document', '書類を表示'],
+    ['Lihat Dokumen / Foto', 'View Document / Photo', '書類・写真を表示'],
+    ['Bukti', 'Receipt', '証憑'],
+    ['Bukti tersimpan:', 'Saved proofs:', '保存済証憑:'],
+    ['Cek Update', 'Check Update', '更新確認'],
+    ['Sinkron Sekarang', 'Sync Now', '今すぐ同期'],
+    ['Terhubung ke Cloud Database & Storage.', 'Connected to Cloud Database & Storage.', 'クラウドDB・ストレージ接続済'],
+    ['Total Keluar', 'Total Expense', '総支出'],
+    ['Total Pemasukan', 'Total Income', '総収入'],
+    ['Total Pengeluaran', 'Total Expense', '総支出'],
+    ['Total Masuk (6 Bln)', 'Total In (6 Mo)', '総収入（6ヶ月）'],
+    ['Total Keluar (6 Bln)', 'Total Out (6 Mo)', '総支出（6ヶ月）'],
+    ['Total Keluar Hari Ini', 'Total Spent Today', '本日の支出合計'],
+    ['Selisih Bersih', 'Net Difference', '純差額'],
+    ['Jumlah Transaksi', 'Transaction Count', '取引件数'],
+    ['Rincian Tren Arus Kas (6 Bulan Terakhir)', 'Cashflow Trend (Last 6 Months)', '収支推移（過去6ヶ月）'],
+    ['Ringkasan per Kategori', 'Summary by Category', 'カテゴリ別サマリー'],
+    ['Diagram Pengeluaran', 'Expense Chart', '支出チャート'],
+    ['Diagram Pengeluaran per Kategori', 'Spending by Category Chart', 'カテゴリ別支出チャート'],
+    ['Rasio Pengeluaran', 'Expense Ratio', '支出比率'],
+    ['Rasio Utang / Cicilan', 'Debt / Installment Ratio', '負債・分割比率'],
+    ['Saldo Dompet Aktif', 'Active Wallet Balance', '有効財布残高'],
+    ['Total Saldo Dompet', 'Total Wallet Balance', '財布合計残高'],
+    ['Total Modal', 'Total Cost', '元本合計'],
+    ['Modal', 'Cost', '元本'],
+    ['Modal:', 'Cost:', '元本:'],
+    ['Modal Tercatat:', 'Recorded Cost:', '記録元本:'],
+    ['Nilai', 'Value', '評価額'],
+    ['Nilai Pasar', 'Market Value', '時価'],
+    ['Nilai Sekarang', 'Current Value', '現在価値'],
+    ['Nilai Portofolio Aset', 'Portfolio Asset Value', '資産ポートフォリオ評価額'],
+    ['Untung / Rugi', 'Profit / Loss', '損益'],
+    ['Update Nilai Sekarang (Rp)', 'Update Current Value (Rp)', '現在価値を更新 (Rp)'],
+    ['Total Terkumpul', 'Total Collected', '積立合計'],
+    ['Terkumpul', 'Collected', '積立済'],
+    ['Terbayar', 'Paid', '支払済'],
+    ['Sisa Kebutuhan Target', 'Remaining to Goal', '目標までの残額'],
+    ['Transaksi:', 'Transactions:', '取引:'],
+    ['Jenis:', 'Type:', '種別:'],
+    ['Judul:', 'Title:', 'タイトル:'],
+    ['Nama File:', 'File Name:', 'ファイル名:'],
+    ['Tanggal Upload:', 'Upload Date:', 'アップロード日:'],
+    ['Riwayat:', 'History:', '履歴:'],
+    ['Garis', 'Line', '折れ線'],
+    ['Lilin', 'Candles', 'ローソク足'],
+    ['Sembunyikan Angka', 'Hide Numbers', '金額を隠す'],
+    ['Tampilkan Angka', 'Show Numbers', '金額を表示'],
+    ['Tampilkan / Sembunyikan Angka', 'Show / Hide Numbers', '金額を表示 / 非表示'],
+    ['Lihat Saja', 'Read-Only', '閲覧のみ'],
+    ['Tidak ditemukan', 'Not found', '見つかりません'],
+    ['Belum ada aset dimiliki.', 'No assets owned yet.', '保有資産がありません。'],
+    ['Belum ada catatan talangan atau pengembalian.', 'No advance or repayment records yet.', '立替・返済記録がありません。'],
+    ['Belum ada data master.', 'No master data yet.', 'マスターデータがありません。'],
+    ['Belum ada dompet bersama. Klik + Dompet.', 'No shared wallets yet. Tap + Wallet.', '共有財布がありません。「+ 財布」をタップ。'],
+    ['Belum ada pengeluaran pada bulan ini.', 'No expenses recorded this month.', '今月の支出はありません。'],
+    ['Belum ada pengeluaran tercatat hari ini.', 'No expenses recorded today.', '本日の支出はありません。'],
+    ['Belum ada tagihan rutin keluarga (Listrik, Air, WiFi). Klik + Tagihan.', 'No recurring family bills yet (Power, Water, WiFi). Tap + Bill.', '家族の定期請求がありません。「+ 請求」をタップ。'],
+    ['Belum ada transaksi keluarga.', 'No family transactions yet.', '家族の取引がありません。'],
+    ['Belum ada transaksi pada periode ini.', 'No transactions in this period.', 'この期間の取引はありません。'],
+    ['Klik tombol di bawah untuk membuka dokumen.', 'Tap the button below to open the document.', '下のボタンから書類を開けます。'],
+    ['Klik tombol di bawah untuk membuka file di Cloud Storage.', 'Tap the button below to open the file in Cloud Storage.', '下のボタンからクラウドのファイルを開けます。'],
+    ['Membuka kamera...', 'Opening camera...', 'カメラを起動中...'],
+    ['Memuat pratinjau...', 'Loading preview...', 'プレビューを読み込み中...'],
+    ['Memuat riwayat percakapan...', 'Loading chat history...', '会話履歴を読み込み中...'],
+    ['Mencari dokumen...', 'Searching documents...', '書類を検索中...'],
+    ['Mengupload Kwitansi...', 'Uploading Receipt...', '領収書をアップロード中...'],
+    ['Menyelesaikan pembaruan...', 'Finishing update...', '更新を完了中...'],
+    ['Memeriksa pembaruan sistem...', 'Checking for system updates...', '更新を確認中...'],
+    ['Memasang fitur & pembaruan aplikasi...', 'Installing app features & updates...', '機能と更新をインストール中...'],
+    ['Sedang mendownload', 'Downloading', 'ダウンロード中'],
+    ['Sedang proses instalasi', 'Installing', 'インストール中'],
+    ['Siap...', 'Ready...', '準備完了...'],
+    ['Mohon tunggu sebentar...', 'Please wait a moment...', 'しばらくお待ちください...'],
+    ['Tidak dapat memeriksa pembaruan saat ini.', 'Unable to check for updates right now.', '現在、更新を確認できません。'],
+    ['Pembaruan sistem dan perbaikan stabilitas tersedia.', 'System updates and stability improvements are available.', 'システム更新と安定性改善があります。'],
+    ['Perbaikan dan peningkatan performa aplikasi.', 'Bug fixes and app performance improvements.', '不具合修正とパフォーマンス改善。'],
+    ['Izin kamera ditolak / tidak tersedia. Gunakan Galeri.', 'Camera permission denied / unavailable. Use Gallery.', 'カメラが許可されていません。写真ライブラリを使用してください。'],
+    ['Kamera dinonaktifkan di Pengaturan. Gunakan Galeri atau aktifkan kembali.', 'Camera disabled in Settings. Use Gallery or re-enable it.', '設定でカメラが無効です。写真ライブラリを使用してください。'],
+    ['Kamera tidak didukung di browser ini. Gunakan tombol Galeri.', 'Camera not supported in this browser. Use Gallery.', 'このブラウザはカメラ非対応です。写真ライブラリを使用してください。'],
+    ['Browser/perangkat ini tidak mendukung biometrik WebAuthn', 'This browser/device does not support WebAuthn biometrics', 'この端末はWebAuthn生体認証に非対応です'],
+    ['Chat Support Admin membutuhkan koneksi internet & akun login.', 'Admin Support Chat requires internet connection & signed-in account.', 'サポートチャットはネット接続とログインが必要です。'],
+    ['Mode Offline aktif:', 'Offline Mode active:', 'オフラインモード有効:'],
+    ['Mode Demo Lokal aktif (data di browser). Isi URL Server untuk sinkronisasi online.', 'Local Demo Mode active (browser storage). Set Server URL for online sync.', 'ローカルデモモード（ブラウザ保存）。オンライン同期にはサーバーURLが必要です。'],
+    ['Masa Aktif Berakhir (Minggu 1 — Read-Only)', 'Plan Expired (Week 1 — Read-Only)', '有効期限切れ（第1週・閲覧のみ）'],
+    ['Akun Dibekukan (Minggu ke-2)', 'Account Frozen (Week 2)', 'アカウント凍結（第2週）'],
+    ['Minggu 1 (Mode Lihat Saja):', 'Week 1 (Read-Only):', '第1週（閲覧のみ）:'],
+    ['Minggu ke-1:', 'Week 1:', '第1週:'],
+    ['Minggu ke-2:', 'Week 2:', '第2週:'],
+    ['Minggu ke-3:', 'Week 3:', '第3週:'],
+    ['Ketentuan Setelah Masa Aktif Habis:', 'Policy After Plan Expiration:', '期限切れ後の扱い:'],
+    ['Klik untuk rincian pemasukan', 'Click for income details', '収入の詳細を表示'],
+    ['Klik untuk rincian pengeluaran', 'Click for expense details', '支出の詳細を表示'],
+    ['Klik untuk rincian pengeluaran per kategori', 'Click for category spending details', 'カテゴリ別支出の詳細を表示'],
+    ['Dikirim dari E-Management Money.', 'Sent from E-Management Money.', 'E-Management Money から送信'],
+    ['(Menunggu konfirmasi)', '(Awaiting confirmation)', '（確認待ち）'],
+    ['(Pembuat)', '(Creator)', '（作成者）'],
+    ['Masuk...', 'Signing in...', 'ログイン中...'],
+    ['Menyimpan...', 'Saving...', '保存中...'],
+    ['Menghapus...', 'Deleting...', '削除中...'],
+    ['Mengunggah...', 'Uploading...', 'アップロード中...'],
   ];
 
   const EXACT = { en: Object.create(null), ja: Object.create(null) };
+  const EXACT_LOWER = { en: Object.create(null), ja: Object.create(null) };
   for (let i = 0; i < ENTRIES.length; i++) {
     const [idText, enText, jaText] = ENTRIES[i];
     EXACT.en[idText] = enText;
     EXACT.ja[idText] = jaText;
+    EXACT_LOWER.en[idText.toLowerCase()] = enText;
+    EXACT_LOWER.ja[idText.toLowerCase()] = jaText;
   }
 
   const PATTERNS = [
@@ -731,7 +928,6 @@
     { re: /^(\d+)\s+teman menunggu pembelian paket$/i, en: (_, n) => `${n} friend${Number(n) === 1 ? '' : 's'} pending plan purchase`, ja: (_, n) => `プラン購入待ち ${n}人` },
     { re: /^Sisa\s+(\d+)\s+hari$/i, en: (_, n) => `${n} day${Number(n) === 1 ? '' : 's'} left`, ja: (_, n) => `残り${n}日` },
     { re: /^Menuju tgl\s+(\d+)$/i, en: (_, d) => `Until day ${d}`, ja: (_, d) => `${d}日まで` },
-    { re: /^Menuju tgl\s+(\d+)\s*•\s*Sisa\s+(\d+)\s+hari$/i, en: (_, d, n) => `Until day ${d} • ${n} day${Number(n) === 1 ? '' : 's'} left`, ja: (_, d, n) => `${d}日まで • 残り${n}日` },
     { re: /^Maksimal\s+(\d+)\s+Dompet\s*\/\s*Rekening$/i, en: (_, n) => `Up to ${n} Wallets / Accounts`, ja: (_, n) => `最大${n}個の財布 / 口座` },
     { re: /^Maks\.\s*(\d+)\s+Dompet$/i, en: (_, n) => `Max ${n} Wallets`, ja: (_, n) => `最大${n}財布` },
     { re: /^Tanggal Awal Bulan:\s*(\d+)$/i, en: (_, d) => `Month Start Day: ${d}`, ja: (_, d) => `月次開始日: ${d}` },
@@ -739,24 +935,58 @@
     { re: /^Diskon\s+(\d+%)$/i, en: (_, p) => `${p} Discount`, ja: (_, p) => `${p}割引` },
     { re: /^Estimasi Modal:\s*(.+)$/i, en: (_, v) => `Estimated Cost: ${v}`, ja: (_, v) => `推定元本: ${v}` },
     { re: /^(\d+)\s+belum dibaca$/i, en: (_, n) => `${n} unread`, ja: (_, n) => `未読 ${n}件` },
+    { re: /^Masuk:\s*(.+)$/i, en: (_, v) => `In: ${v}`, ja: (_, v) => `入金: ${v}` },
+    { re: /^Keluar:\s*(.+)$/i, en: (_, v) => `Out: ${v}`, ja: (_, v) => `出金: ${v}` },
+    { re: /^Sisa\s+(.+)$/i, en: (_, v) => `Remaining ${v}`, ja: (_, v) => `残り ${v}` },
+    { re: /^(.+)\s+kini\s+Lunas$/i, en: (_, t) => `${t} is now Paid`, ja: (_, t) => `${t} が支払済になりました` },
+    { re: /^Rincian Pemasukan\s*\((.+)\)$/i, en: (_, m) => `Income Details (${m})`, ja: (_, m) => `収入詳細 (${m})` },
+    { re: /^Rincian Pengeluaran per Kategori\s*\((.+)\)$/i, en: (_, m) => `Spending by Category (${m})`, ja: (_, m) => `カテゴリ別支出詳細 (${m})` },
+    { re: /^Rincian Pengeluaran\s*\((.+)\)$/i, en: (_, m) => `Expense Details (${m})`, ja: (_, m) => `支出詳細 (${m})` },
+    { re: /^Pengeluaran Hari Ini\s*\((\d+)\)$/i, en: (_, n) => `Today's Expenses (${n})`, ja: (_, n) => `本日の支出 (${n})` },
   ];
 
-  function translateString(raw, lang) {
-    if (!raw || lang === 'id') return raw;
+  function translateAtom(trimmed, lang) {
     const dict = EXACT[lang];
-    if (!dict) return raw;
-    const trimmed = raw.trim();
-    if (!trimmed) return raw;
-    const lead = raw.slice(0, raw.indexOf(trimmed));
-    const trail = raw.slice(raw.indexOf(trimmed) + trimmed.length);
+    const lowerDict = EXACT_LOWER[lang];
     if (Object.prototype.hasOwnProperty.call(dict, trimmed)) {
-      return lead + dict[trimmed] + trail;
+      return dict[trimmed];
+    }
+    const lower = trimmed.toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(lowerDict, lower)) {
+      const hit = lowerDict[lower];
+      if (lang === 'en' && trimmed === trimmed.toUpperCase() && /[A-Z]/.test(trimmed)) {
+        return hit.toUpperCase();
+      }
+      return hit;
     }
     for (let i = 0; i < PATTERNS.length; i++) {
       const p = PATTERNS[i];
       if (p.re.test(trimmed)) {
-        return lead + trimmed.replace(p.re, p[lang]) + trail;
+        return trimmed.replace(p.re, p[lang]);
       }
+    }
+    return trimmed;
+  }
+
+  function translateString(raw, lang) {
+    if (!raw || lang === 'id') return raw;
+    if (!EXACT[lang]) return raw;
+    const trimmed = raw.trim();
+    if (!trimmed) return raw;
+    const lead = raw.slice(0, raw.indexOf(trimmed));
+    const trail = raw.slice(raw.indexOf(trimmed) + trimmed.length);
+    const direct = translateAtom(trimmed, lang);
+    if (direct !== trimmed) return lead + direct + trail;
+    // Compound strings joined by " • " (e.g. "GOPAY • Tagihan & Utilitas", "3 transaksi • Masuk: Rp 10.000 • Keluar: Rp 5.000")
+    if (trimmed.includes(' • ')) {
+      const parts = trimmed.split(' • ');
+      let changed = false;
+      const mapped = parts.map((part) => {
+        const tPart = translateAtom(part.trim(), lang);
+        if (tPart !== part.trim()) changed = true;
+        return tPart;
+      });
+      if (changed) return lead + mapped.join(' • ') + trail;
     }
     return raw;
   }
@@ -769,6 +999,8 @@
     if (!el || el.nodeType !== 1) return true;
     const tag = el.tagName;
     if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || tag === 'SVG' || tag === 'PATH' || tag === 'TEXTAREA') return true;
+    // Let i18n.js own [data-i18n] nodes directly to prevent stale revert races
+    if (el.hasAttribute('data-i18n')) return true;
     if (el.classList && (el.classList.contains('mono') || el.classList.contains('v6-mask-target'))) {
       const txt = (el.textContent || '').trim();
       if (/^[+-]?Rp\s|^[\d.,\s%xRp+-]+$/.test(txt)) return true;
@@ -794,6 +1026,11 @@
         const el = attrNodes[i];
         ['placeholder', 'title', 'aria-label'].forEach((attr) => {
           if (!el.hasAttribute(attr)) return;
+          if ((attr === 'placeholder' && el.hasAttribute('data-i18n-placeholder'))
+            || (attr === 'title' && el.hasAttribute('data-i18n-title'))
+            || (attr === 'aria-label' && el.hasAttribute('data-i18n-aria'))) {
+            return;
+          }
           const origKey = `mmOrig_${attr.replace('-', '_')}`;
           if (!el.dataset[origKey]) {
             el.dataset[origKey] = el.getAttribute(attr) || '';
@@ -836,6 +1073,14 @@
         const target = lang === 'id' ? origText : translateString(origText, lang);
         if (curText !== target) {
           node.nodeValue = target;
+        }
+      }
+
+      // Refresh custom searchable select triggers/dropdowns so translated <option> text shows immediately
+      if (root === document.body && typeof window.syncSearchSelect === 'function') {
+        const selects = root.querySelectorAll('select[data-searchable="true"]');
+        for (let i = 0; i < selects.length; i++) {
+          window.syncSearchSelect(selects[i]);
         }
       }
     } finally {
