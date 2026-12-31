@@ -270,8 +270,9 @@ function showToast(message, type = 'info', options = {}) {
   const kind = type === 'success' ? 'success' : type === 'error' ? 'error' : 'info';
   iconBox.className = `notify-icon ${kind}`;
   iconBox.innerHTML = icons[kind];
-  titleEl.textContent = options.title || (kind === 'success' ? 'Berhasil' : kind === 'error' ? 'Gagal' : 'Informasi');
-  msgEl.textContent = message;
+  const rawTitle = options.title || (kind === 'success' ? 'Berhasil' : kind === 'error' ? 'Gagal' : 'Informasi');
+  titleEl.textContent = typeof window.mmT === 'function' ? window.mmT(rawTitle) : rawTitle;
+  msgEl.textContent = typeof window.mmT === 'function' ? window.mmT(message) : message;
 
   if (copyBtn) {
     if (options.copyText) {
@@ -314,8 +315,10 @@ function confirmAction(title, text) {
     if (wasLoading) {
       loadModal.classList.add('hidden');
     }
-    $('confirm-title').textContent = title || 'Konfirmasi';
-    $('confirm-message').textContent = text || '';
+    const rawTitle = title || 'Konfirmasi';
+    const rawText = text || '';
+    $('confirm-title').textContent = typeof window.mmT === 'function' ? window.mmT(rawTitle) : rawTitle;
+    $('confirm-message').textContent = typeof window.mmT === 'function' ? window.mmT(rawText) : rawText;
     modal.style.zIndex = '3200';
     modal.classList.remove('hidden');
 
@@ -6105,8 +6108,8 @@ function showLoading(title = 'Memproses...', message = 'Mohon tunggu sebentar, j
       center.innerHTML = MM_DEFAULT_LOADER_SVG;
     }
   }
-  $('loading-title').textContent = title;
-  $('loading-message').textContent = message;
+  $('loading-title').textContent = typeof window.mmT === 'function' ? window.mmT(title) : title;
+  $('loading-message').textContent = typeof window.mmT === 'function' ? window.mmT(message) : message;
   modal.classList.remove('is-closing', 'hidden');
 }
 
@@ -11314,6 +11317,11 @@ async function sendTxPhoneNotification(item, opts = {}) {
       vibrate = [110];
     }
 
+    if (typeof window.mmT === 'function') {
+      notifTitle = window.mmT(notifTitle);
+      if (subText) subText = window.mmT(subText);
+      if (notifBody) notifBody = window.mmT(notifBody);
+    }
     if (typeof window.mmPushV6NotifLog === 'function') {
       window.mmPushV6NotifLog({ title: notifTitle, body: notifBody, kind });
     }
