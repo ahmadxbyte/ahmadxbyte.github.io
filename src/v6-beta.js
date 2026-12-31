@@ -672,7 +672,7 @@
         localStorage.setItem('mm_v5_primary_wallet', selWallet.id);
         if (typeof renderWallets === 'function') renderWallets();
       }
-      setTimeout(renderWalletsPocket, 30);
+      requestAnimationFrame(renderWalletsPocket);
     });
     el('v6-wb-edit')?.addEventListener('click', () => {
       if (!selWallet) return;

@@ -1716,3 +1716,10 @@ html.beta-600-active .v6-modal-scroll {
   max-height: 82dvh;
   overflow-y: auto;
 }
+
+/* Performance: isolate card layout & style recalculation */
+.v6-card,
+.v6-notif-item,
+.v6-debt-item {
+  contain: layout style;
+}

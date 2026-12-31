@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'mm-v6.0.0-r193';
+const CACHE_VERSION = 'mm-v6.0.0-r194';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -66,16 +66,19 @@ self.addEventListener('fetch', (event) => {
         }
       }
       const cached = await cache.match(req, { ignoreSearch: false });
-      if (cached) return cached;
-      try {
-        const res = await fetch(req);
+      const fetchPromise = fetch(req).then((res) => {
         if (res && res.ok && res.type === 'basic') {
           cache.put(req, res.clone()).catch(() => {});
         }
         return res;
-      } catch (err) {
-        throw err;
+      }).catch(() => null);
+      if (cached) {
+        event.waitUntil(fetchPromise);
+        return cached;
       }
+      const networkRes = await fetchPromise;
+      if (networkRes) return networkRes;
+      return Response.error();
     })
   );
 });
