@@ -240,7 +240,7 @@
           <strong id="v6-av-name">Pengguna</strong>
           <span id="v6-av-email">-</span>
         </div>
-        <button type="button" class="v6-popover-item v6-hidden" id="v6-av-family">Mode Family</button>
+        <button type="button" class="v6-popover-item" id="v6-av-family">Mode Family</button>
         <button type="button" class="v6-popover-item" id="v6-av-theme">Ganti Tema (Terang / Gelap)</button>
         <button type="button" class="v6-popover-item" id="v6-av-reports">Laporan Keuangan</button>
         <button type="button" class="v6-popover-item" id="v6-av-settings">Pengaturan</button>
@@ -303,7 +303,22 @@
 
     el('v6-av-family').addEventListener('click', () => {
       closeAllPops();
-      el('btn-v4-mobile-family')?.click();
+      if (state?.v4Mode === 'family') {
+        state.v4Mode = 'personal';
+        try { localStorage.setItem('mm_v4_mode', 'personal'); } catch {}
+        if (typeof syncV4ModeSwitcher_ === 'function') syncV4ModeSwitcher_();
+      } else {
+        const famBtn = el('btn-v4-mobile-family');
+        if (famBtn) {
+          famBtn.click();
+        } else {
+          state.v4Mode = 'family';
+          try { localStorage.setItem('mm_v4_mode', 'family'); } catch {}
+          if (state.currentView !== 'dashboard' && typeof switchView === 'function') switchView('dashboard');
+          else if (typeof syncV4ModeSwitcher_ === 'function') syncV4ModeSwitcher_();
+        }
+      }
+      syncAvatarMenu();
     });
 
     el('v6-av-reports').addEventListener('click', () => {
@@ -354,8 +369,8 @@
     const famSrc = el('btn-v4-mobile-family');
     const famItem = el('v6-av-family');
     if (famItem) {
-      const hasFamilyTier = typeof getTierRank === 'function' ? getTierRank() >= 4 : Boolean(famSrc && !famSrc.hidden);
-      famItem.classList.toggle('v6-hidden', !hasFamilyTier);
+      const hasFam = Boolean(el('v4-family-workspace'));
+      famItem.classList.toggle('v6-hidden', !hasFam);
       famItem.textContent = state?.v4Mode === 'family' ? 'Kembali ke Mode Pribadi' : 'Mode Family';
     }
     if (nameEl) nameEl.textContent = u.name || 'Pengguna';
