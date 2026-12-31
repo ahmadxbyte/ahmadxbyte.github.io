@@ -613,6 +613,76 @@
   }
   window.mmToggleBalanceV6 = toggleBalanceDirectV6;
 
+  const DI_SVGS = {
+    income: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0-5-5m5 5 5-5"/><path d="M5 20h14"/></svg>',
+    expense: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V8m0 0-5 5m5-5 5 5"/><path d="M5 4h14"/></svg>',
+    transfer: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>',
+    talangan: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    debt_pay: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+    talangan_repay: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>',
+  };
+
+  function isDynamicIslandDevice() {
+    try {
+      const ua = navigator.userAgent || '';
+      const isIphone = /iPhone/i.test(ua);
+      if (!isIphone) return false;
+      const w = Math.min(window.screen?.width || 0, window.screen?.height || 0);
+      const h = Math.max(window.screen?.width || 0, window.screen?.height || 0);
+      const diSizes = ['393x852', '430x932', '402x874', '440x956'];
+      if (diSizes.includes(`${w}x${h}`)) return true;
+      const probe = document.createElement('div');
+      probe.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none';
+      document.body.appendChild(probe);
+      const insetTop = probe.getBoundingClientRect().height || 0;
+      probe.remove();
+      return insetTop >= 54;
+    } catch {
+      return false;
+    }
+  }
+
+  function showDynamicIslandNotif(opts = {}) {
+    if (!document.body) return;
+    let di = el('v6-dynamic-island');
+    if (!di) {
+      di = document.createElement('div');
+      di.id = 'v6-dynamic-island';
+      di.className = 'v6-di';
+      di.setAttribute('role', 'status');
+      di.setAttribute('aria-live', 'polite');
+      di.innerHTML = '<div class="v6-di-icon"></div><div class="v6-di-body"><div class="v6-di-title"></div><div class="v6-di-sub"></div></div><div class="v6-di-amt mono"></div>';
+      document.body.appendChild(di);
+      di.addEventListener('click', () => {
+        if (di._hideTimer) clearTimeout(di._hideTimer);
+        di.classList.remove('is-expanded');
+        di.classList.add('is-collapsing');
+      });
+    }
+    di.classList.toggle('is-di-hw', isDynamicIslandDevice());
+    const kind = DI_SVGS[opts.kind] ? opts.kind : 'expense';
+    di.dataset.kind = kind;
+    di.querySelector('.v6-di-icon').innerHTML = DI_SVGS[kind];
+    di.querySelector('.v6-di-title').textContent = String(opts.title || 'Transaksi');
+    di.querySelector('.v6-di-sub').textContent = String(opts.subtitle || '');
+    di.querySelector('.v6-di-amt').textContent = String(opts.amountText || '');
+
+    if (di._hideTimer) clearTimeout(di._hideTimer);
+    if (di._resetTimer) clearTimeout(di._resetTimer);
+    di.classList.remove('is-expanded', 'is-collapsing');
+    requestAnimationFrame(() => {
+      di.classList.add('is-expanded');
+    });
+    di._hideTimer = setTimeout(() => {
+      di.classList.remove('is-expanded');
+      di.classList.add('is-collapsing');
+      di._resetTimer = setTimeout(() => {
+        di.classList.remove('is-collapsing');
+      }, 360);
+    }, 3400);
+  }
+  window.mmShowDynamicIslandNotif = showDynamicIslandNotif;
+
   function ensureDashboardCards() {
     const kasPanel = el('dash-panel-kas') || el('view-dashboard');
     if (!kasPanel) return;

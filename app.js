@@ -11075,8 +11075,6 @@ async function showPhonePushNotification(title, body, tag, data = {}) {
 
 async function sendTxPhoneNotification(item, opts = {}) {
   try {
-    if (!('Notification' in window) || Notification.permission !== 'granted') return;
-    if (localStorage.getItem('mm_perm_notif') === 'disabled') return;
     const wallets = Array.isArray(state?.wallets) ? state.wallets : [];
     const walletName = wallets.find((w) => w.id === item?.wallet_id)?.name || '';
     const targetWalletName = wallets.find((w) => w.id === item?.target_wallet_id)?.name || '';
@@ -11087,46 +11085,73 @@ async function sendTxPhoneNotification(item, opts = {}) {
 
     let notifTitle = '';
     let notifBody = '';
+    let amountDisplay = amtStr;
+    let subText = titleText;
     let tag = '';
     let vibrate = [110];
 
     if (kind === 'income') {
-      notifTitle = '💰 Pemasukan Masuk' + editSuffix;
-      notifBody = '+' + amtStr + ' • ' + titleText + (walletName ? ' (' + walletName + ')' : '');
+      notifTitle = 'Pemasukan Masuk' + editSuffix;
+      amountDisplay = '+' + amtStr;
+      subText = titleText + (walletName ? ' • ' + walletName : '');
+      notifBody = amountDisplay + ' • ' + titleText + (walletName ? ' (' + walletName + ')' : '');
       tag = 'mm-tx-in-' + (item?.id || Date.now());
       vibrate = [80, 40, 80];
     } else if (kind === 'transfer') {
-      notifTitle = '🔄 Transfer Dompet' + editSuffix;
-      notifBody = amtStr + ' • ' + (walletName || 'Asal') + ' → ' + (targetWalletName || 'Tujuan') + (titleText ? ' (' + titleText + ')' : '');
+      notifTitle = 'Transfer Dompet' + editSuffix;
+      amountDisplay = amtStr;
+      subText = (walletName || 'Asal') + ' → ' + (targetWalletName || 'Tujuan');
+      notifBody = amtStr + ' • ' + subText + (titleText ? ' (' + titleText + ')' : '');
       tag = 'mm-tx-tf-' + (item?.id || Date.now());
       vibrate = [60, 40, 60, 40, 60];
     } else if (kind === 'talangan') {
-      notifTitle = '🤝 Talangan Dicatat' + editSuffix;
+      notifTitle = 'Talangan Dicatat' + editSuffix;
+      amountDisplay = amtStr;
+      subText = titleText + (walletName ? ' • ' + walletName : '');
       notifBody = amtStr + ' • ' + titleText + (walletName ? ' (' + walletName + ')' : '') + ' • ' + (item?.status || 'Pending');
       tag = 'mm-tx-tal-' + (item?.id || Date.now());
       vibrate = [100, 50, 100];
     } else if (kind === 'debt_pay') {
-      notifTitle = '✅ Cicilan Hutang Dibayar';
-      notifBody = amtStr + ' • ' + titleText + (opts.remaining != null ? ' (Sisa ' + (typeof formatMoney === 'function' ? formatMoney(opts.remaining) : `Rp ${Math.round(Number(opts.remaining)).toLocaleString('id-ID')}`) + ')' : '');
+      notifTitle = 'Cicilan Hutang Dibayar';
+      amountDisplay = '-' + amtStr;
+      const remStr = opts.remaining != null ? (typeof formatMoney === 'function' ? formatMoney(opts.remaining) : `Rp ${Math.round(Number(opts.remaining)).toLocaleString('id-ID')}`) : '';
+      subText = titleText + (remStr ? ' • Sisa ' + remStr : '');
+      notifBody = amtStr + ' • ' + titleText + (remStr ? ' (Sisa ' + remStr + ')' : '');
       tag = 'mm-tx-debt-' + (item?.id || Date.now());
       vibrate = [70, 35, 110];
     } else if (kind === 'talangan_repay') {
-      notifTitle = '💚 Talangan Sudah Diganti';
-      notifBody = '+' + amtStr + ' • ' + titleText + ' kini Lunas';
+      notifTitle = 'Talangan Sudah Diganti';
+      amountDisplay = '+' + amtStr;
+      subText = titleText + ' • Lunas';
+      notifBody = amountDisplay + ' • ' + titleText + ' kini Lunas';
       tag = 'mm-tx-repay-' + (item?.id || Date.now());
       vibrate = [80, 40, 80];
     } else {
-      notifTitle = '💸 Pengeluaran Tercatat' + editSuffix;
+      notifTitle = 'Pengeluaran Tercatat' + editSuffix;
+      amountDisplay = '-' + amtStr;
       const meta = [walletName, item?.category].filter(Boolean).join(' • ');
-      notifBody = '-' + amtStr + ' • ' + titleText + (meta ? ' (' + meta + ')' : '');
+      subText = titleText + (meta ? ' • ' + meta : '');
+      notifBody = amountDisplay + ' • ' + titleText + (meta ? ' (' + meta + ')' : '');
       tag = 'mm-tx-out-' + (item?.id || Date.now());
       vibrate = [110];
     }
 
+    if (typeof window.mmShowDynamicIslandNotif === 'function') {
+      window.mmShowDynamicIslandNotif({
+        kind,
+        title: notifTitle,
+        subtitle: subText,
+        amountText: amountDisplay,
+      });
+    }
+
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    if (localStorage.getItem('mm_perm_notif') === 'disabled') return;
+
     const notifOpts = {
       body: notifBody,
-      icon: './apple-touch-icon.png',
-      badge: './apple-touch-icon.png',
+      icon: './assets/icon-192.png',
+      badge: './assets/icon.svg',
       tag,
       renotify: true,
       vibrate,
@@ -11581,100 +11606,175 @@ function renderPortfolioPanel() {
     document.querySelectorAll('[data-portfolio-chart]').forEach((b) => {
       b.classList.toggle('active', b.dataset.portfolioChart === chartType);
     });
-    const sliceColors = ['#10b981', '#0284c7', '#7c3aed', '#f59e0b', '#ec4899', '#14b8a6', '#6366f1', '#f43f5e'];
+    const sliceColors = ['#EA580C', '#10B981', '#0EA5E9', '#F59E0B', '#EC4899', '#14B8A6', '#FB923C', '#F43F5E'];
     const buildChartHtml = (grpRows) => {
-      const grpTotal = grpRows.reduce((s, r) => s + r.currentVal, 0);
-      const grpMax = Math.max(1, ...grpRows.map((r) => Math.max(r.currentVal, r.modal)));
+      const grpModalTotal = grpRows.reduce((s, r) => s + Number(r.modal || 0), 0);
+      const grpTotal = grpRows.reduce((s, r) => s + Number(r.currentVal || 0), 0);
+      const grpMax = Math.max(1, ...grpRows.map((r) => Math.max(Number(r.currentVal || 0), Number(r.modal || 0))));
+      const fmtCompact = (v) => {
+        if (v >= 1000000000) return `${(v / 1000000000).toFixed(1)}M`;
+        if (v >= 1000000) return `${(v / 1000000).toFixed(v % 1000000 === 0 ? 0 : 1)}jt`;
+        if (v >= 1000) return `${Math.round(v / 1000)}rb`;
+        return String(Math.round(v));
+      };
+      const modalColor = '#F97316';
+      const marketColor = grpTotal >= grpModalTotal ? '#10B981' : '#F43F5E';
+
       if (chartType === 'line') {
-        const wSvg = 400;
-        const hSvg = 185;
-        const padL = 54;
+        const wSvg = 420;
+        const hSvg = 205;
+        const padL = 56;
         const padR = 24;
-        const padT = 16;
-        const padB = 38;
+        const padT = 22;
+        const padB = 42;
         const plotW = wSvg - padL - padR;
         const plotH = hSvg - padT - padB;
-        const getX = (idx) => grpRows.length === 1 ? padL + plotW / 2 : padL + (idx / (grpRows.length - 1)) * plotW;
-        const getY = (val) => padT + plotH - (Math.max(0, val) / grpMax) * plotH;
-        const modalPts = grpRows.map((r, i) => `${getX(i).toFixed(1)},${getY(r.modal).toFixed(1)}`).join(' ');
-        const curPts = grpRows.map((r, i) => `${getX(i).toFixed(1)},${getY(r.currentVal).toFixed(1)}`).join(' ');
-        const fmtCompact = (v) => {
-          if (v >= 1000000) return `${(v / 1000000).toFixed(v % 1000000 === 0 ? 0 : 1)}jt`;
-          if (v >= 1000) return `${Math.round(v / 1000)}rb`;
-          return String(Math.round(v));
-        };
         const yTicks = [0, 0.25, 0.5, 0.75, 1].map((ratio) => ({
           y: (padT + plotH - ratio * plotH).toFixed(1),
           label: fmtCompact(grpMax * ratio),
         }));
-        const modalColor = '#6366f1';
-        const marketColor = '#10b981';
+        const gradId = `pfArea_${Math.random().toString(36).slice(2, 7)}`;
+
+        if (grpRows.length === 1) {
+          const r = grpRows[0];
+          const barW = 72;
+          const gap = 46;
+          const cx = padL + plotW / 2;
+          const mX = cx - gap / 2 - barW;
+          const cX = cx + gap / 2;
+          const mH = Math.max(6, (Math.max(0, r.modal) / grpMax) * plotH);
+          const cH = Math.max(6, (Math.max(0, r.currentVal) / grpMax) * plotH);
+          const mY = padT + plotH - mH;
+          const cY = padT + plotH - cH;
+          const pctColor = r.pnl > 0 ? '#10B981' : r.pnl < 0 ? '#F43F5E' : 'var(--muted)';
+          const pctText = `${r.pnl >= 0 ? '+' : ''}${r.pnlPct}%`;
+          return `
+            <div class="portfolio-line-wrap">
+              <svg viewBox="0 0 ${wSvg} ${hSvg}" class="portfolio-line-svg" role="img" aria-label="Perbandingan Modal dan Nilai Pasar">
+                <defs>
+                  <linearGradient id="${gradId}_m" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${modalColor}" stop-opacity="0.95"/><stop offset="100%" stop-color="${modalColor}" stop-opacity="0.55"/></linearGradient>
+                  <linearGradient id="${gradId}_c" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${marketColor}" stop-opacity="0.95"/><stop offset="100%" stop-color="${marketColor}" stop-opacity="0.55"/></linearGradient>
+                </defs>
+                ${yTicks.map((tk) => `
+                  <line x1="${padL}" y1="${tk.y}" x2="${wSvg - padR}" y2="${tk.y}" stroke="var(--divider-color)" stroke-dasharray="3 4" stroke-width="1" />
+                  <text x="${padL - 8}" y="${Number(tk.y) + 3}" text-anchor="end" fill="var(--muted)" font-size="9.5" font-family="JetBrains Mono, monospace">${tk.label}</text>
+                `).join('')}
+                <rect x="${mX.toFixed(1)}" y="${mY.toFixed(1)}" width="${barW}" height="${mH.toFixed(1)}" rx="10" fill="url(#${gradId}_m)" />
+                <rect x="${cX.toFixed(1)}" y="${cY.toFixed(1)}" width="${barW}" height="${cH.toFixed(1)}" rx="10" fill="url(#${gradId}_c)" />
+                <text x="${(mX + barW / 2).toFixed(1)}" y="${Math.max(12, mY - 7).toFixed(1)}" text-anchor="middle" fill="${modalColor}" font-size="10.5" font-weight="800" font-family="JetBrains Mono, monospace">${fmtCompact(r.modal)}</text>
+                <text x="${(cX + barW / 2).toFixed(1)}" y="${Math.max(12, cY - 7).toFixed(1)}" text-anchor="middle" fill="${marketColor}" font-size="10.5" font-weight="800" font-family="JetBrains Mono, monospace">${fmtCompact(r.currentVal)}</text>
+                <text x="${(mX + barW / 2).toFixed(1)}" y="${padT + plotH + 16}" text-anchor="middle" fill="var(--text)" font-size="10" font-weight="700">Modal</text>
+                <text x="${(cX + barW / 2).toFixed(1)}" y="${padT + plotH + 16}" text-anchor="middle" fill="var(--text)" font-size="10" font-weight="700">Nilai Pasar</text>
+                <text x="${cx.toFixed(1)}" y="${padT + plotH + 32}" text-anchor="middle" fill="${pctColor}" font-size="9.5" font-weight="800" font-family="JetBrains Mono, monospace">${escapeHtml(r.w.name)} • ${escapeHtml(pctText)}</text>
+              </svg>
+              <div class="portfolio-legend-box">
+                <span class="portfolio-legend-pill"><span class="portfolio-legend-swatch is-dashed"></span>Modal: ${formatBalanceDisplay(grpModalTotal)}</span>
+                <span class="portfolio-legend-pill"><span class="portfolio-legend-swatch" style="background:${marketColor}"></span>Nilai: ${formatBalanceDisplay(grpTotal)}</span>
+              </div>
+            </div>
+          `;
+        }
+
+        const getX = (idx) => padL + (idx / (grpRows.length - 1)) * plotW;
+        const getY = (val) => padT + plotH - (Math.max(0, val) / grpMax) * plotH;
+        const smoothPath = (pts) => {
+          if (pts.length < 2) return '';
+          let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+          for (let i = 0; i < pts.length - 1; i++) {
+            const p0 = pts[i];
+            const p1 = pts[i + 1];
+            const mx = ((p0.x + p1.x) / 2).toFixed(1);
+            d += ` C ${mx} ${p0.y.toFixed(1)}, ${mx} ${p1.y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+          }
+          return d;
+        };
+        const modalCoords = grpRows.map((r, i) => ({ x: getX(i), y: getY(r.modal) }));
+        const curCoords = grpRows.map((r, i) => ({ x: getX(i), y: getY(r.currentVal) }));
+        const curLineD = smoothPath(curCoords);
+        const modalLineD = smoothPath(modalCoords);
+        const baseY = (padT + plotH).toFixed(1);
+        const areaD = `${curLineD} L ${curCoords[curCoords.length - 1].x.toFixed(1)} ${baseY} L ${curCoords[0].x.toFixed(1)} ${baseY} Z`;
+
         return `
           <div class="portfolio-line-wrap">
-            <svg viewBox="0 0 ${wSvg} ${hSvg}" class="portfolio-line-svg" role="img" aria-label="Grafik Garis Portofolio">
+            <svg viewBox="0 0 ${wSvg} ${hSvg}" class="portfolio-line-svg" role="img" aria-label="Grafik Performa Aset">
+              <defs>
+                <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="${marketColor}" stop-opacity="0.28"/>
+                  <stop offset="100%" stop-color="${marketColor}" stop-opacity="0.02"/>
+                </linearGradient>
+              </defs>
               ${yTicks.map((tk) => `
-                <line x1="${padL}" y1="${tk.y}" x2="${wSvg - padR}" y2="${tk.y}" stroke="var(--divider-color)" stroke-width="1" />
+                <line x1="${padL}" y1="${tk.y}" x2="${wSvg - padR}" y2="${tk.y}" stroke="var(--divider-color)" stroke-dasharray="3 4" stroke-width="1" />
                 <text x="${padL - 8}" y="${Number(tk.y) + 3}" text-anchor="end" fill="var(--muted)" font-size="9.5" font-family="JetBrains Mono, monospace">${tk.label}</text>
               `).join('')}
-              <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="none" stroke="var(--divider-color)" stroke-width="1.2" />
-              <polyline fill="none" stroke="${modalColor}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${modalPts}" />
-              <polyline fill="none" stroke="${marketColor}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${curPts}" />
+              <path d="${areaD}" fill="url(#${gradId})" />
+              <path d="${curLineD}" fill="none" stroke="${marketColor}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="${modalLineD}" fill="none" stroke="${modalColor}" stroke-width="2.4" stroke-dasharray="6 4" stroke-linecap="round" stroke-linejoin="round" />
               ${grpRows.map((r, i) => {
-                const cx = getX(i);
-                const ym = getY(r.modal);
-                const yc = getY(r.currentVal);
-                const shortName = r.w.name.length > 12 ? `${r.w.name.slice(0, 11)}…` : r.w.name;
-                const pctColor = r.pnl > 0 ? '#10b981' : r.pnl < 0 ? '#f43f5e' : 'var(--muted)';
+                const cx = curCoords[i].x;
+                const yc = curCoords[i].y;
+                const ym = modalCoords[i].y;
+                const shortName = r.w.name.length > 10 ? `${r.w.name.slice(0, 9)}…` : r.w.name;
+                const pctColor = r.pnl > 0 ? '#10B981' : r.pnl < 0 ? '#F43F5E' : 'var(--muted)';
                 const pctText = `${r.pnl >= 0 ? '+' : ''}${r.pnlPct}%`;
                 return `
-                  <polygon points="${cx.toFixed(1)},${(ym - 4.5).toFixed(1)} ${(cx + 4.5).toFixed(1)},${ym.toFixed(1)} ${cx.toFixed(1)},${(ym + 4.5).toFixed(1)} ${(cx - 4.5).toFixed(1)},${ym.toFixed(1)}" fill="${modalColor}" stroke="var(--surface)" stroke-width="1.2" />
-                  <circle cx="${cx.toFixed(1)}" cy="${yc.toFixed(1)}" r="4.5" fill="${marketColor}" stroke="var(--surface)" stroke-width="1.5" />
-                  <text x="${cx.toFixed(1)}" y="${padT + plotH + 14}" text-anchor="middle" fill="var(--text)" font-size="9.5" font-weight="700">${escapeHtml(shortName)}</text>
-                  <text x="${cx.toFixed(1)}" y="${padT + plotH + 25}" text-anchor="middle" fill="${pctColor}" font-size="8" font-weight="700" font-family="JetBrains Mono, monospace">${escapeHtml(pctText)}</text>
+                  <circle cx="${cx.toFixed(1)}" cy="${yc.toFixed(1)}" r="7" fill="${marketColor}" fill-opacity="0.18" />
+                  <circle cx="${cx.toFixed(1)}" cy="${yc.toFixed(1)}" r="4" fill="${marketColor}" stroke="var(--surface)" stroke-width="1.6" />
+                  <circle cx="${cx.toFixed(1)}" cy="${ym.toFixed(1)}" r="4.5" fill="var(--v6-surface, var(--surface))" stroke="${modalColor}" stroke-width="2.2" />
+                  <text x="${cx.toFixed(1)}" y="${padT + plotH + 15}" text-anchor="middle" fill="var(--text)" font-size="9.5" font-weight="700">${escapeHtml(shortName)}</text>
+                  <text x="${cx.toFixed(1)}" y="${padT + plotH + 27}" text-anchor="middle" fill="${pctColor}" font-size="8.2" font-weight="700" font-family="JetBrains Mono, monospace">${escapeHtml(pctText)}</text>
                 `;
               }).join('')}
             </svg>
             <div class="portfolio-legend-box">
-              <span><span class="legend-diamond" style="background:${modalColor}"></span>${escapeHtml(t('portfolio.modal_short'))}</span>
-              <span><span class="legend-circle" style="background:${marketColor}"></span>${escapeHtml(t('portfolio.market_short'))}</span>
+              <span class="portfolio-legend-pill"><span class="portfolio-legend-swatch is-dashed"></span>Modal: ${formatBalanceDisplay(grpModalTotal)}</span>
+              <span class="portfolio-legend-pill"><span class="portfolio-legend-swatch" style="background:${marketColor}"></span>Nilai: ${formatBalanceDisplay(grpTotal)}</span>
             </div>
           </div>
         `;
       }
+
       const baseTotal = Math.max(1, grpTotal);
-      let accPct = 0;
-      const stops = grpRows.map((r, i) => {
+      const rRing = 52;
+      const circ = 2 * Math.PI * rRing;
+      let offsetAcc = 0;
+      const ringSegments = grpRows.map((r, i) => {
         const col = sliceColors[i % sliceColors.length];
-        const share = Math.max(0, (r.currentVal / baseTotal) * 100);
-        const start = accPct;
-        accPct += share;
-        return `${col} ${start.toFixed(1)}% ${accPct.toFixed(1)}%`;
-      });
-      const donutStyle = grpTotal > 0 ? `background: conic-gradient(${stops.join(', ')})` : 'background: var(--surface-alt)';
+        const share = Math.max(0, r.currentVal / baseTotal);
+        const segLen = Math.max(0, share * circ - (grpRows.length > 1 ? 3 : 0));
+        const dashOffset = -offsetAcc;
+        offsetAcc += share * circ;
+        return `<circle cx="70" cy="70" r="${rRing}" fill="none" stroke="${col}" stroke-width="18" stroke-dasharray="${segLen.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${dashOffset.toFixed(2)}" stroke-linecap="butt" />`;
+      }).join('');
       return `
         <div class="portfolio-chart-body">
           <div class="portfolio-donut-wrap">
-            <div class="portfolio-donut" style="${donutStyle}">
-              <div class="portfolio-donut-hole">
-                <span class="muted" style="font-size:0.68rem">${escapeHtml(t('portfolio.total_label'))}</span>
-                <strong class="mono" style="font-size:0.82rem">${formatBalanceDisplay(grpTotal)}</strong>
-              </div>
-            </div>
+            <svg viewBox="0 0 140 140" class="portfolio-donut-svg" role="img" aria-label="Distribusi Portofolio">
+              <circle cx="70" cy="70" r="${rRing}" fill="none" stroke="var(--surface-alt)" stroke-width="18" />
+              <g transform="rotate(-90 70 70)">${ringSegments}</g>
+              <text x="70" y="61" text-anchor="middle" fill="var(--muted)" font-size="9.5" font-weight="600">Nilai</text>
+              <text x="70" y="75" text-anchor="middle" fill="var(--text)" font-size="11.5" font-weight="800" font-family="JetBrains Mono, monospace">${fmtCompact(grpTotal)}</text>
+              <text x="70" y="89" text-anchor="middle" fill="#F97316" font-size="8.5" font-weight="700" font-family="JetBrains Mono, monospace">M: ${fmtCompact(grpModalTotal)}</text>
+            </svg>
           </div>
           <div class="portfolio-bars">
             ${grpRows.map((r, i) => {
               const col = sliceColors[i % sliceColors.length];
               const sharePct = grpTotal > 0 ? Math.round((r.currentVal / grpTotal) * 100) : 0;
               const barW = Math.max(4, Math.round((r.currentVal / grpMax) * 100));
+              const modalW = Math.max(4, Math.round((r.modal / grpMax) * 100));
               const pnlCls = r.pnl > 0 ? 'text-emerald' : r.pnl < 0 ? 'text-rose' : '';
               return `
                 <div class="portfolio-bar-item">
                   <div class="portfolio-bar-top">
                     <span><span class="portfolio-dot" style="background:${col}"></span><strong>${escapeHtml(r.w.name)}</strong> <span class="muted">(${sharePct}%)</span></span>
-                    <span class="mono ${pnlCls}" style="font-size:0.78rem;font-weight:700">${formatBalanceDisplay(r.currentVal)} (${r.pnl >= 0 ? '+' : ''}${r.pnlPct}%)</span>
+                    <span class="mono ${pnlCls}" style="font-size:0.75rem;font-weight:700">${formatBalanceDisplay(r.currentVal)} (${r.pnl >= 0 ? '+' : ''}${r.pnlPct}%)</span>
                   </div>
-                  <div class="progress-track" style="height:8px">
-                    <div class="progress-fill" style="width:${barW}%;background:${col}"></div>
+                  <div class="muted" style="font-size:0.72rem;margin-top:1px">Modal: <span class="mono">${formatBalanceDisplay(r.modal)}</span> → Nilai: <span class="mono">${formatBalanceDisplay(r.currentVal)}</span></div>
+                  <div class="portfolio-dual-track">
+                    <div class="progress-track" style="height:7px"><div class="progress-fill" style="width:${barW}%;background:${col}"></div></div>
+                    <div class="portfolio-modal-bar"><span style="width:${modalW}%"></span></div>
                   </div>
                 </div>
               `;
@@ -12102,7 +12202,7 @@ function bindSmartFeatureHandlers() {
       const balances = computeWalletBalances();
       const savedVals = getPortfolioValues();
       items = state.wallets
-        .filter((w) => ['RDPU', 'RDPU PASAR UANG'].includes(String(w.bank_name || '').toUpperCase()))
+        .filter((w) => /\brdpu\b|reksadana|reksa\s*dana|bibit/i.test(`${w.type || ''} ${w.name || ''} ${w.bank_name || ''}`))
         .map((w) => {
           const modal = Number(balances[w.id] || 0);
           const cur = savedVals[w.id] !== undefined ? Number(savedVals[w.id]) : modal;
@@ -12116,6 +12216,15 @@ function bindSmartFeatureHandlers() {
           return { name: a.symbol, type: (a.market || 'idx').toUpperCase(), cost: Math.round(m.modalIdr), market_value: Math.round(m.currentIdr), pnl: Math.round(m.pnlIdr) };
         });
     }
+    const marketNames = { rdpu: 'RDPU Pasar Uang', idx: 'Saham Indo (IDX)', global: 'Saham Luar (US)', crypto: 'Crypto' };
+    const mktLabel = marketNames[activeMarketTab] || activeMarketTab.toUpperCase();
+    const totalModalAi = items.reduce((s, x) => s + Number(x.cost || 0), 0);
+    const totalValAi = items.reduce((s, x) => s + Number(x.market_value || 0), 0);
+    const totalPnlAi = totalValAi - totalModalAi;
+    const summaryText = items.length
+      ? items.slice(0, 12).map((x) => `${x.name}: modal Rp ${Math.round(x.cost).toLocaleString('id-ID')}, nilai Rp ${Math.round(x.market_value).toLocaleString('id-ID')}, P/L Rp ${Math.round(x.pnl).toLocaleString('id-ID')}`).join('; ')
+      : 'Belum ada aset tercatat pada kategori ini.';
+    const question = `Analisa portofolio ${mktLabel} saya (${items.length} aset, total modal Rp ${Math.round(totalModalAi).toLocaleString('id-ID')}, nilai pasar Rp ${Math.round(totalValAi).toLocaleString('id-ID')}, P/L Rp ${Math.round(totalPnlAi).toLocaleString('id-ID')}). Rincian: ${summaryText}. Berikan evaluasi performa singkat, risiko konsentrasi, dan 3 saran aksi praktis dalam Bahasa Indonesia.`;
     await withSubmitLock(btn, 'Menganalisa...', async () => {
       try {
         const res = await apiCall('aiAssist', {
@@ -12123,6 +12232,7 @@ function bindSmartFeatureHandlers() {
           persona: getAiPersonaParam_(),
           mode: 'portfolio_review',
           lang: typeof getEffectiveLang === 'function' ? getEffectiveLang() : 'id',
+          question,
           context: { currency: state.user?.currency || 'IDR', market: activeMarketTab, portfolios: items },
         });
         outEl.classList.remove('hidden');

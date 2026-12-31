@@ -270,6 +270,13 @@ html.beta-600-active.beta-600-active.beta-600-active body.v3-on-dashboard #app-v
   }
 }
 
+html.beta-600-active .topbar,
+html.beta-600-active .topbar-row {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
 html.beta-600-active.beta-600-active.beta-600-active #app-view:not(.hidden) > .main-content > .topbar::before,
 html.beta-600-active.beta-600-active.beta-600-active #app-view:not(.hidden) > .main-content > .topbar::after {
   display: none !important;
@@ -1752,6 +1759,179 @@ html.beta-600-active .v6-badge-beta {
 html.beta-600-active .v6-modal-scroll {
   max-height: 82dvh;
   overflow-y: auto;
+}
+
+/* Dynamic Island Morphing Notification Pill */
+html.beta-600-active .v6-di {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  width: 126px;
+  height: 37px;
+  border-radius: 999px;
+  background: #09090B;
+  color: #FFFFFF;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 14px;
+  cursor: pointer;
+  transition: width 0.42s cubic-bezier(0.32, 1.25, 0.45, 1), height 0.42s cubic-bezier(0.32, 1.25, 0.45, 1), border-radius 0.42s ease, opacity 0.22s ease;
+}
+html.beta-600-active .v6-di.is-di-hw {
+  top: 11px;
+}
+html.beta-600-active .v6-di.is-expanded {
+  width: min(calc(100vw - 24px), 368px);
+  height: 64px;
+  border-radius: 32px;
+  opacity: 1;
+  pointer-events: auto;
+}
+html.beta-600-active .v6-di.is-collapsing {
+  width: 126px;
+  height: 37px;
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+}
+html.beta-600-active .v6-di-icon {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+}
+html.beta-600-active .v6-di-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  opacity: 0;
+  transition: opacity 0.18s ease 0.1s;
+}
+html.beta-600-active .v6-di.is-expanded .v6-di-body,
+html.beta-600-active .v6-di.is-expanded .v6-di-amt {
+  opacity: 1;
+}
+html.beta-600-active .v6-di-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #FFFFFF;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html.beta-600-active .v6-di-sub {
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.7);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html.beta-600-active .v6-di-amt {
+  flex: 0 0 auto;
+  font-size: 0.82rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.18s ease 0.12s;
+}
+html.beta-600-active .v6-di[data-kind="income"] .v6-di-icon,
+html.beta-600-active .v6-di[data-kind="debt_pay"] .v6-di-icon,
+html.beta-600-active .v6-di[data-kind="talangan_repay"] .v6-di-icon {
+  background: rgba(16, 185, 129, 0.22);
+  color: #34D399;
+}
+html.beta-600-active .v6-di[data-kind="income"] .v6-di-amt,
+html.beta-600-active .v6-di[data-kind="debt_pay"] .v6-di-amt,
+html.beta-600-active .v6-di[data-kind="talangan_repay"] .v6-di-amt {
+  color: #34D399;
+}
+html.beta-600-active .v6-di[data-kind="expense"] .v6-di-icon {
+  background: rgba(244, 63, 94, 0.22);
+  color: #FB7185;
+}
+html.beta-600-active .v6-di[data-kind="expense"] .v6-di-amt {
+  color: #FB7185;
+}
+html.beta-600-active .v6-di[data-kind="transfer"] .v6-di-icon {
+  background: rgba(14, 165, 233, 0.22);
+  color: #38BDF8;
+}
+html.beta-600-active .v6-di[data-kind="transfer"] .v6-di-amt {
+  color: #38BDF8;
+}
+html.beta-600-active .v6-di[data-kind="talangan"] .v6-di-icon {
+  background: rgba(245, 158, 11, 0.22);
+  color: #FBBF24;
+}
+html.beta-600-active .v6-di[data-kind="talangan"] .v6-di-amt {
+  color: #FBBF24;
+}
+
+/* Modern Portfolio Performance Chart */
+html.beta-600-active .portfolio-line-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+html.beta-600-active .portfolio-donut-svg {
+  width: 140px;
+  height: 140px;
+  display: block;
+}
+html.beta-600-active .portfolio-dual-track {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+html.beta-600-active .portfolio-modal-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--v6-ice);
+  overflow: hidden;
+}
+html.beta-600-active .portfolio-modal-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #F97316;
+}
+html.beta-600-active .portfolio-legend-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--v6-ice);
+  border: 1px solid var(--v6-border);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--v6-text);
+}
+html.beta-600-active .portfolio-legend-swatch {
+  width: 12px;
+  height: 3px;
+  border-radius: 99px;
+  display: inline-block;
+}
+html.beta-600-active .portfolio-legend-swatch.is-dashed {
+  background: repeating-linear-gradient(90deg, #F97316 0 4px, transparent 4px 7px);
 }
 
 /* Performance: isolate card layout & style recalculation */
