@@ -1787,27 +1787,31 @@ html.beta-600-active .v5-tx-thumb.has-doc:active {
   transform: scale(0.95);
 }
 html.beta-600-active .v5-tx-thumb.is-app-logo {
-  opacity: 0.72;
+  background: linear-gradient(135deg, #EA580C 0%, #C2410C 100%);
+  border-color: rgba(234, 88, 12, 0.4);
+  opacity: 0.92;
   pointer-events: none;
 }
+html.beta-600-active .v5-tx-thumb.is-app-logo svg {
+  width: 26px;
+  height: 26px;
+}
+html.beta-600-active tr.v5-tx-card-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 112px;
+}
 
-/* Smooth Show/Hide Balance Animation */
-@keyframes v6BalReveal {
-  0% {
-    opacity: 0.15;
-    filter: blur(8px);
-    transform: translateY(5px) scale(0.95);
-  }
-  60% {
-    opacity: 1;
-    filter: blur(0px);
-    transform: translateY(-1px) scale(1.015);
-  }
-  100% {
-    opacity: 1;
-    filter: blur(0px);
-    transform: translateY(0) scale(1);
-  }
+/* Tabular numerals for smooth per-digit show/hide sweep */
+html.beta-600-active .v6-dbc-total,
+html.beta-600-active .v6-pocket-total,
+html.beta-600-active .v6-pc-bal,
+html.beta-600-active .v6-sts-num,
+html.beta-600-active .v6-sts-meta b,
+html.beta-600-active .v6-nw-stat strong,
+html.beta-600-active .v6-debt-amt,
+html.beta-600-active .v6-pb-info .mono,
+html.beta-600-active #kpi-total-balance {
+  font-variant-numeric: tabular-nums;
 }
 
 @keyframes v6EyePop {
@@ -1825,22 +1829,98 @@ html.beta-600-active .v5-tx-thumb.is-app-logo {
   }
 }
 
-html.beta-600-active body.v6-balance-reveal .v6-dbc-total,
-html.beta-600-active body.v6-balance-reveal .v6-pocket-total,
-html.beta-600-active body.v6-balance-reveal .v6-pc-bal,
-html.beta-600-active body.v6-balance-reveal .v6-sts-daily,
-html.beta-600-active body.v6-balance-reveal .v6-sts-meta b,
-html.beta-600-active body.v6-balance-reveal .v6-nw-stat strong,
-html.beta-600-active body.v6-balance-reveal .v6-debt-amt,
-html.beta-600-active body.v6-balance-reveal #kpi-total-balance,
-html.beta-600-active body.v6-balance-reveal #asset-kpi-modal,
-html.beta-600-active body.v6-balance-reveal #asset-kpi-current,
-html.beta-600-active body.v6-balance-reveal #asset-kpi-pnl,
-html.beta-600-active body.v6-balance-reveal .v5-wallet-balance {
-  animation: v6BalReveal 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+html.beta-600-active .v6-pocket-eye-btn.is-popping svg,
+html.beta-600-active #btn-toggle-balance.is-popping svg {
+  animation: v6EyePop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-html.beta-600-active body.v6-balance-reveal .v6-pocket-eye-btn svg,
-html.beta-600-active body.v6-balance-reveal #btn-toggle-balance svg {
-  animation: v6EyePop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+/* Safe-to-Spend AI rationale & refresh button */
+html.beta-600-active .v6-sts-reason {
+  font-size: 0.74rem;
+  opacity: 0.78;
+  margin-top: 6px;
+  margin-bottom: 8px;
+  line-height: 1.35;
+}
+html.beta-600-active .v6-sts-refresh {
+  border: 1px solid var(--v6-border);
+  background: var(--v6-surface);
+  color: var(--v6-orange);
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0;
+  margin-left: 4px;
+  cursor: pointer;
+  vertical-align: middle;
+}
+html.beta-600-active .v6-sts-refresh:active {
+  transform: rotate(180deg);
+}
+
+/* Remove purple ring default in loading modal + distinct tx-type save animations */
+html.beta-600-active #modal-loading .v3-loader-ring-inner {
+  color: #FB923C;
+}
+
+@keyframes v6TxDropIn {
+  0% { transform: translateY(-7px) scale(0.92); opacity: 0.4; }
+  55% { transform: translateY(3px) scale(1.06); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+@keyframes v6TxFlyOut {
+  0% { transform: translateY(7px) scale(0.92); opacity: 0.4; }
+  55% { transform: translateY(-3px) scale(1.06); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+@keyframes v6TxSwapGlide {
+  0%, 100% { transform: translateX(-5px); opacity: 0.85; }
+  50% { transform: translateX(5px); opacity: 1; }
+}
+
+html.beta-600-active #modal-loading[data-tx-mode="income"] .v3-loader-ring-outer { color: #10B981; }
+html.beta-600-active #modal-loading[data-tx-mode="income"] .v3-loader-ring-inner { color: #34D399; }
+html.beta-600-active #modal-loading[data-tx-mode="income"] .v3-loader-halo { background: rgba(16, 185, 129, 0.22); }
+html.beta-600-active #modal-loading[data-tx-mode="income"] .v3-loader-center {
+  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+  box-shadow: 0 12px 24px rgba(16, 185, 129, 0.34);
+}
+html.beta-600-active #modal-loading[data-tx-mode="income"] .v3-loader-center svg {
+  animation: v6TxDropIn 0.72s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+html.beta-600-active #modal-loading[data-tx-mode="income"] .v3-loader-bars span {
+  background: #10B981;
+}
+
+html.beta-600-active #modal-loading[data-tx-mode="expense"] .v3-loader-ring-outer { color: #F43F5E; }
+html.beta-600-active #modal-loading[data-tx-mode="expense"] .v3-loader-ring-inner { color: #FB7185; }
+html.beta-600-active #modal-loading[data-tx-mode="expense"] .v3-loader-halo { background: rgba(244, 63, 94, 0.22); }
+html.beta-600-active #modal-loading[data-tx-mode="expense"] .v3-loader-center {
+  background: linear-gradient(135deg, #F43F5E 0%, #E11D48 100%);
+  box-shadow: 0 12px 24px rgba(244, 63, 94, 0.34);
+}
+html.beta-600-active #modal-loading[data-tx-mode="expense"] .v3-loader-center svg {
+  animation: v6TxFlyOut 0.72s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+html.beta-600-active #modal-loading[data-tx-mode="expense"] .v3-loader-bars span {
+  background: #F43F5E;
+}
+
+html.beta-600-active #modal-loading[data-tx-mode="transfer"] .v3-loader-ring-outer { color: #0EA5E9; }
+html.beta-600-active #modal-loading[data-tx-mode="transfer"] .v3-loader-ring-inner { color: #38BDF8; }
+html.beta-600-active #modal-loading[data-tx-mode="transfer"] .v3-loader-halo { background: rgba(14, 165, 233, 0.22); }
+html.beta-600-active #modal-loading[data-tx-mode="transfer"] .v3-loader-center {
+  background: linear-gradient(135deg, #0EA5E9 0%, #0284C7 100%);
+  box-shadow: 0 12px 24px rgba(14, 165, 233, 0.34);
+}
+html.beta-600-active #modal-loading[data-tx-mode="transfer"] .v3-loader-center svg {
+  animation: v6TxSwapGlide 0.9s ease-in-out infinite;
+}
+html.beta-600-active #modal-loading[data-tx-mode="transfer"] .v3-loader-bars span {
+  background: #0EA5E9;
 }

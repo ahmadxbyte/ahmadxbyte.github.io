@@ -3449,15 +3449,20 @@ function renderV5TxCardRow_(tx, opts = {}) {
   const receiptUrl = tx.receipt_url ? String(tx.receipt_url) : '';
   const isImgUrl = receiptUrl && (receiptUrl.startsWith('data:image/') || /\.(png|jpe?g|webp|gif)(\?|$)/i.test(receiptUrl) || receiptUrl.startsWith('./apple-touch-icon'));
   const driveMatch = receiptUrl.match(/\/d\/([a-zA-Z0-9_-]+)/);
+  const cachedDriveThumb = driveMatch && state.thumbCache ? state.thumbCache[driveMatch[1]] : '';
+  const cashLogoMiniSvg = '<svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true"><path d="M16 18 C8 18 4 22 4 28 L4 36 C4 30 8 26 16 26 Z" fill="#FDBA74"/><path d="M4 28 C4 36 10 40 20 40 L25 40 L25 48 L18 48 C8 48 4 42 4 36 Z" fill="#FFFFFF"/><circle cx="12" cy="37" r="4.5" fill="#EA580C"/><text x="12" y="39.2" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="6.5" fill="#FFFFFF">$</text><text x="27" y="45" font-family="system-ui,sans-serif" font-weight="900" font-size="22" letter-spacing="-0.8" fill="#FFFFFF">ash</text></svg>';
+  const docThumbSvg = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
   const thumbHtml = receiptUrl
     ? `<button type="button" class="v5-tx-thumb has-doc" data-preview-tx-doc="${escapeHtml(tx.id)}" title="Lihat Dokumen / Foto" aria-label="Lihat Dokumen">${
         isImgUrl
-          ? `<img src="${escapeHtml(receiptUrl)}" alt="${escapeHtml(tx.receipt_name || tx.title)}" loading="lazy" />`
+          ? `<img src="${escapeHtml(receiptUrl)}" alt="${escapeHtml(tx.receipt_name || tx.title)}" loading="lazy" decoding="async" />`
           : driveMatch
-            ? `<img data-drive-thumb="${escapeHtml(driveMatch[1])}" alt="${escapeHtml(tx.receipt_name || tx.title)}" loading="lazy" />`
-            : `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`
+            ? (cachedDriveThumb
+                ? `<img src="${cachedDriveThumb}" alt="${escapeHtml(tx.receipt_name || tx.title)}" decoding="async" />`
+                : `<img data-drive-thumb="${escapeHtml(driveMatch[1])}" alt="${escapeHtml(tx.receipt_name || tx.title)}" loading="lazy" decoding="async" style="display:none" />${docThumbSvg}`)
+            : docThumbSvg
       }</button>`
-    : `<div class="v5-tx-thumb is-app-logo" aria-hidden="true"><img src="./apple-touch-icon.png" alt="" loading="lazy" /></div>`;
+    : `<div class="v5-tx-thumb is-app-logo" aria-hidden="true">${cashLogoMiniSvg}</div>`;
   return `
     <tr class="v5-tx-card-row">
       <td colspan="${colspan}" class="v5-tx-card-cell">
@@ -5021,17 +5026,63 @@ async function fetchDriveThumb(fileId) {
   return '';
 }
 
+let _driveThumbObserver = null;
+const _driveThumbQueue = [];
+let _driveThumbActive = 0;
+
+function _pumpDriveThumbQueue() {
+  while (_driveThumbActive < 3 && _driveThumbQueue.length > 0) {
+    const img = _driveThumbQueue.shift();
+    if (!img || !img.isConnected) continue;
+    const fileId = img.dataset.driveThumb;
+    if (!fileId) continue;
+    _driveThumbActive++;
+    fetchDriveThumb(fileId).then((dataUrl) => {
+      if (dataUrl && img.isConnected) {
+        img.src = dataUrl;
+        img.style.display = '';
+        if (img.nextElementSibling) img.nextElementSibling.style.display = 'none';
+      }
+    }).catch(() => {}).finally(() => {
+      _driveThumbActive--;
+      _pumpDriveThumbQueue();
+    });
+  }
+}
+
 function hydrateDriveThumbs() {
-  document.querySelectorAll('img[data-drive-thumb]').forEach(async (img) => {
+  const imgs = document.querySelectorAll('img[data-drive-thumb]');
+  if (!imgs.length) return;
+  if (!_driveThumbObserver && typeof IntersectionObserver === 'function') {
+    _driveThumbObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const img = entry.target;
+        _driveThumbObserver.unobserve(img);
+        _driveThumbQueue.push(img);
+      });
+      _pumpDriveThumbQueue();
+    }, { rootMargin: '120px' });
+  }
+  imgs.forEach((img) => {
     const fileId = img.dataset.driveThumb;
     if (!fileId) return;
-    const dataUrl = await fetchDriveThumb(fileId);
-    if (dataUrl && img.isConnected) {
-      img.src = dataUrl;
+    const cached = state.thumbCache && state.thumbCache[fileId];
+    if (cached) {
+      img.src = cached;
       img.style.display = '';
       if (img.nextElementSibling) img.nextElementSibling.style.display = 'none';
+      return;
+    }
+    if (img.dataset.thumbObserved === '1') return;
+    img.dataset.thumbObserved = '1';
+    if (_driveThumbObserver) {
+      _driveThumbObserver.observe(img);
+    } else {
+      _driveThumbQueue.push(img);
     }
   });
+  if (!_driveThumbObserver) _pumpDriveThumbQueue();
 }
 
 function renderDocuments() {
@@ -5233,12 +5284,11 @@ function animateV3ViewTransition_(prevView, nextView) {
   const nextEl = $(`view-${nextView}`);
   if (!nextEl || typeof nextEl.animate !== 'function') return;
   if (nextEl._v3SlideAnim) nextEl._v3SlideAnim.cancel();
-  void nextEl.offsetWidth;
   nextEl._v3SlideAnim = nextEl.animate([
-    { transform: `translate3d(${dir * 32}px, 0, 0)`, opacity: 0.15 },
+    { transform: `translate3d(${dir * 14}px, 0, 0)`, opacity: 0.45 },
     { transform: 'translate3d(0, 0, 0)', opacity: 1 }
   ], {
-    duration: 280,
+    duration: 185,
     easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
     fill: 'none'
   });
@@ -5259,42 +5309,6 @@ function switchView(viewName) {
     document.body.classList.toggle('v3-on-dashboard', v3On && viewName === 'dashboard');
   }
   if (typeof syncV4ModeSwitcher_ === 'function') syncV4ModeSwitcher_();
-  if (v3On) {
-    syncV3LayoutBindings_();
-    if (viewName === 'dashboard') {
-      state.selectedDate = '';
-      state.selectedMonth = new Date().toISOString().slice(0, 7);
-      if (typeof renderDashboard === 'function') renderDashboard();
-    } else if (viewName === 'transactions') {
-      const todayStr = toLocalDateKey(new Date());
-      const df = $('v3-tx-date-filter');
-      const ddf = $('v3-doc-date-filter');
-      if (df && !df.dataset.v3Inited) {
-        df.value = todayStr;
-        df.dataset.v3Inited = '1';
-      }
-      if (ddf && !ddf.dataset.v3Inited) {
-        ddf.value = todayStr;
-        ddf.dataset.v3Inited = '1';
-      }
-      if (typeof syncV3DateLabels_ === 'function') syncV3DateLabels_();
-      const activeSub = activeTxSubtab || 'riwayat';
-      state.selectedDate = activeSub === 'receipts' ? (ddf?.value || '') : (df?.value || '');
-      if (typeof setTxSubtab === 'function') setTxSubtab(activeSub);
-      if (typeof renderTransactions === 'function') renderTransactions();
-    } else if (viewName === 'settings') {
-      document.querySelector('#view-settings > .settings-grid')?.classList.remove('hidden');
-      $('v3-settings-reports-host')?.classList.add('hidden');
-    }
-    if (!_isEnteringApp && !isDemoPreview() && state.token && navigator.onLine) {
-      const nowTs = Date.now();
-      const cooldownMs = isBeta400Active() ? 60000 : 8000;
-      if (nowTs - _v3LastBgReloadTs > cooldownMs && typeof loadAllData === 'function') {
-        _v3LastBgReloadTs = nowTs;
-        loadAllData(false, true).catch(() => {});
-      }
-    }
-  }
   try {
     if (!isAdminRouteActive() && window.location.hash !== `#${viewName}`) {
       history.replaceState(null, '', `#${viewName}`);
@@ -5318,38 +5332,83 @@ function switchView(viewName) {
   if (v3On && !_isEnteringApp) {
     animateV3ViewTransition_(prevView, viewName);
   }
-  if (v3On && viewName === 'dashboard' && typeof requestAnimationFrame === 'function') {
-    requestAnimationFrame(() => { if (typeof renderCashflowChart === 'function') renderCashflowChart(); });
-  }
   const titleKey = `view.${viewName}.title`;
   const subKey = `view.${viewName}.sub`;
   $('page-title').textContent = typeof t === 'function' ? t(titleKey) : viewName;
-  if (viewName === 'settings') refreshPermissionsUi();
-  if (viewName === 'reports') {
-    renderReportsView();
-    loadReportPrefs();
-  }
   $('page-subtitle').textContent = typeof t === 'function' ? t(subKey) : '';
   $('sidebar').classList.remove('open');
-  if (viewName === 'settings') renderUserProfile();
   if (typeof closeAppTour === 'function') closeAppTour(false);
   _pendingTourKey = '';
+
+  const runDeferredViewWork = () => {
+    if (v3On) {
+      syncV3LayoutBindings_();
+      if (viewName === 'dashboard') {
+        state.selectedDate = '';
+        state.selectedMonth = new Date().toISOString().slice(0, 7);
+        if (typeof renderDashboard === 'function') renderDashboard();
+        if (typeof renderCashflowChart === 'function') renderCashflowChart();
+      } else if (viewName === 'transactions') {
+        const todayStr = toLocalDateKey(new Date());
+        const df = $('v3-tx-date-filter');
+        const ddf = $('v3-doc-date-filter');
+        if (df && !df.dataset.v3Inited) {
+          df.value = todayStr;
+          df.dataset.v3Inited = '1';
+        }
+        if (ddf && !ddf.dataset.v3Inited) {
+          ddf.value = todayStr;
+          ddf.dataset.v3Inited = '1';
+        }
+        if (typeof syncV3DateLabels_ === 'function') syncV3DateLabels_();
+        const activeSub = activeTxSubtab || 'riwayat';
+        state.selectedDate = activeSub === 'receipts' ? (ddf?.value || '') : (df?.value || '');
+        if (typeof setTxSubtab === 'function') setTxSubtab(activeSub);
+        if (typeof renderTransactions === 'function') renderTransactions();
+      } else if (viewName === 'settings') {
+        document.querySelector('#view-settings > .settings-grid')?.classList.remove('hidden');
+        $('v3-settings-reports-host')?.classList.add('hidden');
+      }
+      if (!_isEnteringApp && !isDemoPreview() && state.token && navigator.onLine) {
+        const nowTs = Date.now();
+        const v6On = typeof isBeta600Active === 'function' && isBeta600Active();
+        const cooldownMs = v6On ? 90000 : (isBeta400Active() ? 60000 : 8000);
+        if (nowTs - _v3LastBgReloadTs > cooldownMs && typeof loadAllData === 'function') {
+          _v3LastBgReloadTs = nowTs;
+          loadAllData(false, true).catch(() => {});
+        }
+      }
+    }
+    if (viewName === 'settings') {
+      refreshPermissionsUi();
+      renderUserProfile();
+    }
+    if (viewName === 'reports') {
+      renderReportsView();
+      loadReportPrefs();
+    }
+    if (viewName === 'wallets' && typeof syncIhsgCards_ === 'function') {
+      syncIhsgCards_(true);
+    }
+    if (viewName !== 'wallets') {
+      Object.keys(_aiPortfolioCache).forEach((k) => delete _aiPortfolioCache[k]);
+      const aiOut = $('ai-portfolio-output');
+      if (aiOut) {
+        aiOut.classList.add('hidden');
+        aiOut.innerHTML = '';
+      }
+    }
+    if (typeof isBeta600Active === 'function' && isBeta600Active() && typeof window.mmOnV6ViewChange === 'function') {
+      window.mmOnV6ViewChange(viewName);
+    }
+  };
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(runDeferredViewWork);
+  } else {
+    runDeferredViewWork();
+  }
   if (!_isEnteringApp && typeof triggerViewContextTour === 'function') {
     setTimeout(() => triggerViewContextTour(viewName), 350);
-  }
-  if (viewName === 'wallets' && typeof syncIhsgCards_ === 'function') {
-    syncIhsgCards_(true);
-  }
-  if (viewName !== 'wallets') {
-    Object.keys(_aiPortfolioCache).forEach((k) => delete _aiPortfolioCache[k]);
-    const aiOut = $('ai-portfolio-output');
-    if (aiOut) {
-      aiOut.classList.add('hidden');
-      aiOut.innerHTML = '';
-    }
-  }
-  if (typeof isBeta600Active === 'function' && isBeta600Active() && typeof window.mmOnV6ViewChange === 'function') {
-    window.mmOnV6ViewChange(viewName);
   }
 }
 
@@ -5742,13 +5801,29 @@ function exportTransactionsPdf(allData = false) {
 
 // --- Static Loading Modal & Single-Click Submit Guard ---
 let _loadingHideTimer = null;
+const MM_DEFAULT_LOADER_SVG = '<svg viewBox="0 0 64 64" width="32" height="32" aria-hidden="true"><path d="M16 18 C8 18 4 22 4 28 L4 36 C4 30 8 26 16 26 Z" fill="#FDBA74"/><path d="M4 28 C4 36 10 40 20 40 L25 40 L25 48 L18 48 C8 48 4 42 4 36 Z" fill="#FFFFFF"/><circle cx="12" cy="37" r="4.5" fill="#EA580C"/><text x="12" y="39.2" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="6.5" fill="#FFFFFF">$</text><text x="27" y="45" font-family="system-ui,sans-serif" font-weight="900" font-size="22" letter-spacing="-0.8" fill="#FFFFFF">ash</text></svg>';
+const MM_TX_MODE_SVGS = {
+  income: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0-5-5m5 5 5-5"/><path d="M5 20h14"/></svg>',
+  expense: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V8m0 0-5 5m5-5 5 5"/><path d="M5 4h14"/></svg>',
+  transfer: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>',
+};
 
-function showLoading(title = 'Memproses...', message = 'Mohon tunggu sebentar, jangan tutup halaman ini.') {
+function showLoading(title = 'Memproses...', message = 'Mohon tunggu sebentar, jangan tutup halaman ini.', mode = '') {
   if (_loadingHideTimer) {
     clearTimeout(_loadingHideTimer);
     _loadingHideTimer = null;
   }
   const modal = $('modal-loading');
+  const center = modal?.querySelector('.v3-loader-center');
+  if (mode && MM_TX_MODE_SVGS[mode]) {
+    modal.dataset.txMode = mode;
+    if (center) center.innerHTML = MM_TX_MODE_SVGS[mode];
+  } else {
+    delete modal.dataset.txMode;
+    if (center && (center.dataset.v6Cash || (typeof isBeta600Active === 'function' && isBeta600Active()))) {
+      center.innerHTML = MM_DEFAULT_LOADER_SVG;
+    }
+  }
   $('loading-title').textContent = title;
   $('loading-message').textContent = message;
   modal.classList.remove('is-closing', 'hidden');
@@ -5762,6 +5837,11 @@ function hideLoading() {
   _loadingHideTimer = setTimeout(() => {
     modal.classList.add('hidden');
     modal.classList.remove('is-closing');
+    delete modal.dataset.txMode;
+    const center = modal.querySelector('.v3-loader-center');
+    if (center && (center.dataset.v6Cash || (typeof isBeta600Active === 'function' && isBeta600Active()))) {
+      center.innerHTML = MM_DEFAULT_LOADER_SVG;
+    }
     _loadingHideTimer = null;
   }, 220);
   if (!_isEnteringApp && typeof flushPendingContextTour === 'function') {
@@ -5772,7 +5852,7 @@ function hideLoading() {
   }
 }
 
-async function withSubmitLock(btn, loadingText, fn) {
+async function withSubmitLock(btn, loadingText, fn, loadingOpts) {
   if (btn && (btn.dataset.busy === '1' || btn.disabled)) return;
   const origHtml = btn ? btn.innerHTML : '';
   const origText = btn ? btn.textContent : '';
@@ -5782,10 +5862,16 @@ async function withSubmitLock(btn, loadingText, fn) {
     btn.disabled = true;
     if (loadingText) btn.textContent = loadingText;
   }
-  showLoading(loadingText || 'Memproses...');
+  const t0 = Date.now();
+  const minMs = loadingOpts && Number(loadingOpts.minDurationMs) > 0 ? Number(loadingOpts.minDurationMs) : 0;
+  showLoading(loadingText || 'Memproses...', loadingOpts?.message, loadingOpts?.mode || '');
   try {
     return await fn();
   } finally {
+    if (minMs > 0) {
+      const rem = minMs - (Date.now() - t0);
+      if (rem > 0) await new Promise((r) => setTimeout(r, rem));
+    }
     hideLoading();
     if (btn) {
       delete btn.dataset.busy;
@@ -6149,6 +6235,12 @@ function bindEvents() {
     } else {
       preview.innerHTML = `<span>File terpilih: ${escapeHtml(f.name)}</span>`;
     }
+    if (window.__mmAutoScanReceipt) {
+      window.__mmAutoScanReceipt = false;
+      if (f.type && f.type.startsWith('image/')) {
+        setTimeout(() => $('btn-tx-scan-ai')?.click(), 60);
+      }
+    }
   };
   $('tx-receipt-camera').addEventListener('change', handleTxFileSelect);
   $('tx-receipt-file').addEventListener('change', handleTxFileSelect);
@@ -6156,7 +6248,21 @@ function bindEvents() {
   $('tx-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = $('btn-save-tx');
-    await withSubmitLock(btn, 'Menyimpan...', async () => {
+    const preRawType = $('tx-type').value;
+    const preIsTalangan = isBeta102Active() ? activeTxModalTab === 'talangan' : preRawType === 'talangan';
+    let txLoadMode = 'expense';
+    let txLoadTitle = 'Mencatat Pengeluaran...';
+    let txLoadMsg = 'Memperbarui saldo dan catatan transaksi.';
+    if (!preIsTalangan && preRawType === 'income') {
+      txLoadMode = 'income';
+      txLoadTitle = 'Mencatat Pemasukan...';
+      txLoadMsg = 'Menambahkan saldo ke dompet Anda.';
+    } else if (!preIsTalangan && preRawType === 'transfer') {
+      txLoadMode = 'transfer';
+      txLoadTitle = 'Memproses Transfer...';
+      txLoadMsg = 'Memindahkan saldo antar dompet.';
+    }
+    await withSubmitLock(btn, txLoadTitle, async () => {
       try {
         const existingId = $('tx-id').value;
         const existing = state.transactions.find((t) => t.id === existingId);
@@ -6279,7 +6385,7 @@ function bindEvents() {
       } catch (err) {
         showToast(err.message, 'error');
       }
-    });
+    }, { message: txLoadMsg, mode: txLoadMode, minDurationMs: 580 });
   });
 
   if ($('talangan-repay-form')) {
@@ -12105,7 +12211,12 @@ function bindSmartFeatureHandlers() {
     if (scanBtn) {
       const file = state.pendingTxFile || ($('tx-receipt-file')?.files && $('tx-receipt-file').files[0]);
       if (!file) {
-        showToast('Ambil foto atau pilih file struk terlebih dahulu.', 'info');
+        window.__mmAutoScanReceipt = true;
+        const cam = $('tx-receipt-camera');
+        if (cam) {
+          cam.value = '';
+          cam.click();
+        }
         return;
       }
       if (file.type && !file.type.startsWith('image/')) {

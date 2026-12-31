@@ -42,10 +42,54 @@
       .replace(/'/g, '&#39;');
   }
 
-  function fmtBal(n) {
-    if (typeof formatBalanceDisplay === 'function') return formatBalanceDisplay(n);
+  function fmtBalReal(n) {
     if (typeof formatMoney === 'function') return formatMoney(n);
     return `Rp ${Math.round(Number(n || 0)).toLocaleString('id-ID')}`;
+  }
+
+  function fmtBal(n) {
+    if (typeof formatBalanceDisplay === 'function') return formatBalanceDisplay(n);
+    return fmtBalReal(n);
+  }
+
+  function animateDigitsPerChar(node, realText, toHidden) {
+    if (!node) return;
+    if (node._v6DigitRaf) {
+      cancelAnimationFrame(node._v6DigitRaf);
+      node._v6DigitRaf = null;
+    }
+    const chars = Array.from(String(realText || ''));
+    const digitIdxs = [];
+    for (let i = 0; i < chars.length; i++) {
+      if (chars[i] >= '0' && chars[i] <= '9') digitIdxs.push(i);
+    }
+    const finalText = toHidden ? chars.map((c) => (c >= '0' && c <= '9' ? 'x' : c)).join('') : chars.join('');
+    if (!digitIdxs.length) {
+      node.textContent = finalText;
+      return;
+    }
+    const perDigitMs = Math.min(38, Math.max(20, Math.round(300 / digitIdxs.length)));
+    const startTs = performance.now();
+    const step = (now) => {
+      const doneCount = Math.min(digitIdxs.length, Math.floor((now - startTs) / perDigitMs) + 1);
+      const out = chars.slice();
+      for (let k = 0; k < digitIdxs.length; k++) {
+        const idx = digitIdxs[k];
+        if (toHidden) {
+          if (k < doneCount) out[idx] = 'x';
+        } else {
+          if (k >= doneCount) out[idx] = 'x';
+        }
+      }
+      node.textContent = out.join('');
+      if (doneCount < digitIdxs.length) {
+        node._v6DigitRaf = requestAnimationFrame(step);
+      } else {
+        node.textContent = finalText;
+        node._v6DigitRaf = null;
+      }
+    };
+    node._v6DigitRaf = requestAnimationFrame(step);
   }
 
   function fmtMoney(n) {
@@ -416,8 +460,13 @@
           if (mode === 'manual') {
             if (typeof openTxModal === 'function') openTxModal();
           } else if (mode === 'scan') {
+            window.__mmAutoScanReceipt = true;
             if (typeof openTxModal === 'function') openTxModal();
-            setTimeout(() => el('btn-tx-scan-ai')?.click(), 180);
+            const cam = el('tx-receipt-camera');
+            if (cam) {
+              cam.value = '';
+              cam.click();
+            }
           } else if (mode === 'voice') {
             if (typeof openTxModal === 'function') openTxModal();
             setTimeout(() => el('btn-tx-voice-ai')?.click(), 180);
@@ -468,12 +517,12 @@
             : '';
           return `<button type="button" class="v6-pocket-card v6-pc-${idx % 5} ${selCls}" data-v6-pocket-wallet="${esc(w.id)}">
             <span class="v6-pc-left"><span class="v6-pc-name">${esc(w.name || 'Dompet')}</span>${bankTag}</span>
-            <span class="v6-pc-bal mono">${fmtBal(bal)}</span>
+            <span class="v6-pc-bal mono" data-v6-real="${esc(fmtBalReal(bal))}">${fmtBal(bal)}</span>
           </button>`;
         }).join('')
       : `<div class="v6-pocket-card v6-pc-0">
           <span class="v6-pc-left"><span class="v6-pc-name">Belum ada dompet</span></span>
-          <span class="v6-pc-bal mono">${fmtBal(0)}</span>
+          <span class="v6-pc-bal mono" data-v6-real="${esc(fmtBalReal(0))}">${fmtBal(0)}</span>
         </div>`;
 
     const extraCount = list.length > maxShow ? list.length - maxShow : 0;
@@ -500,7 +549,7 @@
               <path d="M0,24 L0,16 Q0,8 10,8 L84,8 Q98,8 106,3 Q112,0 120,0 L220,0 Q228,0 234,3 Q242,8 256,8 L330,8 Q340,8 340,16 L340,24 Z" fill="#1E130E"/>
             </svg>
             <div class="v6-pocket-flap-inner">
-              <div class="v6-pocket-total mono">${fmtBal(total)}</div>
+              <div class="v6-pocket-total mono" data-v6-real="${esc(fmtBalReal(total))}">${fmtBal(total)}</div>
               <div class="v6-pocket-sub">${esc(subLabel)}</div>
               ${pillHtml}
               <button type="button" class="v6-pocket-eye-btn" data-v6-pocket-eye="1" aria-label="Sembunyikan / Tampilkan Saldo" title="Sembunyikan / Tampilkan Saldo">
@@ -522,23 +571,35 @@
       localStorage.setItem('mm_hide_transactions', '0');
     } catch {}
     if (typeof updateBalanceEyeIcon === 'function') updateBalanceEyeIcon();
-    renderDashPocket();
-    renderSafeToSpend();
-    renderWalletsPocket();
-    renderDebts();
+    document.querySelectorAll('[data-v6-pocket-eye]').forEach((btn) => {
+      btn.innerHTML = state.hideBalance ? POCKET_EYE_CLOSED : POCKET_EYE_OPEN;
+      btn.classList.remove('is-popping');
+      void btn.offsetWidth;
+      btn.classList.add('is-popping');
+    });
+    const topEye = el('btn-toggle-balance');
+    if (topEye) {
+      topEye.classList.remove('is-popping');
+      void topEye.offsetWidth;
+      topEye.classList.add('is-popping');
+    }
+    const hideNow = Boolean(state.hideBalance);
+    document.querySelectorAll('[data-v6-real]').forEach((node) => {
+      const real = node.getAttribute('data-v6-real') || '';
+      if (real) animateDigitsPerChar(node, real, hideNow);
+    });
     const kpiEl = el('kpi-total-balance');
-    if (kpiEl && typeof formatBalanceDisplay === 'function') {
+    if (kpiEl) {
       const wallets = Array.isArray(state?.wallets) ? state.wallets : [];
       const balances = getWalletBalancesSafe();
       const total = wallets.reduce((s, w) => s + Number(balances[w.id] || 0), 0);
-      kpiEl.textContent = formatBalanceDisplay(total);
+      const realKpi = fmtBalReal(total);
+      kpiEl.setAttribute('data-v6-real', realKpi);
+      animateDigitsPerChar(kpiEl, realKpi, hideNow);
     }
-    document.body.classList.remove('v6-balance-reveal');
-    void document.body.offsetWidth;
-    document.body.classList.add('v6-balance-reveal');
     if (V6_STATE.balAnimTimer) clearTimeout(V6_STATE.balAnimTimer);
     V6_STATE.balAnimTimer = setTimeout(() => {
-      document.body.classList.remove('v6-balance-reveal');
+      document.querySelectorAll('.is-popping').forEach((n) => n.classList.remove('is-popping'));
       if (typeof renderPortfolioPanel === 'function') renderPortfolioPanel();
     }, 380);
   }
@@ -584,7 +645,7 @@
           <button type="button" class="v6-pocket-pill ${pillCls}" data-v6-pocket-ai="1">${esc(pillText)}</button>
         </div>
         <div class="v6-dbc-row">
-          <strong class="v6-dbc-total mono">${fmtBal(total)}</strong>
+          <strong class="v6-dbc-total mono" data-v6-real="${esc(fmtBalReal(total))}">${fmtBal(total)}</strong>
           <button type="button" class="v6-pocket-eye-btn" data-v6-pocket-eye="1" aria-label="Sembunyikan / Tampilkan Saldo" title="Sembunyikan / Tampilkan Saldo">
             ${isHidden ? POCKET_EYE_CLOSED : POCKET_EYE_OPEN}
           </button>
@@ -637,7 +698,7 @@
       ? `<div class="v6-pocket-bar">
           <div class="v6-pb-info">
             <strong>${esc(selWallet.name)}${isPrimary ? ' ★' : ''}</strong>
-            <span class="mono">${fmtBal(balances[selWallet.id] || 0)}</span>
+            <span class="mono" data-v6-real="${esc(fmtBalReal(balances[selWallet.id] || 0))}">${fmtBal(balances[selWallet.id] || 0)}</span>
           </div>
           <div class="v6-pb-actions">
             <button type="button" class="btn btn-outline v6-btn-sm" id="v6-wb-primary">${isPrimary ? 'Utama' : 'Set Utama'}</button>
@@ -702,6 +763,139 @@
     });
   }
 
+  const AI_STS_CACHE_KEY = 'mm_v6_ai_sts_v1';
+
+  function computeSafeDailyBaseline(liquid, obligations, daysLeft) {
+    const safeTotal = Math.max(0, liquid - obligations);
+    const tKey = todayStr();
+    const curMonth = tKey.slice(0, 7);
+    const txs = Array.isArray(state?.transactions) ? state.transactions : [];
+    let monthExpense = 0;
+    let todayExpense = 0;
+    for (let i = 0; i < txs.length; i++) {
+      const tx = txs[i];
+      if (!tx || tx.type !== 'expense') continue;
+      const dKey = typeof toLocalDateKey === 'function' ? toLocalDateKey(tx.date) : String(tx.date || '').slice(0, 10);
+      const amt = Number(tx.amount || 0);
+      if (dKey.slice(0, 7) === curMonth) monthExpense += amt;
+      if (dKey === tKey) todayExpense += amt;
+    }
+    const budgets = Array.isArray(state?.budgets) ? state.budgets : [];
+    const monthlyBudget = budgets
+      .filter((b) => !b.month || b.month === curMonth)
+      .reduce((s, b) => s + Number(b.limit_amount || 0), 0);
+    const nowDay = new Date().getDate();
+    const startDay = getMonthStartDaySafe();
+    const daysElapsed = Math.max(1, nowDay >= startDay ? (nowDay - startDay + 1) : (31 - daysLeft));
+    const avgDaily = monthExpense > 0 ? Math.round(monthExpense / daysElapsed) : 0;
+    const prudentCap = Math.floor(safeTotal / Math.max(daysLeft, 30));
+
+    let baseline = 0;
+    if (monthlyBudget > 0) {
+      const remainingBudget = Math.max(0, monthlyBudget - monthExpense);
+      baseline = Math.min(
+        prudentCap,
+        Math.floor(remainingBudget / Math.max(1, daysLeft)),
+        Math.round((monthlyBudget / 30) * 1.35)
+      );
+    } else if (monthExpense > 0) {
+      baseline = Math.min(prudentCap, Math.max(25000, Math.round(avgDaily * 1.15)));
+    } else {
+      baseline = Math.min(prudentCap, 150000);
+    }
+    return {
+      safeDaily: Math.max(0, baseline),
+      todayExpense,
+      monthExpense,
+      monthlyBudget,
+      avgDaily,
+      safeTotal,
+      prudentCap,
+      obligations,
+      daysLeft,
+      liquid,
+    };
+  }
+
+  function getAiStsCacheKey(m) {
+    return `${todayStr()}|${Math.round(m.safeTotal / 1000)}|${Math.round(m.monthExpense / 1000)}|${Math.round(m.obligations / 1000)}|${Math.round(m.monthlyBudget / 1000)}`;
+  }
+
+  function readAiStsCache(key) {
+    try {
+      const raw = JSON.parse(localStorage.getItem(AI_STS_CACHE_KEY) || 'null');
+      if (raw && raw.key === key && Number(raw.safe_daily) >= 0) return raw;
+    } catch {}
+    return null;
+  }
+
+  async function fetchAiSafeDaily(metrics, force = false) {
+    const key = getAiStsCacheKey(metrics);
+    if (!force) {
+      const cached = readAiStsCache(key);
+      if (cached) return cached;
+    }
+    if (V6_STATE.aiStsBusy) return null;
+    const canCall = typeof apiCall === 'function'
+      && typeof isOnlineMode === 'function' && isOnlineMode()
+      && !(typeof isDemoPreview === 'function' && isDemoPreview());
+    if (!canCall) return null;
+
+    V6_STATE.aiStsBusy = true;
+    const badgeEl = document.querySelector('#v6-sts-card .v6-badge-beta');
+    if (badgeEl) badgeEl.textContent = 'AI • Menghitung...';
+
+    const prompt = [
+      `Hitung batas aman belanja harian yang realistis (bukan membagi seluruh tabungan dengan sisa hari).`,
+      `Data: Saldo likuid Rp ${Math.round(metrics.liquid).toLocaleString('id-ID')},`,
+      `Tagihan & cicilan Rp ${Math.round(metrics.obligations).toLocaleString('id-ID')},`,
+      `Pengeluaran bulan ini Rp ${Math.round(metrics.monthExpense).toLocaleString('id-ID')},`,
+      `Pengeluaran hari ini Rp ${Math.round(metrics.todayExpense).toLocaleString('id-ID')},`,
+      `Rata-rata harian Rp ${Math.round(metrics.avgDaily).toLocaleString('id-ID')},`,
+      `Budget bulanan Rp ${Math.round(metrics.monthlyBudget).toLocaleString('id-ID')},`,
+      `Sisa hari siklus ${metrics.daysLeft} hari,`,
+      `Batas wajar maksimal Rp ${Math.round(metrics.prudentCap).toLocaleString('id-ID')}/hari.`,
+      `Balas HANYA JSON valid tanpa markdown: {"safe_daily": <angka integer>, "reason": "<alasan singkat maksimal 10 kata>"}`
+    ].join(' ');
+
+    try {
+      const res = await apiCall('aiAssist', {
+        provider: typeof getAiProvider === 'function' ? getAiProvider() : 'openai',
+        mode: 'finance_chat',
+        lang: 'id',
+        question: prompt,
+        context: typeof buildAiFinanceContext === 'function' ? buildAiFinanceContext() : '',
+      });
+      const rawReply = String(res?.reply || '').trim();
+      const jsonMatch = rawReply.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        const parsed = JSON.parse(jsonMatch[0]);
+        const rawAmt = Math.round(Number(parsed.safe_daily || 0));
+        if (Number.isFinite(rawAmt) && rawAmt > 0) {
+          const upper = Math.min(metrics.safeTotal, Math.max(metrics.prudentCap, 50000));
+          const clamped = Math.max(Math.min(10000, metrics.safeTotal), Math.min(rawAmt, upper));
+          const entry = {
+            key,
+            safe_daily: clamped,
+            reason: String(parsed.reason || 'Dihitung otomatis oleh AI').trim().slice(0, 90),
+            ts: Date.now(),
+          };
+          try { localStorage.setItem(AI_STS_CACHE_KEY, JSON.stringify(entry)); } catch {}
+          V6_STATE.aiStsBusy = false;
+          renderSafeToSpend();
+          return entry;
+        }
+      }
+    } catch (_) {
+      // Fallback gracefully to prudent baseline
+    } finally {
+      V6_STATE.aiStsBusy = false;
+    }
+    const badgeAfter = document.querySelector('#v6-sts-card .v6-badge-beta');
+    if (badgeAfter && badgeAfter.textContent.includes('Menghitung')) badgeAfter.textContent = 'Otomatis';
+    return null;
+  }
+
   function renderSafeToSpend() {
     const card = el('v6-sts-card');
     if (!card || !isV6Active()) return;
@@ -714,27 +908,47 @@
     const debtMonthly = getMonthlyDebtObligation();
     const obligations = unpaidRec + debtMonthly;
     const daysLeft = getDaysLeftInCycle();
-    const safeTotal = Math.max(0, liquid - obligations);
-    const safeDaily = Math.floor(safeTotal / daysLeft);
-    const pct = liquid > 0 ? Math.max(0, Math.min(100, Math.round((safeTotal / liquid) * 100))) : 0;
+    const metrics = computeSafeDailyBaseline(liquid, obligations, daysLeft);
+    const cacheKey = getAiStsCacheKey(metrics);
+    const cachedAi = readAiStsCache(cacheKey);
+    const safeDaily = cachedAi ? cachedAi.safe_daily : metrics.safeDaily;
+    const remainingQuota = Math.max(0, safeDaily - metrics.todayExpense);
+    const pct = safeDaily > 0 ? Math.max(0, Math.min(100, Math.round((remainingQuota / safeDaily) * 100))) : 0;
     const netWorth = getTotalAssetsValue() - getTotalDebtRemaining();
+    const canAi = typeof apiCall === 'function'
+      && typeof isOnlineMode === 'function' && isOnlineMode()
+      && !(typeof isDemoPreview === 'function' && isDemoPreview());
+    const badgeLabel = cachedAi ? 'AI' : (V6_STATE.aiStsBusy ? 'AI • Menghitung...' : (canAi ? 'AI' : 'Otomatis'));
+    const reasonText = cachedAi
+      ? cachedAi.reason
+      : (metrics.monthlyBudget > 0 ? 'Berdasarkan sisa budget & siklus' : (metrics.avgDaily > 0 ? 'Berdasarkan rata-rata pengeluaran' : 'Estimasi wajar 30 hari'));
 
     card.innerHTML = `
       <div class="v6-sts-top">
         <div>
-          <div class="v6-sts-eyebrow">Aman Belanja Hari Ini <span class="v6-badge-beta">v6</span></div>
-          <div class="v6-sts-daily">${fmtBal(safeDaily)} <small>/ hari</small></div>
+          <div class="v6-sts-eyebrow">Aman Belanja Hari Ini <span class="v6-badge-beta">${esc(badgeLabel)}</span>${canAi ? ' <button type="button" class="v6-sts-refresh" data-v6-sts-refresh="1" aria-label="Hitung ulang AI" title="Hitung ulang AI">↻</button>' : ''}</div>
+          <div class="v6-sts-daily"><span class="v6-sts-num" data-v6-real="${esc(fmtBalReal(safeDaily))}">${fmtBal(safeDaily)}</span> <small>/ hari</small></div>
         </div>
         <span class="v6-sts-pill">${daysLeft} hari menuju tgl ${getMonthStartDaySafe()}</span>
       </div>
       <div class="v6-sts-bar"><span style="width:${pct}%"></span></div>
+      <div class="v6-sts-reason">${esc(reasonText)} • Terpakai hari ini: <b data-v6-real="${esc(fmtBalReal(metrics.todayExpense))}">${fmtBal(metrics.todayExpense)}</b></div>
       <div class="v6-sts-meta">
-        <span>Saldo Harian: <b>${fmtBal(liquid)}</b></span>
-        <span>Tagihan &amp; Cicilan: <b class="${obligations > 0 ? 'is-neg' : ''}">${fmtBal(obligations)}</b></span>
-        <span>Sisa Bebas: <b>${fmtBal(safeTotal)}</b></span>
-        <span>Net Worth: <b>${fmtBal(netWorth)}</b></span>
+        <span>Saldo Harian: <b data-v6-real="${esc(fmtBalReal(liquid))}">${fmtBal(liquid)}</b></span>
+        <span>Tagihan &amp; Cicilan: <b class="${obligations > 0 ? 'is-neg' : ''}" data-v6-real="${esc(fmtBalReal(obligations))}">${fmtBal(obligations)}</b></span>
+        <span>Sisa Bebas: <b data-v6-real="${esc(fmtBalReal(metrics.safeTotal))}">${fmtBal(metrics.safeTotal)}</b></span>
+        <span>Net Worth: <b data-v6-real="${esc(fmtBalReal(netWorth))}">${fmtBal(netWorth)}</b></span>
       </div>
     `;
+
+    card.querySelector('[data-v6-sts-refresh]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      fetchAiSafeDaily(metrics, true);
+    });
+
+    if (!cachedAi && canAi && !V6_STATE.aiStsBusy) {
+      fetchAiSafeDaily(metrics, false);
+    }
   }
 
   function populateSelectFromSource(targetSel, sourceSel) {
@@ -784,9 +998,9 @@
     const nwBar = el('v6-networth-bar');
     if (nwBar) {
       nwBar.innerHTML = `
-        <div class="v6-nw-stat"><span>Total Aset</span><strong>${fmtBal(totalAssets)}</strong></div>
-        <div class="v6-nw-stat is-debt"><span>Sisa Hutang</span><strong>${fmtBal(totalDebt)}</strong></div>
-        <div class="v6-nw-stat is-net"><span>Net Worth</span><strong>${fmtBal(netWorth)}</strong></div>
+        <div class="v6-nw-stat"><span>Total Aset</span><strong data-v6-real="${esc(fmtBalReal(totalAssets))}">${fmtBal(totalAssets)}</strong></div>
+        <div class="v6-nw-stat is-debt"><span>Sisa Hutang</span><strong data-v6-real="${esc(fmtBalReal(totalDebt))}">${fmtBal(totalDebt)}</strong></div>
+        <div class="v6-nw-stat is-net"><span>Net Worth</span><strong data-v6-real="${esc(fmtBalReal(netWorth))}">${fmtBal(netWorth)}</strong></div>
       `;
     }
 
@@ -812,7 +1026,7 @@
               <div class="v6-debt-title">${esc(d.title)}${isPaid ? ' ✓' : ''}</div>
               <div class="v6-debt-sub">${esc(d.debt_type || 'Cicilan')}${d.lender ? ` • ${esc(d.lender)}` : ''} • ${dueLabel}</div>
             </div>
-            <div class="v6-debt-amt">${fmtBal(rem)}<small>${tenor ? `${paidInst}/${tenor} bln` : `${pct}% lunas`}</small></div>
+            <div class="v6-debt-amt"><span data-v6-real="${esc(fmtBalReal(rem))}">${fmtBal(rem)}</span><small>${tenor ? `${paidInst}/${tenor} bln` : `${pct}% lunas`}</small></div>
           </div>
           <div class="v6-debt-prog"><span style="width:${pct}%"></span></div>
           <div class="v6-debt-actions">
@@ -1476,8 +1690,6 @@
     } else if (viewName === 'budgets') {
       mountBudgetSubsTab();
     }
-    renderNotifPopover();
-    syncAvatarMenu();
   };
 
   window.mmOnV6TxSubtab = function () {
@@ -1517,7 +1729,7 @@
       updateFabIcon(true);
       V6_STATE.mounted = true;
 
-      const loaderIcon = document.querySelector('#modal-loading .v3-loader-icon');
+      const loaderIcon = document.querySelector('#modal-loading .v3-loader-center');
       if (loaderIcon && !loaderIcon.dataset.v6Cash) {
         loaderIcon.dataset.v6Cash = '1';
         loaderIcon.innerHTML = '<svg viewBox="0 0 64 64" width="36" height="36" aria-hidden="true"><path d="M16 18 C8 18 4 22 4 28 L4 36 C4 30 8 26 16 26 Z" fill="#FDBA74"/><path d="M4 28 C4 36 10 40 20 40 L25 40 L25 48 L18 48 C8 48 4 42 4 36 Z" fill="#FFFFFF"/><circle cx="12" cy="37" r="4.5" fill="#EA580C"/><text x="12" y="39.2" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="6.5" fill="#FFFFFF">$</text><text x="27" y="45" font-family="system-ui,sans-serif" font-weight="900" font-size="22" letter-spacing="-0.8" fill="#FFFFFF">ash</text></svg>';
