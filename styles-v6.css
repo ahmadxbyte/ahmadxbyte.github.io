@@ -1792,21 +1792,55 @@ html.beta-600-active .v5-tx-thumb.is-app-logo {
 }
 
 /* Smooth Show/Hide Balance Animation */
-html.beta-600-active .v6-pocket-balance,
-html.beta-600-active .v6-sts-val,
-html.beta-600-active .v6-sts-metric strong,
-html.beta-600-active .v6-wallet-balance,
-html.beta-600-active .v6-debt-amt,
-html.beta-600-active .v6-pocket-stat-val {
-  transition: filter 0.16s ease, opacity 0.16s ease, transform 0.16s ease;
+@keyframes v6BalReveal {
+  0% {
+    opacity: 0.15;
+    filter: blur(8px);
+    transform: translateY(5px) scale(0.95);
+  }
+  60% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translateY(-1px) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translateY(0) scale(1);
+  }
 }
-html.beta-600-active body.v6-balance-anim .v6-pocket-balance,
-html.beta-600-active body.v6-balance-anim .v6-sts-val,
-html.beta-600-active body.v6-balance-anim .v6-sts-metric strong,
-html.beta-600-active body.v6-balance-anim .v6-wallet-balance,
-html.beta-600-active body.v6-balance-anim .v6-debt-amt,
-html.beta-600-active body.v6-balance-anim .v6-pocket-stat-val {
-  filter: blur(5px);
-  opacity: 0.45;
-  transform: scale(0.98);
+
+@keyframes v6EyePop {
+  0% {
+    transform: scale(0.65) rotate(-14deg);
+    opacity: 0.5;
+  }
+  60% {
+    transform: scale(1.18) rotate(5deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+html.beta-600-active body.v6-balance-reveal .v6-dbc-total,
+html.beta-600-active body.v6-balance-reveal .v6-pocket-total,
+html.beta-600-active body.v6-balance-reveal .v6-pc-bal,
+html.beta-600-active body.v6-balance-reveal .v6-sts-daily,
+html.beta-600-active body.v6-balance-reveal .v6-sts-meta b,
+html.beta-600-active body.v6-balance-reveal .v6-nw-stat strong,
+html.beta-600-active body.v6-balance-reveal .v6-debt-amt,
+html.beta-600-active body.v6-balance-reveal #kpi-total-balance,
+html.beta-600-active body.v6-balance-reveal #asset-kpi-modal,
+html.beta-600-active body.v6-balance-reveal #asset-kpi-current,
+html.beta-600-active body.v6-balance-reveal #asset-kpi-pnl,
+html.beta-600-active body.v6-balance-reveal .v5-wallet-balance {
+  animation: v6BalReveal 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html.beta-600-active body.v6-balance-reveal .v6-pocket-eye-btn svg,
+html.beta-600-active body.v6-balance-reveal #btn-toggle-balance svg {
+  animation: v6EyePop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }

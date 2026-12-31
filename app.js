@@ -6113,6 +6113,10 @@ function bindEvents() {
     }, 350);
   });
   $('btn-toggle-balance').addEventListener('click', () => {
+    if (document.documentElement.classList.contains('beta-600-active') && typeof window.mmToggleBalanceV6 === 'function') {
+      window.mmToggleBalanceV6();
+      return;
+    }
     openHideAmountPopup();
   });
 

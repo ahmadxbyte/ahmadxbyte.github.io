@@ -522,18 +522,27 @@
       localStorage.setItem('mm_hide_transactions', '0');
     } catch {}
     if (typeof updateBalanceEyeIcon === 'function') updateBalanceEyeIcon();
-    document.body.classList.add('v6-balance-anim');
-    requestAnimationFrame(() => {
-      renderDashPocket();
-      renderSafeToSpend();
-      renderWalletsPocket();
-      renderDebts();
-      setTimeout(() => {
-        document.body.classList.remove('v6-balance-anim');
-        if (typeof renderAll === 'function') renderAll();
-      }, 160);
-    });
+    renderDashPocket();
+    renderSafeToSpend();
+    renderWalletsPocket();
+    renderDebts();
+    const kpiEl = el('kpi-total-balance');
+    if (kpiEl && typeof formatBalanceDisplay === 'function') {
+      const wallets = Array.isArray(state?.wallets) ? state.wallets : [];
+      const balances = getWalletBalancesSafe();
+      const total = wallets.reduce((s, w) => s + Number(balances[w.id] || 0), 0);
+      kpiEl.textContent = formatBalanceDisplay(total);
+    }
+    document.body.classList.remove('v6-balance-reveal');
+    void document.body.offsetWidth;
+    document.body.classList.add('v6-balance-reveal');
+    if (V6_STATE.balAnimTimer) clearTimeout(V6_STATE.balAnimTimer);
+    V6_STATE.balAnimTimer = setTimeout(() => {
+      document.body.classList.remove('v6-balance-reveal');
+      if (typeof renderPortfolioPanel === 'function') renderPortfolioPanel();
+    }, 380);
   }
+  window.mmToggleBalanceV6 = toggleBalanceDirectV6;
 
   function ensureDashboardCards() {
     const kasPanel = el('dash-panel-kas') || el('view-dashboard');
