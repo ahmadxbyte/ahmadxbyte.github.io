@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'mm-v6.0.0-r214';
+const CACHE_VERSION = 'mm-v6.0.0-r215';
 const THUMB_CACHE = 'mm-thumbs-v1';
 const CORE_ASSETS = [
   './',
