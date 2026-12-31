@@ -2143,6 +2143,7 @@ function renderUserProfile() {
 
   renderAvatarInto($('btn-topbar-avatar'), 20);
   renderAvatarInto($('settings-avatar-preview'), 26);
+  if (typeof window.mmSyncV6Avatar === 'function') window.mmSyncV6Avatar();
   const heroAvatar = $('v3-hero-avatar');
   if (heroAvatar) {
     const uid = state.user?.id || state.user?.email || 'u';

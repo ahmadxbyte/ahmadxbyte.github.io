@@ -92,79 +92,131 @@ html.beta-600-active #ai-chat-input {
   border-radius: 12px !important;
 }
 
-/* Beranda special Total Saldo card with guilloche / vault motif */
+/* Beranda Total Saldo card — Reference-inspired illustrated card in Orange */
 html.beta-600-active .v6-dash-balance-card {
   position: relative;
   overflow: hidden;
-  padding: 20px 20px;
-  border-radius: 22px;
-  background-color: #2A160B;
+  min-height: 124px;
+  padding: 20px 22px;
+  border-radius: 26px;
+  background-color: #EA580C;
   background-image:
-    radial-gradient(circle at 88% 18%, rgba(251, 146, 60, 0.35) 0%, transparent 45%),
-    radial-gradient(circle at 12% 92%, rgba(234, 88, 12, 0.28) 0%, transparent 48%),
-    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.055) 0 1px, transparent 1px 14px),
-    linear-gradient(135deg, #2A160B 0%, #7C2D12 58%, #EA580C 100%);
+    radial-gradient(circle at 86% 24%, rgba(254, 215, 170, 0.22) 0%, transparent 46%),
+    linear-gradient(135deg, #D9531E 0%, #EA580C 55%, #F97316 100%);
   color: #FFF7ED;
   box-shadow: 0 14px 30px rgba(234, 88, 12, 0.26);
-  border: 1px solid rgba(251, 146, 60, 0.35);
+  border: 1px solid rgba(254, 215, 170, 0.28);
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
 }
 
 html.beta-600-active[data-theme="dark"] .v6-dash-balance-card {
-  background-color: #1F140E;
+  background-color: #C2410C;
   background-image:
-    radial-gradient(circle at 88% 18%, rgba(249, 115, 22, 0.32) 0%, transparent 45%),
-    radial-gradient(circle at 12% 92%, rgba(251, 146, 60, 0.18) 0%, transparent 48%),
-    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 14px),
-    linear-gradient(135deg, #24160E 0%, #5C240E 60%, #C2410C 100%);
-  border-color: rgba(249, 115, 22, 0.4);
+    radial-gradient(circle at 86% 24%, rgba(251, 146, 60, 0.2) 0%, transparent 48%),
+    linear-gradient(135deg, #9A3412 0%, #C2410C 58%, #EA580C 100%);
+  border-color: rgba(251, 146, 60, 0.34);
 }
 
 html.beta-600-active .v6-dash-balance-card::after {
-  content: "";
-  position: absolute;
-  right: -36px;
-  bottom: -44px;
-  width: 150px;
-  height: 150px;
-  border-radius: 999px;
-  border: 18px solid rgba(255, 255, 255, 0.045);
-  pointer-events: none;
+  display: none !important;
+  content: none !important;
 }
 
-html.beta-600-active .v6-dash-balance-card > * {
+html.beta-600-active .v6-dbc-content {
   position: relative;
-  z-index: 1;
+  z-index: 2;
+  max-width: 68%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
 }
 
 html.beta-600-active .v6-dbc-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+html.beta-600-active .v6-dbc-top .v6-pocket-eye-btn {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  padding: 0;
+  border-radius: 999px;
+  background: rgba(255, 247, 237, 0.16);
+  border: 1px solid rgba(255, 247, 237, 0.24);
+  color: #FFF7ED;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+html.beta-600-active .v6-dbc-top .v6-pocket-eye-btn svg {
+  width: 16px;
+  height: 16px;
 }
 
 html.beta-600-active .v6-dbc-label {
-  font-size: 0.78rem;
+  font-size: 0.84rem;
   font-weight: 600;
-  color: #A9C29E;
+  color: rgba(255, 247, 237, 0.9);
+  white-space: nowrap;
 }
 
-html.beta-600-active .v6-dbc-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+html.beta-600-active .v6-dbc-sub {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: rgba(255, 247, 237, 0.78);
 }
 
 html.beta-600-active .v6-dbc-total {
-  font-size: clamp(1.5rem, 6.5vw, 2rem);
+  font-size: clamp(1.48rem, 6.2vw, 2rem);
   font-weight: 800;
   color: #FFFFFF;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  white-space: nowrap;
+}
+
+html.beta-600-active .v6-dbc-art {
+  position: absolute;
+  right: -2px;
+  top: 0;
+  bottom: 0;
+  width: 44%;
+  max-width: 170px;
+  pointer-events: none;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+html.beta-600-active .v6-dbc-art svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+html.beta-600-active #v6-tb-avatar-inner,
+html.beta-600-active #v6-tb-avatar-inner img {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  object-fit: cover;
+  display: block;
+}
+html.beta-600-active #v6-tb-avatar-inner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
 }
 
 html.beta-600-active .panel {
@@ -1183,14 +1235,14 @@ html.beta-600-active.beta-600-active.beta-600-active #view-budgets .subtabs .sub
   text-overflow: ellipsis !important;
 }
 
-/* --- 8. Banking 5-Slot Mobile Bottom Dock --- */
+/* --- 8. V5-Style Split Floating Dock (Left 4-Menu Pill + Right Circular +) --- */
 @media (max-width: 900px) {
   html.beta-600-active.beta-600-active.beta-600-active .v4-mobile-dock-shell {
     position: fixed !important;
-    inset: auto 12px max(6px, calc(env(safe-area-inset-bottom, 0px) - 16px)) 12px !important;
+    inset: auto 12px max(10px, env(safe-area-inset-bottom, 0px)) 12px !important;
     left: 12px !important;
     right: 12px !important;
-    bottom: max(6px, calc(env(safe-area-inset-bottom, 0px) - 16px)) !important;
+    bottom: max(10px, env(safe-area-inset-bottom, 0px)) !important;
     top: auto !important;
     width: auto !important;
     max-width: 520px !important;
@@ -1219,25 +1271,48 @@ html.beta-600-active.beta-600-active.beta-600-active #view-budgets .subtabs .sub
     transform: none !important;
     box-sizing: border-box !important;
     display: grid !important;
-    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
     grid-auto-flow: column !important;
     flex-direction: row !important;
     align-items: center !important;
     justify-items: stretch !important;
     gap: 0 !important;
-    padding: 6px !important;
-    border-radius: 20px !important;
+    padding: 6px 76px 6px 6px !important;
+    border-radius: 0 !important;
     overflow: visible !important;
     touch-action: auto !important;
     filter: none !important;
-    background: var(--v6-surface) !important;
-    border: 1px solid var(--v6-border) !important;
-    box-shadow: 0 -4px 24px rgba(27, 45, 21, 0.12) !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
 
-  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav)::before,
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav)::before {
+    content: "" !important;
+    display: block !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    right: 70px !important;
+    border-radius: 999px !important;
+    background: rgba(255, 255, 255, 0.86) !important;
+    backdrop-filter: blur(18px) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+    border: 1px solid rgba(234, 88, 12, 0.16) !important;
+    box-shadow: 0 10px 28px rgba(30, 19, 14, 0.12) !important;
+    z-index: 0 !important;
+    pointer-events: none !important;
+  }
+
+  html.beta-600-active.beta-600-active.beta-600-active[data-theme="dark"] .mobile-bottom-nav:not(.admin-bottom-nav)::before {
+    background: rgba(26, 17, 13, 0.84) !important;
+    border-color: rgba(251, 146, 60, 0.22) !important;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42) !important;
+  }
+
   html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav)::after {
     display: none !important;
     content: none !important;
@@ -1274,7 +1349,7 @@ html.beta-600-active.beta-600-active.beta-600-active #view-budgets .subtabs .sub
     justify-content: center !important;
     gap: 3px !important;
     border: none !important;
-    border-radius: 14px !important;
+    border-radius: 999px !important;
     background: transparent !important;
     box-shadow: none !important;
     color: var(--v6-muted) !important;
@@ -1320,32 +1395,34 @@ html.beta-600-active.beta-600-active.beta-600-active #view-budgets .subtabs .sub
 
   html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn[data-view="dashboard"] { order: 1 !important; }
   html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn[data-view="transactions"] { order: 2 !important; }
-  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) #btn-mobile-fab-tx { order: 3 !important; }
-  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn[data-view="wallets"] { order: 4 !important; }
+  html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn[data-view="wallets"] { order: 3 !important; }
   html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) #btn-mobile-budgets-v2 {
-    order: 5 !important;
+    order: 4 !important;
     display: flex !important;
   }
 
   html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) #btn-mobile-fab-tx {
-    position: relative !important;
-    justify-self: center !important;
-    align-self: center !important;
+    position: absolute !important;
+    right: 0 !important;
+    top: 50% !important;
+    left: auto !important;
+    bottom: auto !important;
+    transform: translateY(-50%) !important;
     flex: none !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    width: 52px !important;
-    height: 52px !important;
-    min-width: 52px !important;
-    margin: -26px 0 0 0 !important;
+    width: 60px !important;
+    height: 60px !important;
+    min-width: 60px !important;
+    margin: 0 !important;
     padding: 0 !important;
-    transform: none !important;
     border-radius: 999px !important;
-    border: 4px solid var(--v6-bg) !important;
-    background: var(--v3-header-grad, linear-gradient(135deg, #EA580C 0%, #F97316 100%)) !important;
+    border: 1px solid rgba(251, 146, 60, 0.35) !important;
+    background: linear-gradient(135deg, #F97316 0%, #EA580C 100%) !important;
     color: #FFFFFF !important;
-    box-shadow: var(--v3-header-shadow, 0 10px 22px rgba(234, 88, 12, 0.36)) !important;
+    box-shadow: 0 10px 24px rgba(234, 88, 12, 0.36) !important;
+    z-index: 2 !important;
   }
 
   html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) #btn-mobile-fab-tx::before,

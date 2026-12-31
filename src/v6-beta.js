@@ -334,9 +334,15 @@
     const emailEl = el('v6-av-email');
     const themeBtn = el('v6-av-theme');
     const u = state?.user || {};
+    const uid = u.id || u.email || 'u';
+    let cachedAvatar = '';
+    try { cachedAvatar = localStorage.getItem(`mm_avatar_offline_v1_${uid}`) || ''; } catch {}
+    const avatarSrc = (typeof getAvatarUrl === 'function' ? getAvatarUrl() : '') || u.avatar_url || u.avatar_file_id || cachedAvatar;
     const initial = String(u.name || u.email || 'U').trim().charAt(0).toUpperCase() || 'U';
     if (inner) {
-      if (u.avatar_url) {
+      if (avatarSrc && typeof renderAvatarInto === 'function') {
+        renderAvatarInto(inner, 20);
+      } else if (u.avatar_url) {
         inner.innerHTML = `<img src="${esc(u.avatar_url)}" alt="Avatar"/>`;
       } else {
         inner.textContent = initial;
@@ -356,6 +362,7 @@
       themeBtn.textContent = cur === 'dark' ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap';
     }
   }
+  window.mmSyncV6Avatar = syncAvatarMenu;
 
   function collectV6NotifItems() {
     const items = [];
@@ -425,7 +432,7 @@
       sheet.innerHTML = `
         <div class="v6-fab-sheet-card">
           <div class="v6-fab-sheet-head">
-            <strong>Catat Cepat <span class="v6-badge-beta">v6</span></strong>
+            <strong>Catat Cepat</strong>
             <button type="button" class="icon-btn" id="v6-fab-close" aria-label="Tutup">&times;</button>
           </div>
           <div class="v6-fab-grid">
@@ -729,15 +736,35 @@
 
     host.innerHTML = `
       <div class="v6-dash-balance-card">
-        <div class="v6-dbc-top">
-          <span class="v6-dbc-label">Total Saldo (${cashWallets.length} Dompet)</span>
-          <button type="button" class="v6-pocket-pill ${pillCls}" data-v6-pocket-ai="1">${esc(pillText)}</button>
-        </div>
-        <div class="v6-dbc-row">
+        <div class="v6-dbc-content">
+          <div class="v6-dbc-top">
+            <span class="v6-dbc-label">Saldo total</span>
+            <button type="button" class="v6-pocket-eye-btn" data-v6-pocket-eye="1" aria-label="Sembunyikan / Tampilkan Saldo" title="Sembunyikan / Tampilkan Saldo">
+              ${isHidden ? POCKET_EYE_CLOSED : POCKET_EYE_OPEN}
+            </button>
+            <button type="button" class="v6-pocket-pill ${pillCls}" data-v6-pocket-ai="1">${esc(pillText)}</button>
+          </div>
           <strong class="v6-dbc-total mono" data-v6-real="${esc(fmtBalReal(total))}">${fmtBal(total)}</strong>
-          <button type="button" class="v6-pocket-eye-btn" data-v6-pocket-eye="1" aria-label="Sembunyikan / Tampilkan Saldo" title="Sembunyikan / Tampilkan Saldo">
-            ${isHidden ? POCKET_EYE_CLOSED : POCKET_EYE_OPEN}
-          </button>
+          <span class="v6-dbc-sub">${cashWallets.length} Dompet Aktif</span>
+        </div>
+        <div class="v6-dbc-art" aria-hidden="true">
+          <svg viewBox="0 0 180 130" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M98 4 C118 0, 146 8, 166 22 L176 92 C154 96, 132 82, 108 86 Z" stroke="rgba(255,247,237,0.22)" stroke-width="1.4" stroke-dasharray="4 4"/>
+            <path d="M46 106 C58 84, 88 76, 120 82 C136 85, 148 94, 160 112 L148 118 L140 110 L130 119 L118 111 L108 120 L96 112 L84 121 L72 112 L58 119 Z" fill="rgba(255,247,237,0.12)" stroke="rgba(255,247,237,0.88)" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M68 96 H120" stroke="rgba(255,247,237,0.45)" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M74 103 H108" stroke="rgba(255,247,237,0.35)" stroke-width="1.6" stroke-linecap="round"/>
+            <line x1="94" y1="62" x2="94" y2="82" stroke="rgba(255,247,237,0.75)" stroke-width="1.8" stroke-linecap="round"/>
+            <g transform="rotate(-7 88 42)">
+              <rect x="46" y="18" width="84" height="50" rx="10" fill="rgba(124,45,18,0.42)" stroke="rgba(255,247,237,0.9)" stroke-width="2"/>
+              <rect x="46" y="30" width="84" height="9" fill="rgba(67,20,7,0.52)"/>
+              <circle cx="62" cy="54" r="4.5" fill="rgba(255,247,237,0.9)"/>
+              <circle cx="71" cy="54" r="4.5" fill="rgba(251,146,60,0.9)"/>
+            </g>
+            <g transform="rotate(6 146 62)">
+              <rect x="122" y="42" width="46" height="36" rx="9" fill="rgba(67,20,7,0.58)" stroke="rgba(255,247,237,0.82)" stroke-width="1.8"/>
+              <path d="M131 66 L139 58 L145 63 L158 51" stroke="#FED7AA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+          </svg>
         </div>
       </div>
     `;
@@ -1072,7 +1099,7 @@
     card.className = 'v6-debt-card v6-hidden';
     card.innerHTML = `
       <div class="v6-debt-head">
-        <h3>Hutang &amp; Cicilan <span class="v6-badge-beta">v6</span></h3>
+        <h3>Hutang &amp; Cicilan</h3>
         <div class="v6-debt-head-actions">
           <button type="button" class="btn btn-primary v6-btn-sm" id="v6-btn-add-debt">+ Catat Hutang</button>
         </div>
