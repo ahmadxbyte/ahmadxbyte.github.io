@@ -6519,7 +6519,7 @@ function bindEvents() {
           renderAll();
           persistV4Snapshot_();
           sendTxPhoneNotification(optItem, { kind: isTalangan ? 'talangan' : rawType, isEdit: Boolean(existingId) });
-          showToast('Transaksi berhasil disimpan.', 'success');
+          if (typeof window.mmShowDynamicIslandNotif !== 'function') showToast('Transaksi berhasil disimpan.', 'success');
           enqueueV4Sync_(async () => {
             const res = await apiCall('upsertItem', { module: 'transactions', item: { ...item, id: txId }, _isNew: !existingId });
             if (res?.item) {
@@ -6538,7 +6538,7 @@ function bindEvents() {
         closeModal('modal-tx');
         renderAll();
         sendTxPhoneNotification(res.item, { kind: isTalangan ? 'talangan' : rawType, isEdit: Boolean(existingId) });
-        showToast('Transaksi berhasil disimpan.', 'success');
+        if (typeof window.mmShowDynamicIslandNotif !== 'function') showToast('Transaksi berhasil disimpan.', 'success');
       } catch (err) {
         showToast(err.message, 'error');
       }
@@ -11136,17 +11136,29 @@ async function sendTxPhoneNotification(item, opts = {}) {
       vibrate = [110];
     }
 
-    if (typeof window.mmShowDynamicIslandNotif === 'function') {
+    const usedDi = document.visibilityState === 'visible' && typeof window.mmShowDynamicIslandNotif === 'function';
+    if (usedDi) {
       window.mmShowDynamicIslandNotif({
         kind,
         title: notifTitle,
         subtitle: subText,
         amountText: amountDisplay,
       });
+      return;
     }
 
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     if (localStorage.getItem('mm_perm_notif') === 'disabled') return;
+
+    const osLabelMap = {
+      income: '[MASUK] ',
+      expense: '[KELUAR] ',
+      transfer: '[TRANSFER] ',
+      talangan: '[TALANGAN] ',
+      debt_pay: '[CICILAN] ',
+      talangan_repay: '[LUNAS] ',
+    };
+    const osTitle = (osLabelMap[kind] || '') + notifTitle;
 
     const notifOpts = {
       body: notifBody,
@@ -11159,9 +11171,9 @@ async function sendTxPhoneNotification(item, opts = {}) {
     };
     const reg = swReg || (navigator.serviceWorker ? await navigator.serviceWorker.ready.catch(() => null) : null);
     if (reg && reg.showNotification) {
-      await reg.showNotification(notifTitle, notifOpts);
+      await reg.showNotification(osTitle, notifOpts);
     } else {
-      new Notification(notifTitle, notifOpts);
+      new Notification(osTitle, notifOpts);
     }
   } catch {
     // Abaikan jika browser menolak notifikasi lokal

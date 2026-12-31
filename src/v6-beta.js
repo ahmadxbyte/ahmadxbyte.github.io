@@ -614,12 +614,21 @@
   window.mmToggleBalanceV6 = toggleBalanceDirectV6;
 
   const DI_SVGS = {
-    income: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0-5-5m5 5 5-5"/><path d="M5 20h14"/></svg>',
-    expense: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V8m0 0-5 5m5-5 5 5"/><path d="M5 4h14"/></svg>',
-    transfer: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>',
-    talangan: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
-    debt_pay: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
-    talangan_repay: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>',
+    income: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7 7 17"/><path d="M17 17H7V7"/></svg>',
+    expense: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>',
+    transfer: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>',
+    talangan: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    debt_pay: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+    talangan_repay: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>',
+  };
+
+  const DI_LABELS = {
+    income: 'MASUK',
+    expense: 'KELUAR',
+    transfer: 'TRANSFER',
+    talangan: 'TALANGAN',
+    debt_pay: 'CICILAN',
+    talangan_repay: 'LUNAS',
   };
 
   function isDynamicIslandDevice() {
@@ -651,7 +660,7 @@
       di.className = 'v6-di';
       di.setAttribute('role', 'status');
       di.setAttribute('aria-live', 'polite');
-      di.innerHTML = '<div class="v6-di-icon"></div><div class="v6-di-body"><div class="v6-di-title"></div><div class="v6-di-sub"></div></div><div class="v6-di-amt mono"></div>';
+      di.innerHTML = '<div class="v6-di-icon"></div><div class="v6-di-body"><div class="v6-di-head"><span class="v6-di-badge"></span><span class="v6-di-title"></span></div><div class="v6-di-sub"></div></div><div class="v6-di-amt mono"></div>';
       document.body.appendChild(di);
       di.addEventListener('click', () => {
         if (di._hideTimer) clearTimeout(di._hideTimer);
@@ -663,6 +672,7 @@
     const kind = DI_SVGS[opts.kind] ? opts.kind : 'expense';
     di.dataset.kind = kind;
     di.querySelector('.v6-di-icon').innerHTML = DI_SVGS[kind];
+    di.querySelector('.v6-di-badge').textContent = DI_LABELS[kind] || 'INFO';
     di.querySelector('.v6-di-title').textContent = String(opts.title || 'Transaksi');
     di.querySelector('.v6-di-sub').textContent = String(opts.subtitle || '');
     di.querySelector('.v6-di-amt').textContent = String(opts.amountText || '');

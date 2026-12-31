@@ -1783,35 +1783,78 @@ html.beta-600-active .v6-di {
   gap: 10px;
   padding: 0 14px;
   cursor: pointer;
-  transition: width 0.42s cubic-bezier(0.32, 1.25, 0.45, 1), height 0.42s cubic-bezier(0.32, 1.25, 0.45, 1), border-radius 0.42s ease, opacity 0.22s ease;
+  transition: top 0.42s cubic-bezier(0.32, 1.25, 0.45, 1), width 0.42s cubic-bezier(0.32, 1.25, 0.45, 1), height 0.42s cubic-bezier(0.32, 1.25, 0.45, 1), border-radius 0.42s ease, opacity 0.22s ease;
 }
 html.beta-600-active .v6-di.is-di-hw {
   top: 11px;
 }
 html.beta-600-active .v6-di.is-expanded {
-  width: min(calc(100vw - 24px), 368px);
-  height: 64px;
-  border-radius: 32px;
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  width: min(calc(100vw - 20px), 380px);
+  height: 68px;
+  border-radius: 26px;
   opacity: 1;
   pointer-events: auto;
 }
+html.beta-600-active .v6-di.is-di-hw.is-expanded {
+  top: calc(env(safe-area-inset-top, 54px) + 6px);
+}
 html.beta-600-active .v6-di.is-collapsing {
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
   width: 126px;
   height: 37px;
   border-radius: 999px;
   opacity: 0;
   pointer-events: none;
 }
+html.beta-600-active .v6-di.is-di-hw.is-collapsing {
+  top: 11px;
+}
 html.beta-600-active .v6-di-icon {
-  width: 34px;
-  height: 34px;
-  min-width: 34px;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background: rgba(255, 255, 255, 0.12);
   color: #FFFFFF;
+}
+html.beta-600-active .v6-di-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+html.beta-600-active .v6-di-badge {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+}
+html.beta-600-active .v6-di[data-kind="income"] .v6-di-badge,
+html.beta-600-active .v6-di[data-kind="debt_pay"] .v6-di-badge,
+html.beta-600-active .v6-di[data-kind="talangan_repay"] .v6-di-badge {
+  background: rgba(16, 185, 129, 0.25);
+  color: #34D399;
+}
+html.beta-600-active .v6-di[data-kind="expense"] .v6-di-badge {
+  background: rgba(244, 63, 94, 0.25);
+  color: #FB7185;
+}
+html.beta-600-active .v6-di[data-kind="transfer"] .v6-di-badge {
+  background: rgba(14, 165, 233, 0.25);
+  color: #38BDF8;
+}
+html.beta-600-active .v6-di[data-kind="talangan"] .v6-di-badge {
+  background: rgba(245, 158, 11, 0.25);
+  color: #FBBF24;
 }
 html.beta-600-active .v6-di-body {
   flex: 1 1 auto;
