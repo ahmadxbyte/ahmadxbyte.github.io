@@ -1248,15 +1248,15 @@ html.beta-600-active.beta-600-active.beta-600-active #view-budgets .subtabs .sub
 @media (max-width: 900px) {
   html.beta-600-active.beta-600-active.beta-600-active .v4-mobile-dock-shell {
     position: fixed !important;
-    inset: auto 18px max(6px, calc(env(safe-area-inset-bottom, 0px) - 22px)) 18px !important;
-    left: 18px !important;
-    right: 18px !important;
+    inset: auto auto max(6px, calc(env(safe-area-inset-bottom, 0px) - 22px)) 50% !important;
+    left: 50% !important;
+    right: auto !important;
     bottom: max(6px, calc(env(safe-area-inset-bottom, 0px) - 22px)) !important;
     top: auto !important;
-    width: auto !important;
-    max-width: 400px !important;
-    margin: 0 auto !important;
-    transform: none !important;
+    width: calc(100% - 64px) !important;
+    max-width: 316px !important;
+    margin: 0 !important;
+    transform: translateX(-50%) !important;
     display: block !important;
     z-index: 60 !important;
   }
@@ -1367,7 +1367,7 @@ html.beta-600-active.beta-600-active.beta-600-active #view-budgets .subtabs .sub
 
   html.beta-600-active.beta-600-active.beta-600-active .mobile-bottom-nav:not(.admin-bottom-nav) .bottom-nav-btn.active {
     flex: 1 1 auto !important;
-    padding: 0 12px !important;
+    padding: 0 10px !important;
     color: var(--v6-coral) !important;
     background: var(--v6-coral-soft) !important;
   }
