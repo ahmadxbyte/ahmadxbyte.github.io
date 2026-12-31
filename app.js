@@ -11052,6 +11052,9 @@ function openNotifTarget(notif) {
 }
 
 async function showPhonePushNotification(title, body, tag, data = {}) {
+  if (typeof window.mmPushV6NotifLog === 'function') {
+    window.mmPushV6NotifLog({ title, body, kind: 'push' });
+  }
   if (document.visibilityState === 'visible') {
     showToast(`${title}: ${body}`, 'info');
   }
@@ -11137,6 +11140,9 @@ async function sendTxPhoneNotification(item, opts = {}) {
       vibrate = [110];
     }
 
+    if (typeof window.mmPushV6NotifLog === 'function') {
+      window.mmPushV6NotifLog({ title: notifTitle, body: notifBody, kind });
+    }
     const usedDi = document.visibilityState === 'visible' && typeof window.mmShowDynamicIslandNotif === 'function';
     if (usedDi) {
       window.mmShowDynamicIslandNotif({

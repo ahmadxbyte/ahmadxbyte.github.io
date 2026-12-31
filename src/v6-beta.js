@@ -364,8 +364,38 @@
   }
   window.mmSyncV6Avatar = syncAvatarMenu;
 
+  const V6_NOTIF_LOG_KEY = 'mm_v6_phone_notifs_v1';
+
+  function readV6NotifLog() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(V6_NOTIF_LOG_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function pushV6NotifLog(entry) {
+    if (!entry || !entry.title) return;
+    try {
+      const list = readV6NotifLog();
+      list.unshift({
+        title: String(entry.title),
+        body: String(entry.body || ''),
+        kind: String(entry.kind || 'info'),
+        ts: Date.now(),
+      });
+      localStorage.setItem(V6_NOTIF_LOG_KEY, JSON.stringify(list.slice(0, 20)));
+      renderNotifPopover();
+    } catch {}
+  }
+  window.mmPushV6NotifLog = pushV6NotifLog;
+
   function collectV6NotifItems() {
     const items = [];
+    readV6NotifLog().forEach((n) => {
+      items.push({ title: n.title || 'Notifikasi', body: n.body || '' });
+    });
     (state?.notifications || []).forEach((n) => {
       items.push({ title: n.title || 'Notifikasi', body: n.body || '' });
     });
