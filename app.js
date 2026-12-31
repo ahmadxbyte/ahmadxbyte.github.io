@@ -13813,6 +13813,7 @@ function initV2SettingsAccordion_() {
     btn.insertAdjacentHTML('beforeend', '<svg class="v2-acc-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>');
     if (idx > 1) panel.classList.add('v2-acc-collapsed');
     btn.addEventListener('click', () => {
+      if (typeof isBeta600Active === 'function' && isBeta600Active() && panel.closest('#v6-settings-groups')) return;
       panel.classList.toggle('v2-acc-collapsed');
     });
   });

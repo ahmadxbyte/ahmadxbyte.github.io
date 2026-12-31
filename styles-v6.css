@@ -1883,31 +1883,46 @@ html.beta-600-active .v6-autocat-badge {
   vertical-align: middle;
 }
 
-/* --- 12. Settings 4-Group Accordion --- */
+/* --- 12. Settings 4-Group Accordion (Flat Single-Level Cards) --- */
 html.beta-600-active #v6-settings-groups {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   width: 100%;
 }
 
 html.beta-600-active .v6-settings-group {
-  border-radius: 18px;
+  border-radius: 22px;
   border: 1px solid var(--v6-border);
   background: var(--v6-surface);
   box-shadow: var(--v6-shadow);
   overflow: hidden;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+html.beta-600-active .v6-settings-group[open] {
+  border-color: rgba(234, 88, 12, 0.24);
 }
 
 html.beta-600-active .v6-settings-group-head {
   list-style: none;
   cursor: pointer;
-  padding: 14px 16px;
+  padding: 16px 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   user-select: none;
+  background: transparent;
+  transition: background-color 0.16s ease;
+}
+
+html.beta-600-active .v6-settings-group-head:active {
+  background: var(--v6-ice);
+}
+
+html.beta-600-active .v6-settings-group[open] > .v6-settings-group-head {
+  border-bottom: 1px solid var(--v6-border);
 }
 
 html.beta-600-active .v6-settings-group-head::-webkit-details-marker {
@@ -1916,27 +1931,137 @@ html.beta-600-active .v6-settings-group-head::-webkit-details-marker {
 
 html.beta-600-active .v6-settings-group-head strong {
   display: block;
-  font-size: 0.94rem;
-  color: var(--v6-navy-deep);
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--v6-text);
+  letter-spacing: -0.01em;
 }
 
 html.beta-600-active .v6-settings-group-head span {
   display: block;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--v6-muted);
   margin-top: 2px;
 }
 
 html.beta-600-active .v6-settings-group-body {
-  padding: 0 12px 14px;
+  padding: 6px 18px 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0;
 }
 
-html.beta-600-active .v6-settings-group-body > .panel {
+/* Flatten ALL inner panels inside outer group card (no card-inside-card) */
+html.beta-600-active.beta-600-active #v6-settings-groups .v6-settings-group-body > .panel {
   margin: 0 !important;
+  padding: 14px 0 !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
   box-shadow: none !important;
+}
+
+html.beta-600-active.beta-600-active #v6-settings-groups .v6-settings-group-body > .panel:first-child {
+  padding-top: 10px !important;
+}
+
+html.beta-600-active.beta-600-active #v6-settings-groups .v6-settings-group-body > .panel:last-child {
+  padding-bottom: 4px !important;
+}
+
+html.beta-600-active.beta-600-active #v6-settings-groups .v6-settings-group-body > .panel + .panel {
+  border-top: 1px solid var(--v6-border) !important;
+}
+
+/* Remove inner collapse chevron & click affordance (no collapse-inside-collapse) */
+html.beta-600-active.beta-600-active #v6-settings-groups .v2-acc-chevron {
+  display: none !important;
+}
+
+html.beta-600-active.beta-600-active #v6-settings-groups .v2-acc-head {
+  pointer-events: none !important;
+  cursor: default !important;
+  padding: 0 !important;
+  margin: 0 0 10px 0 !important;
+  display: block !important;
+  width: 100% !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html.beta-600-active.beta-600-active #v6-settings-groups .v2-acc-head h3,
+html.beta-600-active.beta-600-active #v6-settings-groups .v6-settings-group-body > .panel > h3 {
+  font-size: 0.9rem !important;
+  font-weight: 800 !important;
+  color: var(--v6-text) !important;
+  letter-spacing: -0.01em !important;
+  margin: 0 0 10px 0 !important;
+}
+
+html.beta-600-active.beta-600-active #v6-settings-groups .v2-acc-head h3 {
+  margin: 0 !important;
+}
+
+/* Clean inner spacing for forms, fields, avatar, permissions & action rows */
+html.beta-600-active #v6-settings-groups .v6-settings-group-body form,
+html.beta-600-active #v6-settings-groups .v6-settings-group-body .field-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+html.beta-600-active #v6-settings-groups .v6-settings-group-body .field {
+  margin: 0;
+  gap: 5px;
+}
+
+html.beta-600-active #v6-settings-groups .v6-settings-group-body input[type="text"],
+html.beta-600-active #v6-settings-groups .v6-settings-group-body input[type="password"],
+html.beta-600-active #v6-settings-groups .v6-settings-group-body input[type="email"],
+html.beta-600-active #v6-settings-groups .v6-settings-group-body input[type="number"],
+html.beta-600-active #v6-settings-groups .v6-settings-group-body select,
+html.beta-600-active #v6-settings-groups .v6-settings-group-body textarea {
+  border-radius: 13px !important;
+  padding: 11px 13px !important;
+  background: var(--v6-bg) !important;
+  border: 1px solid var(--v6-border) !important;
+  color: var(--v6-text) !important;
+  box-shadow: none !important;
+}
+
+html.beta-600-active #v6-settings-groups .settings-avatar-wrap {
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+html.beta-600-active #v6-settings-groups .perm-item,
+html.beta-600-active #v6-settings-groups .perm-row,
+html.beta-600-active #v6-settings-groups .setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0 !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+html.beta-600-active #v6-settings-groups .perm-item + .perm-item,
+html.beta-600-active #v6-settings-groups .perm-row + .perm-row,
+html.beta-600-active #v6-settings-groups .setting-row + .setting-row {
+  border-top: 1px dashed var(--v6-border) !important;
+}
+
+html.beta-600-active #v6-settings-groups .btn-row,
+html.beta-600-active #v6-settings-groups .settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
 }
 
 html.beta-600-active .v6-settings-chevron {

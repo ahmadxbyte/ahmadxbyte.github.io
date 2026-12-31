@@ -1826,13 +1826,16 @@
       def.nodes.forEach((n) => {
         if (n && !used.has(n)) {
           used.add(n);
+          n.classList.remove('v2-acc-collapsed');
+          const innerHead = n.querySelector(':scope > .v2-acc-head');
+          if (innerHead) innerHead.setAttribute('tabindex', '-1');
           body.appendChild(n);
         }
       });
       if (def.title === 'Aplikasi & Notifikasi' && !el('v6-webpush-card')) {
         const wpCard = document.createElement('article');
         wpCard.id = 'v6-webpush-card';
-        wpCard.className = 'panel';
+        wpCard.className = 'panel v6-settings-flat-block';
         wpCard.innerHTML = `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
             <div>
@@ -1887,7 +1890,12 @@
     // Any remaining ungrouped card goes into Data & Bantuan
     const lastBody = wrap.lastElementChild?.querySelector('.v6-settings-group-body');
     children.forEach((c) => {
-      if (!used.has(c) && lastBody) lastBody.appendChild(c);
+      if (!used.has(c) && lastBody) {
+        c.classList.remove('v2-acc-collapsed');
+        const innerHead = c.querySelector(':scope > .v2-acc-head');
+        if (innerHead) innerHead.setAttribute('tabindex', '-1');
+        lastBody.appendChild(c);
+      }
     });
 
     grid.appendChild(wrap);
