@@ -1239,10 +1239,10 @@ html.beta-600-active.beta-600-active.beta-600-active #view-budgets .subtabs .sub
 @media (max-width: 900px) {
   html.beta-600-active.beta-600-active.beta-600-active .v4-mobile-dock-shell {
     position: fixed !important;
-    inset: auto 12px max(10px, env(safe-area-inset-bottom, 0px)) 12px !important;
+    inset: auto 12px max(6px, calc(env(safe-area-inset-bottom, 0px) - 22px)) 12px !important;
     left: 12px !important;
     right: 12px !important;
-    bottom: max(10px, env(safe-area-inset-bottom, 0px)) !important;
+    bottom: max(6px, calc(env(safe-area-inset-bottom, 0px) - 22px)) !important;
     top: auto !important;
     width: auto !important;
     max-width: 520px !important;
