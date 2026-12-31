@@ -3446,11 +3446,24 @@ function renderV5TxCardRow_(tx, opts = {}) {
         </button>
       </div>`
     : '';
+  const receiptUrl = tx.receipt_url ? String(tx.receipt_url) : '';
+  const isImgUrl = receiptUrl && (receiptUrl.startsWith('data:image/') || /\.(png|jpe?g|webp|gif)(\?|$)/i.test(receiptUrl) || receiptUrl.startsWith('./apple-touch-icon'));
+  const driveMatch = receiptUrl.match(/\/d\/([a-zA-Z0-9_-]+)/);
+  const thumbHtml = receiptUrl
+    ? `<button type="button" class="v5-tx-thumb has-doc" data-preview-tx-doc="${escapeHtml(tx.id)}" title="Lihat Dokumen / Foto" aria-label="Lihat Dokumen">${
+        isImgUrl
+          ? `<img src="${escapeHtml(receiptUrl)}" alt="${escapeHtml(tx.receipt_name || tx.title)}" loading="lazy" />`
+          : driveMatch
+            ? `<img data-drive-thumb="${escapeHtml(driveMatch[1])}" alt="${escapeHtml(tx.receipt_name || tx.title)}" loading="lazy" />`
+            : `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`
+      }</button>`
+    : `<div class="v5-tx-thumb is-app-logo" aria-hidden="true"><img src="./apple-touch-icon.png" alt="" loading="lazy" /></div>`;
   return `
     <tr class="v5-tx-card-row">
       <td colspan="${colspan}" class="v5-tx-card-cell">
-        <div class="v5-tx-card">
+        <div class="v5-tx-card ${iconCls}">
           <div class="v5-tx-card-main">
+            ${thumbHtml}
             <div class="v5-tx-icon ${iconCls}">${iconSvg}</div>
             <div class="v5-tx-info">
               <div class="v5-tx-title">${escapeHtml(tx.title)}</div>
@@ -3509,6 +3522,21 @@ function renderRecentTransactions() {
     .join('');
   hydrateDriveThumbs();
 }
+
+document.addEventListener('click', (e) => {
+  const btn = e.target && e.target.closest ? e.target.closest('[data-preview-tx-doc]') : null;
+  if (!btn) return;
+  const txId = btn.getAttribute('data-preview-tx-doc');
+  const tx = state.transactions.find((t) => String(t.id) === String(txId));
+  if (!tx || !tx.receipt_url) return;
+  if (typeof openPreviewModal === 'function') {
+    openPreviewModal(tx.receipt_url, tx.receipt_name || tx.title, {
+      drive_url: tx.receipt_url,
+      title: tx.receipt_name || tx.title,
+      file_name: tx.receipt_name || '',
+    });
+  }
+});
 
 function getFilteredTransactions() {
   const q = ($('tx-search').value || '').trim().toLowerCase();
@@ -3828,6 +3856,21 @@ function renderTransactions() {
     .join('');
   hydrateDriveThumbs();
 }
+
+document.addEventListener('click', (e) => {
+  const btn = e.target && e.target.closest ? e.target.closest('[data-preview-tx-doc]') : null;
+  if (!btn) return;
+  const txId = btn.getAttribute('data-preview-tx-doc');
+  const tx = state.transactions.find((t) => String(t.id) === String(txId));
+  if (!tx || !tx.receipt_url) return;
+  if (typeof openPreviewModal === 'function') {
+    openPreviewModal(tx.receipt_url, tx.receipt_name || tx.title, {
+      drive_url: tx.receipt_url,
+      title: tx.receipt_name || tx.title,
+      file_name: tx.receipt_name || '',
+    });
+  }
+});
 
 function getV5PrimaryWalletId_() {
   const saved = localStorage.getItem('mm_v5_primary_wallet') || '';
@@ -5049,6 +5092,21 @@ function renderDocuments() {
 
   hydrateDriveThumbs();
 }
+
+document.addEventListener('click', (e) => {
+  const btn = e.target && e.target.closest ? e.target.closest('[data-preview-tx-doc]') : null;
+  if (!btn) return;
+  const txId = btn.getAttribute('data-preview-tx-doc');
+  const tx = state.transactions.find((t) => String(t.id) === String(txId));
+  if (!tx || !tx.receipt_url) return;
+  if (typeof openPreviewModal === 'function') {
+    openPreviewModal(tx.receipt_url, tx.receipt_name || tx.title, {
+      drive_url: tx.receipt_url,
+      title: tx.receipt_name || tx.title,
+      file_name: tx.receipt_name || '',
+    });
+  }
+});
 
 // --- Modal & Form Handlers ---
 function openModal(id) { $(id).classList.remove('hidden'); }
