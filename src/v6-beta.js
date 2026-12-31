@@ -847,13 +847,17 @@
         <div class="v6-dbc-content">
           <div class="v6-dbc-top">
             <span class="v6-dbc-label">Saldo total</span>
+          </div>
+          <div class="v6-dbc-row">
+            <strong class="v6-dbc-total mono" data-v6-real="${esc(fmtBalReal(total))}">${fmtBal(total)}</strong>
             <button type="button" class="v6-pocket-eye-btn" data-v6-pocket-eye="1" aria-label="Sembunyikan / Tampilkan Saldo" title="Sembunyikan / Tampilkan Saldo">
               ${isHidden ? POCKET_EYE_CLOSED : POCKET_EYE_OPEN}
             </button>
+          </div>
+          <div class="v6-dbc-foot">
+            <span class="v6-dbc-sub">${cashWallets.length} Dompet Aktif</span>
             <button type="button" class="v6-pocket-pill ${pillCls}" data-v6-pocket-ai="1">${esc(pillText)}</button>
           </div>
-          <strong class="v6-dbc-total mono" data-v6-real="${esc(fmtBalReal(total))}">${fmtBal(total)}</strong>
-          <span class="v6-dbc-sub">${cashWallets.length} Dompet Aktif</span>
         </div>
         <div class="v6-dbc-art" aria-hidden="true">
           <svg viewBox="0 0 180 130" fill="none" xmlns="http://www.w3.org/2000/svg">

@@ -143,7 +143,17 @@ html.beta-600-active .v6-dbc-top {
   flex-wrap: nowrap;
 }
 
-html.beta-600-active .v6-dbc-top .v6-pocket-eye-btn {
+html.beta-600-active .v6-dbc-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+html.beta-600-active .v6-dbc-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+html.beta-600-active .v6-dbc-row .v6-pocket-eye-btn {
   width: 30px;
   height: 30px;
   min-width: 30px;
@@ -156,8 +166,7 @@ html.beta-600-active .v6-dbc-top .v6-pocket-eye-btn {
   align-items: center;
   justify-content: center;
 }
-
-html.beta-600-active .v6-dbc-top .v6-pocket-eye-btn svg {
+html.beta-600-active .v6-dbc-row .v6-pocket-eye-btn svg {
   width: 16px;
   height: 16px;
 }
