@@ -1276,6 +1276,9 @@
         }
         hide();
         if (typeof renderAll === 'function') renderAll();
+        if (typeof window.mmNotifyTxPhone === 'function') {
+          window.mmNotifyTxPhone({ id: debt.id, title: debt.title, amount: payAmt, wallet_id: walletId }, { kind: 'debt_pay', remaining: nextRem });
+        }
         if (typeof showToast === 'function') showToast(nextRem <= 0 ? `Selamat! "${debt.title}" lunas.` : 'Pembayaran cicilan dicatat.', 'success');
       } catch (err) {
         if (typeof showToast === 'function') showToast(err?.message || 'Gagal mencatat pembayaran.', 'error');

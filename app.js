@@ -3469,7 +3469,7 @@ function renderV5TxCardRow_(tx, opts = {}) {
           : driveMatch
             ? (cachedDriveThumb
                 ? `<img src="${cachedDriveThumb}" alt="${escapeHtml(tx.receipt_name || tx.title)}" decoding="async" />`
-                : `<img src="https://drive.google.com/thumbnail?id=${encodeURIComponent(driveMatch[1])}&sz=w120" data-drive-thumb="${escapeHtml(driveMatch[1])}" alt="${escapeHtml(tx.receipt_name || tx.title)}" loading="lazy" decoding="async" onload="this.dataset.thumbLoaded='1';if(this.nextElementSibling)this.nextElementSibling.style.display='none'" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';window._queueDriveThumbFallback&&window._queueDriveThumbFallback(this)" /><span class="v5-tx-thumb-fb">${docThumbSvg}</span>`)
+                : `<img src="https://drive.google.com/thumbnail?id=${encodeURIComponent(driveMatch[1])}&sz=w120" data-drive-thumb="${escapeHtml(driveMatch[1])}" alt="${escapeHtml(tx.receipt_name || tx.title)}" loading="lazy" decoding="async" onload="this.dataset.thumbLoaded='1';if(this.nextElementSibling)this.nextElementSibling.style.display='none';window._onDriveThumbCdnOk&&window._onDriveThumbCdnOk('${escapeHtml(driveMatch[1])}',this)" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';window._queueDriveThumbFallback&&window._queueDriveThumbFallback(this)" /><span class="v5-tx-thumb-fb">${docThumbSvg}</span>`)
             : `<span class="v5-tx-thumb-fb">${docThumbSvg}</span>`
       }</button>`
     : `<div class="v5-tx-thumb is-app-logo" aria-hidden="true">${cashLogoMiniSvg}</div>`;
@@ -5023,6 +5023,7 @@ function renderCollabList(kind = 'sub') {
 
 const MM_THUMB_LS_KEY = 'mm_thumb_cache_v1';
 let _thumbLsHydrated = false;
+const _thumbInFlight = Object.create(null);
 
 function _ensureThumbLsHydrated() {
   if (_thumbLsHydrated) return;
@@ -5047,28 +5048,86 @@ function _persistDriveThumb(fileId, dataUrl) {
     delete saved[fileId];
     saved[fileId] = dataUrl;
     const keys = Object.keys(saved);
-    while (keys.length > 32) {
+    while (keys.length > 60) {
       delete saved[keys.shift()];
     }
     localStorage.setItem(MM_THUMB_LS_KEY, JSON.stringify(saved));
   } catch {}
 }
 
+function _shrinkThumbForCache(dataUrl) {
+  if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
+    return Promise.resolve(dataUrl || '');
+  }
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const maxDim = 96;
+        const w = img.naturalWidth || img.width || maxDim;
+        const h = img.naturalHeight || img.height || maxDim;
+        const scale = Math.min(1, maxDim / Math.max(w, h));
+        const cw = Math.max(1, Math.round(w * scale));
+        const ch = Math.max(1, Math.round(h * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = cw;
+        canvas.height = ch;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, cw, ch);
+        resolve(canvas.toDataURL('image/jpeg', 0.72));
+      } catch {
+        resolve(dataUrl);
+      }
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+function _broadcastDriveThumb(fileId, srcUrl) {
+  if (!fileId || !srcUrl) return;
+  const sel = `img[data-drive-thumb="${typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(fileId) : fileId}"]`;
+  document.querySelectorAll(sel).forEach((el) => {
+    el.dataset.thumbLoaded = '1';
+    if (el.getAttribute('src') !== srcUrl) el.src = srcUrl;
+    el.style.display = '';
+    if (el.nextElementSibling) el.nextElementSibling.style.display = 'none';
+  });
+}
+
+window._onDriveThumbCdnOk = (fileId, img) => {
+  if (!fileId || !img) return;
+  _ensureThumbLsHydrated();
+  const srcUrl = img.currentSrc || img.src || '';
+  if (!srcUrl) return;
+  if (!state.thumbCache) state.thumbCache = {};
+  state.thumbCache[fileId] = srcUrl;
+  _broadcastDriveThumb(fileId, srcUrl);
+};
+
 async function fetchDriveThumb(fileId) {
   if (!fileId || fileId === 'local' || !isOnlineMode()) return '';
   _ensureThumbLsHydrated();
   if (state.thumbCache[fileId]) return state.thumbCache[fileId];
-  try {
-    const res = await apiCall('getFilePreview', { file_id: fileId });
-    if (res && res.dataUrl) {
-      state.thumbCache[fileId] = res.dataUrl;
-      _persistDriveThumb(fileId, res.dataUrl);
-      return res.dataUrl;
+  if (_thumbInFlight[fileId]) return _thumbInFlight[fileId];
+  _thumbInFlight[fileId] = (async () => {
+    try {
+      const res = await apiCall('getFilePreview', { file_id: fileId });
+      if (res && res.dataUrl) {
+        const smallUrl = await _shrinkThumbForCache(res.dataUrl);
+        state.thumbCache[fileId] = smallUrl;
+        _persistDriveThumb(fileId, smallUrl);
+        _broadcastDriveThumb(fileId, smallUrl);
+        return smallUrl;
+      }
+    } catch {
+      // Abaikan jika gagal mengambil pratinjau
+    } finally {
+      delete _thumbInFlight[fileId];
     }
-  } catch {
-    // Abaikan jika gagal mengambil pratinjau
-  }
-  return '';
+    return '';
+  })();
+  return _thumbInFlight[fileId];
 }
 
 let _driveThumbObserver = null;
@@ -5359,7 +5418,14 @@ const _viewLastSig = Object.create(null);
 let _v3LayoutBound = false;
 
 function _getViewDataSig(viewName) {
-  return `${state._mutRev || 0}|${state.transactions.length}|${state.wallets.length}|${state.budgets.length}|${state.documents.length}|${state.selectedDate || ''}|${state.selectedMonth || ''}|${state.hideBalance ? 1 : 0}|${state.hideTransactions ? 1 : 0}|${typeof activeTxSubtab !== 'undefined' ? activeTxSubtab : ''}|${localStorage.getItem('mm_month_start_day') || '1'}`;
+  const base = `${state._mutRev || 0}|${state.transactions.length}|${state.wallets.length}|${state.budgets.length}|${state.documents.length}|${state.hideBalance ? 1 : 0}|${state.hideTransactions ? 1 : 0}|${localStorage.getItem('mm_month_start_day') || '1'}`;
+  if (viewName === 'dashboard') {
+    return `${base}|m:${state.selectedMonth || ''}`;
+  }
+  if (viewName === 'transactions') {
+    return `${base}|sub:${typeof activeTxSubtab !== 'undefined' ? activeTxSubtab : 'riwayat'}|df:${$('v3-tx-date-filter')?.value || ''}|ddf:${$('v3-doc-date-filter')?.value || ''}`;
+  }
+  return base;
 }
 
 function switchView(viewName) {
@@ -6452,6 +6518,7 @@ function bindEvents() {
           closeModal('modal-tx');
           renderAll();
           persistV4Snapshot_();
+          sendTxPhoneNotification(optItem, { kind: isTalangan ? 'talangan' : rawType, isEdit: Boolean(existingId) });
           showToast('Transaksi berhasil disimpan.', 'success');
           enqueueV4Sync_(async () => {
             const res = await apiCall('upsertItem', { module: 'transactions', item: { ...item, id: txId }, _isNew: !existingId });
@@ -6470,6 +6537,7 @@ function bindEvents() {
 
         closeModal('modal-tx');
         renderAll();
+        sendTxPhoneNotification(res.item, { kind: isTalangan ? 'talangan' : rawType, isEdit: Boolean(existingId) });
         showToast('Transaksi berhasil disimpan.', 'success');
       } catch (err) {
         showToast(err.message, 'error');
@@ -11004,6 +11072,77 @@ async function showPhonePushNotification(title, body, tag, data = {}) {
     showToast(`${title}: ${body}`, 'info');
   }
 }
+
+async function sendTxPhoneNotification(item, opts = {}) {
+  try {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    if (localStorage.getItem('mm_perm_notif') === 'disabled') return;
+    const wallets = Array.isArray(state?.wallets) ? state.wallets : [];
+    const walletName = wallets.find((w) => w.id === item?.wallet_id)?.name || '';
+    const targetWalletName = wallets.find((w) => w.id === item?.target_wallet_id)?.name || '';
+    const amtStr = typeof formatMoney === 'function' ? formatMoney(item?.amount || 0) : `Rp ${Math.round(Number(item?.amount || 0)).toLocaleString('id-ID')}`;
+    const titleText = String(item?.title || '').trim();
+    const editSuffix = opts.isEdit ? ' (Diperbarui)' : '';
+    const kind = opts.kind || (item?.category === 'Talangan' && item?.type === 'expense' ? 'talangan' : (item?.type || 'expense'));
+
+    let notifTitle = '';
+    let notifBody = '';
+    let tag = '';
+    let vibrate = [110];
+
+    if (kind === 'income') {
+      notifTitle = '💰 Pemasukan Masuk' + editSuffix;
+      notifBody = '+' + amtStr + ' • ' + titleText + (walletName ? ' (' + walletName + ')' : '');
+      tag = 'mm-tx-in-' + (item?.id || Date.now());
+      vibrate = [80, 40, 80];
+    } else if (kind === 'transfer') {
+      notifTitle = '🔄 Transfer Dompet' + editSuffix;
+      notifBody = amtStr + ' • ' + (walletName || 'Asal') + ' → ' + (targetWalletName || 'Tujuan') + (titleText ? ' (' + titleText + ')' : '');
+      tag = 'mm-tx-tf-' + (item?.id || Date.now());
+      vibrate = [60, 40, 60, 40, 60];
+    } else if (kind === 'talangan') {
+      notifTitle = '🤝 Talangan Dicatat' + editSuffix;
+      notifBody = amtStr + ' • ' + titleText + (walletName ? ' (' + walletName + ')' : '') + ' • ' + (item?.status || 'Pending');
+      tag = 'mm-tx-tal-' + (item?.id || Date.now());
+      vibrate = [100, 50, 100];
+    } else if (kind === 'debt_pay') {
+      notifTitle = '✅ Cicilan Hutang Dibayar';
+      notifBody = amtStr + ' • ' + titleText + (opts.remaining != null ? ' (Sisa ' + (typeof formatMoney === 'function' ? formatMoney(opts.remaining) : `Rp ${Math.round(Number(opts.remaining)).toLocaleString('id-ID')}`) + ')' : '');
+      tag = 'mm-tx-debt-' + (item?.id || Date.now());
+      vibrate = [70, 35, 110];
+    } else if (kind === 'talangan_repay') {
+      notifTitle = '💚 Talangan Sudah Diganti';
+      notifBody = '+' + amtStr + ' • ' + titleText + ' kini Lunas';
+      tag = 'mm-tx-repay-' + (item?.id || Date.now());
+      vibrate = [80, 40, 80];
+    } else {
+      notifTitle = '💸 Pengeluaran Tercatat' + editSuffix;
+      const meta = [walletName, item?.category].filter(Boolean).join(' • ');
+      notifBody = '-' + amtStr + ' • ' + titleText + (meta ? ' (' + meta + ')' : '');
+      tag = 'mm-tx-out-' + (item?.id || Date.now());
+      vibrate = [110];
+    }
+
+    const notifOpts = {
+      body: notifBody,
+      icon: './apple-touch-icon.png',
+      badge: './apple-touch-icon.png',
+      tag,
+      renotify: true,
+      vibrate,
+      data: { type: 'tx', txType: kind, id: item?.id || '', url: './#transactions' },
+    };
+    const reg = swReg || (navigator.serviceWorker ? await navigator.serviceWorker.ready.catch(() => null) : null);
+    if (reg && reg.showNotification) {
+      await reg.showNotification(notifTitle, notifOpts);
+    } else {
+      new Notification(notifTitle, notifOpts);
+    }
+  } catch {
+    // Abaikan jika browser menolak notifikasi lokal
+  }
+}
+window.mmNotifyTxPhone = sendTxPhoneNotification;
 
 const shownSupportNotifIds = new Set();
 let isPollingUserNotifs = false;
