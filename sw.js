@@ -1,4 +1,5 @@
-const CACHE_VERSION = 'mm-v6.0.0-r208';
+const CACHE_VERSION = 'mm-v6.0.0-r209';
+const THUMB_CACHE = 'mm-thumbs-v1';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -44,6 +45,29 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  const isDriveThumb = (url.hostname === 'drive.google.com' && url.pathname === '/thumbnail')
+    || url.hostname.endsWith('.googleusercontent.com');
+  if (isDriveThumb) {
+    event.respondWith(
+      caches.open(THUMB_CACHE).then(async (cache) => {
+        const cached = await cache.match(req);
+        if (cached) return cached;
+        const res = await fetch(req);
+        if (res && (res.ok || res.type === 'opaque')) {
+          cache.put(req, res.clone()).then(async () => {
+            const keys = await cache.keys();
+            if (keys.length > 180) {
+              for (let i = 0; i < keys.length - 180; i++) {
+                await cache.delete(keys[i]);
+              }
+            }
+          }).catch(() => {});
+        }
+        return res;
+      })
+    );
+    return;
+  }
   if (url.origin !== self.location.origin) return;
   if (url.pathname.endsWith('/version.json') || url.pathname === '/version.json') return;
 

@@ -5032,38 +5032,125 @@ function renderCollabList(kind = 'sub') {
 }
 
 const MM_THUMB_LS_KEY = 'mm_thumb_cache_v1';
+const MM_THUMB_IDB_NAME = 'mm_thumbs_db_v1';
+const MM_THUMB_IDB_STORE = 'thumbs';
 let _thumbLsHydrated = false;
+let _thumbIdbStarted = false;
+let _thumbDbPromise = null;
 const _thumbInFlight = Object.create(null);
 
-function _ensureThumbLsHydrated() {
-  if (_thumbLsHydrated) return;
-  _thumbLsHydrated = true;
-  try {
-    const saved = JSON.parse(localStorage.getItem(MM_THUMB_LS_KEY) || '{}');
-    if (saved && typeof saved === 'object') {
-      if (!state.thumbCache) state.thumbCache = {};
-      Object.keys(saved).forEach((k) => {
-        if (!state.thumbCache[k] && typeof saved[k] === 'string') {
-          state.thumbCache[k] = saved[k];
+function _openThumbDb() {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  if (_thumbDbPromise) return _thumbDbPromise;
+  _thumbDbPromise = new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(MM_THUMB_IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(MM_THUMB_IDB_STORE)) {
+          db.createObjectStore(MM_THUMB_IDB_STORE, { keyPath: 'id' });
         }
-      });
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => { _thumbDbPromise = null; resolve(null); };
+    } catch {
+      _thumbDbPromise = null;
+      resolve(null);
     }
+  });
+  return _thumbDbPromise;
+}
+
+async function _idbPutThumb(fileId, dataUrl) {
+  if (!fileId || !dataUrl || !String(dataUrl).startsWith('data:')) return;
+  try {
+    const db = await _openThumbDb();
+    if (!db) return;
+    await new Promise((resolve) => {
+      const tx = db.transaction(MM_THUMB_IDB_STORE, 'readwrite');
+      const store = tx.objectStore(MM_THUMB_IDB_STORE);
+      store.put({ id: fileId, dataUrl, ts: Date.now() });
+      const countReq = store.count();
+      countReq.onsuccess = () => {
+        const extra = (countReq.result || 0) - 250;
+        if (extra > 0) {
+          const allReq = store.getAll();
+          allReq.onsuccess = () => {
+            const rows = (allReq.result || []).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+            for (let i = 0; i < extra && i < rows.length; i++) {
+              store.delete(rows[i].id);
+            }
+          };
+        }
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
   } catch {}
 }
 
+async function _idbLoadAllThumbs() {
+  try {
+    const db = await _openThumbDb();
+    if (!db) return;
+    const rows = await new Promise((resolve) => {
+      const tx = db.transaction(MM_THUMB_IDB_STORE, 'readonly');
+      const req = tx.objectStore(MM_THUMB_IDB_STORE).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => resolve([]);
+    });
+    if (!state.thumbCache) state.thumbCache = {};
+    rows.forEach((rec) => {
+      if (rec && rec.id && typeof rec.dataUrl === 'string' && rec.dataUrl) {
+        if (!state.thumbCache[rec.id] || !String(state.thumbCache[rec.id]).startsWith('data:')) {
+          state.thumbCache[rec.id] = rec.dataUrl;
+          _broadcastDriveThumb(rec.id, rec.dataUrl);
+        }
+      }
+    });
+  } catch {}
+}
+
+function _ensureThumbLsHydrated() {
+  if (!_thumbLsHydrated) {
+    _thumbLsHydrated = true;
+    try {
+      const saved = JSON.parse(localStorage.getItem(MM_THUMB_LS_KEY) || '{}');
+      if (saved && typeof saved === 'object') {
+        if (!state.thumbCache) state.thumbCache = {};
+        Object.keys(saved).forEach((k) => {
+          if (!state.thumbCache[k] && typeof saved[k] === 'string') {
+            state.thumbCache[k] = saved[k];
+          }
+        });
+      }
+    } catch {}
+  }
+  if (!_thumbIdbStarted) {
+    _thumbIdbStarted = true;
+    _idbLoadAllThumbs();
+  }
+}
+
 function _persistDriveThumb(fileId, dataUrl) {
-  if (!fileId || !dataUrl || dataUrl.length >= 48000) return;
+  if (!fileId || !dataUrl) return;
+  if (String(dataUrl).startsWith('data:')) {
+    _idbPutThumb(fileId, dataUrl);
+  }
+  if (dataUrl.length >= 48000) return;
   try {
     const saved = JSON.parse(localStorage.getItem(MM_THUMB_LS_KEY) || '{}') || {};
     delete saved[fileId];
     saved[fileId] = dataUrl;
     const keys = Object.keys(saved);
-    while (keys.length > 60) {
+    while (keys.length > 30) {
       delete saved[keys.shift()];
     }
     localStorage.setItem(MM_THUMB_LS_KEY, JSON.stringify(saved));
   } catch {}
 }
+
+setTimeout(() => { try { _ensureThumbLsHydrated(); } catch {} }, 0);
 
 function _shrinkThumbForCache(dataUrl) {
   if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
@@ -6453,6 +6540,20 @@ function bindEvents() {
           receiptName = prepared.filename;
           receiptUploadedAt = uploadRes.uploaded_at;
           if (uploadRes.document) state.documents.push(uploadRes.document);
+          if (prepared && prepared.mimeType && prepared.mimeType.startsWith('image/') && prepared.base64 && receiptUrl) {
+            const upMatch = String(receiptUrl).match(/\/d\/([a-zA-Z0-9_-]+)/);
+            if (upMatch && upMatch[1]) {
+              const fid = upMatch[1];
+              _shrinkThumbForCache(`data:${prepared.mimeType};base64,${prepared.base64}`).then((smallUrl) => {
+                if (smallUrl) {
+                  if (!state.thumbCache) state.thumbCache = {};
+                  state.thumbCache[fid] = smallUrl;
+                  _persistDriveThumb(fid, smallUrl);
+                  _broadcastDriveThumb(fid, smallUrl);
+                }
+              }).catch(() => {});
+            }
+          }
         }
 
         const txDateVal = $('tx-date').value;
