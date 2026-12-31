@@ -10936,6 +10936,11 @@ async function initServiceWorkerNotifications() {
         window.location.reload();
       }
     });
+    navigator.serviceWorker.addEventListener('message', (ev) => {
+      if (ev?.data?.type === 'PUSH_RECEIVED' && typeof window.mmPushV6NotifLog === 'function') {
+        window.mmPushV6NotifLog({ title: ev.data.title || 'Notifikasi', body: ev.data.body || '', kind: 'push' });
+      }
+    });
     swReg = await navigator.serviceWorker.register('./sw.js');
     if (swReg.waiting && !pendingAppUpdate) {
       swReg.waiting.postMessage({ type: 'SKIP_WAITING' });

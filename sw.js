@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'mm-v6.0.0-r204';
+const CACHE_VERSION = 'mm-v6.0.0-r205';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -100,7 +100,16 @@ self.addEventListener('push', (event) => {
     tag: payload.tag || undefined,
     data: payload.data || payload,
   };
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(
+    Promise.all([
+      self.registration.showNotification(title, options),
+      self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+        clients.forEach((client) => {
+          client.postMessage({ type: 'PUSH_RECEIVED', title, body: options.body, data: options.data });
+        });
+      }),
+    ])
+  );
 });
 
 self.addEventListener('notificationclick', (event) => {
