@@ -1430,7 +1430,7 @@ html.beta-600-active #tx-table-panel .table-wrap {
 }
 
 /* --- 7. Fix Rencana 2-Tab Single Row (Full Width Equal Split) --- */
-html.beta-600-active.beta-600-active.beta-600-active #view-budgets .subtabs {
+html.beta-600-active.beta-600-active.beta-600-active #view-budgets > .subtabs {
   display: flex !important;
   align-items: center !important;
   gap: 4px !important;
@@ -1445,7 +1445,7 @@ html.beta-600-active.beta-600-active.beta-600-active #view-budgets .subtabs {
   box-sizing: border-box !important;
 }
 
-html.beta-600-active.beta-600-active.beta-600-active #view-budgets .subtabs .subtab-btn:not(.hidden) {
+html.beta-600-active.beta-600-active.beta-600-active #view-budgets > .subtabs .subtab-btn:not(.hidden) {
   flex: 1 1 0% !important;
   white-space: nowrap !important;
   font-size: 0.84rem !important;
@@ -3417,10 +3417,10 @@ html.beta-600-active.beta-600-active.beta-600-active .portfolio-legend-box .port
 }
 
 /* 2. All Subtab & Chart Mode Switcher Bars (Full Pill, 44px outer / 36px inner) */
-html.beta-600-active.beta-600-active.beta-600-active .subtabs,
-html.beta-600-active.beta-600-active.beta-600-active #portfolio-chart-panel .subtabs,
-html.beta-600-active.beta-600-active.beta-600-active #wallets-panel-portfolio .subtabs,
-html.beta-600-active.beta-600-active.beta-600-active .chart-mode-switch {
+html.beta-600-active.beta-600-active.beta-600-active .subtabs:not(.hidden):not(.v6-hidden):not(#goals-subtabs),
+html.beta-600-active.beta-600-active.beta-600-active #portfolio-chart-panel .subtabs:not(.hidden):not(.v6-hidden),
+html.beta-600-active.beta-600-active.beta-600-active #wallets-panel-portfolio .subtabs:not(.hidden):not(.v6-hidden),
+html.beta-600-active.beta-600-active.beta-600-active .chart-mode-switch:not(.hidden):not(.v6-hidden) {
   display: flex !important;
   align-items: center !important;
   gap: 4px !important;
@@ -3435,10 +3435,10 @@ html.beta-600-active.beta-600-active.beta-600-active .chart-mode-switch {
   box-shadow: none !important;
 }
 
-html.beta-600-active.beta-600-active.beta-600-active .subtabs .subtab-btn:not(.hidden),
-html.beta-600-active.beta-600-active.beta-600-active #portfolio-chart-panel .subtabs .subtab-btn:not(.hidden),
-html.beta-600-active.beta-600-active.beta-600-active #wallets-panel-portfolio .subtabs .subtab-btn:not(.hidden),
-html.beta-600-active.beta-600-active.beta-600-active .chart-mode-switch button {
+html.beta-600-active.beta-600-active.beta-600-active .subtabs:not(.hidden):not(.v6-hidden):not(#goals-subtabs) .subtab-btn:not(.hidden):not(.v6-hidden):not([data-wallets-tab="market"]):not([data-tx-subtab="subs"]):not(.v3-hide-subtab):not(#v6-budget-tab-subs),
+html.beta-600-active.beta-600-active.beta-600-active #portfolio-chart-panel .subtabs:not(.hidden):not(.v6-hidden) .subtab-btn:not(.hidden):not(.v6-hidden),
+html.beta-600-active.beta-600-active.beta-600-active #wallets-panel-portfolio .subtabs:not(.hidden):not(.v6-hidden) .subtab-btn:not(.hidden):not(.v6-hidden),
+html.beta-600-active.beta-600-active.beta-600-active .chart-mode-switch:not(.hidden):not(.v6-hidden) button:not(.hidden):not(.v6-hidden) {
   flex: 1 1 0% !important;
   height: 36px !important;
   min-height: 36px !important;
@@ -3595,6 +3595,13 @@ html.beta-600-active.beta-600-active.beta-600-active .v5-month-btn {
   box-sizing: border-box !important;
 }
 
+html.beta-600-active.beta-600-active.beta-600-active .icon-btn {
+  background: var(--v6-ice) !important;
+  border: 1px solid var(--v6-border) !important;
+  color: var(--v6-text) !important;
+  box-shadow: none !important;
+}
+
 html.beta-600-active.beta-600-active.beta-600-active .v6-kf-btn {
   height: 36px !important;
   min-height: 36px !important;
@@ -3667,4 +3674,74 @@ html.beta-600-active.beta-600-active.beta-600-active .v5-tx-card-main {
 html.beta-600-active.beta-600-active.beta-600-active #v6-settings-groups .v6-settings-group-body > .panel,
 html.beta-600-active.beta-600-active.beta-600-active #tx-table-panel {
   border-radius: 0 !important;
+}
+
+/* Fix Nilai Aset Sekarang badge flush right (override styles.css padding-right: 64px) */
+html.beta-600-active.beta-600-active.beta-600-active .asset-kpi-main {
+  padding: 18px 20px !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active .v6-asset-val-row {
+  width: 100% !important;
+  justify-content: space-between !important;
+}
+
+/* Kantong Due-Date Status & Source Wallet Badges */
+html.beta-600-active .v6-k-due.is-paid {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(22, 163, 74, 0.14);
+  color: #15803D;
+}
+html.beta-600-active[data-theme="dark"] .v6-k-due.is-paid {
+  background: rgba(52, 211, 153, 0.18);
+  color: #34D399;
+}
+html.beta-600-active .v6-k-due.is-overdue {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(220, 38, 38, 0.14);
+  color: #DC2626;
+}
+html.beta-600-active[data-theme="dark"] .v6-k-due.is-overdue {
+  background: rgba(248, 113, 113, 0.2);
+  color: #F87171;
+}
+html.beta-600-active .v6-k-due.is-soon {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(217, 119, 6, 0.14);
+  color: #D97706;
+}
+html.beta-600-active[data-theme="dark"] .v6-k-due.is-soon {
+  background: rgba(251, 191, 36, 0.18);
+  color: #FBBF24;
+}
+html.beta-600-active .v6-k-wallet {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--v6-ice);
+  border: 1px solid var(--v6-border);
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--v6-muted);
+}
+
+/* Final Specificity Guard: Never let unified .subtabs rules reveal hidden tabs */
+html.beta-600-active.beta-600-active.beta-600-active #view-budgets #goals-subtabs,
+html.beta-600-active.beta-600-active.beta-600-active #goals-subtabs,
+html.beta-600-active.beta-600-active.beta-600-active #goals-panel-pribadi,
+html.beta-600-active.beta-600-active.beta-600-active #goals-panel-bersama,
+html.beta-600-active.beta-600-active.beta-600-active #recurring-panel,
+html.beta-600-active.beta-600-active.beta-600-active #v6-budget-tab-subs,
+html.beta-600-active.beta-600-active.beta-600-active #budget-panel-subs,
+html.beta-600-active.beta-600-active.beta-600-active [data-wallets-tab="market"],
+html.beta-600-active.beta-600-active.beta-600-active [data-tx-subtab="subs"],
+html.beta-600-active.beta-600-active.beta-600-active .v3-hide-subtab,
+html.beta-600-active.beta-600-active.beta-600-active .hidden,
+html.beta-600-active.beta-600-active.beta-600-active .v6-hidden {
+  display: none !important;
 }

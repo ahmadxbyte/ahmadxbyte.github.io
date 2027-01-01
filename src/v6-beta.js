@@ -496,10 +496,88 @@
         }
       }
     });
+    const curMonth = getCurrentKantongMonthKey();
+    const todayDay = new Date().getDate();
+    (state?.goals || []).forEach((g) => {
+      const meta = parseKantongMeta(g);
+      if (meta.dueDay < 1 || meta.paidMonth === curMonth) return;
+      const target = Math.max(0, Number(g.target_amount || 0));
+      const amtTxt = target > 0 ? ` • ${fmtMoney(target)}` : '';
+      if (todayDay >= meta.dueDay) {
+        const key = `kantong-due:${g.id || g.title}:${curMonth}`;
+        if (!readSet.has(key)) {
+          items.push({
+            key,
+            title: `Tagihan Belum Dibayar: ${g.title}`,
+            body: `Jatuh tempo tgl ${meta.dueDay}${amtTxt} — segera bayar!`,
+          });
+        }
+      } else if (meta.dueDay - todayDay <= 3) {
+        const key = `kantong-soon:${g.id || g.title}:${curMonth}`;
+        if (!readSet.has(key)) {
+          items.push({
+            key,
+            title: `Pengingat Tagihan: ${g.title}`,
+            body: `Jatuh tempo ${meta.dueDay - todayDay} hari lagi (Tgl ${meta.dueDay})${amtTxt}.`,
+          });
+        }
+      }
+    });
     return items;
   }
 
+  function checkKantongDueNotifications() {
+    if (!isV6Active()) return;
+    const goals = Array.isArray(state?.goals) ? state.goals : [];
+    if (!goals.length) return;
+    const curMonth = getCurrentKantongMonthKey();
+    const now = new Date();
+    const todayDay = now.getDate();
+    const todayKey = `${curMonth}-${String(todayDay).padStart(2, '0')}`;
+    let sentMap = {};
+    try {
+      sentMap = JSON.parse(localStorage.getItem('mm_v6_kantong_notif_day') || '{}') || {};
+    } catch (_) {
+      sentMap = {};
+    }
+    let changed = false;
+    goals.forEach((g) => {
+      const meta = parseKantongMeta(g);
+      if (meta.dueDay < 1 || meta.paidMonth === curMonth || todayDay < meta.dueDay) return;
+      const dedupeKey = `${g.id || g.title}:${todayKey}`;
+      if (sentMap[dedupeKey]) return;
+      sentMap[dedupeKey] = 1;
+      changed = true;
+      const target = Math.max(0, Number(g.target_amount || 0));
+      const title = `Tagihan Belum Dibayar: ${g.title || 'Kantong'}`;
+      const body = `Jatuh tempo tgl ${meta.dueDay}${target > 0 ? ` • ${fmtMoney(target)}` : ''} — segera bayar!`;
+      if (document.visibilityState === 'visible' && typeof window.mmShowDynamicIslandNotif === 'function') {
+        window.mmShowDynamicIslandNotif({
+          kind: 'talangan',
+          title,
+          subtitle: `Jatuh tempo tgl ${meta.dueDay} — segera bayar!`,
+          amountText: target > 0 ? fmtMoney(target) : '',
+        });
+      } else if (('Notification' in window) && Notification.permission === 'granted' && localStorage.getItem('mm_perm_notif') !== 'disabled') {
+        try {
+          new Notification(title, {
+            body,
+            icon: './assets/icon-192.png',
+            badge: './assets/icon.svg',
+            tag: `kantong-due-${g.id || g.title}-${todayKey}`,
+          });
+        } catch (_) {}
+      }
+    });
+    if (changed) {
+      try {
+        localStorage.setItem('mm_v6_kantong_notif_day', JSON.stringify(sentMap));
+      } catch (_) {}
+    }
+  }
+
   function renderNotifPopover() {
+    checkKantongDueNotifications();
     const items = collectV6NotifItems();
     const badge = el('v6-tb-bell-badge');
     if (badge) {
@@ -639,9 +717,42 @@
   /* ------------------------------------------------------------------
    * Kantong (Bank Jago-style Pockets) Helpers — stored in state.goals
    * ------------------------------------------------------------------ */
-  const KANTONG_META_RE = /\[kantong:([a-z_]+);due:(\d+);locked:([01])\]\s*/i;
+  const KANTONG_META_RE = /\[kantong:([a-z_]+);due:(\d+);locked:([01])(?:;paid:([0-9-]*))?\]\s*/i;
   const KANTONG_TX_TAG_RE = /\[Kantong:\s*([^\]]+)\]/i;
   let _v6KantongFilter = 'all';
+
+  function getCurrentKantongMonthKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }
+
+  function formatRpDigits(val) {
+    const digits = String(val ?? '').replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
+    if (!digits) return '';
+    return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+
+  function parseRpDigits(val) {
+    return Math.max(0, Number(String(val ?? '').replace(/[^0-9]/g, '')) || 0);
+  }
+
+  function wireRpInput(inp) {
+    if (!inp || inp.dataset.rpWired) return;
+    inp.dataset.rpWired = '1';
+    inp.addEventListener('input', () => {
+      const start = inp.selectionStart ?? inp.value.length;
+      const digitsBefore = inp.value.slice(0, start).replace(/[^0-9]/g, '').length;
+      const formatted = formatRpDigits(inp.value);
+      inp.value = formatted;
+      let pos = 0;
+      let seen = 0;
+      while (pos < formatted.length && seen < digitsBefore) {
+        if (/[0-9]/.test(formatted[pos])) seen++;
+        pos++;
+      }
+      try { inp.setSelectionRange(pos, pos); } catch (_) {}
+    });
+  }
 
   function parseKantongMeta(goal) {
     const raw = String(goal?.notes || '');
@@ -649,21 +760,40 @@
     const type = m ? (['tagihan', 'tabungan', 'terkunci'].includes(m[1].toLowerCase()) ? m[1].toLowerCase() : 'tabungan') : 'tabungan';
     const dueDay = m ? Math.max(0, Math.min(31, Number(m[2] || 0))) : 0;
     const locked = m ? m[3] === '1' : type === 'terkunci';
+    const paidMonth = m && m[4] ? m[4] : '';
     const cleanNotes = raw.replace(KANTONG_META_RE, '').trim();
-    return { type, dueDay, locked, cleanNotes };
+    return { type, dueDay, locked, paidMonth, cleanNotes };
   }
 
   function buildKantongNotes(meta, cleanNotes) {
     const type = ['tagihan', 'tabungan', 'terkunci'].includes(meta?.type) ? meta.type : 'tabungan';
     const due = Math.max(0, Math.min(31, Number(meta?.dueDay || 0)));
     const locked = meta?.locked || type === 'terkunci' ? 1 : 0;
+    const paid = String(meta?.paidMonth || '').trim();
     const body = String(cleanNotes || '').trim();
-    return `[kantong:${type};due:${due};locked:${locked}]${body ? ' ' + body : ''}`;
+    return `[kantong:${type};due:${due};locked:${locked}${paid ? `;paid:${paid}` : ''}]${body ? ' ' + body : ''}`;
   }
 
   function getTotalKantongBalance() {
     const goals = Array.isArray(state?.goals) ? state.goals : [];
     return goals.reduce((sum, g) => sum + Math.max(0, Number(g?.current_amount || 0)), 0);
+  }
+
+  function getKantongReservedByWallet() {
+    const map = {};
+    const goals = Array.isArray(state?.goals) ? state.goals : [];
+    goals.forEach((g) => {
+      const wid = String(g?.wallet_id || '').trim();
+      if (!wid) return;
+      map[wid] = (map[wid] || 0) + Math.max(0, Number(g?.current_amount || 0));
+    });
+    return map;
+  }
+
+  function getWalletAvailableBalance(walletId, balances) {
+    const bMap = balances || getWalletBalancesSafe();
+    const reserved = getKantongReservedByWallet();
+    return Math.max(0, Number(bMap[walletId] || 0) - Number(reserved[walletId] || 0));
   }
 
   function getLiquidWalletsTotal() {
@@ -692,9 +822,11 @@
     const selectedId = opts.selectedId || '';
     const isHidden = Boolean(state?.hideBalance);
 
+    const reservedByWallet = getKantongReservedByWallet();
     const cardsHtml = shown.length
       ? shown.map((w, idx) => {
-          const bal = Number(balances[w.id] || 0);
+          const rawBal = Number(balances[w.id] || 0);
+          const bal = isInvestmentWallet(w) ? rawBal : Math.max(0, rawBal - Number(reservedByWallet[w.id] || 0));
           const selCls = selectedId && w.id === selectedId ? 'is-selected' : '';
           const bankTag = w.bank_name && String(w.bank_name).toLowerCase() !== String(w.name || '').toLowerCase()
             ? `<small class="v6-pc-bank">${esc(w.bank_name)}</small>`
@@ -1002,11 +1134,15 @@
       ? [...wallets.filter((w) => w.id !== selWallet.id), selWallet]
       : wallets;
 
+    const selReserved = selWallet && !isInvestmentWallet(selWallet)
+      ? Number(getKantongReservedByWallet()[selWallet.id] || 0)
+      : 0;
+    const selAvailBal = selWallet ? Math.max(0, Number(balances[selWallet.id] || 0) - selReserved) : 0;
     const barHtml = selWallet
       ? `<div class="v6-pocket-bar">
           <div class="v6-pb-info">
             <strong>${esc(selWallet.name)}${isPrimary ? ' ★' : ''}</strong>
-            <span class="mono" data-v6-real="${esc(fmtBalReal(balances[selWallet.id] || 0))}">${fmtBal(balances[selWallet.id] || 0)}</span>
+            <span class="mono" data-v6-real="${esc(fmtBalReal(selAvailBal))}">${fmtBal(selAvailBal)}</span>
           </div>
           <div class="v6-pb-actions">
             <button type="button" class="btn btn-outline v6-btn-sm" id="v6-wb-primary">${isPrimary ? 'Utama' : 'Set Utama'}</button>
@@ -1756,6 +1892,10 @@
                 <option value="terkunci">Terkunci</option>
               </select>
             </div>
+            <div class="field">
+              <label for="v6-km-wallet">Dompet Sumber</label>
+              <select id="v6-km-wallet"></select>
+            </div>
             <div class="form-grid-2">
               <div class="field">
                 <label for="v6-km-current">Saldo Saat Ini (Rp)</label>
@@ -1786,21 +1926,29 @@
       el('v6-km-close').addEventListener('click', closeKm);
       el('v6-km-cancel').addEventListener('click', closeKm);
       m.addEventListener('click', (e) => { if (e.target === m) closeKm(); });
+      wireRpInput(el('v6-km-current'));
+      wireRpInput(el('v6-km-target'));
       el('v6-km-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const id = el('v6-km-id').value.trim();
         const title = el('v6-km-name').value.trim();
         if (!title) return;
         const type = el('v6-km-type').value || 'tabungan';
-        const currentAmt = Math.max(0, Number(String(el('v6-km-current').value || '').replace(/[^0-9]/g, '')) || 0);
-        const targetAmt = Math.max(0, Number(String(el('v6-km-target').value || '').replace(/[^0-9]/g, '')) || 0);
+        const currentAmt = parseRpDigits(el('v6-km-current').value);
+        const targetAmt = parseRpDigits(el('v6-km-target').value);
         const dueDay = Math.max(0, Math.min(31, Number(el('v6-km-due').value || 0) || 0));
-        const notes = buildKantongNotes({ type, dueDay, locked: type === 'terkunci' }, el('v6-km-notes').value);
         const existing = id ? (state.goals || []).find((g) => g.id === id) : null;
+        const prevMeta = existing ? parseKantongMeta(existing) : null;
+        const walletId = el('v6-km-wallet')?.value || existing?.wallet_id || '';
+        const notes = buildKantongNotes(
+          { type, dueDay, locked: type === 'terkunci', paidMonth: prevMeta?.paidMonth || '' },
+          el('v6-km-notes').value
+        );
         const item = {
           ...(existing || {}),
           id: id || `gl_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
           title,
+          wallet_id: walletId,
           target_amount: targetAmt || currentAmt,
           current_amount: currentAmt,
           notes,
@@ -1834,14 +1982,14 @@
               <label for="v6-ka-amount">Nominal (Rp)</label>
               <input id="v6-ka-amount" type="text" inputmode="numeric" required placeholder="0"/>
             </div>
+            <div class="field" id="v6-ka-wallet-field">
+              <label for="v6-ka-wallet" id="v6-ka-wallet-label">Ambil dari Dompet</label>
+              <select id="v6-ka-wallet"></select>
+            </div>
             <div id="v6-ka-pay-fields" class="hidden">
               <div class="field">
                 <label for="v6-ka-tx-title">Keterangan Transaksi</label>
                 <input id="v6-ka-tx-title" type="text" placeholder="Misal: Bayar Kost Januari"/>
-              </div>
-              <div class="field">
-                <label for="v6-ka-wallet">Dompet Pembayar</label>
-                <select id="v6-ka-wallet"></select>
               </div>
             </div>
             <div class="btn-row" style="justify-content:flex-end;margin-top:6px">
@@ -1856,33 +2004,44 @@
       el('v6-ka-close').addEventListener('click', closeKa);
       el('v6-ka-cancel').addEventListener('click', closeKa);
       a.addEventListener('click', (e) => { if (e.target === a) closeKa(); });
+      wireRpInput(el('v6-ka-amount'));
       a.querySelectorAll('[data-ka-use]').forEach((btn) => {
         btn.addEventListener('click', () => {
           a.querySelectorAll('[data-ka-use]').forEach((b) => b.classList.toggle('active', b === btn));
           const isPay = btn.dataset.kaUse === 'pay';
           el('v6-ka-pay-fields')?.classList.toggle('hidden', !isPay);
+          el('v6-ka-wallet-field')?.classList.toggle('hidden', !isPay);
         });
       });
       el('v6-ka-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const id = el('v6-ka-id').value;
         const mode = el('v6-ka-mode').value;
-        const amount = Math.max(0, Number(String(el('v6-ka-amount').value || '').replace(/[^0-9]/g, '')) || 0);
+        const amount = parseRpDigits(el('v6-ka-amount').value);
         const goal = (state.goals || []).find((g) => g.id === id);
         if (!goal || amount <= 0) return;
         const cur = Math.max(0, Number(goal.current_amount || 0));
+        const meta = parseKantongMeta(goal);
         if (mode === 'topup') {
-          const updated = { ...goal, current_amount: cur + amount };
+          const walletId = el('v6-ka-wallet')?.value || goal.wallet_id || '';
+          const updated = { ...goal, wallet_id: walletId, current_amount: cur + amount };
           await saveKantongGoal(updated, false);
           if (typeof showToast === 'function') showToast('Dana dipisahkan ke Kantong.', 'success');
         } else {
           const useAmt = Math.min(cur, amount);
           const isPay = a.querySelector('[data-ka-use="pay"]')?.classList.contains('active');
-          const updated = { ...goal, current_amount: Math.max(0, cur - useAmt) };
-          await saveKantongGoal(updated, false);
           if (isPay) {
+            const curMonth = getCurrentKantongMonthKey();
+            const nextNotes = buildKantongNotes({ ...meta, paidMonth: curMonth }, meta.cleanNotes);
+            const walletId = el('v6-ka-wallet')?.value || goal.wallet_id || (state.wallets?.[0]?.id || '');
+            const updated = {
+              ...goal,
+              wallet_id: walletId || goal.wallet_id || '',
+              current_amount: Math.max(0, cur - useAmt),
+              notes: nextNotes,
+            };
+            await saveKantongGoal(updated, false);
             const txTitle = el('v6-ka-tx-title').value.trim() || `Bayar ${goal.title}`;
-            const walletId = el('v6-ka-wallet').value || (state.wallets?.[0]?.id || '');
             const txItem = {
               id: `tra_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
               type: 'expense',
@@ -1891,7 +2050,7 @@
               category: 'Tagihan & Utilitas',
               wallet_id: walletId,
               payment_method: 'Transfer',
-              amount: useAmt,
+              amount,
               status: 'Lunas',
               notes: `[Kantong: ${goal.title}]`,
             };
@@ -1899,8 +2058,10 @@
             if (typeof apiCall === 'function' && navigator.onLine && state?.token) {
               apiCall('upsertItem', { module: 'transactions', item: txItem, _isNew: true }).catch(() => {});
             }
-            if (typeof showToast === 'function') showToast('Pembayaran dari Kantong tercatat.', 'success');
+            if (typeof showToast === 'function') showToast('Pembayaran tercatat & status bulan ini Lunas.', 'success');
           } else {
+            const updated = { ...goal, current_amount: Math.max(0, cur - useAmt) };
+            await saveKantongGoal(updated, false);
             if (typeof showToast === 'function') showToast('Dana dikembalikan ke Saldo Bebas.', 'success');
           }
         }
@@ -1934,13 +2095,25 @@
 
   function openKantongModal(goal = null) {
     ensureKantongModals();
-    const meta = goal ? parseKantongMeta(goal) : { type: 'tagihan', dueDay: 0, cleanNotes: '' };
+    const meta = goal ? parseKantongMeta(goal) : { type: 'tagihan', dueDay: 0, paidMonth: '', cleanNotes: '' };
+    const balances = getWalletBalancesSafe();
+    const cashW = (state.wallets || []).filter((w) => !isInvestmentWallet(w));
+    const primaryId = localStorage.getItem('mm_v5_primary_wallet') || (cashW[0]?.id || '');
+    const kmWal = el('v6-km-wallet');
+    if (kmWal) {
+      kmWal.innerHTML = cashW.map((w) => {
+        const avail = getWalletAvailableBalance(w.id, balances);
+        return `<option value="${esc(w.id)}">${esc(w.name)} (Tersedia: ${fmtBal(avail)})</option>`;
+      }).join('');
+      const wantId = (goal && goal.wallet_id) || primaryId;
+      if (wantId && cashW.some((w) => w.id === wantId)) kmWal.value = wantId;
+    }
     el('v6-km-title').textContent = goal ? 'Edit Kantong' : 'Buat Kantong';
     el('v6-km-id').value = goal ? goal.id : '';
     el('v6-km-name').value = goal ? (goal.title || '') : '';
     el('v6-km-type').value = meta.type;
-    el('v6-km-current').value = goal ? String(Math.round(Number(goal.current_amount || 0))) : '';
-    el('v6-km-target').value = goal && Number(goal.target_amount || 0) > 0 ? String(Math.round(Number(goal.target_amount))) : '';
+    el('v6-km-current').value = goal ? formatRpDigits(Math.round(Number(goal.current_amount || 0))) : '';
+    el('v6-km-target').value = goal && Number(goal.target_amount || 0) > 0 ? formatRpDigits(Math.round(Number(goal.target_amount))) : '';
     el('v6-km-due').value = meta.dueDay > 0 ? String(meta.dueDay) : '';
     el('v6-km-notes').value = meta.cleanNotes || '';
     el('v6-kantong-modal').classList.remove('hidden');
@@ -1949,21 +2122,33 @@
   function openKantongActionModal(goal, mode) {
     ensureKantongModals();
     const cur = Math.max(0, Number(goal.current_amount || 0));
+    const target = Math.max(0, Number(goal.target_amount || 0));
     const free = getFreeLiquidBalance();
     const isTopup = mode === 'topup';
+    const balances = getWalletBalancesSafe();
+    const cashW = (state.wallets || []).filter((w) => !isInvestmentWallet(w));
+    const primaryId = localStorage.getItem('mm_v5_primary_wallet') || (cashW[0]?.id || '');
     el('v6-ka-id').value = goal.id;
     el('v6-ka-mode').value = mode;
     el('v6-ka-title').textContent = isTopup ? `Isi Kantong: ${goal.title}` : `Pakai / Bayar: ${goal.title}`;
     el('v6-ka-info').innerHTML = isTopup
       ? `Saldo Bebas: <b>${fmtBal(free)}</b> • Saldo Kantong: <b>${fmtBal(cur)}</b>`
       : `Saldo Kantong tersedia: <b>${fmtBal(cur)}</b> (tidak memotong jatah harian)`;
-    el('v6-ka-amount').value = isTopup ? '' : (cur > 0 ? String(Math.round(cur)) : '');
+    const prefillAmt = isTopup ? 0 : (cur > 0 ? cur : target);
+    el('v6-ka-amount').value = prefillAmt > 0 ? formatRpDigits(Math.round(prefillAmt)) : '';
     el('v6-ka-tx-title').value = `Bayar ${goal.title}`;
+    const walLbl = el('v6-ka-wallet-label');
+    if (walLbl) walLbl.textContent = isTopup ? 'Ambil dari Dompet' : 'Bayar dari Dompet';
     const walSel = el('v6-ka-wallet');
     if (walSel) {
-      const cashW = (state.wallets || []).filter((w) => !isInvestmentWallet(w));
-      walSel.innerHTML = cashW.map((w) => `<option value="${esc(w.id)}">${esc(w.name)}</option>`).join('');
+      walSel.innerHTML = cashW.map((w) => {
+        const avail = getWalletAvailableBalance(w.id, balances);
+        return `<option value="${esc(w.id)}">${esc(w.name)} (${fmtBal(avail)})</option>`;
+      }).join('');
+      const wantId = goal.wallet_id || primaryId;
+      if (wantId && cashW.some((w) => w.id === wantId)) walSel.value = wantId;
     }
+    el('v6-ka-wallet-field')?.classList.remove('hidden');
     el('v6-ka-use-modes')?.classList.toggle('hidden', isTopup);
     el('v6-ka-pay-fields')?.classList.toggle('hidden', isTopup);
     const payBtn = document.querySelector('[data-ka-use="pay"]');
@@ -1979,9 +2164,14 @@
   function renderKantongPanel() {
     const panel = el('v6-kantong-panel');
     if (!panel || !isV6Active()) return;
+    checkKantongDueNotifications();
     const goals = Array.isArray(state?.goals) ? state.goals : [];
     const totalKantong = getTotalKantongBalance();
     const freeBal = getFreeLiquidBalance();
+    const curMonth = getCurrentKantongMonthKey();
+    const todayDay = new Date().getDate();
+    const walletMap = {};
+    (state?.wallets || []).forEach((w) => { walletMap[w.id] = w.name; });
     const filtered = goals.filter((g) => {
       if (_v6KantongFilter === 'all') return true;
       return parseKantongMeta(g).type === _v6KantongFilter;
@@ -1994,7 +2184,22 @@
           const cur = Math.max(0, Number(g.current_amount || 0));
           const target = Math.max(0, Number(g.target_amount || 0));
           const pct = target > 0 ? Math.min(100, Math.round((cur / target) * 100)) : 0;
-          const dueBadge = meta.dueDay > 0 ? `<span class="v6-k-due">Tgl ${meta.dueDay}</span>` : '';
+          let dueBadge = '';
+          if (meta.dueDay > 0) {
+            if (meta.paidMonth === curMonth) {
+              dueBadge = '<span class="v6-k-due is-paid">Lunas</span>';
+            } else if (todayDay > meta.dueDay) {
+              dueBadge = `<span class="v6-k-due is-overdue">Lewat Tgl ${meta.dueDay} • Segera Bayar</span>`;
+            } else if (todayDay === meta.dueDay) {
+              dueBadge = '<span class="v6-k-due is-overdue">Jatuh Tempo Hari Ini</span>';
+            } else if (meta.dueDay - todayDay <= 3) {
+              dueBadge = `<span class="v6-k-due is-soon">H-${meta.dueDay - todayDay} (Tgl ${meta.dueDay})</span>`;
+            } else {
+              dueBadge = `<span class="v6-k-due">Tgl ${meta.dueDay}</span>`;
+            }
+          }
+          const walName = g.wallet_id && walletMap[g.wallet_id] ? walletMap[g.wallet_id] : '';
+          const walBadge = walName ? `<span class="v6-k-wallet">${esc(walName)}</span>` : '';
           return `
             <article class="v6-kantong-card is-${meta.type}">
               <div class="v6-k-head">
@@ -2002,6 +2207,7 @@
                   <div class="v6-k-badges">
                     <span class="v6-k-type is-${meta.type}">${esc(typeLabels[meta.type] || 'Tabungan')}</span>
                     ${dueBadge}
+                    ${walBadge}
                   </div>
                   <h4>${esc(g.title || 'Kantong')}</h4>
                 </div>
