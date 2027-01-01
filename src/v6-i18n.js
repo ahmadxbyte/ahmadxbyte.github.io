@@ -902,6 +902,17 @@
     ['Menyimpan...', 'Saving...', '保存中...'],
     ['Menghapus...', 'Deleting...', '削除中...'],
     ['Mengunggah...', 'Uploading...', 'アップロード中...'],
+    ['Sangat Baik', 'Very Good', '非常に良好'],
+    ['Baik', 'Good', '良好'],
+    ['Normal', 'Normal', '普通'],
+    ['Jelek', 'Poor', '不調'],
+    ['Sangat Jelek', 'Very Poor', '非常に不調'],
+    ['Analisa & Saran Aset AI', 'AI Asset Analysis & Advice', 'AI資産分析・アドバイス'],
+    ['Langkah Selanjutnya', 'Next Steps', '次の一手'],
+    ['Analisa Ulang', 'Re-analyze', '再分析'],
+    ['Menganalisa portofolio & pasar...', 'Analyzing portfolio & market...', 'ポートフォリオと市場を分析中...'],
+    ['Belum ada aset untuk dianalisa.', 'No assets to analyze yet.', '分析できる資産がありません。'],
+    ['Tambahkan aset pertama agar AI dapat menganalisa kondisi portofolio & pasar Anda.', 'Add your first asset so AI can analyze your portfolio & market conditions.', '最初の資産を追加すると、AIがポートフォリオと市場を分析します。'],
   ];
 
   const EXACT = { en: Object.create(null), ja: Object.create(null) };

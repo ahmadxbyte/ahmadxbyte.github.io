@@ -1965,6 +1965,476 @@
     }
   };
 
+  /* ------------------------------------------------------------------
+   * 9. Asset AI Health Rating Badge & Market-Aware Next-Steps Card
+   * ------------------------------------------------------------------ */
+  const ASSET_AI_CACHE_KEY = 'mm_v6_asset_ai_cache_v1';
+  const ASSET_AI_TTL_MS = 30 * 60 * 1000;
+  const ASSET_AI_RATINGS = ['Sangat Baik', 'Baik', 'Normal', 'Jelek', 'Sangat Jelek'];
+  let _assetAiInflightDigest = '';
+
+  function ratingClassSuffix(rating) {
+    switch (rating) {
+      case 'Sangat Baik': return 'is-sangat-baik';
+      case 'Baik': return 'is-baik';
+      case 'Jelek': return 'is-jelek';
+      case 'Sangat Jelek': return 'is-sangat-jelek';
+      default: return 'is-normal';
+    }
+  }
+
+  function ensureAssetAiElements() {
+    const mainCard = document.querySelector('#wallets-panel-portfolio .asset-kpi-main');
+    const grid = document.querySelector('#wallets-panel-portfolio .asset-kpi-grid');
+    if (!mainCard || !grid) return null;
+
+    let valRow = mainCard.querySelector('.v6-asset-val-row');
+    const valEl = el('asset-kpi-current');
+    if (!valRow && valEl) {
+      valRow = document.createElement('div');
+      valRow.className = 'v6-asset-val-row';
+      valEl.parentNode.insertBefore(valRow, valEl);
+      valRow.appendChild(valEl);
+      const badge = document.createElement('span');
+      badge.id = 'v6-asset-ai-badge';
+      badge.className = 'v6-asset-ai-badge is-normal v6-hidden';
+      badge.innerHTML = '<span class="v6-asset-ai-dot"></span><span class="v6-asset-ai-badge-text">Normal</span>';
+      valRow.appendChild(badge);
+    }
+
+    let card = el('v6-asset-ai-card');
+    if (!card) {
+      card = document.createElement('article');
+      card.id = 'v6-asset-ai-card';
+      card.className = 'panel v6-asset-ai-card v6-hidden';
+      card.innerHTML = `
+        <div class="v6-asset-ai-head">
+          <div class="v6-asset-ai-title-wrap">
+            <span class="v6-asset-ai-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+            </span>
+            <strong>Analisa &amp; Saran Aset AI</strong>
+            <span id="v6-asset-ai-scope" class="v6-asset-ai-scope">Semua Pasar</span>
+          </div>
+          <button type="button" id="v6-btn-asset-ai-refresh" class="v6-asset-ai-refresh" title="Analisa Ulang">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+            <span>Analisa Ulang</span>
+          </button>
+        </div>
+        <p id="v6-asset-ai-summary" class="v6-asset-ai-summary"></p>
+        <div class="v6-asset-ai-steps-title">Langkah Selanjutnya</div>
+        <ol id="v6-asset-ai-steps" class="v6-asset-ai-steps"></ol>
+      `;
+      mainCard.insertAdjacentElement('afterend', card);
+      card.querySelector('#v6-btn-asset-ai-refresh')?.addEventListener('click', () => {
+        renderAssetAiSection(true);
+      });
+    }
+
+    return { badge: el('v6-asset-ai-badge'), card };
+  }
+
+  function unmountAssetAiElements() {
+    const valRow = document.querySelector('#wallets-panel-portfolio .v6-asset-val-row');
+    const valEl = el('asset-kpi-current');
+    if (valRow && valEl && valRow.parentNode) {
+      valRow.parentNode.insertBefore(valEl, valRow);
+      valRow.remove();
+    }
+    el('v6-asset-ai-card')?.remove();
+  }
+
+  function collectAssetPortfolioSnapshot() {
+    const marketFilter = el('asset-filter-market')?.value || 'all';
+    const marketNames = {
+      all: 'Semua Pasar',
+      rdpu: 'RDPU',
+      idx: 'Saham IDX',
+      global: 'Saham Luar (US)',
+      crypto: 'Crypto',
+    };
+    const allHoldings = Array.isArray(state?.assets)
+      ? state.assets.filter((a) => (a.kind || 'holding') === 'holding')
+      : [];
+    const filteredHoldings = allHoldings.filter((a) => marketFilter === 'all' || a.market === marketFilter);
+    const rdpuWallets = (marketFilter === 'all' || marketFilter === 'rdpu') && Array.isArray(state?.wallets)
+      ? state.wallets.filter((w) => ['RDPU', 'RDPU PASAR UANG'].includes(String(w.bank_name || '').toUpperCase()))
+      : [];
+
+    const balances = typeof computeWalletBalances === 'function' ? computeWalletBalances() : {};
+    const savedVals = typeof getPortfolioValues === 'function' ? getPortfolioValues() : {};
+    const usdRate = Number(state?.usdIdrRate) || 16000;
+
+    const items = [];
+    let totalModal = 0;
+    let totalCurrent = 0;
+
+    rdpuWallets.forEach((w) => {
+      const modal = Number(balances[w.id] || 0);
+      const current = savedVals[w.id] !== undefined ? Number(savedVals[w.id]) : modal;
+      if (modal <= 0 && current <= 0) return;
+      const pnl = current - modal;
+      const pnlPct = modal > 0 ? (pnl / modal) * 100 : 0;
+      totalModal += modal;
+      totalCurrent += current;
+      items.push({
+        symbol: String(w.name || 'RDPU'),
+        market: 'rdpu',
+        modal,
+        current,
+        pnl,
+        pnlPct,
+        changePct: 0,
+        rsi14: null,
+        ma20: 0,
+        ma50: 0,
+        signal: 'defensif',
+      });
+    });
+
+    filteredHoldings.forEach((a) => {
+      const m = typeof computeAssetMetrics === 'function' ? computeAssetMetrics(a) : null;
+      if (!m) return;
+      const q = m.quote || {};
+      const ticker = String(a.symbol || '').replace('.JK', '').replace('-USD', '');
+      totalModal += m.modalIdr;
+      totalCurrent += m.currentIdr;
+      items.push({
+        symbol: ticker,
+        rawSymbol: String(a.symbol || ''),
+        market: m.market || 'idx',
+        modal: m.modalIdr,
+        current: m.currentIdr,
+        pnl: m.pnlIdr,
+        pnlPct: m.pnlPct,
+        price: Number(m.livePrice || 0),
+        changePct: Number(q.changePct || 0),
+        rsi14: Number.isFinite(Number(q.rsi14)) && Number(q.rsi14) > 0 ? Number(q.rsi14) : null,
+        ma20: Number(q.ma20 || 0),
+        ma50: Number(q.ma50 || 0),
+        signal: String(q.signal || 'netral').toLowerCase(),
+      });
+    });
+
+    const totalPnl = totalCurrent - totalModal;
+    const totalPnlPct = totalModal > 0 ? (totalPnl / totalModal) * 100 : 0;
+
+    const byMarket = { rdpu: { modal: 0, current: 0 }, idx: { modal: 0, current: 0 }, global: { modal: 0, current: 0 }, crypto: { modal: 0, current: 0 } };
+    let topWeightPct = 0;
+    let bullishCount = 0;
+    let bearishCount = 0;
+    let overboughtCount = 0;
+    let oversoldCount = 0;
+
+    items.forEach((it) => {
+      const weight = totalCurrent > 0 ? (it.current / totalCurrent) * 100 : 0;
+      it.weightPct = weight;
+      if (it.market !== 'rdpu' && weight > topWeightPct) topWeightPct = weight;
+      if (!byMarket[it.market]) byMarket[it.market] = { modal: 0, current: 0 };
+      byMarket[it.market].modal += it.modal;
+      byMarket[it.market].current += it.current;
+      if (it.market !== 'rdpu') {
+        if (it.signal === 'naik' || (it.ma20 > 0 && it.price >= it.ma20)) bullishCount += 1;
+        else if (it.signal === 'turun' || (it.ma20 > 0 && it.price < it.ma20)) bearishCount += 1;
+        if (it.rsi14 !== null && it.rsi14 >= 70) overboughtCount += 1;
+        if (it.rsi14 !== null && it.rsi14 <= 32) oversoldCount += 1;
+      }
+    });
+
+    const activeMarkets = Object.keys(byMarket).filter((k) => byMarket[k].current > 0);
+    const marketBreakdown = {};
+    activeMarkets.forEach((k) => {
+      const m = byMarket[k];
+      marketBreakdown[k] = {
+        weightPct: totalCurrent > 0 ? (m.current / totalCurrent) * 100 : 0,
+        pnlPct: m.modal > 0 ? ((m.current - m.modal) / m.modal) * 100 : 0,
+        pnlIdr: m.current - m.modal,
+      };
+    });
+
+    const ihsg = (typeof window.ihsgChartState_ === 'object' && window.ihsgChartState_?.data)
+      ? window.ihsgChartState_.data
+      : null;
+
+    // Quantitative score (0-100) grounded in return, technical breadth, diversification, and macro momentum
+    const riskItems = items.filter((it) => it.market !== 'rdpu');
+    const returnScore = Math.max(0, Math.min(40, 22 + totalPnlPct * 1.45));
+    const techScore = riskItems.length > 0
+      ? Math.max(0, Math.min(30, 15 + ((bullishCount - bearishCount) / riskItems.length) * 12 + (oversoldCount > 0 ? -1 : 0) - (overboughtCount / riskItems.length) * 4))
+      : 22;
+    let divScore = 10;
+    if (items.length >= 6) divScore += 5;
+    else if (items.length >= 3) divScore += 3;
+    if (marketFilter === 'all') {
+      if (activeMarkets.length >= 3) divScore += 4;
+      else if (activeMarkets.length === 2) divScore += 2;
+      if ((marketBreakdown.rdpu?.weightPct || 0) >= 20) divScore += 2;
+    } else if (items.length >= 3) {
+      divScore += 4;
+    }
+    if (topWeightPct > 45) divScore -= 5;
+    else if (topWeightPct > 30) divScore -= 2;
+    divScore = Math.max(2, Math.min(20, divScore));
+
+    const avgChg = riskItems.length > 0
+      ? riskItems.reduce((s, it) => s + it.changePct, 0) / riskItems.length
+      : 0;
+    const ihsgChg = (marketFilter === 'all' || marketFilter === 'idx') && ihsg && Number.isFinite(Number(ihsg.changePct))
+      ? Number(ihsg.changePct)
+      : avgChg;
+    const macroScore = Math.max(0, Math.min(10, 5 + (avgChg * 1.1) + (ihsgChg * 0.7)));
+
+    const totalScore = Math.round(Math.max(0, Math.min(100, returnScore + techScore + divScore + macroScore)));
+    const rating = totalScore >= 80
+      ? 'Sangat Baik'
+      : totalScore >= 65
+        ? 'Baik'
+        : totalScore >= 45
+          ? 'Normal'
+          : totalScore >= 28
+            ? 'Jelek'
+            : 'Sangat Jelek';
+
+    const byPnlAsc = items.slice().sort((a, b) => a.pnlPct - b.pnlPct);
+    const byPnlDesc = items.slice().sort((a, b) => b.pnlPct - a.pnlPct);
+
+    return {
+      marketFilter,
+      scopeLabel: marketNames[marketFilter] || 'Semua Pasar',
+      usdRate,
+      items,
+      totalModal,
+      totalCurrent,
+      totalPnl,
+      totalPnlPct,
+      marketBreakdown,
+      topWeightPct,
+      bullishCount,
+      bearishCount,
+      overboughtCount,
+      oversoldCount,
+      ihsg,
+      score: totalScore,
+      rating,
+      worstAsset: byPnlAsc[0] || null,
+      bestAsset: byPnlDesc[0] || null,
+    };
+  }
+
+  function buildFallbackAssetAdvice(snap) {
+    const worst = snap.worstAsset;
+    const best = snap.bestAsset;
+    const rdpuW = snap.marketBreakdown.rdpu?.weightPct || 0;
+    const idxInfo = snap.marketBreakdown.idx;
+    const cryptoInfo = snap.marketBreakdown.crypto;
+    const usInfo = snap.marketBreakdown.global;
+
+    const pnlText = `${snap.totalPnlPct >= 0 ? '+' : ''}${snap.totalPnlPct.toFixed(1)}%`;
+    let summary = '';
+    if (snap.marketFilter === 'rdpu') {
+      summary = `Portofolio RDPU Anda relatif stabil di ${pnlText} sebagai bantalan risiko rendah terhadap volatilitas pasar saham & kripto.`;
+    } else if (snap.rating === 'Sangat Baik' || snap.rating === 'Baik') {
+      summary = `Performa ${snap.scopeLabel} solid (${pnlText}) dengan tren teknikal mayoritas terjaga (${snap.bullishCount} aset positif).`;
+    } else if (snap.rating === 'Normal') {
+      summary = `Portofolio ${snap.scopeLabel} berada di zona wajar (${pnlText}); perlu disiplin rebalancing pada aset yang melemah.`;
+    } else {
+      summary = `Tekanan drawdown ${snap.scopeLabel} cukup dalam (${pnlText}) dengan ${snap.bearishCount} aset di bawah area rata-rata/tren melemah.`;
+    }
+
+    const steps = [];
+    if (worst && worst.market !== 'rdpu' && worst.pnlPct <= -8) {
+      const techNote = worst.rsi14 !== null && worst.rsi14 <= 35 ? ` (RSI ${worst.rsi14.toFixed(0)} jenuh jual)` : '';
+      steps.push(`Evaluasi ${worst.symbol} (${worst.market.toUpperCase()} ${worst.pnlPct.toFixed(1)}%${techNote}): tahan averaging down sampai harga stabil kembali di atas MA20 dan cek fundamentalnya.`);
+    } else if (worst && worst.market !== 'rdpu' && worst.pnlPct < 0) {
+      steps.push(`Pantau ${worst.symbol} (${worst.pnlPct.toFixed(1)}%) — disiplin pada batas risiko dan hindari menambah posisi agresif saat momentum belum pulih.`);
+    }
+
+    if (idxInfo && idxInfo.pnlPct <= -8) {
+      const ihsgText = snap.ihsg ? ` (IHSG ${Number(snap.ihsg.changePct || 0) >= 0 ? '+' : ''}${Number(snap.ihsg.changePct || 0).toFixed(2)}%)` : '';
+      steps.push(`Porsi Saham IDX (${idxInfo.weightPct.toFixed(0)}%) sedang terkoreksi ${idxInfo.pnlPct.toFixed(1)}%${ihsgText}; fokuskan dana baru ke emiten berfundamental kuat secara bertahap.`);
+    } else if (cryptoInfo && cryptoInfo.weightPct >= 25) {
+      if (cryptoInfo.pnlPct >= 10) {
+        steps.push(`Bobot Crypto cukup tinggi (${cryptoInfo.weightPct.toFixed(0)}%) dengan profit +${cryptoInfo.pnlPct.toFixed(1)}%; pertimbangkan mengunci sebagian keuntungan ke aset defensif/RDPU.`);
+      } else if (cryptoInfo.pnlPct < 0) {
+        steps.push(`Bobot Crypto cukup tinggi (${cryptoInfo.weightPct.toFixed(0)}%) dan sedang terkoreksi ${cryptoInfo.pnlPct.toFixed(1)}%; batasi risiko & hindari menambah posisi agresif sampai tren membaik.`);
+      } else {
+        steps.push(`Bobot Crypto cukup tinggi (${cryptoInfo.weightPct.toFixed(0)}%); jaga manajemen risiko ketat karena volatilitas tinggi.`);
+      }
+    } else if (usInfo && usInfo.weightPct > 0) {
+      steps.push(`Perhatikan eksposur kurs USD/IDR (${Math.round(snap.usdRate).toLocaleString('id-ID')}) pada aset US (${usInfo.weightPct.toFixed(0)}%) sebelum menambah posisi baru.`);
+    }
+
+    if (best && best.market !== 'rdpu' && best.pnlPct >= 15) {
+      const obNote = best.rsi14 !== null && best.rsi14 >= 70 ? ` (RSI ${best.rsi14.toFixed(0)} jenuh beli)` : '';
+      steps.push(`Amankan sebagian keuntungan ${best.symbol} (+${best.pnlPct.toFixed(1)}%${obNote}) dengan trailing stop atau realokasi ke pos yang masih defensif.`);
+    } else if (snap.marketFilter === 'all' && rdpuW < 25) {
+      steps.push(`Bantalan RDPU saat ini ${rdpuW.toFixed(0)}%; jaga minimal 20–30% agar tetap fleksibel saat pasar terkoreksi.`);
+    } else if (snap.topWeightPct > 35) {
+      steps.push(`Konsentrasi aset terbesar mencapai ${snap.topWeightPct.toFixed(0)}%; sebar risiko agar portofolio tidak bertumpu pada satu instrumen.`);
+    }
+
+    if (steps.length < 3) {
+      steps.push('Lakukan evaluasi berkala setelah Refresh Harga Live dan patuhi rencana alokasi bulanan tanpa keputusan emosional.');
+    }
+    return {
+      rating: snap.rating,
+      summary,
+      next_steps: steps.slice(0, 3),
+      source: 'quant',
+    };
+  }
+
+  function applyAssetAiUi(snap, advice, loading) {
+    const els = ensureAssetAiElements();
+    if (!els || !els.badge || !els.card) return;
+    const tr = (s) => (typeof window.mmT === 'function' ? window.mmT(s) : s);
+
+    if (!snap.items.length) {
+      els.badge.classList.add('v6-hidden');
+      els.card.classList.remove('v6-hidden');
+      el('v6-asset-ai-scope').textContent = tr(snap.scopeLabel);
+      el('v6-asset-ai-summary').textContent = tr('Belum ada aset untuk dianalisa.');
+      el('v6-asset-ai-steps').innerHTML = `<li>${esc(tr('Tambahkan aset pertama agar AI dapat menganalisa kondisi portofolio & pasar Anda.'))}</li>`;
+      return;
+    }
+
+    const rating = ASSET_AI_RATINGS.includes(advice.rating) ? advice.rating : snap.rating;
+    els.badge.className = `v6-asset-ai-badge ${ratingClassSuffix(rating)}`;
+    els.badge.innerHTML = `<span class="v6-asset-ai-dot"></span><span class="v6-asset-ai-badge-text">${esc(tr(rating))}</span>`;
+    els.badge.title = `${tr('Analisa & Saran Aset AI')} (${snap.score}/100)`;
+
+    els.card.classList.remove('v6-hidden');
+    el('v6-asset-ai-scope').textContent = tr(snap.scopeLabel);
+    const btn = el('v6-btn-asset-ai-refresh');
+    if (btn) btn.classList.toggle('is-loading', Boolean(loading));
+
+    const summaryEl = el('v6-asset-ai-summary');
+    if (summaryEl) {
+      summaryEl.textContent = loading
+        ? `${tr('Menganalisa portofolio & pasar...')} ${advice.summary}`
+        : advice.summary;
+    }
+    const stepsEl = el('v6-asset-ai-steps');
+    if (stepsEl) {
+      const list = Array.isArray(advice.next_steps) ? advice.next_steps.slice(0, 3) : [];
+      stepsEl.innerHTML = list.map((s) => `<li>${esc(s)}</li>`).join('');
+    }
+  }
+
+  async function renderAssetAiSection(force = false) {
+    if (!isV6Active()) return;
+    const els = ensureAssetAiElements();
+    if (!els) return;
+
+    const snap = collectAssetPortfolioSnapshot();
+    const fallback = buildFallbackAssetAdvice(snap);
+    if (!snap.items.length) {
+      applyAssetAiUi(snap, fallback, false);
+      return;
+    }
+
+    const lang = typeof getEffectiveLang === 'function' ? getEffectiveLang() : 'id';
+    const digest = JSON.stringify({
+      m: snap.marketFilter,
+      l: lang,
+      c: Math.round(snap.totalCurrent / 1000),
+      o: Math.round(snap.totalModal / 1000),
+      a: snap.items.slice(0, 12).map((i) => [i.symbol, Math.round(i.pnlPct), i.signal]),
+    });
+
+    let cache = null;
+    try {
+      cache = JSON.parse(localStorage.getItem(ASSET_AI_CACHE_KEY) || 'null');
+    } catch {}
+
+    if (!force && cache && cache.digest === digest && cache.advice && (Date.now() - Number(cache.savedAt || 0)) < ASSET_AI_TTL_MS) {
+      applyAssetAiUi(snap, cache.advice, false);
+      return;
+    }
+
+    applyAssetAiUi(snap, fallback, false);
+
+    const canCallAi = typeof apiCall === 'function'
+      && navigator.onLine
+      && state?.token
+      && !(typeof isDemoPreview === 'function' && isDemoPreview())
+      && typeof getTierRank === 'function'
+      && getTierRank() >= 3;
+
+    if (!canCallAi) return;
+    if (_assetAiInflightDigest === digest && !force) return;
+
+    _assetAiInflightDigest = digest;
+    applyAssetAiUi(snap, fallback, true);
+
+    const langName = lang === 'en' ? 'English' : (lang === 'ja' ? 'Japanese' : 'Bahasa Indonesia');
+    const allocLine = Object.entries(snap.marketBreakdown)
+      .map(([k, v]) => `${k.toUpperCase()}: bobot ${v.weightPct.toFixed(1)}%, PnL ${v.pnlPct >= 0 ? '+' : ''}${v.pnlPct.toFixed(1)}%`)
+      .join(' | ');
+    const holdingsLines = snap.items
+      .slice()
+      .sort((a, b) => b.current - a.current)
+      .slice(0, 10)
+      .map((i) => {
+        const rsi = i.rsi14 !== null ? i.rsi14.toFixed(0) : '-';
+        const maTrend = i.ma20 > 0 ? (i.price >= i.ma20 ? 'di atas MA20' : 'di bawah MA20') : '-';
+        return `- ${i.symbol} (${i.market.toUpperCase()}): bobot ${i.weightPct.toFixed(1)}%, PnL ${i.pnlPct >= 0 ? '+' : ''}${i.pnlPct.toFixed(1)}%, 1D ${i.changePct >= 0 ? '+' : ''}${i.changePct.toFixed(2)}%, RSI14=${rsi}, ${maTrend}, sinyal=${i.signal}`;
+      })
+      .join('\n');
+    const ihsgLine = snap.ihsg
+      ? `IHSG live: ${snap.ihsg.price || '-'} (${Number(snap.ihsg.changePct || 0) >= 0 ? '+' : ''}${Number(snap.ihsg.changePct || 0).toFixed(2)}%, RSI=${snap.ihsg.rsi14 || '-'}, sinyal=${snap.ihsg.signal || '-'})`
+      : 'IHSG: data live belum dimuat';
+
+    const prompt = [
+      `Kamu adalah analis portofolio investasi disiplin. Analisa secara objektif berdasarkan kondisi pasar nyata (bukan asal).`,
+      `Fokus pasar: ${snap.scopeLabel}. Kurs USD/IDR: Rp ${Math.round(snap.usdRate).toLocaleString('id-ID')}. ${ihsgLine}.`,
+      `Total Nilai: Rp ${Math.round(snap.totalCurrent).toLocaleString('id-ID')}, Modal: Rp ${Math.round(snap.totalModal).toLocaleString('id-ID')}, PnL: ${snap.totalPnlPct >= 0 ? '+' : ''}${snap.totalPnlPct.toFixed(1)}%.`,
+      `Alokasi pasar: ${allocLine}.`,
+      `Daftar aset utama:\n${holdingsLines}`,
+      `Pertimbangkan karakter tiap pasar (IDX & makro IHSG, Saham US & risiko kurs USD/IDR, Crypto volatilitas tinggi & manajemen risiko, RDPU yield stabil/bantalan kas).`,
+      `Tulis summary (1 kalimat tajam berbasis data) dan tepat 3 next_steps konkret menyebut ticker & alasan teknikal/alokasi dalam bahasa ${langName}.`,
+      `Field "rating" WAJIB tepat salah satu dari: "Sangat Baik", "Baik", "Normal", "Jelek", "Sangat Jelek".`,
+      `Balas HANYA JSON valid tanpa markdown: {"rating":"...","summary":"...","next_steps":["...","...","..."]}`,
+    ].join('\n');
+
+    try {
+      const res = await apiCall('aiAssist', {
+        provider: typeof getAiProvider === 'function' ? getAiProvider() : 'openai',
+        mode: 'finance_chat',
+        lang,
+        question: prompt,
+        context: typeof buildAiFinanceContext === 'function' ? buildAiFinanceContext() : '',
+      });
+      const rawReply = String(res?.reply || '').trim();
+      const jsonMatch = rawReply.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        const parsed = JSON.parse(jsonMatch[0]);
+        const validRating = ASSET_AI_RATINGS.includes(parsed.rating) ? parsed.rating : snap.rating;
+        const summary = String(parsed.summary || '').trim() || fallback.summary;
+        const steps = Array.isArray(parsed.next_steps)
+          ? parsed.next_steps.map((x) => String(x || '').trim()).filter(Boolean).slice(0, 3)
+          : fallback.next_steps;
+        const advice = { rating: validRating, summary, next_steps: steps.length ? steps : fallback.next_steps, source: 'ai' };
+        try {
+          localStorage.setItem(ASSET_AI_CACHE_KEY, JSON.stringify({ digest, savedAt: Date.now(), advice }));
+        } catch {}
+        if (_assetAiInflightDigest === digest) {
+          applyAssetAiUi(snap, advice, false);
+        }
+        return;
+      }
+      applyAssetAiUi(snap, fallback, false);
+    } catch {
+      applyAssetAiUi(snap, fallback, false);
+    } finally {
+      if (_assetAiInflightDigest === digest) _assetAiInflightDigest = '';
+    }
+  }
+
+  window.mmRenderV6AssetAi = renderAssetAiSection;
+  window.mmCollectV6AssetSnap = collectAssetPortfolioSnapshot;
+  window.mmFallbackV6AssetAdvice = buildFallbackAssetAdvice;
+
   window.mmOnV6TxSubtab = function () {
     if (!isV6Active()) return;
     const subsPanel = el('doc-panel-subs');
@@ -1985,6 +2455,7 @@
     renderDebts();
     renderNotifPopover();
     syncAvatarMenu();
+    renderAssetAiSection(false);
   };
 
   window.mmSyncV6Beta = function (active) {
@@ -2031,6 +2502,7 @@
       el('v6-qt-strip')?.classList.add('v6-hidden');
       el('v6-debt-panel')?.classList.add('v6-hidden');
       el('v6-autocat-badge')?.remove();
+      unmountAssetAiElements();
       unmountBudgetSubsTab();
       unmountSettingsGroups();
       toggleGyroRowHidden(false);

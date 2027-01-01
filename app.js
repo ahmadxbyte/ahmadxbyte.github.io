@@ -4837,6 +4837,7 @@ async function refreshAssetQuotes(symbols = null, btn = null) {
       localStorage.setItem('mm_asset_quotes_v1', JSON.stringify(state.assetQuotes));
       renderPortfolioPanel();
       renderStocks();
+      if (typeof window.mmRenderV6AssetAi === 'function') window.mmRenderV6AssetAi(true);
       showToast(`Harga live ${targetSyms.length} aset diperbarui.`, 'success');
     } catch (err) {
       showToast(err.message, 'error');
@@ -11788,6 +11789,7 @@ function renderPortfolioPanel() {
     $('asset-kpi-pnl').textContent = `${totPnl >= 0 ? '+' : ''}${formatBalanceDisplay(totPnl)}`;
   }
   if ($('asset-kpi-pnl-pct')) $('asset-kpi-pnl-pct').textContent = `${totPnl >= 0 ? '+' : ''}${totPct}%`;
+  if (typeof window.mmRenderV6AssetAi === 'function') window.mmRenderV6AssetAi(false);
 
   if (!rows.length) {
     if (chartPanel) chartPanel.classList.add('hidden');

@@ -2820,3 +2820,215 @@ html[data-theme="dark"] #auth-view .pricing-card {
 #auth-view .pricing-features li::marker {
   color: #EA580C !important;
 }
+
+/* ==========================================================================
+   v6 Asset AI Health Rating Badge & Market-Aware Next-Steps Card
+   ========================================================================== */
+html.beta-600-active .v6-asset-val-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: nowrap;
+  position: relative;
+  z-index: 2;
+  width: 100%;
+}
+
+html.beta-600-active .v6-asset-val-row #asset-kpi-current {
+  min-width: 0;
+  margin: 0 !important;
+  flex: 1 1 auto;
+}
+
+html.beta-600-active .v6-asset-ai-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+}
+
+html.beta-600-active .v6-asset-ai-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+html.beta-600-active .v6-asset-ai-badge.is-sangat-baik {
+  background: rgba(6, 95, 70, 0.88);
+  color: #ECFDF5;
+}
+html.beta-600-active .v6-asset-ai-badge.is-sangat-baik .v6-asset-ai-dot {
+  background: #34D399;
+}
+
+html.beta-600-active .v6-asset-ai-badge.is-baik {
+  background: rgba(21, 128, 61, 0.85);
+  color: #F0FDF4;
+}
+html.beta-600-active .v6-asset-ai-badge.is-baik .v6-asset-ai-dot {
+  background: #86EFAC;
+}
+
+html.beta-600-active .v6-asset-ai-badge.is-normal {
+  background: rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+}
+html.beta-600-active .v6-asset-ai-badge.is-normal .v6-asset-ai-dot {
+  background: #FDE68A;
+}
+
+html.beta-600-active .v6-asset-ai-badge.is-jelek {
+  background: rgba(153, 27, 27, 0.86);
+  color: #FEF2F2;
+}
+html.beta-600-active .v6-asset-ai-badge.is-jelek .v6-asset-ai-dot {
+  background: #FCA5A5;
+}
+
+html.beta-600-active .v6-asset-ai-badge.is-sangat-jelek {
+  background: rgba(69, 10, 10, 0.92);
+  color: #FEE2E2;
+}
+html.beta-600-active .v6-asset-ai-badge.is-sangat-jelek .v6-asset-ai-dot {
+  background: #F87171;
+}
+
+html.beta-600-active #v6-asset-ai-card {
+  grid-column: 1 / -1;
+  background: var(--v6-surface) !important;
+  border: 1px solid var(--v6-border) !important;
+  border-radius: 20px !important;
+  padding: 15px 16px !important;
+  box-shadow: var(--v6-shadow) !important;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+html.beta-600-active .v6-asset-ai-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+html.beta-600-active .v6-asset-ai-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--v6-text);
+  font-size: 0.88rem;
+}
+
+html.beta-600-active .v6-asset-ai-ico {
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--v6-coral-soft);
+  color: var(--v6-navy);
+  flex-shrink: 0;
+}
+
+html.beta-600-active .v6-asset-ai-scope {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--v6-ice);
+  color: var(--v6-navy);
+  border: 1px solid var(--v6-border);
+  white-space: nowrap;
+}
+
+html.beta-600-active .v6-asset-ai-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--v6-border);
+  background: var(--v6-bg);
+  color: var(--v6-navy);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+html.beta-600-active .v6-asset-ai-refresh.is-loading svg {
+  animation: v6AssetAiSpin 0.9s linear infinite;
+}
+
+@keyframes v6AssetAiSpin {
+  to { transform: rotate(360deg); }
+}
+
+html.beta-600-active .v6-asset-ai-summary {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--v6-text);
+}
+
+html.beta-600-active .v6-asset-ai-steps-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--v6-muted);
+  margin-top: 2px;
+}
+
+html.beta-600-active .v6-asset-ai-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  counter-reset: v6-step;
+}
+
+html.beta-600-active .v6-asset-ai-steps li {
+  counter-increment: v6-step;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--v6-muted);
+}
+
+html.beta-600-active .v6-asset-ai-steps li::before {
+  content: counter(v6-step);
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.68rem;
+  font-weight: 800;
+  background: var(--v6-coral-soft);
+  color: var(--v6-navy);
+  margin-top: 1px;
+}
