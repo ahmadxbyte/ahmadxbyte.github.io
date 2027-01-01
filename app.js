@@ -713,62 +713,115 @@ function readFileAsBase64(file) {
   });
 }
 
-async function prepareUploadFile(file) {
-  if (!file) return null;
-  const mime = inferMimeType(file);
-  if (mime.startsWith('image/') && file.size > 3.5 * 1024 * 1024) {
+const _preparedUploadCache = new WeakMap();
+const _visionCompressCache = new WeakMap();
+
+async function _decodeImageSource_(file) {
+  if (typeof createImageBitmap === 'function') {
     try {
-      let source;
-      let width;
-      let height;
-      if (typeof createImageBitmap === 'function') {
-        source = await createImageBitmap(file);
-        width = source.width;
-        height = source.height;
-      } else {
-        const raw = await readFileAsBase64(file);
-        source = new Image();
-        await new Promise((res, rej) => {
-          source.onload = res;
-          source.onerror = rej;
-          source.src = `data:${mime};base64,${raw.base64}`;
-        });
-        width = source.naturalWidth || source.width;
-        height = source.naturalHeight || source.height;
-      }
-      const maxDim = 1400;
+      const bmp = await createImageBitmap(file);
+      return { source: bmp, width: bmp.width, height: bmp.height, close: () => { try { bmp.close(); } catch (_) {} } };
+    } catch (_) {}
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    await new Promise((res, rej) => {
+      img.onload = res;
+      img.onerror = () => rej(new Error('Gagal membaca file gambar.'));
+      img.src = url;
+    });
+    return { source: img, width: img.naturalWidth || img.width, height: img.naturalHeight || img.height, close: () => URL.revokeObjectURL(url) };
+  } catch (err) {
+    URL.revokeObjectURL(url);
+    throw err;
+  }
+}
+
+async function compressImageForVision(file) {
+  if (!file) throw new Error('File gambar tidak ditemukan.');
+  if (_visionCompressCache.has(file)) return _visionCompressCache.get(file);
+  const job = (async () => {
+    const decoded = await _decodeImageSource_(file);
+    try {
+      const maxDim = 768;
+      let width = decoded.width;
+      let height = decoded.height;
       if (width > maxDim || height > maxDim) {
         const ratio = Math.min(maxDim / width, maxDim / height);
-        width = Math.round(width * ratio);
-        height = Math.round(height * ratio);
+        width = Math.max(1, Math.round(width * ratio));
+        height = Math.max(1, Math.round(height * ratio));
       }
-      if (width > 0 && height > 0) {
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, width, height);
-        ctx.drawImage(source, 0, 0, width, height);
-        if (typeof source.close === 'function') source.close();
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.84);
-        const base64 = dataUrl.split(',')[1] || '';
-        if (dataUrl.startsWith('data:image/') && base64.length > 100) {
-          return {
-            base64,
-            mimeType: 'image/jpeg',
-            filename: (file.name || 'kwitansi').replace(/\.[^.]+$/, '') + '.jpg',
-          };
-        }
-      }
-    } catch {
-      // Fallback ke file asli jika browser gagal mengompres
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(decoded.source, 0, 0, width, height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.62);
+      const b64 = dataUrl.split(',')[1] || '';
+      if (!b64) throw new Error('Gagal mengompres gambar struk.');
+      return b64;
+    } finally {
+      decoded.close();
     }
-  }
-  if (file.size > 10 * 1024 * 1024) {
-    throw new Error('Ukuran file maksimal 10 MB.');
-  }
-  return readFileAsBase64(file);
+  })();
+  _visionCompressCache.set(file, job);
+  job.catch(() => _visionCompressCache.delete(file));
+  return job;
+}
+
+async function prepareUploadFile(file) {
+  if (!file) return null;
+  if (_preparedUploadCache.has(file)) return _preparedUploadCache.get(file);
+  const job = (async () => {
+    const mime = inferMimeType(file);
+    if (mime.startsWith('image/') && file.size > 280 * 1024) {
+      try {
+        const decoded = await _decodeImageSource_(file);
+        try {
+          let width = decoded.width;
+          let height = decoded.height;
+          const maxDim = 1100;
+          if (width > maxDim || height > maxDim) {
+            const ratio = Math.min(maxDim / width, maxDim / height);
+            width = Math.max(1, Math.round(width * ratio));
+            height = Math.max(1, Math.round(height * ratio));
+          }
+          if (width > 0 && height > 0) {
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, width, height);
+            ctx.drawImage(decoded.source, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.76);
+            const base64 = dataUrl.split(',')[1] || '';
+            if (dataUrl.startsWith('data:image/') && base64.length > 100) {
+              return {
+                base64,
+                mimeType: 'image/jpeg',
+                filename: (file.name || 'kwitansi').replace(/\.[^.]+$/, '') + '.jpg',
+              };
+            }
+          }
+        } finally {
+          decoded.close();
+        }
+      } catch {
+        // Fallback ke file asli jika browser gagal mengompres
+      }
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      throw new Error('Ukuran file maksimal 10 MB.');
+    }
+    return readFileAsBase64(file);
+  })();
+  _preparedUploadCache.set(file, job);
+  job.catch(() => _preparedUploadCache.delete(file));
+  return job;
 }
 
 // --- API Layer (Google Apps Script + Local Demo Fallback) ---
@@ -6517,6 +6570,7 @@ function bindEvents() {
     if (f.type && f.type.startsWith('image/')) {
       const url = URL.createObjectURL(f);
       preview.innerHTML = `<img src="${url}" alt="Preview" style="width:44px;height:44px;object-fit:cover;border-radius:8px" /><span>${escapeHtml(f.name)}</span>`;
+      compressImageForVision(f).catch(() => {});
     } else {
       preview.innerHTML = `<span>File terpilih: ${escapeHtml(f.name)}</span>`;
     }
@@ -6556,37 +6610,9 @@ function bindEvents() {
         let receiptUploadedAt = existing ? (existing.receipt_uploaded_at || '') : '';
 
         const selectedFile = state.pendingTxFile || ($('tx-receipt-file').files && $('tx-receipt-file').files[0]);
-        if (selectedFile) {
-          if (isOnlineMode() && !String(state.user?.drive_folder_id || '').trim()) {
-            throw new Error('Isi ID / Link Folder Google Drive di Pengaturan -> Profil Akun sebelum mengunggah foto bukti.');
-          }
-          btn.textContent = 'Mengupload Kwitansi...';
-          const prepared = await prepareUploadFile(selectedFile);
-          const uploadRes = await apiCall('uploadDocument', {
-            ...prepared,
-            doc_type: 'kwitansi',
-            title: `Kwitansi: ${$('tx-title').value.trim()}`,
-            transaction_id: existingId || '',
-            notes: $('tx-notes').value.trim(),
-          });
-          receiptUrl = uploadRes.url;
-          receiptName = prepared.filename;
-          receiptUploadedAt = uploadRes.uploaded_at;
-          if (uploadRes.document) state.documents.push(uploadRes.document);
-          if (prepared && prepared.mimeType && prepared.mimeType.startsWith('image/') && prepared.base64 && receiptUrl) {
-            const upMatch = String(receiptUrl).match(/\/d\/([a-zA-Z0-9_-]+)/);
-            if (upMatch && upMatch[1]) {
-              const fid = upMatch[1];
-              _shrinkThumbForCache(`data:${prepared.mimeType};base64,${prepared.base64}`).then((smallUrl) => {
-                if (smallUrl) {
-                  if (!state.thumbCache) state.thumbCache = {};
-                  state.thumbCache[fid] = smallUrl;
-                  _persistDriveThumb(fid, smallUrl);
-                  _broadcastDriveThumb(fid, smallUrl);
-                }
-              }).catch(() => {});
-            }
-          }
+        const useAsyncReceiptUpload = Boolean(selectedFile && isBeta400Active() && !isDemoPreview());
+        if (selectedFile && isOnlineMode() && !String(state.user?.drive_folder_id || '').trim()) {
+          throw new Error('Isi ID / Link Folder Google Drive di Pengaturan -> Profil Akun sebelum mengunggah foto bukti.');
         }
 
         const txDateVal = $('tx-date').value;
@@ -6653,6 +6679,10 @@ function bindEvents() {
         if (isBeta400Active() && !isDemoPreview()) {
           const prevTxs = state.transactions.slice();
           const txId = existingId || makeV4ClientId_('tra');
+          const prepared = useAsyncReceiptUpload ? await prepareUploadFile(selectedFile) : null;
+          if (prepared) {
+            item.receipt_name = prepared.filename || selectedFile.name;
+          }
           const nowIso = new Date().toISOString();
           const existingItem = existingId ? state.transactions.find((t) => t.id === existingId) : null;
           const optItem = { ...item, id: txId, user_id: state.user?.id || '', created_at: existingItem?.created_at || nowIso, updated_at: nowIso };
@@ -6668,14 +6698,72 @@ function bindEvents() {
             window.mmCheckV6DailySpendAlert(optItem);
           }
           enqueueV4Sync_(async () => {
-            const res = await apiCall('upsertItem', { module: 'transactions', item: { ...item, id: txId }, _isNew: !existingId });
+            const finalItem = { ...item, id: txId };
+            if (prepared) {
+              const uploadRes = await apiCall('uploadDocument', {
+                ...prepared,
+                doc_type: 'kwitansi',
+                title: `Kwitansi: ${finalItem.title}`,
+                transaction_id: txId,
+                notes: finalItem.notes,
+              });
+              finalItem.receipt_url = uploadRes.url;
+              finalItem.receipt_name = prepared.filename;
+              finalItem.receipt_uploaded_at = uploadRes.uploaded_at;
+              if (uploadRes.document) state.documents.push(uploadRes.document);
+              if (prepared.mimeType && prepared.mimeType.startsWith('image/') && prepared.base64 && uploadRes.url) {
+                const upMatch = String(uploadRes.url).match(/\/d\/([a-zA-Z0-9_-]+)/);
+                if (upMatch && upMatch[1]) {
+                  const fid = upMatch[1];
+                  _shrinkThumbForCache(`data:${prepared.mimeType};base64,${prepared.base64}`).then((smallUrl) => {
+                    if (smallUrl) {
+                      if (!state.thumbCache) state.thumbCache = {};
+                      state.thumbCache[fid] = smallUrl;
+                      _persistDriveThumb(fid, smallUrl);
+                      _broadcastDriveThumb(fid, smallUrl);
+                    }
+                  }).catch(() => {});
+                }
+              }
+            }
+            const res = await apiCall('upsertItem', { module: 'transactions', item: finalItem, _isNew: !existingId });
             if (res?.item) {
               const curIdx = state.transactions.findIndex((t) => t.id === txId);
               if (curIdx !== -1) state.transactions[curIdx] = res.item;
               persistV4Snapshot_();
+              if (prepared && typeof renderAll === 'function') renderAll();
             }
           }, () => { state.transactions = prevTxs; });
           return;
+        }
+        if (selectedFile) {
+          btn.textContent = 'Mengupload Kwitansi...';
+          const prepared = await prepareUploadFile(selectedFile);
+          const uploadRes = await apiCall('uploadDocument', {
+            ...prepared,
+            doc_type: 'kwitansi',
+            title: `Kwitansi: ${item.title}`,
+            transaction_id: existingId || '',
+            notes: item.notes,
+          });
+          item.receipt_url = uploadRes.url;
+          item.receipt_name = prepared.filename;
+          item.receipt_uploaded_at = uploadRes.uploaded_at;
+          if (uploadRes.document) state.documents.push(uploadRes.document);
+          if (prepared && prepared.mimeType && prepared.mimeType.startsWith('image/') && prepared.base64 && uploadRes.url) {
+            const upMatch = String(uploadRes.url).match(/\/d\/([a-zA-Z0-9_-]+)/);
+            if (upMatch && upMatch[1]) {
+              const fid = upMatch[1];
+              _shrinkThumbForCache(`data:${prepared.mimeType};base64,${prepared.base64}`).then((smallUrl) => {
+                if (smallUrl) {
+                  if (!state.thumbCache) state.thumbCache = {};
+                  state.thumbCache[fid] = smallUrl;
+                  _persistDriveThumb(fid, smallUrl);
+                  _broadcastDriveThumb(fid, smallUrl);
+                }
+              }).catch(() => {});
+            }
+          }
         }
         const res = await apiCall('upsertItem', { module: 'transactions', item });
         const idx = state.transactions.findIndex((t) => t.id === res.item.id);
@@ -12496,34 +12584,6 @@ function bindSmartFeatureHandlers() {
     img.onerror = () => {
       URL.revokeObjectURL(url);
       resolve(file);
-    };
-    img.src = url;
-  });
-
-  const compressImageForVision = (file) => new Promise((resolve, reject) => {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => {
-      try {
-        const maxW = 1024;
-        const scale = img.width > maxW ? (maxW / img.width) : 1;
-        const w = Math.max(1, Math.round(img.width * scale));
-        const h = Math.max(1, Math.round(img.height * scale));
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-        URL.revokeObjectURL(url);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
-        resolve(dataUrl.split(',')[1] || '');
-      } catch (err) {
-        URL.revokeObjectURL(url);
-        reject(err);
-      }
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error('Gagal membaca file gambar.'));
     };
     img.src = url;
   });
