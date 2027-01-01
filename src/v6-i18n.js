@@ -1060,10 +1060,30 @@
 
   let isApplying = false;
   let observerTimer = null;
+  let activeObserver = null;
+
+  function pauseObserver() {
+    if (!activeObserver) return;
+    try {
+      activeObserver.takeRecords();
+      activeObserver.disconnect();
+    } catch {}
+  }
+
+  function resumeObserver() {
+    if (!activeObserver || !document.body || resolveLang() === 'id') return;
+    try {
+      activeObserver.observe(document.body, {
+        childList: true,
+        subtree: true,
+      });
+    } catch {}
+  }
 
   function applyFullI18n(rootEl) {
     if (isApplying) return;
     isApplying = true;
+    pauseObserver();
     try {
       const lang = resolveLang();
       const root = rootEl || document.body;
@@ -1093,6 +1113,7 @@
         });
       }
 
+      const changedSelects = new Set();
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
         acceptNode(node) {
           if (!node.parentElement || skipElement(node.parentElement)) return NodeFilter.FILTER_REJECT;
@@ -1109,32 +1130,41 @@
         }
         const origText = textOrigMap.get(node);
         const curText = node.nodeValue;
+        let nextText = lang === 'id' ? origText : translateString(origText, lang);
         if (lang !== 'id') {
           const expectedPrev = translateString(origText, lang);
           if (curText !== origText && curText !== expectedPrev && !/[ぁ-んァ-ン一-龯]/.test(curText)) {
             const candidateTranslated = translateString(curText, lang);
             if (candidateTranslated !== curText) {
               textOrigMap.set(node, curText);
-              node.nodeValue = candidateTranslated;
-              continue;
+              nextText = candidateTranslated;
             }
           }
         }
-        const target = lang === 'id' ? origText : translateString(origText, lang);
-        if (curText !== target) {
-          node.nodeValue = target;
+        if (curText !== nextText) {
+          node.nodeValue = nextText;
+          const parent = node.parentElement;
+          if (parent && parent.tagName === 'OPTION' && parent.parentElement && parent.parentElement.tagName === 'SELECT') {
+            changedSelects.add(parent.parentElement);
+          }
         }
       }
 
-      // Refresh custom searchable select triggers/dropdowns so translated <option> text shows immediately
-      if (root === document.body && typeof window.syncSearchSelect === 'function') {
-        const selects = root.querySelectorAll('select[data-searchable="true"]');
-        for (let i = 0; i < selects.length; i++) {
-          window.syncSearchSelect(selects[i]);
-        }
+      // Only refresh custom searchable selects whose <option> text actually changed
+      if (changedSelects.size > 0 && typeof window.syncSearchSelect === 'function') {
+        changedSelects.forEach((sel) => {
+          if (sel && sel.dataset && sel.dataset.ssInit === '1') {
+            window.syncSearchSelect(sel);
+          }
+        });
       }
     } finally {
       isApplying = false;
+      if (resolveLang() === 'id') {
+        pauseObserver();
+      } else {
+        resumeObserver();
+      }
     }
   }
 
@@ -1155,20 +1185,20 @@
 
   function startObserver() {
     if (!document.body || typeof MutationObserver === 'undefined') return;
-    const obs = new MutationObserver(() => {
-      if (isApplying || resolveLang() === 'id') return;
-      clearTimeout(observerTimer);
-      observerTimer = setTimeout(() => {
-        applyFullI18n(document.body);
-      }, 45);
-    });
-    obs.observe(document.body, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-      attributes: true,
-      attributeFilter: ['class'],
-    });
+    if (!activeObserver) {
+      activeObserver = new MutationObserver(() => {
+        if (isApplying || resolveLang() === 'id') return;
+        clearTimeout(observerTimer);
+        observerTimer = setTimeout(() => {
+          applyFullI18n(document.body);
+        }, 150);
+      });
+    }
+    if (resolveLang() !== 'id') {
+      resumeObserver();
+    } else {
+      pauseObserver();
+    }
   }
 
   wrapApplyI18n();

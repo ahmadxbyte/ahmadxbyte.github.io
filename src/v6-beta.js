@@ -289,7 +289,7 @@
     el('v6-notif-goto-plans').addEventListener('click', () => {
       closeAllPops();
       switchView('budgets');
-      activateBudgetTab('subs');
+      activateBudgetTab('goals');
     });
 
     el('v6-av-theme').addEventListener('click', () => {
@@ -2877,8 +2877,8 @@
     renderDebts();
     renderNotifPopover();
     syncAvatarMenu();
-    renderKantongPanel();
-    renderAssetAiSection(false);
+    try { renderKantongPanel(); } catch {}
+    try { renderAssetAiSection(false); } catch {}
   };
 
   window.mmSyncV6Beta = function (active) {
