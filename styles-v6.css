@@ -3032,3 +3032,291 @@ html.beta-600-active .v6-asset-ai-steps li::before {
   color: var(--v6-navy);
   margin-top: 1px;
 }
+
+/* ==========================================================================
+   v6 Kantong (Bank Jago-style Pockets) & Locked Daily Safe-to-Spend
+   Strictly scoped to html.beta-600-active (v5 unaffected)
+   ========================================================================== */
+html.beta-600-active .v6-dbc-kantong-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: rgba(67, 20, 7, 0.32);
+  color: #FFF7ED;
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+html.beta-600-active .v6-wb-kantong-sub {
+  font-size: 0.72rem;
+  color: rgba(255, 247, 237, 0.8);
+  margin-top: 2px;
+}
+
+html.beta-600-active .v6-sts-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+html.beta-600-active .v6-sts-status.is-aman {
+  background: rgba(22, 163, 74, 0.14);
+  color: #15803D;
+}
+html.beta-600-active .v6-sts-status.is-mepet {
+  background: rgba(245, 158, 11, 0.18);
+  color: #B45309;
+}
+html.beta-600-active .v6-sts-status.is-boros {
+  background: rgba(220, 38, 38, 0.16);
+  color: #DC2626;
+}
+html.beta-600-active[data-theme="dark"] .v6-sts-status.is-aman {
+  color: #4ADE80;
+}
+html.beta-600-active[data-theme="dark"] .v6-sts-status.is-mepet {
+  color: #FCD34D;
+}
+html.beta-600-active[data-theme="dark"] .v6-sts-status.is-boros {
+  color: #FCA5A5;
+}
+
+html.beta-600-active .v6-sts-edit-cycle {
+  margin-left: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--v6-border);
+  background: var(--v6-bg);
+  color: var(--v6-navy);
+  font: inherit;
+  font-size: 0.66rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+html.beta-600-active .v6-sts-daily.is-over .v6-sts-num {
+  color: var(--v6-danger) !important;
+}
+
+html.beta-600-active .v6-sts-bar.is-mepet > span {
+  background: linear-gradient(90deg, #F59E0B, #EA580C) !important;
+}
+html.beta-600-active .v6-sts-bar.is-boros > span {
+  background: linear-gradient(90deg, #EF4444, #DC2626) !important;
+}
+
+html.beta-600-active #v6-kantong-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+html.beta-600-active .v6-kantong-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 18px 20px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #D9531E 0%, #EA580C 60%, #F97316 100%);
+  color: #FFF7ED;
+  box-shadow: 0 12px 26px rgba(234, 88, 12, 0.24);
+}
+html.beta-600-active .v6-kh-label {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 600;
+  opacity: 0.9;
+}
+html.beta-600-active .v6-kh-val {
+  display: block;
+  font-size: 1.55rem;
+  font-weight: 800;
+  margin: 3px 0;
+  letter-spacing: -0.02em;
+}
+html.beta-600-active .v6-kh-sub {
+  display: block;
+  font-size: 0.74rem;
+  opacity: 0.9;
+}
+html.beta-600-active .v6-kantong-hero #v6-btn-add-kantong {
+  background: #FFFFFF !important;
+  color: #C2410C !important;
+  border: none !important;
+  font-weight: 800 !important;
+  border-radius: 999px !important;
+  padding: 9px 14px !important;
+  box-shadow: 0 6px 14px rgba(67, 20, 7, 0.18) !important;
+}
+
+html.beta-600-active .v6-kantong-filters {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+html.beta-600-active .v6-kf-btn {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--v6-border);
+  background: var(--v6-surface);
+  color: var(--v6-muted);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+html.beta-600-active .v6-kf-btn.active {
+  background: var(--v6-navy);
+  border-color: var(--v6-navy);
+  color: #FFFFFF;
+}
+
+html.beta-600-active .v6-kantong-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+html.beta-600-active .v6-kantong-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 15px 16px;
+  border-radius: 20px;
+  background: var(--v6-surface);
+  border: 1px solid var(--v6-border);
+  border-left: 5px solid var(--v6-navy);
+  box-shadow: var(--v6-shadow);
+}
+html.beta-600-active .v6-kantong-card.is-tagihan {
+  border-left-color: #DC2626;
+}
+html.beta-600-active .v6-kantong-card.is-tabungan {
+  border-left-color: #16A34A;
+}
+html.beta-600-active .v6-kantong-card.is-terkunci {
+  border-left-color: #EA580C;
+}
+
+html.beta-600-active .v6-k-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+html.beta-600-active .v6-k-head h4 {
+  margin: 5px 0 0;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--v6-text);
+}
+html.beta-600-active .v6-k-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+html.beta-600-active .v6-k-type {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+html.beta-600-active .v6-k-type.is-tagihan {
+  background: rgba(220, 38, 38, 0.12);
+  color: #DC2626;
+}
+html.beta-600-active .v6-k-type.is-tabungan {
+  background: rgba(22, 163, 74, 0.12);
+  color: #15803D;
+}
+html.beta-600-active .v6-k-type.is-terkunci {
+  background: rgba(234, 88, 12, 0.14);
+  color: #EA580C;
+}
+html.beta-600-active .v6-k-due {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--v6-muted);
+}
+html.beta-600-active .v6-k-amt {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--v6-text);
+  white-space: nowrap;
+}
+html.beta-600-active .v6-k-prog {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--v6-ice);
+  overflow: hidden;
+}
+html.beta-600-active .v6-k-prog > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #F97316, #EA580C);
+}
+html.beta-600-active .v6-k-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--v6-muted);
+}
+html.beta-600-active .v6-k-note {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--v6-muted);
+}
+html.beta-600-active .v6-k-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+html.beta-600-active .v6-k-actions .is-danger {
+  color: var(--v6-danger) !important;
+  border-color: rgba(220, 38, 38, 0.3) !important;
+}
+html.beta-600-active .v6-kantong-empty {
+  grid-column: 1 / -1;
+  padding: 24px 18px;
+  text-align: center;
+  border-radius: 20px;
+  border: 1px dashed var(--v6-border);
+  background: var(--v6-surface);
+  color: var(--v6-muted);
+  font-size: 0.84rem;
+}
+html.beta-600-active .v6-kantong-modal-card {
+  max-width: 440px;
+  width: 92vw;
+}
+html.beta-600-active .v6-kantong-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+html.beta-600-active .v6-kantong-modal-info {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--v6-ice);
+  border: 1px solid var(--v6-border);
+  font-size: 0.8rem;
+  color: var(--v6-text);
+}

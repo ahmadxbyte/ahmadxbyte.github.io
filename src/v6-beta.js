@@ -636,12 +636,59 @@
   const POCKET_EYE_OPEN = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12s4-7 10.5-7 10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
   const POCKET_EYE_CLOSED = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.5 0-10.5-7-10.5-7a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 5c6.5 0 10.5 7 10.5 7a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
 
+  /* ------------------------------------------------------------------
+   * Kantong (Bank Jago-style Pockets) Helpers — stored in state.goals
+   * ------------------------------------------------------------------ */
+  const KANTONG_META_RE = /\[kantong:([a-z_]+);due:(\d+);locked:([01])\]\s*/i;
+  const KANTONG_TX_TAG_RE = /\[Kantong:\s*([^\]]+)\]/i;
+  let _v6KantongFilter = 'all';
+
+  function parseKantongMeta(goal) {
+    const raw = String(goal?.notes || '');
+    const m = raw.match(KANTONG_META_RE);
+    const type = m ? (['tagihan', 'tabungan', 'terkunci'].includes(m[1].toLowerCase()) ? m[1].toLowerCase() : 'tabungan') : 'tabungan';
+    const dueDay = m ? Math.max(0, Math.min(31, Number(m[2] || 0))) : 0;
+    const locked = m ? m[3] === '1' : type === 'terkunci';
+    const cleanNotes = raw.replace(KANTONG_META_RE, '').trim();
+    return { type, dueDay, locked, cleanNotes };
+  }
+
+  function buildKantongNotes(meta, cleanNotes) {
+    const type = ['tagihan', 'tabungan', 'terkunci'].includes(meta?.type) ? meta.type : 'tabungan';
+    const due = Math.max(0, Math.min(31, Number(meta?.dueDay || 0)));
+    const locked = meta?.locked || type === 'terkunci' ? 1 : 0;
+    const body = String(cleanNotes || '').trim();
+    return `[kantong:${type};due:${due};locked:${locked}]${body ? ' ' + body : ''}`;
+  }
+
+  function getTotalKantongBalance() {
+    const goals = Array.isArray(state?.goals) ? state.goals : [];
+    return goals.reduce((sum, g) => sum + Math.max(0, Number(g?.current_amount || 0)), 0);
+  }
+
+  function getLiquidWalletsTotal() {
+    const wallets = Array.isArray(state?.wallets) ? state.wallets : [];
+    const balances = getWalletBalancesSafe();
+    return wallets.filter((w) => !isInvestmentWallet(w)).reduce((s, w) => s + Number(balances[w.id] || 0), 0);
+  }
+
+  function getFreeLiquidBalance() {
+    return Math.max(0, getLiquidWalletsTotal() - getTotalKantongBalance());
+  }
+
+  function isKantongExpenseTx(tx) {
+    if (!tx) return false;
+    return KANTONG_TX_TAG_RE.test(String(tx.notes || ''));
+  }
+
   function buildPocketWalletHtml(wallets, balances, opts = {}) {
     const list = Array.isArray(wallets) ? wallets : [];
     const maxShow = opts.maxCards > 0 ? opts.maxCards : list.length;
     const shown = list.slice(0, maxShow);
     const cashList = list.filter((w) => !isInvestmentWallet(w));
-    const total = cashList.reduce((s, w) => s + Number(balances[w.id] || 0), 0);
+    const rawLiquidTotal = cashList.reduce((s, w) => s + Number(balances[w.id] || 0), 0);
+    const kantongTotal = getTotalKantongBalance();
+    const total = Math.max(0, rawLiquidTotal - kantongTotal);
     const selectedId = opts.selectedId || '';
     const isHidden = Boolean(state?.hideBalance);
 
@@ -666,6 +713,9 @@
     const subLabel = extraCount > 0
       ? `Total Saldo · +${extraCount} dompet lainnya`
       : 'Total Saldo';
+    const kantongSubHtml = kantongTotal > 0
+      ? `<div class="v6-wb-kantong-sub">Terpisah di Kantong: <b data-v6-real="${esc(fmtBalReal(kantongTotal))}">${fmtBal(kantongTotal)}</b></div>`
+      : '';
 
     let pillHtml = '';
     if (opts.showHematPill) {
@@ -688,6 +738,7 @@
             <div class="v6-pocket-flap-inner">
               <div class="v6-pocket-total mono" data-v6-real="${esc(fmtBalReal(total))}">${fmtBal(total)}</div>
               <div class="v6-pocket-sub">${esc(subLabel)}</div>
+              ${kantongSubHtml}
               ${pillHtml}
               <button type="button" class="v6-pocket-eye-btn" data-v6-pocket-eye="1" aria-label="Sembunyikan / Tampilkan Saldo" title="Sembunyikan / Tampilkan Saldo">
                 ${isHidden ? POCKET_EYE_CLOSED : POCKET_EYE_OPEN}
@@ -851,7 +902,9 @@
     const wallets = Array.isArray(state?.wallets) ? state.wallets : [];
     const cashWallets = wallets.filter((w) => !isInvestmentWallet(w));
     const balances = getWalletBalancesSafe();
-    const total = cashWallets.reduce((s, w) => s + Number(balances[w.id] || 0), 0);
+    const rawLiquidTotal = cashWallets.reduce((s, w) => s + Number(balances[w.id] || 0), 0);
+    const kantongTotal = getTotalKantongBalance();
+    const total = Math.max(0, rawLiquidTotal - kantongTotal);
     const isHidden = Boolean(state?.hideBalance);
 
     const srcPill = el('v3-daily-ai-pill');
@@ -859,6 +912,9 @@
     const pillCls = srcPill?.classList.contains('status-boros')
       ? 'is-boros'
       : (srcPill?.classList.contains('status-normal') ? 'is-normal' : 'is-hemat');
+    const kantongPillHtml = kantongTotal > 0
+      ? `<button type="button" class="v6-dbc-kantong-pill" data-v6-open-kantong="1">Kantong: <b data-v6-real="${esc(fmtBalReal(kantongTotal))}">${fmtBal(kantongTotal)}</b></button>`
+      : '';
 
     host.innerHTML = `
       <div class="v6-dash-balance-card">
@@ -875,6 +931,7 @@
           <div class="v6-dbc-foot">
             <span class="v6-dbc-sub">${cashWallets.length} Dompet Aktif</span>
             <button type="button" class="v6-pocket-pill ${pillCls}" data-v6-pocket-ai="1">${esc(pillText)}</button>
+            ${kantongPillHtml}
           </div>
         </div>
         <div class="v6-dbc-art" aria-hidden="true">
@@ -905,6 +962,11 @@
     host.querySelector('[data-v6-pocket-ai]')?.addEventListener('click', (e) => {
       e.stopPropagation();
       el('v3-daily-ai-pill')?.click();
+    });
+    host.querySelector('[data-v6-open-kantong]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (typeof switchView === 'function') switchView('budgets');
+      activateBudgetTab('goals');
     });
   }
 
@@ -1009,204 +1071,213 @@
     });
   }
 
-  const AI_STS_CACHE_KEY = 'mm_v6_ai_sts_v1';
+  const CYCLE_LOCK_KEY_PREFIX = 'mm_v6_cycle_lock_v1_';
 
-  function computeSafeDailyBaseline(liquid, obligations, daysLeft) {
-    const safeTotal = Math.max(0, liquid - obligations);
+  function getCycleLockStorageKey() {
+    const uid = state?.user?.id || state?.user?.email || 'local';
+    return `${CYCLE_LOCK_KEY_PREFIX}${uid}`;
+  }
+
+  function getActiveCycleMeta() {
     const tKey = todayStr();
-    const curMonth = tKey.slice(0, 7);
     const startDay = getMonthStartDaySafe();
     const cycle = typeof getCycleRangeForDate_ === 'function' ? getCycleRangeForDate_(tKey) : null;
+    if (cycle && cycle.startKey && cycle.endKey) {
+      const sp = cycle.startKey.split('-').map(Number);
+      const ep = cycle.endKey.split('-').map(Number);
+      const tp = tKey.split('-').map(Number);
+      const startDate = new Date(sp[0], (sp[1] || 1) - 1, sp[2] || 1);
+      const endDate = new Date(ep[0], (ep[1] || 1) - 1, ep[2] || 1);
+      const todayDate = new Date(tp[0], (tp[1] || 1) - 1, tp[2] || 1);
+      const totalDays = Math.max(1, Math.round((endDate - startDate) / 86400000) + 1);
+      const daysLeft = Math.max(1, Math.round((endDate - todayDate) / 86400000) + 1);
+      return { cycleId: `${cycle.startKey}|d${startDay}`, startKey: cycle.startKey, endKey: cycle.endKey, totalDays, daysLeft, startDay };
+    }
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = now.getMonth();
+    const curStart = new Date(y, now.getDate() >= startDay ? m : m - 1, startDay);
+    const nextStart = new Date(curStart.getFullYear(), curStart.getMonth() + 1, startDay);
+    const totalDays = Math.max(28, Math.round((nextStart - curStart) / 86400000));
+    const daysLeft = Math.max(1, Math.ceil((nextStart - now) / 86400000));
+    return { cycleId: `${curStart.toISOString().slice(0, 10)}|d${startDay}`, startKey: curStart.toISOString().slice(0, 10), endKey: nextStart.toISOString().slice(0, 10), totalDays, daysLeft, startDay };
+  }
+
+  function getOrCreateCycleLock(currentFreeBalance, forceReset = false, overrideBalance = null) {
+    const meta = getActiveCycleMeta();
+    const key = getCycleLockStorageKey();
+    let stored = null;
+    try {
+      stored = JSON.parse(localStorage.getItem(key) || 'null');
+    } catch {}
+
+    if (!forceReset && stored && stored.cycleId === meta.cycleId && Number.isFinite(Number(stored.startBalance))) {
+      return { ...meta, startBalance: Math.max(0, Number(stored.startBalance)), lockedAt: stored.lockedAt || '' };
+    }
+
+    const lockBal = overrideBalance !== null && Number.isFinite(Number(overrideBalance))
+      ? Math.max(0, Number(overrideBalance))
+      : Math.max(0, Number(currentFreeBalance || 0));
+    const entry = {
+      cycleId: meta.cycleId,
+      startBalance: lockBal,
+      totalDays: meta.totalDays,
+      lockedAt: todayStr(),
+    };
+    try { localStorage.setItem(key, JSON.stringify(entry)); } catch {}
+    return { ...meta, startBalance: lockBal, lockedAt: entry.lockedAt };
+  }
+
+  function computeTodayNonKantongExpense() {
+    const tKey = todayStr();
     const txs = Array.isArray(state?.transactions) ? state.transactions : [];
-    let monthExpense = 0;
-    let todayExpense = 0;
+    let total = 0;
     for (let i = 0; i < txs.length; i++) {
       const tx = txs[i];
       if (!tx || tx.type !== 'expense') continue;
+      if (tx.category === 'Talangan') continue;
+      if (isKantongExpenseTx(tx)) continue;
       const dKey = typeof toLocalDateKey === 'function' ? toLocalDateKey(tx.date) : String(tx.date || '').slice(0, 10);
-      const amt = Number(tx.amount || 0);
-      const inCycle = cycle ? (dKey >= cycle.startKey && dKey <= cycle.endKey) : (dKey.slice(0, 7) === curMonth);
-      if (inCycle) monthExpense += amt;
-      if (dKey === tKey) todayExpense += amt;
+      if (dKey === tKey) total += Number(tx.amount || 0);
     }
-    const budgets = Array.isArray(state?.budgets) ? state.budgets : [];
-    const monthlyBudget = budgets
-      .filter((b) => !b.month || b.month === curMonth)
-      .reduce((s, b) => s + Number(b.limit_amount || 0), 0);
-    let daysElapsed = 1;
-    if (cycle && cycle.startKey) {
-      const sp = cycle.startKey.split('-').map(Number);
-      const tp = tKey.split('-').map(Number);
-      const startDate = new Date(sp[0], (sp[1] || 1) - 1, sp[2] || 1);
-      const todayDate = new Date(tp[0], (tp[1] || 1) - 1, tp[2] || 1);
-      daysElapsed = Math.max(1, Math.round((todayDate - startDate) / 86400000) + 1);
-    } else {
-      const nowDay = new Date().getDate();
-      daysElapsed = Math.max(1, nowDay >= startDay ? (nowDay - startDay + 1) : (31 - daysLeft));
-    }
-    const avgDaily = monthExpense > 0 ? Math.round(monthExpense / daysElapsed) : 0;
-    const prudentCap = Math.floor(safeTotal / Math.max(daysLeft, 30));
+    return total;
+  }
 
-    let baseline = 0;
-    if (monthlyBudget > 0) {
-      const remainingBudget = Math.max(0, monthlyBudget - monthExpense);
-      baseline = Math.min(
-        prudentCap,
-        Math.floor(remainingBudget / Math.max(1, daysLeft)),
-        Math.round((monthlyBudget / 30) * 1.35)
-      );
-    } else if (monthExpense > 0) {
-      baseline = Math.min(prudentCap, Math.max(25000, Math.round(avgDaily * 1.15)));
-    } else {
-      baseline = Math.min(prudentCap, 150000);
-    }
+  function computeLockedDailyMetrics() {
+    const freeLiquid = getFreeLiquidBalance();
+    const kantongTotal = getTotalKantongBalance();
+    const lock = getOrCreateCycleLock(freeLiquid, false);
+    const dailyLimit = Math.floor(lock.startBalance / Math.max(1, lock.totalDays));
+    const todayExpense = computeTodayNonKantongExpense();
+    const remainingToday = dailyLimit - todayExpense;
+    const usedPct = dailyLimit > 0 ? Math.round((todayExpense / dailyLimit) * 100) : (todayExpense > 0 ? 100 : 0);
+    const status = usedPct > 100 ? 'boros' : (usedPct >= 80 ? 'mepet' : 'aman');
     return {
-      safeDaily: Math.max(0, baseline),
+      freeLiquid,
+      kantongTotal,
+      lock,
+      dailyLimit,
       todayExpense,
-      monthExpense,
-      monthlyBudget,
-      avgDaily,
-      safeTotal,
-      prudentCap,
-      obligations,
-      daysLeft,
-      startDay,
-      liquid,
+      remainingToday,
+      usedPct,
+      status,
     };
   }
 
-  function getAiStsCacheKey(m) {
-    return `${todayStr()}|d${m.startDay || 1}|${Math.round(m.safeTotal / 1000)}|${Math.round(m.monthExpense / 1000)}|${Math.round(m.obligations / 1000)}|${Math.round(m.monthlyBudget / 1000)}`;
-  }
+  function checkDailySpendAlert(tx) {
+    if (!isV6Active() || !tx || tx.type !== 'expense') return;
+    if (tx.category === 'Talangan' || isKantongExpenseTx(tx)) return;
+    const tKey = todayStr();
+    const dKey = typeof toLocalDateKey === 'function' ? toLocalDateKey(tx.date) : String(tx.date || '').slice(0, 10);
+    if (dKey !== tKey) return;
 
-  function readAiStsCache(key) {
-    try {
-      const raw = JSON.parse(localStorage.getItem(AI_STS_CACHE_KEY) || 'null');
-      if (raw && raw.key === key && Number(raw.safe_daily) >= 0) return raw;
-    } catch {}
-    return null;
-  }
+    const m = computeLockedDailyMetrics();
+    if (m.dailyLimit <= 0) return;
 
-  async function fetchAiSafeDaily(metrics, force = false) {
-    const key = getAiStsCacheKey(metrics);
-    if (!force) {
-      const cached = readAiStsCache(key);
-      if (cached) return cached;
+    const tr = (s) => (typeof window.mmT === 'function' ? window.mmT(s) : s);
+    let title = '';
+    let body = '';
+    let kind = '';
+    if (m.usedPct > 100) {
+      const over = Math.abs(m.remainingToday);
+      title = tr('Peringatan Boros!');
+      body = `Pengeluaran hari ini melebihi batas aman ${fmtBalReal(m.dailyLimit)} (+${fmtBalReal(over)})`;
+      kind = 'expense';
+    } else if (m.usedPct >= 80) {
+      title = tr('Pengeluaran Hari Ini Mepet!');
+      body = `Terpakai ${m.usedPct}% dari batas aman ${fmtBalReal(m.dailyLimit)} • Sisa ${fmtBalReal(Math.max(0, m.remainingToday))}`;
+      kind = 'talangan';
+    } else {
+      return;
     }
-    if (V6_STATE.aiStsBusy) return null;
-    const canCall = typeof apiCall === 'function'
-      && typeof isOnlineMode === 'function' && isOnlineMode()
-      && !(typeof isDemoPreview === 'function' && isDemoPreview());
-    if (!canCall) return null;
 
-    V6_STATE.aiStsBusy = true;
-    const badgeEl = document.querySelector('#v6-sts-card .v6-badge-beta');
-    if (badgeEl) badgeEl.textContent = 'AI • Menghitung...';
-
-    const prompt = [
-      `Hitung batas aman belanja harian yang realistis (bukan membagi seluruh tabungan dengan sisa hari).`,
-      `Data: Saldo likuid Rp ${Math.round(metrics.liquid).toLocaleString('id-ID')},`,
-      `Tagihan & cicilan Rp ${Math.round(metrics.obligations).toLocaleString('id-ID')},`,
-      `Pengeluaran bulan ini Rp ${Math.round(metrics.monthExpense).toLocaleString('id-ID')},`,
-      `Pengeluaran hari ini Rp ${Math.round(metrics.todayExpense).toLocaleString('id-ID')},`,
-      `Rata-rata harian Rp ${Math.round(metrics.avgDaily).toLocaleString('id-ID')},`,
-      `Budget bulanan Rp ${Math.round(metrics.monthlyBudget).toLocaleString('id-ID')},`,
-      `Sisa hari siklus ${metrics.daysLeft} hari,`,
-      `Batas wajar maksimal Rp ${Math.round(metrics.prudentCap).toLocaleString('id-ID')}/hari.`,
-      `Balas HANYA JSON valid tanpa markdown: {"safe_daily": <angka integer>, "reason": "<alasan singkat maksimal 10 kata>"}`
-    ].join(' ');
-
-    try {
-      const res = await apiCall('aiAssist', {
-        provider: typeof getAiProvider === 'function' ? getAiProvider() : 'openai',
-        mode: 'finance_chat',
-        lang: 'id',
-        question: prompt,
-        context: typeof buildAiFinanceContext === 'function' ? buildAiFinanceContext() : '',
-      });
-      const rawReply = String(res?.reply || '').trim();
-      const jsonMatch = rawReply.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        const parsed = JSON.parse(jsonMatch[0]);
-        const rawAmt = Math.round(Number(parsed.safe_daily || 0));
-        if (Number.isFinite(rawAmt) && rawAmt > 0) {
-          const upper = Math.min(metrics.safeTotal, Math.max(metrics.prudentCap, 50000));
-          const clamped = Math.max(Math.min(10000, metrics.safeTotal), Math.min(rawAmt, upper));
-          const entry = {
-            key,
-            safe_daily: clamped,
-            reason: String(parsed.reason || 'Dihitung otomatis oleh AI').trim().slice(0, 90),
-            ts: Date.now(),
-          };
-          try { localStorage.setItem(AI_STS_CACHE_KEY, JSON.stringify(entry)); } catch {}
-          V6_STATE.aiStsBusy = false;
-          renderSafeToSpend();
-          return entry;
-        }
+    setTimeout(() => {
+      if (typeof window.mmPushV6NotifLog === 'function') {
+        window.mmPushV6NotifLog({ title, body, kind });
       }
-    } catch (_) {
-      // Fallback gracefully to prudent baseline
-    } finally {
-      V6_STATE.aiStsBusy = false;
-    }
-    const badgeAfter = document.querySelector('#v6-sts-card .v6-badge-beta');
-    if (badgeAfter && badgeAfter.textContent.includes('Menghitung')) badgeAfter.textContent = 'Otomatis';
-    return null;
+      if (typeof window.mmShowDynamicIslandNotif === 'function') {
+        window.mmShowDynamicIslandNotif({
+          kind,
+          title,
+          subtitle: body,
+          amountText: `${m.usedPct}%`,
+        });
+      } else if (typeof showToast === 'function') {
+        showToast(`${title} ${body}`, m.usedPct > 100 ? 'error' : 'info');
+      }
+      if (m.usedPct > 100 && ('Notification' in window) && Notification.permission === 'granted' && localStorage.getItem('mm_perm_notif') !== 'disabled') {
+        try {
+          new Notification(title, { body, tag: `mm-v6-boros-${tKey}` });
+        } catch {}
+      }
+    }, 950);
   }
+
+  window.mmCheckV6DailySpendAlert = checkDailySpendAlert;
+  window.mmGetV6FreeBalance = getFreeLiquidBalance;
+  window.mmGetV6TotalKantong = getTotalKantongBalance;
+  window.mmIsV6KantongTx = isKantongExpenseTx;
+  window.mmComputeV6LockedDaily = computeLockedDailyMetrics;
 
   function renderSafeToSpend() {
     const card = el('v6-sts-card');
     if (!card || !isV6Active()) return;
-    const balances = getWalletBalancesSafe();
-    const liquid = (state?.wallets || []).reduce((sum, w) => {
-      if (isInvestmentWallet(w)) return sum;
-      return sum + Number(balances[w.id] || 0);
-    }, 0);
-    const unpaidRec = getUnpaidRecurringTotal();
-    const debtMonthly = getMonthlyDebtObligation();
-    const obligations = unpaidRec + debtMonthly;
-    const daysLeft = getDaysLeftInCycle();
-    const metrics = computeSafeDailyBaseline(liquid, obligations, daysLeft);
-    const cacheKey = getAiStsCacheKey(metrics);
-    const cachedAi = readAiStsCache(cacheKey);
-    const safeDaily = cachedAi ? cachedAi.safe_daily : metrics.safeDaily;
-    const remainingQuota = Math.max(0, safeDaily - metrics.todayExpense);
-    const pct = safeDaily > 0 ? Math.max(0, Math.min(100, Math.round((remainingQuota / safeDaily) * 100))) : 0;
+    const m = computeLockedDailyMetrics();
     const netWorth = getTotalAssetsValue() - getTotalDebtRemaining();
-    const canAi = typeof apiCall === 'function'
-      && typeof isOnlineMode === 'function' && isOnlineMode()
-      && !(typeof isDemoPreview === 'function' && isDemoPreview());
-    const badgeLabel = cachedAi ? 'AI' : (V6_STATE.aiStsBusy ? 'AI • Menghitung...' : (canAi ? 'AI' : 'Otomatis'));
-    const reasonText = cachedAi
-      ? cachedAi.reason
-      : (metrics.monthlyBudget > 0 ? 'Berdasarkan sisa budget & siklus' : (metrics.avgDaily > 0 ? 'Berdasarkan rata-rata pengeluaran' : 'Estimasi wajar 30 hari'));
+    const tr = (s) => (typeof window.mmT === 'function' ? window.mmT(s) : s);
+
+    const statusLabel = m.status === 'boros' ? 'Boros' : (m.status === 'mepet' ? 'Mepet' : 'Aman');
+    const barPct = Math.max(0, Math.min(100, m.usedPct));
+    const displayRemaining = m.remainingToday >= 0
+      ? fmtBal(m.remainingToday)
+      : `-${fmtBal(Math.abs(m.remainingToday))}`;
+    const displayRealRemaining = m.remainingToday >= 0
+      ? fmtBalReal(m.remainingToday)
+      : `-${fmtBalReal(Math.abs(m.remainingToday))}`;
+    const subStatus = m.status === 'boros'
+      ? `Melebihi jatah ${fmtBalReal(m.dailyLimit)}/hari`
+      : (m.status === 'mepet'
+          ? `Hampir mencapai batas ${fmtBalReal(m.dailyLimit)}/hari`
+          : `Jatah tetap ${fmtBalReal(m.dailyLimit)}/hari`);
 
     card.innerHTML = `
       <div class="v6-sts-top">
         <div>
-          <div class="v6-sts-eyebrow">Aman Belanja Hari Ini <span class="v6-badge-beta">${esc(badgeLabel)}</span>${canAi ? ' <button type="button" class="v6-sts-refresh" data-v6-sts-refresh="1" aria-label="Hitung ulang AI" title="Hitung ulang AI">↻</button>' : ''}</div>
-          <div class="v6-sts-daily"><span class="v6-sts-num" data-v6-real="${esc(fmtBalReal(safeDaily))}">${fmtBal(safeDaily)}</span> <small>/ hari</small></div>
+          <div class="v6-sts-eyebrow">
+            Aman Belanja Hari Ini
+            <span class="v6-sts-status is-${m.status}">${esc(tr(statusLabel))}</span>
+            <button type="button" class="v6-sts-edit-cycle" data-v6-sts-edit="1" title="Atur Saldo Siklus">Atur</button>
+          </div>
+          <div class="v6-sts-daily ${m.remainingToday < 0 ? 'is-over' : ''}">
+            <span class="v6-sts-num" data-v6-real="${esc(displayRealRemaining)}">${displayRemaining}</span>
+            <small>/ hari</small>
+          </div>
         </div>
-        <span class="v6-sts-pill">${daysLeft} hari menuju tgl ${getMonthStartDaySafe()}</span>
+        <span class="v6-sts-pill">${m.lock.daysLeft} hari menuju tgl ${m.lock.startDay}</span>
       </div>
-      <div class="v6-sts-bar"><span style="width:${pct}%"></span></div>
-      <div class="v6-sts-reason">${esc(reasonText)} • Terpakai hari ini: <b data-v6-real="${esc(fmtBalReal(metrics.todayExpense))}">${fmtBal(metrics.todayExpense)}</b></div>
+      <div class="v6-sts-bar is-${m.status}"><span style="width:${barPct}%"></span></div>
+      <div class="v6-sts-reason">${esc(subStatus)} • Terpakai hari ini: <b data-v6-real="${esc(fmtBalReal(m.todayExpense))}">${fmtBal(m.todayExpense)}</b> (${m.usedPct}%)</div>
       <div class="v6-sts-meta">
-        <span>Saldo Harian: <b data-v6-real="${esc(fmtBalReal(liquid))}">${fmtBal(liquid)}</b></span>
-        <span>Tagihan &amp; Cicilan: <b class="${obligations > 0 ? 'is-neg' : ''}" data-v6-real="${esc(fmtBalReal(obligations))}">${fmtBal(obligations)}</b></span>
-        <span>Sisa Bebas: <b data-v6-real="${esc(fmtBalReal(metrics.safeTotal))}">${fmtBal(metrics.safeTotal)}</b></span>
+        <span>Saldo Awal Siklus: <b data-v6-real="${esc(fmtBalReal(m.lock.startBalance))}">${fmtBal(m.lock.startBalance)}</b></span>
+        <span>Dana Kantong: <b data-v6-real="${esc(fmtBalReal(m.kantongTotal))}">${fmtBal(m.kantongTotal)}</b></span>
+        <span>Saldo Bebas: <b data-v6-real="${esc(fmtBalReal(m.freeLiquid))}">${fmtBal(m.freeLiquid)}</b></span>
         <span>Net Worth: <b data-v6-real="${esc(fmtBalReal(netWorth))}">${fmtBal(netWorth)}</b></span>
       </div>
     `;
 
-    card.querySelector('[data-v6-sts-refresh]')?.addEventListener('click', (e) => {
+    card.querySelector('[data-v6-sts-edit]')?.addEventListener('click', (e) => {
       e.stopPropagation();
-      fetchAiSafeDaily(metrics, true);
+      const raw = window.prompt(
+        'Masukkan Saldo Bebas Awal Siklus (Rp) untuk mengunci ulang jatah harian bulan ini:',
+        String(Math.round(m.freeLiquid))
+      );
+      if (raw === null) return;
+      const num = Number(String(raw).replace(/[^0-9]/g, ''));
+      if (!Number.isFinite(num) || num < 0) return;
+      getOrCreateCycleLock(m.freeLiquid, true, num);
+      renderSafeToSpend();
+      if (typeof showToast === 'function') showToast('Saldo awal siklus diperbarui.', 'success');
     });
-
-    if (!cachedAi && canAi && !V6_STATE.aiStsBusy) {
-      fetchAiSafeDaily(metrics, false);
-    }
   }
 
   function populateSelectFromSource(targetSel, sourceSel) {
@@ -1658,6 +1729,361 @@
     }
   }
 
+  function ensureKantongModals() {
+    if (!el('v6-kantong-modal')) {
+      const m = document.createElement('div');
+      m.id = 'v6-kantong-modal';
+      m.className = 'modal hidden';
+      m.setAttribute('role', 'dialog');
+      m.setAttribute('aria-modal', 'true');
+      m.innerHTML = `
+        <div class="modal-card v6-kantong-modal-card">
+          <div class="panel-header" style="margin-bottom:12px">
+            <h3 id="v6-km-title">Buat Kantong</h3>
+            <button type="button" class="icon-btn" id="v6-km-close" aria-label="Tutup">&times;</button>
+          </div>
+          <form id="v6-km-form" class="v6-kantong-form">
+            <input type="hidden" id="v6-km-id" value=""/>
+            <div class="field">
+              <label for="v6-km-name">Nama Kantong</label>
+              <input id="v6-km-name" type="text" required placeholder="Misal: Kost & Listrik, Dana Hari Tua"/>
+            </div>
+            <div class="field">
+              <label for="v6-km-type">Jenis Kantong</label>
+              <select id="v6-km-type">
+                <option value="tagihan">Tagihan</option>
+                <option value="tabungan">Tabungan</option>
+                <option value="terkunci">Terkunci</option>
+              </select>
+            </div>
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="v6-km-current">Saldo Saat Ini (Rp)</label>
+                <input id="v6-km-current" type="text" inputmode="numeric" placeholder="0"/>
+              </div>
+              <div class="field">
+                <label for="v6-km-target">Target (Opsional)</label>
+                <input id="v6-km-target" type="text" inputmode="numeric" placeholder="0"/>
+              </div>
+            </div>
+            <div class="field">
+              <label for="v6-km-due">Tgl Jatuh Tempo (1-31, Opsional)</label>
+              <input id="v6-km-due" type="number" min="0" max="31" placeholder="0"/>
+            </div>
+            <div class="field">
+              <label for="v6-km-notes">Catatan (Opsional)</label>
+              <input id="v6-km-notes" type="text" placeholder="Keterangan singkat"/>
+            </div>
+            <div class="btn-row" style="justify-content:flex-end;margin-top:6px">
+              <button type="button" class="btn btn-outline" id="v6-km-cancel">Batal</button>
+              <button type="submit" class="btn btn-primary">Simpan Kantong</button>
+            </div>
+          </form>
+        </div>
+      `;
+      document.body.appendChild(m);
+      const closeKm = () => m.classList.add('hidden');
+      el('v6-km-close').addEventListener('click', closeKm);
+      el('v6-km-cancel').addEventListener('click', closeKm);
+      m.addEventListener('click', (e) => { if (e.target === m) closeKm(); });
+      el('v6-km-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = el('v6-km-id').value.trim();
+        const title = el('v6-km-name').value.trim();
+        if (!title) return;
+        const type = el('v6-km-type').value || 'tabungan';
+        const currentAmt = Math.max(0, Number(String(el('v6-km-current').value || '').replace(/[^0-9]/g, '')) || 0);
+        const targetAmt = Math.max(0, Number(String(el('v6-km-target').value || '').replace(/[^0-9]/g, '')) || 0);
+        const dueDay = Math.max(0, Math.min(31, Number(el('v6-km-due').value || 0) || 0));
+        const notes = buildKantongNotes({ type, dueDay, locked: type === 'terkunci' }, el('v6-km-notes').value);
+        const existing = id ? (state.goals || []).find((g) => g.id === id) : null;
+        const item = {
+          ...(existing || {}),
+          id: id || `gl_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+          title,
+          target_amount: targetAmt || currentAmt,
+          current_amount: currentAmt,
+          notes,
+        };
+        await saveKantongGoal(item, !existing);
+        closeKm();
+      });
+    }
+
+    if (!el('v6-kantong-action-modal')) {
+      const a = document.createElement('div');
+      a.id = 'v6-kantong-action-modal';
+      a.className = 'modal hidden';
+      a.setAttribute('role', 'dialog');
+      a.setAttribute('aria-modal', 'true');
+      a.innerHTML = `
+        <div class="modal-card v6-kantong-modal-card">
+          <div class="panel-header" style="margin-bottom:12px">
+            <h3 id="v6-ka-title">Isi Kantong</h3>
+            <button type="button" class="icon-btn" id="v6-ka-close" aria-label="Tutup">&times;</button>
+          </div>
+          <form id="v6-ka-form" class="v6-kantong-form">
+            <input type="hidden" id="v6-ka-id" value=""/>
+            <input type="hidden" id="v6-ka-mode" value="topup"/>
+            <div id="v6-ka-info" class="v6-kantong-modal-info"></div>
+            <div id="v6-ka-use-modes" class="subtabs hidden" style="margin-bottom:6px">
+              <button type="button" class="subtab-btn active" data-ka-use="pay">Bayar Tagihan</button>
+              <button type="button" class="subtab-btn" data-ka-use="return">Kembalikan ke Saldo</button>
+            </div>
+            <div class="field">
+              <label for="v6-ka-amount">Nominal (Rp)</label>
+              <input id="v6-ka-amount" type="text" inputmode="numeric" required placeholder="0"/>
+            </div>
+            <div id="v6-ka-pay-fields" class="hidden">
+              <div class="field">
+                <label for="v6-ka-tx-title">Keterangan Transaksi</label>
+                <input id="v6-ka-tx-title" type="text" placeholder="Misal: Bayar Kost Januari"/>
+              </div>
+              <div class="field">
+                <label for="v6-ka-wallet">Dompet Pembayar</label>
+                <select id="v6-ka-wallet"></select>
+              </div>
+            </div>
+            <div class="btn-row" style="justify-content:flex-end;margin-top:6px">
+              <button type="button" class="btn btn-outline" id="v6-ka-cancel">Batal</button>
+              <button type="submit" class="btn btn-primary" id="v6-ka-submit">Simpan</button>
+            </div>
+          </form>
+        </div>
+      `;
+      document.body.appendChild(a);
+      const closeKa = () => a.classList.add('hidden');
+      el('v6-ka-close').addEventListener('click', closeKa);
+      el('v6-ka-cancel').addEventListener('click', closeKa);
+      a.addEventListener('click', (e) => { if (e.target === a) closeKa(); });
+      a.querySelectorAll('[data-ka-use]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          a.querySelectorAll('[data-ka-use]').forEach((b) => b.classList.toggle('active', b === btn));
+          const isPay = btn.dataset.kaUse === 'pay';
+          el('v6-ka-pay-fields')?.classList.toggle('hidden', !isPay);
+        });
+      });
+      el('v6-ka-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = el('v6-ka-id').value;
+        const mode = el('v6-ka-mode').value;
+        const amount = Math.max(0, Number(String(el('v6-ka-amount').value || '').replace(/[^0-9]/g, '')) || 0);
+        const goal = (state.goals || []).find((g) => g.id === id);
+        if (!goal || amount <= 0) return;
+        const cur = Math.max(0, Number(goal.current_amount || 0));
+        if (mode === 'topup') {
+          const updated = { ...goal, current_amount: cur + amount };
+          await saveKantongGoal(updated, false);
+          if (typeof showToast === 'function') showToast('Dana dipisahkan ke Kantong.', 'success');
+        } else {
+          const useAmt = Math.min(cur, amount);
+          const isPay = a.querySelector('[data-ka-use="pay"]')?.classList.contains('active');
+          const updated = { ...goal, current_amount: Math.max(0, cur - useAmt) };
+          await saveKantongGoal(updated, false);
+          if (isPay) {
+            const txTitle = el('v6-ka-tx-title').value.trim() || `Bayar ${goal.title}`;
+            const walletId = el('v6-ka-wallet').value || (state.wallets?.[0]?.id || '');
+            const txItem = {
+              id: `tra_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+              type: 'expense',
+              date: todayStr(),
+              title: txTitle,
+              category: 'Tagihan & Utilitas',
+              wallet_id: walletId,
+              payment_method: 'Transfer',
+              amount: useAmt,
+              status: 'Lunas',
+              notes: `[Kantong: ${goal.title}]`,
+            };
+            state.transactions.push(txItem);
+            if (typeof apiCall === 'function' && navigator.onLine && state?.token) {
+              apiCall('upsertItem', { module: 'transactions', item: txItem, _isNew: true }).catch(() => {});
+            }
+            if (typeof showToast === 'function') showToast('Pembayaran dari Kantong tercatat.', 'success');
+          } else {
+            if (typeof showToast === 'function') showToast('Dana dikembalikan ke Saldo Bebas.', 'success');
+          }
+        }
+        closeKa();
+        if (typeof persistV4Snapshot_ === 'function') persistV4Snapshot_();
+        if (typeof renderAll === 'function') renderAll();
+      });
+    }
+  }
+
+  async function saveKantongGoal(item, isNew) {
+    if (!Array.isArray(state.goals)) state.goals = [];
+    const idx = state.goals.findIndex((g) => g.id === item.id);
+    if (idx !== -1) state.goals[idx] = item;
+    else state.goals.push(item);
+    if (typeof persistV4Snapshot_ === 'function') persistV4Snapshot_();
+    if (typeof renderAll === 'function') renderAll();
+    if (typeof apiCall === 'function' && navigator.onLine && state?.token && !(typeof isDemoPreview === 'function' && isDemoPreview())) {
+      try {
+        const res = await apiCall('upsertItem', { module: 'goals', item, _isNew: Boolean(isNew) });
+        if (res?.item) {
+          const i2 = state.goals.findIndex((g) => g.id === item.id);
+          if (i2 !== -1) state.goals[i2] = res.item;
+          if (typeof persistV4Snapshot_ === 'function') persistV4Snapshot_();
+        }
+      } catch (err) {
+        if (typeof showToast === 'function') showToast(err?.message || 'Gagal menyimpan kantong.', 'error');
+      }
+    }
+  }
+
+  function openKantongModal(goal = null) {
+    ensureKantongModals();
+    const meta = goal ? parseKantongMeta(goal) : { type: 'tagihan', dueDay: 0, cleanNotes: '' };
+    el('v6-km-title').textContent = goal ? 'Edit Kantong' : 'Buat Kantong';
+    el('v6-km-id').value = goal ? goal.id : '';
+    el('v6-km-name').value = goal ? (goal.title || '') : '';
+    el('v6-km-type').value = meta.type;
+    el('v6-km-current').value = goal ? String(Math.round(Number(goal.current_amount || 0))) : '';
+    el('v6-km-target').value = goal && Number(goal.target_amount || 0) > 0 ? String(Math.round(Number(goal.target_amount))) : '';
+    el('v6-km-due').value = meta.dueDay > 0 ? String(meta.dueDay) : '';
+    el('v6-km-notes').value = meta.cleanNotes || '';
+    el('v6-kantong-modal').classList.remove('hidden');
+  }
+
+  function openKantongActionModal(goal, mode) {
+    ensureKantongModals();
+    const cur = Math.max(0, Number(goal.current_amount || 0));
+    const free = getFreeLiquidBalance();
+    const isTopup = mode === 'topup';
+    el('v6-ka-id').value = goal.id;
+    el('v6-ka-mode').value = mode;
+    el('v6-ka-title').textContent = isTopup ? `Isi Kantong: ${goal.title}` : `Pakai / Bayar: ${goal.title}`;
+    el('v6-ka-info').innerHTML = isTopup
+      ? `Saldo Bebas: <b>${fmtBal(free)}</b> • Saldo Kantong: <b>${fmtBal(cur)}</b>`
+      : `Saldo Kantong tersedia: <b>${fmtBal(cur)}</b> (tidak memotong jatah harian)`;
+    el('v6-ka-amount').value = isTopup ? '' : (cur > 0 ? String(Math.round(cur)) : '');
+    el('v6-ka-tx-title').value = `Bayar ${goal.title}`;
+    const walSel = el('v6-ka-wallet');
+    if (walSel) {
+      const cashW = (state.wallets || []).filter((w) => !isInvestmentWallet(w));
+      walSel.innerHTML = cashW.map((w) => `<option value="${esc(w.id)}">${esc(w.name)}</option>`).join('');
+    }
+    el('v6-ka-use-modes')?.classList.toggle('hidden', isTopup);
+    el('v6-ka-pay-fields')?.classList.toggle('hidden', isTopup);
+    const payBtn = document.querySelector('[data-ka-use="pay"]');
+    const retBtn = document.querySelector('[data-ka-use="return"]');
+    if (payBtn && retBtn) {
+      payBtn.classList.add('active');
+      retBtn.classList.remove('active');
+    }
+    el('v6-ka-submit').textContent = isTopup ? 'Isi Kantong' : 'Konfirmasi';
+    el('v6-kantong-action-modal').classList.remove('hidden');
+  }
+
+  function renderKantongPanel() {
+    const panel = el('v6-kantong-panel');
+    if (!panel || !isV6Active()) return;
+    const goals = Array.isArray(state?.goals) ? state.goals : [];
+    const totalKantong = getTotalKantongBalance();
+    const freeBal = getFreeLiquidBalance();
+    const filtered = goals.filter((g) => {
+      if (_v6KantongFilter === 'all') return true;
+      return parseKantongMeta(g).type === _v6KantongFilter;
+    });
+
+    const typeLabels = { tagihan: 'Tagihan', tabungan: 'Tabungan', terkunci: 'Terkunci' };
+    const cardsHtml = filtered.length
+      ? filtered.map((g) => {
+          const meta = parseKantongMeta(g);
+          const cur = Math.max(0, Number(g.current_amount || 0));
+          const target = Math.max(0, Number(g.target_amount || 0));
+          const pct = target > 0 ? Math.min(100, Math.round((cur / target) * 100)) : 0;
+          const dueBadge = meta.dueDay > 0 ? `<span class="v6-k-due">Tgl ${meta.dueDay}</span>` : '';
+          return `
+            <article class="v6-kantong-card is-${meta.type}">
+              <div class="v6-k-head">
+                <div>
+                  <div class="v6-k-badges">
+                    <span class="v6-k-type is-${meta.type}">${esc(typeLabels[meta.type] || 'Tabungan')}</span>
+                    ${dueBadge}
+                  </div>
+                  <h4>${esc(g.title || 'Kantong')}</h4>
+                </div>
+                <div class="v6-k-amt mono" data-v6-real="${esc(fmtBalReal(cur))}">${fmtBal(cur)}</div>
+              </div>
+              ${target > 0 ? `
+                <div class="v6-k-prog"><span style="width:${pct}%"></span></div>
+                <div class="v6-k-meta"><span>Target: <b data-v6-real="${esc(fmtBalReal(target))}">${fmtBal(target)}</b></span><span>${pct}%</span></div>
+              ` : ''}
+              ${meta.cleanNotes ? `<p class="v6-k-note">${esc(meta.cleanNotes)}</p>` : ''}
+              <div class="v6-k-actions">
+                <button type="button" class="btn btn-primary v6-btn-sm" data-k-topup="${esc(g.id)}">Isi</button>
+                <button type="button" class="btn btn-outline v6-btn-sm" data-k-use="${esc(g.id)}">Pakai / Bayar</button>
+                <button type="button" class="btn btn-outline v6-btn-sm" data-k-edit="${esc(g.id)}">Edit</button>
+                <button type="button" class="btn btn-outline v6-btn-sm is-danger" data-k-del="${esc(g.id)}">Hapus</button>
+              </div>
+            </article>
+          `;
+        }).join('')
+      : `<div class="v6-kantong-empty">Belum ada kantong. Buat kantong untuk memisahkan uang kost, listrik, air, tabungan, atau dana hari tua dari Saldo Bebas.</div>`;
+
+    panel.innerHTML = `
+      <div class="v6-kantong-hero">
+        <div>
+          <span class="v6-kh-label">Total Dana di Kantong</span>
+          <strong class="v6-kh-val mono" data-v6-real="${esc(fmtBalReal(totalKantong))}">${fmtBal(totalKantong)}</strong>
+          <span class="v6-kh-sub">${goals.length} Kantong • Saldo Bebas: <b data-v6-real="${esc(fmtBalReal(freeBal))}">${fmtBal(freeBal)}</b></span>
+        </div>
+        <button type="button" class="btn btn-primary v6-btn-sm" id="v6-btn-add-kantong">+ Buat Kantong</button>
+      </div>
+      <div class="v6-kantong-filters">
+        ${['all', 'tagihan', 'tabungan', 'terkunci'].map((k) => {
+          const lbl = k === 'all' ? 'Semua' : typeLabels[k];
+          return `<button type="button" class="v6-kf-btn ${_v6KantongFilter === k ? 'active' : ''}" data-k-filter="${k}">${lbl}</button>`;
+        }).join('')}
+      </div>
+      <div class="v6-kantong-grid">${cardsHtml}</div>
+    `;
+
+    el('v6-btn-add-kantong')?.addEventListener('click', () => openKantongModal(null));
+    panel.querySelectorAll('[data-k-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        _v6KantongFilter = btn.dataset.kFilter || 'all';
+        renderKantongPanel();
+      });
+    });
+    panel.querySelectorAll('[data-k-topup]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const g = (state.goals || []).find((x) => x.id === btn.dataset.kTopup);
+        if (g) openKantongActionModal(g, 'topup');
+      });
+    });
+    panel.querySelectorAll('[data-k-use]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const g = (state.goals || []).find((x) => x.id === btn.dataset.kUse);
+        if (g) openKantongActionModal(g, 'use');
+      });
+    });
+    panel.querySelectorAll('[data-k-edit]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const g = (state.goals || []).find((x) => x.id === btn.dataset.kEdit);
+        if (g) openKantongModal(g);
+      });
+    });
+    panel.querySelectorAll('[data-k-del]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.kDel;
+        const ok = typeof confirmAction === 'function'
+          ? await confirmAction('Hapus Kantong?', 'Saldo di dalam kantong ini akan kembali menjadi Saldo Bebas.')
+          : true;
+        if (!ok) return;
+        state.goals = (state.goals || []).filter((x) => x.id !== id);
+        if (typeof persistV4Snapshot_ === 'function') persistV4Snapshot_();
+        if (typeof renderAll === 'function') renderAll();
+        if (typeof apiCall === 'function' && navigator.onLine && state?.token) {
+          apiCall('deleteItem', { module: 'goals', id }).catch(() => {});
+        }
+        if (typeof showToast === 'function') showToast('Kantong dihapus.', 'success');
+      });
+    });
+  }
+
   function mountBudgetSubsTab() {
     const view = el('view-budgets');
     if (!view) return;
@@ -1672,76 +2098,72 @@
     }
     if (goalBtn) {
       if (!V6_STATE.origBudgetGoalsLabel) V6_STATE.origBudgetGoalsLabel = goalBtn.textContent;
-      goalBtn.textContent = 'Tabungan';
+      goalBtn.textContent = 'Kantong';
     }
 
-    if (!el('v6-budget-tab-subs')) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.id = 'v6-budget-tab-subs';
-      btn.className = 'subtab-btn';
-      btn.dataset.budgetTab = 'subs';
-      btn.textContent = 'Tagihan';
-      tabBar.appendChild(btn);
-      btn.addEventListener('click', () => {
-        if (!isV6Active()) return;
-        activateBudgetTab('subs');
-      });
-    } else {
-      el('v6-budget-tab-subs').textContent = 'Tagihan';
-      el('v6-budget-tab-subs').classList.remove('v6-hidden');
+    // Remove Patungan / Langganan / Tagihan tabs in v6 (keep v5 intact on unmount)
+    el('v6-budget-tab-subs')?.classList.add('v6-hidden');
+    el('budget-panel-subs')?.classList.add('hidden');
+    el('recurring-panel')?.classList.add('v6-hidden');
+    el('goals-subtabs')?.classList.add('v6-hidden');
+    el('goals-panel-pribadi')?.classList.add('v6-hidden');
+    el('goals-panel-bersama')?.classList.add('v6-hidden');
+
+    const goalsHost = el('budget-panel-goals');
+    if (goalsHost && !el('v6-kantong-panel')) {
+      const kp = document.createElement('div');
+      kp.id = 'v6-kantong-panel';
+      kp.className = 'v6-kantong-panel';
+      goalsHost.insertBefore(kp, goalsHost.firstChild);
+    }
+    el('v6-kantong-panel')?.classList.remove('v6-hidden');
+
+    // Move Kantong tab before Anggaran visually in v6
+    if (goalBtn && limBtn && goalBtn.compareDocumentPosition(limBtn) & Node.DOCUMENT_POSITION_PRECEDING) {
+      tabBar.insertBefore(goalBtn, limBtn);
     }
 
     if (!V6_STATE.budgetSubsWired) {
       V6_STATE.budgetSubsWired = true;
       tabBar.querySelectorAll('[data-budget-tab="limit"], [data-budget-tab="goals"]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          if (isV6Active()) el('budget-panel-subs')?.classList.add('hidden');
+          if (!isV6Active()) return;
+          if (btn.dataset.budgetTab === 'goals') {
+            el('goals-subtabs')?.classList.add('v6-hidden');
+            el('goals-panel-pribadi')?.classList.add('v6-hidden');
+            el('goals-panel-bersama')?.classList.add('v6-hidden');
+            renderKantongPanel();
+          }
         });
       });
     }
 
-    let panel = el('budget-panel-subs');
-    if (!panel) {
-      panel = document.createElement('div');
-      panel.id = 'budget-panel-subs';
-      panel.className = 'hidden';
-      const goalsPanel = el('budget-panel-goals');
-      if (goalsPanel && goalsPanel.parentNode) goalsPanel.parentNode.insertBefore(panel, goalsPanel.nextSibling);
-      else view.appendChild(panel);
+    if (!V6_STATE.kantongInitialActivated) {
+      V6_STATE.kantongInitialActivated = true;
+      activateBudgetTab('goals');
     }
-
-    const subsPanel = el('doc-panel-subs');
-    if (subsPanel && subsPanel.parentNode !== panel) {
-      if (!V6_STATE.origSubsParent) {
-        V6_STATE.origSubsParent = subsPanel.parentNode;
-        V6_STATE.origSubsNext = subsPanel.nextSibling;
-      }
-      panel.appendChild(subsPanel);
-    }
-
-    const recPanel = el('recurring-panel');
-    if (recPanel && recPanel.parentNode !== panel) {
-      if (!V6_STATE.origRecParent) {
-        V6_STATE.origRecParent = recPanel.parentNode;
-        V6_STATE.origRecNext = recPanel.nextSibling;
-      }
-      panel.appendChild(recPanel);
-    }
-
-    const subsActive = el('v6-budget-tab-subs')?.classList.contains('active');
-    panel.classList.toggle('hidden', !subsActive);
+    renderKantongPanel();
   }
 
   function unmountBudgetSubsTab() {
     const view = el('view-budgets');
     const limBtn = view?.querySelector('[data-budget-tab="limit"]');
     const goalBtn = view?.querySelector('[data-budget-tab="goals"]');
+    const tabBar = view?.querySelector('.subtabs');
     if (limBtn && V6_STATE.origBudgetLimitLabel) limBtn.textContent = V6_STATE.origBudgetLimitLabel;
     if (goalBtn && V6_STATE.origBudgetGoalsLabel) goalBtn.textContent = V6_STATE.origBudgetGoalsLabel;
+    if (tabBar && limBtn && goalBtn) {
+      tabBar.insertBefore(limBtn, goalBtn);
+    }
 
+    el('v6-kantong-panel')?.classList.add('v6-hidden');
+    el('recurring-panel')?.classList.remove('v6-hidden');
+    el('goals-subtabs')?.classList.remove('v6-hidden');
+    el('goals-panel-pribadi')?.classList.remove('v6-hidden');
+    el('goals-panel-bersama')?.classList.remove('v6-hidden');
     el('v6-budget-tab-subs')?.classList.add('v6-hidden');
     el('budget-panel-subs')?.classList.add('hidden');
+    V6_STATE.kantongInitialActivated = false;
 
     const subsPanel = el('doc-panel-subs');
     if (subsPanel && V6_STATE.origSubsParent) {
@@ -2455,6 +2877,7 @@
     renderDebts();
     renderNotifPopover();
     syncAvatarMenu();
+    renderKantongPanel();
     renderAssetAiSection(false);
   };
 

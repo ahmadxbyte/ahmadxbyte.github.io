@@ -6664,6 +6664,9 @@ function bindEvents() {
           persistV4Snapshot_();
           sendTxPhoneNotification(optItem, { kind: isTalangan ? 'talangan' : rawType, isEdit: Boolean(existingId) });
           if (typeof window.mmShowDynamicIslandNotif !== 'function') showToast('Transaksi berhasil disimpan.', 'success');
+          if (typeof isBeta600Active === 'function' && isBeta600Active() && rawType === 'expense' && !isTalangan && typeof window.mmCheckV6DailySpendAlert === 'function') {
+            window.mmCheckV6DailySpendAlert(optItem);
+          }
           enqueueV4Sync_(async () => {
             const res = await apiCall('upsertItem', { module: 'transactions', item: { ...item, id: txId }, _isNew: !existingId });
             if (res?.item) {
@@ -6683,6 +6686,9 @@ function bindEvents() {
         renderAll();
         sendTxPhoneNotification(res.item, { kind: isTalangan ? 'talangan' : rawType, isEdit: Boolean(existingId) });
         if (typeof window.mmShowDynamicIslandNotif !== 'function') showToast('Transaksi berhasil disimpan.', 'success');
+        if (typeof isBeta600Active === 'function' && isBeta600Active() && rawType === 'expense' && !isTalangan && typeof window.mmCheckV6DailySpendAlert === 'function') {
+          window.mmCheckV6DailySpendAlert(res.item);
+        }
       } catch (err) {
         showToast(err.message, 'error');
       }
