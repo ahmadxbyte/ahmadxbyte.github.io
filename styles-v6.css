@@ -23,6 +23,8 @@ html.beta-600-active.beta-600-active.beta-600-active {
   --v6-danger-soft: #FEE2E2;
   --v6-shadow: 0 6px 20px rgba(31, 21, 16, 0.06);
   --v6-shadow-lg: 0 14px 34px rgba(31, 21, 16, 0.16);
+  --surface-alt: var(--v6-ice);
+  --divider-color: var(--v6-border);
 }
 
 html.beta-600-active.beta-600-active.beta-600-active[data-theme="dark"] {
@@ -42,6 +44,8 @@ html.beta-600-active.beta-600-active.beta-600-active[data-theme="dark"] {
   --v6-danger-soft: rgba(248, 113, 113, 0.18);
   --v6-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   --v6-shadow-lg: 0 16px 38px rgba(0, 0, 0, 0.65);
+  --surface-alt: var(--v6-ice);
+  --divider-color: var(--v6-border);
 }
 
 /* Global canvas with geometric wave-arc SVG contour motif */
@@ -278,7 +282,13 @@ html.beta-600-active .topbar [data-theme-toggle],
 html.beta-600-active .topbar .topbar-profile-pill,
 html.beta-600-active #btn-topbar-support,
 html.beta-600-active #btn-topbar-avatar,
-html.beta-600-active .v6-hidden {
+html.beta-600-active .v6-hidden,
+html.beta-600-active.beta-600-active.beta-600-active #goals-subtabs,
+html.beta-600-active.beta-600-active.beta-600-active #goals-panel-pribadi,
+html.beta-600-active.beta-600-active.beta-600-active #goals-panel-bersama,
+html.beta-600-active.beta-600-active.beta-600-active #recurring-panel,
+html.beta-600-active.beta-600-active.beta-600-active #v6-budget-tab-subs,
+html.beta-600-active.beta-600-active.beta-600-active #budget-panel-subs {
   display: none !important;
 }
 
@@ -639,23 +649,33 @@ html.beta-600-active.beta-600-active.beta-600-active #dash-panel-kas .kpi-card.h
 
 /* Fix Wallets 2-tab bar (removes empty 3rd slot) & hide legacy cards */
 html.beta-600-active.beta-600-active.beta-600-active #wallets-subtabs {
-  display: grid !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  display: flex !important;
+  align-items: center !important;
   gap: 4px !important;
   padding: 4px !important;
-  border-radius: 14px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  border-radius: 999px !important;
   background: var(--v6-ice) !important;
   border: 1px solid var(--v6-border) !important;
   width: 100% !important;
-  margin-bottom: 14px !important;
+  margin-bottom: 16px !important;
+  box-sizing: border-box !important;
 }
 
 html.beta-600-active.beta-600-active.beta-600-active #wallets-subtabs .subtab-btn {
+  flex: 1 1 0% !important;
   white-space: nowrap !important;
   font-size: 0.84rem !important;
   font-weight: 700 !important;
-  padding: 9px 10px !important;
-  border-radius: 11px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 12px !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
   text-align: center !important;
 }
 
@@ -1230,14 +1250,20 @@ html.beta-600-active.beta-600-active.beta-600-active #view-dashboard .subtabs,
 html.beta-600-active.beta-600-active.beta-600-active .v3-chart-tabs {
   background: var(--v6-ice) !important;
   border: 1px solid var(--v6-border) !important;
-  border-radius: 14px !important;
+  border-radius: 999px !important;
+  height: 44px !important;
+  min-height: 44px !important;
   padding: 4px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  box-sizing: border-box !important;
 }
 
 html.beta-600-active.beta-600-active.beta-600-active .subtab-btn.active {
   background: var(--v6-navy) !important;
   color: #FFFFFF !important;
-  border-radius: 11px !important;
+  border-radius: 999px !important;
 }
 
 /* --- 4. Safe-to-Spend Hero Card --- */
@@ -1341,26 +1367,38 @@ html.beta-600-active #v6-qt-strip {
 
 /* --- 6. Fix Mutasi Tabs & Table Overflow --- */
 html.beta-600-active.beta-600-active.beta-600-active #tx-subtabs {
-  display: grid !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  display: flex !important;
+  align-items: center !important;
   background: var(--v6-ice) !important;
   border: 1px solid var(--v6-border) !important;
-  border-radius: 14px !important;
+  border-radius: 999px !important;
+  height: 44px !important;
+  min-height: 44px !important;
   padding: 4px !important;
   gap: 4px !important;
   width: 100% !important;
+  margin-bottom: 16px !important;
+  box-sizing: border-box !important;
 }
 
 html.beta-600-active.beta-600-active.beta-600-active #tx-subtabs:has(#btn-tab-talangan:not(.hidden)) {
+  display: grid !important;
   grid-template-columns: 0.9fr 1.3fr 0.9fr !important;
 }
 
 html.beta-600-active.beta-600-active.beta-600-active #tx-subtabs .subtab-btn {
+  flex: 1 1 0% !important;
   white-space: nowrap !important;
-  padding: 9px 6px !important;
-  font-size: 0.78rem !important;
-  font-weight: 600 !important;
-  border-radius: 11px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 10px !important;
+  font-size: 0.8rem !important;
+  font-weight: 700 !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
   text-align: center !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
@@ -1391,25 +1429,35 @@ html.beta-600-active #tx-table-panel .table-wrap {
   }
 }
 
-/* --- 7. Fix Rencana 3-Tab Single Row --- */
+/* --- 7. Fix Rencana 2-Tab Single Row (Full Width Equal Split) --- */
 html.beta-600-active.beta-600-active.beta-600-active #view-budgets .subtabs {
-  display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  display: flex !important;
+  align-items: center !important;
   gap: 4px !important;
   padding: 4px !important;
-  border-radius: 14px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  border-radius: 999px !important;
   background: var(--v6-ice) !important;
   border: 1px solid var(--v6-border) !important;
   width: 100% !important;
-  margin-bottom: 14px !important;
+  margin-bottom: 16px !important;
+  box-sizing: border-box !important;
 }
 
-html.beta-600-active.beta-600-active.beta-600-active #view-budgets .subtabs .subtab-btn {
+html.beta-600-active.beta-600-active.beta-600-active #view-budgets .subtabs .subtab-btn:not(.hidden) {
+  flex: 1 1 0% !important;
   white-space: nowrap !important;
-  font-size: 0.8rem !important;
-  font-weight: 600 !important;
-  padding: 9px 6px !important;
-  border-radius: 11px !important;
+  font-size: 0.84rem !important;
+  font-weight: 700 !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 12px !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
   text-align: center !important;
   min-width: 0 !important;
   overflow: hidden !important;
@@ -2689,7 +2737,7 @@ html[data-theme="dark"] #auth-view {
 #auth-view .auth-card {
   background: var(--v6-surface) !important;
   border: 1px solid var(--v6-border) !important;
-  border-radius: 26px !important;
+  border-radius: 28px !important;
   box-shadow: 0 18px 40px rgba(124, 45, 18, 0.10) !important;
   color: var(--v6-text) !important;
 }
@@ -2723,16 +2771,31 @@ html[data-theme="dark"] #auth-view .auth-card {
 #auth-view #reg-mode-tabs {
   background: var(--v6-ice) !important;
   border: 1px solid var(--v6-border) !important;
-  border-radius: 14px !important;
+  border-radius: 999px !important;
+  height: 44px !important;
+  min-height: 44px !important;
   padding: 4px !important;
   box-shadow: none !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  box-sizing: border-box !important;
 }
 
 #auth-view .auth-tab,
 #auth-view #reg-mode-tabs .subtab-btn {
+  flex: 1 1 0% !important;
   color: var(--v6-muted) !important;
   background: transparent !important;
   border: none !important;
+  border-radius: 999px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 14px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
   box-shadow: none !important;
 }
 
@@ -2740,7 +2803,7 @@ html[data-theme="dark"] #auth-view .auth-card {
 #auth-view #reg-mode-tabs .subtab-btn.active {
   background: linear-gradient(135deg, #F97316, #EA580C) !important;
   color: #FFFFFF !important;
-  border-radius: 10px !important;
+  border-radius: 999px !important;
   box-shadow: 0 4px 12px rgba(234, 88, 12, 0.26) !important;
 }
 
@@ -2756,8 +2819,11 @@ html[data-theme="dark"] #auth-view .auth-card {
   background: var(--v6-bg) !important;
   color: var(--v6-text) !important;
   border: 1px solid var(--v6-border) !important;
-  border-radius: 14px !important;
-  padding: 12px 14px !important;
+  border-radius: 999px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 16px !important;
+  box-sizing: border-box !important;
   box-shadow: none !important;
 }
 
@@ -2772,7 +2838,10 @@ html[data-theme="dark"] #auth-view .auth-card {
   background: linear-gradient(135deg, #F97316, #EA580C) !important;
   color: #FFFFFF !important;
   border: none !important;
-  border-radius: 14px !important;
+  border-radius: 999px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 20px !important;
   box-shadow: 0 10px 22px rgba(234, 88, 12, 0.28) !important;
   font-weight: 700 !important;
 }
@@ -2781,7 +2850,10 @@ html[data-theme="dark"] #auth-view .auth-card {
   background: var(--v6-surface) !important;
   color: #EA580C !important;
   border: 1px solid rgba(234, 88, 12, 0.34) !important;
-  border-radius: 14px !important;
+  border-radius: 999px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 20px !important;
   box-shadow: none !important;
 }
 
@@ -2792,7 +2864,7 @@ html[data-theme="dark"] #auth-view .auth-card {
 #auth-view .pricing-card {
   background: var(--v6-surface) !important;
   border: 1px solid var(--v6-border) !important;
-  border-radius: 22px !important;
+  border-radius: 26px !important;
   box-shadow: 0 12px 28px rgba(124, 45, 18, 0.08) !important;
   color: var(--v6-text) !important;
 }
@@ -3313,10 +3385,286 @@ html.beta-600-active .v6-kantong-form {
   gap: 10px;
 }
 html.beta-600-active .v6-kantong-modal-info {
-  padding: 10px 12px;
-  border-radius: 12px;
+  padding: 10px 14px;
+  border-radius: 20px;
   background: var(--v6-ice);
   border: 1px solid var(--v6-border);
   font-size: 0.8rem;
   color: var(--v6-text);
+}
+
+/* ==========================================================================
+   v6 Unified Pill Controls (44px), Clean Gaps, Tab Bars & More Rounded Cards
+   ========================================================================== */
+
+/* 1. Portfolio Legend Box (replaces stale slate-blue --surface-alt) */
+html.beta-600-active.beta-600-active.beta-600-active .portfolio-legend-box {
+  background: var(--v6-ice) !important;
+  border: 1px solid var(--v6-border) !important;
+  border-radius: 999px !important;
+  padding: 6px 12px !important;
+  gap: 10px !important;
+  color: var(--v6-text) !important;
+  margin-top: 8px !important;
+  box-shadow: none !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active .portfolio-legend-box .portfolio-legend-pill {
+  background: var(--v6-surface) !important;
+  border: 1px solid var(--v6-border) !important;
+  color: var(--v6-text) !important;
+  border-radius: 999px !important;
+}
+
+/* 2. All Subtab & Chart Mode Switcher Bars (Full Pill, 44px outer / 36px inner) */
+html.beta-600-active.beta-600-active.beta-600-active .subtabs,
+html.beta-600-active.beta-600-active.beta-600-active #portfolio-chart-panel .subtabs,
+html.beta-600-active.beta-600-active.beta-600-active #wallets-panel-portfolio .subtabs,
+html.beta-600-active.beta-600-active.beta-600-active .chart-mode-switch {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  width: 100% !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 4px !important;
+  border-radius: 999px !important;
+  background: var(--v6-ice) !important;
+  border: 1px solid var(--v6-border) !important;
+  box-sizing: border-box !important;
+  box-shadow: none !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active .subtabs .subtab-btn:not(.hidden),
+html.beta-600-active.beta-600-active.beta-600-active #portfolio-chart-panel .subtabs .subtab-btn:not(.hidden),
+html.beta-600-active.beta-600-active.beta-600-active #wallets-panel-portfolio .subtabs .subtab-btn:not(.hidden),
+html.beta-600-active.beta-600-active.beta-600-active .chart-mode-switch button {
+  flex: 1 1 0% !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 12px !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  box-sizing: border-box !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active .subtabs .subtab-btn.active,
+html.beta-600-active.beta-600-active.beta-600-active #portfolio-chart-panel .subtabs .subtab-btn.active,
+html.beta-600-active.beta-600-active.beta-600-active #wallets-panel-portfolio .subtabs .subtab-btn.active,
+html.beta-600-active.beta-600-active.beta-600-active .chart-mode-switch button.active {
+  background: var(--v6-navy) !important;
+  color: #FFFFFF !important;
+  border-radius: 999px !important;
+  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.24) !important;
+}
+
+/* 3. Consistent Gaps & Breathing Room Across Views */
+html.beta-600-active.beta-600-active.beta-600-active #v6-kantong-panel {
+  gap: 16px !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #budget-panel-budgets:not(.hidden),
+html.beta-600-active.beta-600-active.beta-600-active #wallets-panel-portfolio:not(.hidden),
+html.beta-600-active.beta-600-active.beta-600-active #wallets-panel-list:not(.hidden) {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 14px !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #wallets-panel-portfolio > *,
+html.beta-600-active.beta-600-active.beta-600-active #budget-panel-budgets > * {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #view-budgets .subtabs,
+html.beta-600-active.beta-600-active.beta-600-active #wallets-subtabs,
+html.beta-600-active.beta-600-active.beta-600-active #tx-subtabs {
+  margin-bottom: 16px !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active .toolbar {
+  gap: 12px !important;
+  margin-bottom: 14px !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active .toolbar-filters,
+html.beta-600-active.beta-600-active.beta-600-active .toolbar-actions,
+html.beta-600-active.beta-600-active.beta-600-active .btn-row,
+html.beta-600-active.beta-600-active.beta-600-active .v3-tx-search-row,
+html.beta-600-active.beta-600-active.beta-600-active .v3-date-row {
+  gap: 10px !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active .cards-grid,
+html.beta-600-active.beta-600-active.beta-600-active .docs-grid,
+html.beta-600-active.beta-600-active.beta-600-active .portfolio-list,
+html.beta-600-active.beta-600-active.beta-600-active #portfolio-list,
+html.beta-600-active.beta-600-active.beta-600-active .asset-kpi-grid,
+html.beta-600-active.beta-600-active.beta-600-active .rep-grid,
+html.beta-600-active.beta-600-active.beta-600-active #v6-settings-groups {
+  gap: 14px !important;
+}
+
+/* 4. Unified Pill Controls & Uniform 44px Height */
+html.beta-600-active.beta-600-active.beta-600-active input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="hidden"]) {
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 16px !important;
+  border-radius: 999px !important;
+  box-sizing: border-box !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active select {
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 36px 0 16px !important;
+  border-radius: 999px !important;
+  box-sizing: border-box !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active .ss-trigger {
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 16px !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  box-sizing: border-box !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active .month-picker,
+html.beta-600-active.beta-600-active.beta-600-active .v3-date-pill,
+html.beta-600-active.beta-600-active.beta-600-active .v3-date-pill-wrap,
+html.beta-600-active.beta-600-active.beta-600-active .v5-wallet-search,
+html.beta-600-active.beta-600-active.beta-600-active .v5-month-stepper {
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 14px !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  box-sizing: border-box !important;
+}
+
+/* Strip nested input borders inside pill wrappers */
+html.beta-600-active.beta-600-active.beta-600-active .v3-date-pill-wrap input,
+html.beta-600-active.beta-600-active.beta-600-active .v5-wallet-search input {
+  background: transparent !important;
+  border: none !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active .btn:not(.v6-btn-sm):not(.btn-sm):not(.btn-link):not(.icon-btn):not(.v6-pocket-eye-btn):not(.v6-tb-icon):not(.v6-sts-refresh):not(.v6-notif-read-btn):not(.v6-notif-read-all):not(.v6-kf-btn) {
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 18px !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+  box-sizing: border-box !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active .v3-date-step-btn,
+html.beta-600-active.beta-600-active.beta-600-active .v3-refresh-icon-btn,
+html.beta-600-active.beta-600-active.beta-600-active .icon-btn,
+html.beta-600-active.beta-600-active.beta-600-active .v5-month-btn {
+  width: 44px !important;
+  min-width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active .v6-kf-btn {
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 14px !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active .v6-btn-sm,
+html.beta-600-active.beta-600-active.beta-600-active .btn-sm {
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 12px !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active textarea {
+  height: auto !important;
+  min-height: 88px !important;
+  border-radius: 22px !important;
+  padding: 12px 16px !important;
+  box-sizing: border-box !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active .badge {
+  border-radius: 999px !important;
+}
+
+/* 5. More Rounded Cards Across v6 */
+html.beta-600-active.beta-600-active.beta-600-active .v6-dash-balance-card,
+html.beta-600-active.beta-600-active.beta-600-active .v6-kantong-hero,
+html.beta-600-active.beta-600-active.beta-600-active .modal-card {
+  border-radius: 28px !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active .panel:not(#tx-table-panel),
+html.beta-600-active.beta-600-active.beta-600-active .kpi-card,
+html.beta-600-active.beta-600-active.beta-600-active .v6-sts-card,
+html.beta-600-active.beta-600-active.beta-600-active .v6-kantong-card,
+html.beta-600-active.beta-600-active.beta-600-active .v6-kantong-empty,
+html.beta-600-active.beta-600-active.beta-600-active .v6-settings-group,
+html.beta-600-active.beta-600-active.beta-600-active #v6-asset-ai-card,
+html.beta-600-active.beta-600-active.beta-600-active .portfolio-card,
+html.beta-600-active.beta-600-active.beta-600-active .asset-card,
+html.beta-600-active.beta-600-active.beta-600-active .budget-card,
+html.beta-600-active.beta-600-active.beta-600-active .goal-card,
+html.beta-600-active.beta-600-active.beta-600-active .doc-card,
+html.beta-600-active.beta-600-active.beta-600-active .sub-card,
+html.beta-600-active.beta-600-active.beta-600-active .wallet-card {
+  border-radius: 26px !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active .v5-tx-card,
+html.beta-600-active.beta-600-active.beta-600-active .v6-popover {
+  border-radius: 24px !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active .v5-tx-card-main {
+  border-radius: 22px !important;
+}
+
+/* Preserve flattened inner settings panels & floating Mutasi cards */
+html.beta-600-active.beta-600-active.beta-600-active #v6-settings-groups .v6-settings-group-body > .panel,
+html.beta-600-active.beta-600-active.beta-600-active #tx-table-panel {
+  border-radius: 0 !important;
 }
