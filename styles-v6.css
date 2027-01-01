@@ -133,7 +133,7 @@ html.beta-600-active .v6-dash-balance-card::after {
 html.beta-600-active .v6-dbc-content {
   position: relative;
   z-index: 2;
-  max-width: 68%;
+  max-width: 72%;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -155,7 +155,14 @@ html.beta-600-active .v6-dbc-row {
 html.beta-600-active .v6-dbc-foot {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+html.beta-600-active .v6-dbc-foot .v6-dbc-sub,
+html.beta-600-active .v6-dbc-foot .v6-pocket-pill,
+html.beta-600-active .v6-dbc-foot .v6-dbc-kantong-pill {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 html.beta-600-active .v6-dbc-row .v6-pocket-eye-btn {
   width: 30px;
@@ -663,7 +670,7 @@ html.beta-600-active.beta-600-active.beta-600-active #wallets-subtabs {
   box-sizing: border-box !important;
 }
 
-html.beta-600-active.beta-600-active.beta-600-active #wallets-subtabs .subtab-btn {
+html.beta-600-active.beta-600-active.beta-600-active #wallets-subtabs .subtab-btn:not([data-wallets-tab="market"]):not(.hidden):not(.v6-hidden) {
   flex: 1 1 0% !important;
   white-space: nowrap !important;
   font-size: 0.84rem !important;
@@ -701,7 +708,6 @@ html.beta-600-active.beta-600-active.beta-600-active .v3-refresh-icon-btn,
 html.beta-600-active.beta-600-active.beta-600-active .v3-date-btn,
 html.beta-600-active.beta-600-active.beta-600-active .v3-tx-date-bar button,
 html.beta-600-active.beta-600-active.beta-600-active .v5-wallet-search,
-html.beta-600-active.beta-600-active.beta-600-active .v5-month-stepper,
 html.beta-600-active.beta-600-active.beta-600-active .rep-preview-row,
 html.beta-600-active.beta-600-active.beta-600-active .rep-range-pill,
 html.beta-600-active.beta-600-active.beta-600-active .subtabs,
@@ -1382,11 +1388,11 @@ html.beta-600-active.beta-600-active.beta-600-active #tx-subtabs {
 }
 
 html.beta-600-active.beta-600-active.beta-600-active #tx-subtabs:has(#btn-tab-talangan:not(.hidden)) {
-  display: grid !important;
-  grid-template-columns: 0.9fr 1.3fr 0.9fr !important;
+  display: flex !important;
+  align-items: center !important;
 }
 
-html.beta-600-active.beta-600-active.beta-600-active #tx-subtabs .subtab-btn {
+html.beta-600-active.beta-600-active.beta-600-active #tx-subtabs .subtab-btn:not([data-tx-subtab="subs"]):not(.v3-hide-subtab):not(.hidden):not(.v6-hidden) {
   flex: 1 1 0% !important;
   white-space: nowrap !important;
   height: 36px !important;
@@ -3193,16 +3199,37 @@ html.beta-600-active #v6-kantong-panel {
 }
 
 html.beta-600-active .v6-kantong-hero {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
   padding: 18px 20px;
-  border-radius: 22px;
+  border-radius: 28px;
   background: linear-gradient(135deg, #D9531E 0%, #EA580C 60%, #F97316 100%);
   color: #FFF7ED;
   box-shadow: 0 12px 26px rgba(234, 88, 12, 0.24);
+}
+html.beta-600-active .v6-kantong-hero > * {
+  position: relative;
+  z-index: 2;
+}
+html.beta-600-active .v6-kantong-hero::after {
+  content: "";
+  position: absolute;
+  right: 12px;
+  top: 8px;
+  bottom: 8px;
+  width: 132px;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.22;
+  background-repeat: no-repeat;
+  background-position: right center;
+  background-size: contain;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 150 110' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='14' y='28' width='68' height='60' rx='16' fill='%23FFF7ED' fill-opacity='0.14' stroke='%23FFF7ED' stroke-width='2.4'/%3E%3Cpath d='M26 28v-8a12 12 0 0 1 12-12h20a12 12 0 0 1 12 12v8' stroke='%23FFF7ED' stroke-width='2.2' stroke-linecap='round'/%3E%3Ccircle cx='48' cy='58' r='11' stroke='%23FED7AA' stroke-width='2.2'/%3E%3Cpath d='M48 52v12M42 58h12' stroke='%23FED7AA' stroke-width='2.1' stroke-linecap='round'/%3E%3Crect x='90' y='44' width='48' height='44' rx='13' fill='%23FFF7ED' fill-opacity='0.12' stroke='%23FED7AA' stroke-width='2.2'/%3E%3Cellipse cx='114' cy='62' rx='12' ry='4.5' stroke='%23FFF7ED' stroke-width='2'/%3E%3Cpath d='M102 62v9c0 2.5 5.4 4.5 12 4.5s12-2 12-4.5v-9' stroke='%23FFF7ED' stroke-width='2'/%3E%3Cpath d='M114 14l2.8 6.5 6.5 2.8-6.5 2.8-2.8 6.5-2.8-6.5-6.5-2.8 6.5-2.8L114 14z' fill='%23FFF7ED' fill-opacity='0.82'/%3E%3C/svg%3E");
 }
 html.beta-600-active .v6-kh-label {
   display: block;
@@ -3544,8 +3571,7 @@ html.beta-600-active.beta-600-active.beta-600-active .ss-trigger {
 html.beta-600-active.beta-600-active.beta-600-active .month-picker,
 html.beta-600-active.beta-600-active.beta-600-active .v3-date-pill,
 html.beta-600-active.beta-600-active.beta-600-active .v3-date-pill-wrap,
-html.beta-600-active.beta-600-active.beta-600-active .v5-wallet-search,
-html.beta-600-active.beta-600-active.beta-600-active .v5-month-stepper {
+html.beta-600-active.beta-600-active.beta-600-active .v5-wallet-search {
   height: 44px !important;
   min-height: 44px !important;
   padding: 0 14px !important;
@@ -3567,7 +3593,7 @@ html.beta-600-active.beta-600-active.beta-600-active .v5-wallet-search input {
   box-shadow: none !important;
 }
 
-html.beta-600-active.beta-600-active.beta-600-active .btn:not(.v6-btn-sm):not(.btn-sm):not(.btn-link):not(.icon-btn):not(.v6-pocket-eye-btn):not(.v6-tb-icon):not(.v6-sts-refresh):not(.v6-notif-read-btn):not(.v6-notif-read-all):not(.v6-kf-btn) {
+html.beta-600-active.beta-600-active.beta-600-active .btn:not(.v6-btn-sm):not(.btn-sm):not(.btn-link):not(.icon-btn):not(.v6-pocket-eye-btn):not(.v6-tb-icon):not(.v6-sts-refresh):not(.v6-notif-read-btn):not(.v6-notif-read-all):not(.v6-kf-btn):not(.v3-date-step-btn):not(.v3-refresh-icon-btn):not(.v5-month-btn):not(.v5-add-wallet-circle) {
   height: 44px !important;
   min-height: 44px !important;
   padding: 0 18px !important;
@@ -3577,6 +3603,20 @@ html.beta-600-active.beta-600-active.beta-600-active .btn:not(.v6-btn-sm):not(.b
   justify-content: center !important;
   line-height: 1 !important;
   box-sizing: border-box !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #btn-v3-tx-add-inline {
+  height: 44px !important;
+  min-height: 44px !important;
+  border-radius: 999px !important;
+  padding: 0 18px !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active .v3-date-step-btn svg,
+html.beta-600-active.beta-600-active.beta-600-active .v3-refresh-icon-btn svg {
+  width: 18px !important;
+  height: 18px !important;
+  flex-shrink: 0 !important;
 }
 
 html.beta-600-active.beta-600-active.beta-600-active .v3-date-step-btn,
@@ -3730,6 +3770,105 @@ html.beta-600-active .v6-k-wallet {
   color: var(--v6-muted);
 }
 
+/* Dompet Filter Bar — Match Mutasi 2-Row Layout (Full Search + Separate < > Month Pills) */
+html.beta-600-active.beta-600-active.beta-600-active .v5-wallet-tx-filters {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 44px !important;
+  gap: 10px !important;
+  width: 100% !important;
+  align-items: center !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #v5-wallet-tx-search {
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  border-radius: 999px !important;
+  padding: 0 16px !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #btn-v5-add-wallet {
+  width: 44px !important;
+  min-width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  border-radius: 999px !important;
+  padding: 0 !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active .v5-month-stepper {
+  grid-column: 1 / -1 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active .v5-month-stepper .v5-month-btn {
+  width: 44px !important;
+  min-width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  border-radius: 999px !important;
+  background: var(--v6-surface) !important;
+  border: 1px solid var(--v6-border) !important;
+  color: var(--v6-text) !important;
+  font-size: 1rem !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+  flex-shrink: 0 !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active .v5-month-stepper .v5-month-label {
+  flex: 1 1 auto !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  border-radius: 999px !important;
+  background: var(--v6-surface) !important;
+  border: 1px solid var(--v6-border) !important;
+  color: var(--v6-text) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 0.86rem !important;
+  font-weight: 700 !important;
+  padding: 0 14px !important;
+  box-sizing: border-box !important;
+}
+
+/* Wider Pill "Isi" Button + Inline Spinner */
+html.beta-600-active.beta-600-active.beta-600-active .v6-k-btn-isi {
+  min-width: 92px !important;
+  padding: 0 18px !important;
+  gap: 6px !important;
+  border-radius: 999px !important;
+  font-weight: 700 !important;
+}
+
+@keyframes v6BtnSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+html.beta-600-active .v6-btn-spinner {
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #FFFFFF;
+  display: inline-block;
+  flex-shrink: 0;
+  animation: v6BtnSpin 0.65s linear infinite;
+}
+
 /* Final Specificity Guard: Never let unified .subtabs rules reveal hidden tabs */
 html.beta-600-active.beta-600-active.beta-600-active #view-budgets #goals-subtabs,
 html.beta-600-active.beta-600-active.beta-600-active #goals-subtabs,
@@ -3738,6 +3877,9 @@ html.beta-600-active.beta-600-active.beta-600-active #goals-panel-bersama,
 html.beta-600-active.beta-600-active.beta-600-active #recurring-panel,
 html.beta-600-active.beta-600-active.beta-600-active #v6-budget-tab-subs,
 html.beta-600-active.beta-600-active.beta-600-active #budget-panel-subs,
+html.beta-600-active.beta-600-active.beta-600-active #wallets-subtabs [data-wallets-tab="market"],
+html.beta-600-active.beta-600-active.beta-600-active #tx-subtabs [data-tx-subtab="subs"],
+html.beta-600-active.beta-600-active.beta-600-active #tx-subtabs .v3-hide-subtab,
 html.beta-600-active.beta-600-active.beta-600-active [data-wallets-tab="market"],
 html.beta-600-active.beta-600-active.beta-600-active [data-tx-subtab="subs"],
 html.beta-600-active.beta-600-active.beta-600-active .v3-hide-subtab,

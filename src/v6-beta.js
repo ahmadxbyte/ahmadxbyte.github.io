@@ -1930,31 +1930,53 @@
       wireRpInput(el('v6-km-target'));
       el('v6-km-form').addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (el('v6-km-form').dataset.busy === '1') return;
         const id = el('v6-km-id').value.trim();
         const title = el('v6-km-name').value.trim();
         if (!title) return;
-        const type = el('v6-km-type').value || 'tabungan';
-        const currentAmt = parseRpDigits(el('v6-km-current').value);
-        const targetAmt = parseRpDigits(el('v6-km-target').value);
-        const dueDay = Math.max(0, Math.min(31, Number(el('v6-km-due').value || 0) || 0));
-        const existing = id ? (state.goals || []).find((g) => g.id === id) : null;
-        const prevMeta = existing ? parseKantongMeta(existing) : null;
-        const walletId = el('v6-km-wallet')?.value || existing?.wallet_id || '';
-        const notes = buildKantongNotes(
-          { type, dueDay, locked: type === 'terkunci', paidMonth: prevMeta?.paidMonth || '' },
-          el('v6-km-notes').value
-        );
-        const item = {
-          ...(existing || {}),
-          id: id || `gl_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
-          title,
-          wallet_id: walletId,
-          target_amount: targetAmt || currentAmt,
-          current_amount: currentAmt,
-          notes,
-        };
-        await saveKantongGoal(item, !existing);
-        closeKm();
+        const submitBtn = el('v6-km-form').querySelector('button[type="submit"]');
+        const cancelBtn = el('v6-km-cancel');
+        const closeBtn = el('v6-km-close');
+        const origHtml = submitBtn ? submitBtn.innerHTML : 'Simpan Kantong';
+        el('v6-km-form').dataset.busy = '1';
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.innerHTML = '<span class="v6-btn-spinner" aria-hidden="true"></span><span>Memproses...</span>';
+        }
+        if (cancelBtn) cancelBtn.disabled = true;
+        if (closeBtn) closeBtn.disabled = true;
+        try {
+          const type = el('v6-km-type').value || 'tabungan';
+          const currentAmt = parseRpDigits(el('v6-km-current').value);
+          const targetAmt = parseRpDigits(el('v6-km-target').value);
+          const dueDay = Math.max(0, Math.min(31, Number(el('v6-km-due').value || 0) || 0));
+          const existing = id ? (state.goals || []).find((g) => g.id === id) : null;
+          const prevMeta = existing ? parseKantongMeta(existing) : null;
+          const walletId = el('v6-km-wallet')?.value || existing?.wallet_id || '';
+          const notes = buildKantongNotes(
+            { type, dueDay, locked: type === 'terkunci', paidMonth: prevMeta?.paidMonth || '' },
+            el('v6-km-notes').value
+          );
+          const item = {
+            ...(existing || {}),
+            id: id || `gl_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+            title,
+            wallet_id: walletId,
+            target_amount: targetAmt || currentAmt,
+            current_amount: currentAmt,
+            notes,
+          };
+          await saveKantongGoal(item, !existing);
+          closeKm();
+        } finally {
+          el('v6-km-form').dataset.busy = '0';
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = origHtml;
+          }
+          if (cancelBtn) cancelBtn.disabled = false;
+          if (closeBtn) closeBtn.disabled = false;
+        }
       });
     }
 
@@ -2015,59 +2037,81 @@
       });
       el('v6-ka-form').addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (el('v6-ka-form').dataset.busy === '1') return;
         const id = el('v6-ka-id').value;
         const mode = el('v6-ka-mode').value;
         const amount = parseRpDigits(el('v6-ka-amount').value);
         const goal = (state.goals || []).find((g) => g.id === id);
         if (!goal || amount <= 0) return;
-        const cur = Math.max(0, Number(goal.current_amount || 0));
-        const meta = parseKantongMeta(goal);
-        if (mode === 'topup') {
-          const walletId = el('v6-ka-wallet')?.value || goal.wallet_id || '';
-          const updated = { ...goal, wallet_id: walletId, current_amount: cur + amount };
-          await saveKantongGoal(updated, false);
-          if (typeof showToast === 'function') showToast('Dana dipisahkan ke Kantong.', 'success');
-        } else {
-          const useAmt = Math.min(cur, amount);
-          const isPay = a.querySelector('[data-ka-use="pay"]')?.classList.contains('active');
-          if (isPay) {
-            const curMonth = getCurrentKantongMonthKey();
-            const nextNotes = buildKantongNotes({ ...meta, paidMonth: curMonth }, meta.cleanNotes);
-            const walletId = el('v6-ka-wallet')?.value || goal.wallet_id || (state.wallets?.[0]?.id || '');
-            const updated = {
-              ...goal,
-              wallet_id: walletId || goal.wallet_id || '',
-              current_amount: Math.max(0, cur - useAmt),
-              notes: nextNotes,
-            };
-            await saveKantongGoal(updated, false);
-            const txTitle = el('v6-ka-tx-title').value.trim() || `Bayar ${goal.title}`;
-            const txItem = {
-              id: `tra_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
-              type: 'expense',
-              date: todayStr(),
-              title: txTitle,
-              category: 'Tagihan & Utilitas',
-              wallet_id: walletId,
-              payment_method: 'Transfer',
-              amount,
-              status: 'Lunas',
-              notes: `[Kantong: ${goal.title}]`,
-            };
-            state.transactions.push(txItem);
-            if (typeof apiCall === 'function' && navigator.onLine && state?.token) {
-              apiCall('upsertItem', { module: 'transactions', item: txItem, _isNew: true }).catch(() => {});
-            }
-            if (typeof showToast === 'function') showToast('Pembayaran tercatat & status bulan ini Lunas.', 'success');
-          } else {
-            const updated = { ...goal, current_amount: Math.max(0, cur - useAmt) };
-            await saveKantongGoal(updated, false);
-            if (typeof showToast === 'function') showToast('Dana dikembalikan ke Saldo Bebas.', 'success');
-          }
+        const submitBtn = el('v6-ka-submit');
+        const cancelBtn = el('v6-ka-cancel');
+        const closeBtn = el('v6-ka-close');
+        const origHtml = submitBtn ? submitBtn.innerHTML : 'Simpan';
+        el('v6-ka-form').dataset.busy = '1';
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.innerHTML = '<span class="v6-btn-spinner" aria-hidden="true"></span><span>Memproses...</span>';
         }
-        closeKa();
-        if (typeof persistV4Snapshot_ === 'function') persistV4Snapshot_();
-        if (typeof renderAll === 'function') renderAll();
+        if (cancelBtn) cancelBtn.disabled = true;
+        if (closeBtn) closeBtn.disabled = true;
+        try {
+          const cur = Math.max(0, Number(goal.current_amount || 0));
+          const meta = parseKantongMeta(goal);
+          if (mode === 'topup') {
+            const walletId = el('v6-ka-wallet')?.value || goal.wallet_id || '';
+            const updated = { ...goal, wallet_id: walletId, current_amount: cur + amount };
+            await saveKantongGoal(updated, false);
+            if (typeof showToast === 'function') showToast('Dana dipisahkan ke Kantong.', 'success');
+          } else {
+            const useAmt = Math.min(cur, amount);
+            const isPay = a.querySelector('[data-ka-use="pay"]')?.classList.contains('active');
+            if (isPay) {
+              const curMonth = getCurrentKantongMonthKey();
+              const nextNotes = buildKantongNotes({ ...meta, paidMonth: curMonth }, meta.cleanNotes);
+              const walletId = el('v6-ka-wallet')?.value || goal.wallet_id || (state.wallets?.[0]?.id || '');
+              const updated = {
+                ...goal,
+                wallet_id: walletId || goal.wallet_id || '',
+                current_amount: Math.max(0, cur - useAmt),
+                notes: nextNotes,
+              };
+              await saveKantongGoal(updated, false);
+              const txTitle = el('v6-ka-tx-title').value.trim() || `Bayar ${goal.title}`;
+              const txItem = {
+                id: `tra_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+                type: 'expense',
+                date: todayStr(),
+                title: txTitle,
+                category: 'Tagihan & Utilitas',
+                wallet_id: walletId,
+                payment_method: 'Transfer',
+                amount,
+                status: 'Lunas',
+                notes: `[Kantong: ${goal.title}]`,
+              };
+              state.transactions.push(txItem);
+              if (typeof apiCall === 'function' && navigator.onLine && state?.token) {
+                await apiCall('upsertItem', { module: 'transactions', item: txItem, _isNew: true }).catch(() => {});
+              }
+              if (typeof showToast === 'function') showToast('Pembayaran tercatat & status bulan ini Lunas.', 'success');
+            } else {
+              const updated = { ...goal, current_amount: Math.max(0, cur - useAmt) };
+              await saveKantongGoal(updated, false);
+              if (typeof showToast === 'function') showToast('Dana dikembalikan ke Saldo Bebas.', 'success');
+            }
+          }
+          closeKa();
+          if (typeof persistV4Snapshot_ === 'function') persistV4Snapshot_();
+          if (typeof renderAll === 'function') renderAll();
+        } finally {
+          el('v6-ka-form').dataset.busy = '0';
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = origHtml;
+          }
+          if (cancelBtn) cancelBtn.disabled = false;
+          if (closeBtn) closeBtn.disabled = false;
+        }
       });
     }
   }
@@ -2219,7 +2263,7 @@
               ` : ''}
               ${meta.cleanNotes ? `<p class="v6-k-note">${esc(meta.cleanNotes)}</p>` : ''}
               <div class="v6-k-actions">
-                <button type="button" class="btn btn-primary v6-btn-sm" data-k-topup="${esc(g.id)}">Isi</button>
+                <button type="button" class="btn btn-primary v6-btn-sm v6-k-btn-isi" data-k-topup="${esc(g.id)}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>Isi</span></button>
                 <button type="button" class="btn btn-outline v6-btn-sm" data-k-use="${esc(g.id)}">Pakai / Bayar</button>
                 <button type="button" class="btn btn-outline v6-btn-sm" data-k-edit="${esc(g.id)}">Edit</button>
                 <button type="button" class="btn btn-outline v6-btn-sm is-danger" data-k-del="${esc(g.id)}">Hapus</button>
