@@ -523,13 +523,26 @@
         }
       }
     });
+    if (isTomorrowCycleStart()) {
+      const startDay = getMonthStartDaySafe();
+      const tm = new Date();
+      tm.setDate(tm.getDate() + 1);
+      const tomorrowKey = `${tm.getFullYear()}-${String(tm.getMonth() + 1).padStart(2, '0')}-${String(tm.getDate()).padStart(2, '0')}`;
+      const key = `cycle-h1:${tomorrowKey}`;
+      if (!readSet.has(key)) {
+        items.push({
+          key,
+          title: `Besok Tanggal Awal Siklus (Tgl ${startDay})`,
+          body: 'Siapkan pembagian gaji ke Kantong tagihan & investasi besok. Jatah harian terkunci otomatis di H+1.',
+        });
+      }
+    }
     return items;
   }
 
   function checkKantongDueNotifications() {
     if (!isV6Active()) return;
     const goals = Array.isArray(state?.goals) ? state.goals : [];
-    if (!goals.length) return;
     const curMonth = getCurrentKantongMonthKey();
     const now = new Date();
     const todayDay = now.getDate();
@@ -541,6 +554,33 @@
       sentMap = {};
     }
     let changed = false;
+    if (isTomorrowCycleStart()) {
+      const startDay = getMonthStartDaySafe();
+      const h1Key = `cycle-h1:${todayKey}`;
+      if (!sentMap[h1Key]) {
+        sentMap[h1Key] = 1;
+        changed = true;
+        const h1Title = `Besok Tanggal Awal Siklus (Tgl ${startDay})`;
+        const h1Body = 'Siapkan pembagian gaji ke Kantong tagihan & investasi besok. Jatah harian terkunci otomatis di H+1.';
+        if (document.visibilityState === 'visible' && typeof window.mmShowDynamicIslandNotif === 'function') {
+          window.mmShowDynamicIslandNotif({
+            kind: 'talangan',
+            title: h1Title,
+            subtitle: h1Body,
+            amountText: `H-1`,
+          });
+        } else if (('Notification' in window) && Notification.permission === 'granted' && localStorage.getItem('mm_perm_notif') !== 'disabled') {
+          try {
+            new Notification(h1Title, {
+              body: h1Body,
+              icon: './assets/icon-192.png',
+              badge: './assets/icon.svg',
+              tag: h1Key,
+            });
+          } catch (_) {}
+        }
+      }
+    }
     goals.forEach((g) => {
       const meta = parseKantongMeta(g);
       if (meta.dueDay < 1 || meta.paidMonth === curMonth || todayDay < meta.dueDay) return;
@@ -1239,29 +1279,79 @@
     return { cycleId: `${curStart.toISOString().slice(0, 10)}|d${startDay}`, startKey: curStart.toISOString().slice(0, 10), endKey: nextStart.toISOString().slice(0, 10), totalDays, daysLeft, startDay };
   }
 
+  function isTomorrowCycleStart() {
+    const startDay = getMonthStartDaySafe();
+    const tm = new Date();
+    tm.setDate(tm.getDate() + 1);
+    const daysInTmMonth = new Date(tm.getFullYear(), tm.getMonth() + 1, 0).getDate();
+    return tm.getDate() === Math.min(startDay, daysInTmMonth);
+  }
+
+  function computeCycleNonKantongExpense(startKey, endKey) {
+    const txs = Array.isArray(state?.transactions) ? state.transactions : [];
+    let total = 0;
+    for (let i = 0; i < txs.length; i++) {
+      const tx = txs[i];
+      if (!tx || tx.type !== 'expense') continue;
+      if (tx.category === 'Talangan') continue;
+      if (/\binvest/i.test(String(tx.category || ''))) continue;
+      if (isKantongExpenseTx(tx)) continue;
+      const dKey = typeof toLocalDateKey === 'function' ? toLocalDateKey(tx.date) : String(tx.date || '').slice(0, 10);
+      if (dKey >= startKey && dKey <= endKey) total += Number(tx.amount || 0);
+    }
+    return total;
+  }
+
   function getOrCreateCycleLock(currentFreeBalance, forceReset = false, overrideBalance = null) {
     const meta = getActiveCycleMeta();
+    const tKey = todayStr();
     const key = getCycleLockStorageKey();
     let stored = null;
     try {
       stored = JSON.parse(localStorage.getItem(key) || 'null');
     } catch {}
 
-    if (!forceReset && stored && stored.cycleId === meta.cycleId && Number.isFinite(Number(stored.startBalance))) {
-      return { ...meta, startBalance: Math.max(0, Number(stored.startBalance)), lockedAt: stored.lockedAt || '' };
+    const cycleExpense = computeCycleNonKantongExpense(meta.startKey, tKey);
+    const dynamicBasis = Math.max(0, Number(currentFreeBalance || 0)) + cycleExpense;
+    const isGraceDay = tKey === meta.startKey;
+
+    if (forceReset) {
+      const lockBal = overrideBalance !== null && Number.isFinite(Number(overrideBalance))
+        ? Math.max(0, Number(overrideBalance))
+        : dynamicBasis;
+      const entry = {
+        cycleId: meta.cycleId,
+        startBalance: lockBal,
+        totalDays: meta.totalDays,
+        lockedAt: tKey,
+        manualOverride: true,
+        lockedOnHPlus1: !isGraceDay,
+      };
+      try { localStorage.setItem(key, JSON.stringify(entry)); } catch {}
+      return { ...meta, startBalance: lockBal, lockedAt: entry.lockedAt, isGraceDay: false, manualOverride: true };
     }
 
-    const lockBal = overrideBalance !== null && Number.isFinite(Number(overrideBalance))
-      ? Math.max(0, Number(overrideBalance))
-      : Math.max(0, Number(currentFreeBalance || 0));
+    if (isGraceDay) {
+      if (stored && stored.cycleId === meta.cycleId && stored.manualOverride === true && Number.isFinite(Number(stored.startBalance))) {
+        return { ...meta, startBalance: Math.max(0, Number(stored.startBalance)), lockedAt: stored.lockedAt || '', isGraceDay: false, manualOverride: true };
+      }
+      return { ...meta, startBalance: dynamicBasis, lockedAt: '', isGraceDay: true, manualOverride: false };
+    }
+
+    if (stored && stored.cycleId === meta.cycleId && (stored.lockedOnHPlus1 === true || stored.manualOverride === true) && Number.isFinite(Number(stored.startBalance))) {
+      return { ...meta, startBalance: Math.max(0, Number(stored.startBalance)), lockedAt: stored.lockedAt || '', isGraceDay: false, manualOverride: Boolean(stored.manualOverride) };
+    }
+
     const entry = {
       cycleId: meta.cycleId,
-      startBalance: lockBal,
+      startBalance: dynamicBasis,
       totalDays: meta.totalDays,
-      lockedAt: todayStr(),
+      lockedAt: tKey,
+      lockedOnHPlus1: true,
+      manualOverride: false,
     };
     try { localStorage.setItem(key, JSON.stringify(entry)); } catch {}
-    return { ...meta, startBalance: lockBal, lockedAt: entry.lockedAt };
+    return { ...meta, startBalance: dynamicBasis, lockedAt: entry.lockedAt, isGraceDay: false, manualOverride: false };
   }
 
   function computeTodayNonKantongExpense() {
@@ -1370,11 +1460,13 @@
     const displayRealRemaining = m.remainingToday >= 0
       ? fmtBalReal(m.remainingToday)
       : `-${fmtBalReal(Math.abs(m.remainingToday))}`;
-    const subStatus = m.status === 'boros'
-      ? `Melebihi jatah ${fmtBalReal(m.dailyLimit)}/hari`
-      : (m.status === 'mepet'
-          ? `Hampir mencapai batas ${fmtBalReal(m.dailyLimit)}/hari`
-          : `Jatah tetap ${fmtBalReal(m.dailyLimit)}/hari`);
+    const subStatus = m.lock.isGraceDay
+      ? `Hari H Pembagian • Kunci otomatis besok (H+1)`
+      : (m.status === 'boros'
+          ? `Melebihi jatah ${fmtBalReal(m.dailyLimit)}/hari`
+          : (m.status === 'mepet'
+              ? `Hampir mencapai batas ${fmtBalReal(m.dailyLimit)}/hari`
+              : `Jatah tetap ${fmtBalReal(m.dailyLimit)}/hari`));
 
     card.innerHTML = `
       <div class="v6-sts-top">

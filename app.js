@@ -11271,7 +11271,17 @@ function urlBase64ToUint8Array(base64String) {
 async function subscribeWebPush(reg) {
   if (!reg || !reg.pushManager || !state.token) return null;
   if (!('Notification' in window) || Notification.permission !== 'granted') return null;
-  const vapidKey = getVapidPublicKey_();
+  let vapidKey = getVapidPublicKey_();
+  if (!vapidKey && isOnlineMode()) {
+    try {
+      const cfg = await apiCall('getPushConfig', {});
+      const remoteKey = String(cfg?.vapidPublicKey || '').trim();
+      if (remoteKey) {
+        vapidKey = remoteKey;
+        try { localStorage.setItem('mm_vapid_public_key', remoteKey); } catch {}
+      }
+    } catch {}
+  }
   if (!vapidKey) return null;
   let sub = await reg.pushManager.getSubscription();
   if (!sub) {
@@ -11280,7 +11290,8 @@ async function subscribeWebPush(reg) {
       applicationServerKey: urlBase64ToUint8Array(vapidKey),
     });
   }
-  await apiCall('savePushSubscription', { subscription: sub.toJSON() });
+  const monthStartDay = typeof getMonthStartDay_ === 'function' ? getMonthStartDay_() : 1;
+  await apiCall('savePushSubscription', { subscription: sub.toJSON(), month_start_day: monthStartDay });
   return sub;
 }
 
@@ -16439,6 +16450,9 @@ function bindV3Events_() {
       if (typeof renderDashboard === 'function') renderDashboard();
       if (typeof renderReportsView === 'function') renderReportsView();
       if (typeof window.mmRenderV6Beta === 'function') window.mmRenderV6Beta();
+      if (typeof swReg !== 'undefined' && swReg && state.token) {
+        subscribeWebPush(swReg).catch(() => {});
+      }
       showToast(`Siklus awal bulan diatur ke tanggal ${mStartSel.value}.`, 'success');
     });
   }
