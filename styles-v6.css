@@ -3870,6 +3870,94 @@ html.beta-600-active .v6-btn-spinner {
   animation: v6BtnSpin 0.65s linear infinite;
 }
 
+/* #modal-tx: Single-row Date/Time with clean gaps + Full-Pill Tabs */
+html.beta-600-active.beta-600-active.beta-600-active #modal-tx .v3-datetime-row {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 0.95fr) !important;
+  gap: 10px !important;
+  align-items: end !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #modal-tx .v3-modal-date-wrap {
+  display: grid !important;
+  grid-template-columns: 36px minmax(0, 1fr) 36px !important;
+  gap: 6px !important;
+  align-items: center !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #modal-tx .v3-modal-date-wrap .v3-date-step-btn {
+  width: 36px !important;
+  min-width: 36px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #modal-tx .v3-modal-date-pill,
+html.beta-600-active.beta-600-active.beta-600-active #modal-tx .v3-modal-time-pill {
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 10px !important;
+  gap: 5px !important;
+  border-radius: 999px !important;
+  font-size: 0.78rem !important;
+  white-space: nowrap !important;
+  justify-content: center !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #modal-tx #v3-tx-type-buttons,
+html.beta-600-active.beta-600-active.beta-600-active #modal-tx .v3-tx-type-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  align-items: center !important;
+  gap: 4px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 4px !important;
+  border-radius: 999px !important;
+  background: var(--v6-ice) !important;
+  border: 1px solid var(--v6-border) !important;
+  box-sizing: border-box !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #modal-tx .v3-tx-type-btn {
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 8px !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--v6-muted) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+  font-size: 0.8rem !important;
+  font-weight: 700 !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #modal-tx .v3-tx-type-btn.active {
+  background: var(--v6-navy) !important;
+  color: #FFFFFF !important;
+  border-radius: 999px !important;
+  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.24) !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #modal-tx #tx-modal-subtabs:not(.hidden) {
+  border-radius: 999px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 4px !important;
+}
+
+html.beta-600-active.beta-600-active.beta-600-active #modal-tx #tx-modal-subtabs:not(.hidden) .subtab-btn {
+  border-radius: 999px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+}
+
 /* Final Specificity Guard: Never let unified .subtabs rules reveal hidden tabs */
 html.beta-600-active.beta-600-active.beta-600-active #btn-v5-add-wallet,
 html.beta-600-active.beta-600-active.beta-600-active #view-budgets #goals-subtabs,
