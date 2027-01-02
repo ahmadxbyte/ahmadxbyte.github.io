@@ -3557,7 +3557,7 @@ html.beta-600-active.beta-600-active.beta-600-active select {
   box-sizing: border-box !important;
 }
 
-html.beta-600-active.beta-600-active.beta-600-active .ss-trigger {
+html.beta-600-active.beta-600-active.beta-600-active .ss-trigger:not(.hidden):not(.v6-hidden) {
   height: 44px !important;
   min-height: 44px !important;
   padding: 0 16px !important;
@@ -3568,10 +3568,10 @@ html.beta-600-active.beta-600-active.beta-600-active .ss-trigger {
   box-sizing: border-box !important;
 }
 
-html.beta-600-active.beta-600-active.beta-600-active .month-picker,
-html.beta-600-active.beta-600-active.beta-600-active .v3-date-pill,
-html.beta-600-active.beta-600-active.beta-600-active .v3-date-pill-wrap,
-html.beta-600-active.beta-600-active.beta-600-active .v5-wallet-search {
+html.beta-600-active.beta-600-active.beta-600-active .month-picker:not(.hidden):not(.v6-hidden),
+html.beta-600-active.beta-600-active.beta-600-active .v3-date-pill:not(.hidden):not(.v6-hidden),
+html.beta-600-active.beta-600-active.beta-600-active .v3-date-pill-wrap:not(.hidden):not(.v6-hidden),
+html.beta-600-active.beta-600-active.beta-600-active .v5-wallet-search:not(.hidden):not(.v6-hidden) {
   height: 44px !important;
   min-height: 44px !important;
   padding: 0 14px !important;
@@ -3593,7 +3593,7 @@ html.beta-600-active.beta-600-active.beta-600-active .v5-wallet-search input {
   box-shadow: none !important;
 }
 
-html.beta-600-active.beta-600-active.beta-600-active .btn:not(.v6-btn-sm):not(.btn-sm):not(.btn-link):not(.icon-btn):not(.v6-pocket-eye-btn):not(.v6-tb-icon):not(.v6-sts-refresh):not(.v6-notif-read-btn):not(.v6-notif-read-all):not(.v6-kf-btn):not(.v3-date-step-btn):not(.v3-refresh-icon-btn):not(.v5-month-btn):not(.v5-add-wallet-circle) {
+html.beta-600-active.beta-600-active.beta-600-active .btn:not(.hidden):not(.v6-hidden):not(.v6-btn-sm):not(.btn-sm):not(.btn-link):not(.icon-btn):not(.v6-pocket-eye-btn):not(.v6-tb-icon):not(.v6-sts-refresh):not(.v6-notif-read-btn):not(.v6-notif-read-all):not(.v6-kf-btn):not(.v3-date-step-btn):not(.v3-refresh-icon-btn):not(.v5-month-btn):not(.v5-add-wallet-circle) {
   height: 44px !important;
   min-height: 44px !important;
   padding: 0 18px !important;
@@ -3619,10 +3619,10 @@ html.beta-600-active.beta-600-active.beta-600-active .v3-refresh-icon-btn svg {
   flex-shrink: 0 !important;
 }
 
-html.beta-600-active.beta-600-active.beta-600-active .v3-date-step-btn,
-html.beta-600-active.beta-600-active.beta-600-active .v3-refresh-icon-btn,
-html.beta-600-active.beta-600-active.beta-600-active .icon-btn,
-html.beta-600-active.beta-600-active.beta-600-active .v5-month-btn {
+html.beta-600-active.beta-600-active.beta-600-active .v3-date-step-btn:not(.hidden):not(.v6-hidden),
+html.beta-600-active.beta-600-active.beta-600-active .v3-refresh-icon-btn:not(.hidden):not(.v6-hidden),
+html.beta-600-active.beta-600-active.beta-600-active .icon-btn:not(.hidden):not(.v6-hidden),
+html.beta-600-active.beta-600-active.beta-600-active .v5-month-btn:not(.hidden):not(.v6-hidden) {
   width: 44px !important;
   min-width: 44px !important;
   height: 44px !important;
@@ -3642,7 +3642,7 @@ html.beta-600-active.beta-600-active.beta-600-active .icon-btn {
   box-shadow: none !important;
 }
 
-html.beta-600-active.beta-600-active.beta-600-active .v6-kf-btn {
+html.beta-600-active.beta-600-active.beta-600-active .v6-kf-btn:not(.hidden):not(.v6-hidden) {
   height: 36px !important;
   min-height: 36px !important;
   padding: 0 14px !important;
@@ -3653,8 +3653,8 @@ html.beta-600-active.beta-600-active.beta-600-active .v6-kf-btn {
   line-height: 1 !important;
 }
 
-html.beta-600-active.beta-600-active.beta-600-active .v6-btn-sm,
-html.beta-600-active.beta-600-active.beta-600-active .btn-sm {
+html.beta-600-active.beta-600-active.beta-600-active .v6-btn-sm:not(.hidden):not(.v6-hidden),
+html.beta-600-active.beta-600-active.beta-600-active .btn-sm:not(.hidden):not(.v6-hidden) {
   height: 34px !important;
   min-height: 34px !important;
   padding: 0 12px !important;
@@ -3973,6 +3973,8 @@ html.beta-600-active.beta-600-active.beta-600-active #tx-subtabs .v3-hide-subtab
 html.beta-600-active.beta-600-active.beta-600-active [data-wallets-tab="market"],
 html.beta-600-active.beta-600-active.beta-600-active [data-tx-subtab="subs"],
 html.beta-600-active.beta-600-active.beta-600-active .v3-hide-subtab,
+html.beta-600-active.beta-600-active.beta-600-active .btn.hidden,
+html.beta-600-active.beta-600-active.beta-600-active .btn.v6-hidden,
 html.beta-600-active.beta-600-active.beta-600-active .hidden,
 html.beta-600-active.beta-600-active.beta-600-active .v6-hidden {
   display: none !important;
