@@ -24,14 +24,12 @@ Simpan outputnya (jangan commit `VAPID_PRIVATE_KEY` dan `PUSH_CRON_SECRET` ke gi
    - `PUSH_CRON_SECRET` = (dari langkah 1)
 
 ### 3. Deploy Cloudflare Worker (Gratis)
-1. Edit `push-worker/wrangler.toml`:
-   - `GAS_WEBAPP_URL` = URL `/exec` Web App GAS kamu
-   - `VAPID_PUBLIC_KEY` = (dari langkah 1)
-   - `VAPID_SUBJECT` = `mailto:emailmu@domain.com`
+1. Edit `push-worker/wrangler.toml` (`VAPID_SUBJECT` sesuai email kontakmu; `VAPID_PUBLIC_KEY` sudah terisi).
 2. Masuk ke folder `push-worker` dan jalankan:
 ```bash
 cd push-worker
 npx wrangler login
+npx wrangler secret put GAS_WEBAPP_URL
 npx wrangler secret put VAPID_PRIVATE_KEY
 npx wrangler secret put PUSH_CRON_SECRET
 npx wrangler deploy

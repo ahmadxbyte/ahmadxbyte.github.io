@@ -11247,7 +11247,7 @@ async function initServiceWorkerNotifications() {
   return swReg;
 }
 
-const WEB_PUSH_VAPID_PUBLIC_KEY = '';
+const WEB_PUSH_VAPID_PUBLIC_KEY = 'BOwU-cw8LVY9m3PgaOUJ2JkUITECdly4_lP2OgjY0ThYsNUDWspRB2EV7GkfKg5fziW4JVXqu7ISsVRtf3l1j8s';
 
 function getVapidPublicKey_() {
   try {

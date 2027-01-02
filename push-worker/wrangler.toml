@@ -7,11 +7,11 @@ compatibility_date = "2026-12-01"
 crons = ["0 1 * * *"]
 
 [vars]
-# Isi dengan URL Web App GAS (/exec) dan VAPID_PUBLIC_KEY hasil generate-vapid.mjs
-GAS_WEBAPP_URL = "https://script.google.com/macros/s/REPLACE_WITH_YOUR_DEPLOYMENT_ID/exec"
+# Isi VAPID_SUBJECT sesuai email kontakmu
 VAPID_SUBJECT = "mailto:admin@e-management.my.id"
-VAPID_PUBLIC_KEY = "REPLACE_WITH_YOUR_VAPID_PUBLIC_KEY"
+VAPID_PUBLIC_KEY = "BOwU-cw8LVY9m3PgaOUJ2JkUITECdly4_lP2OgjY0ThYsNUDWspRB2EV7GkfKg5fziW4JVXqu7ISsVRtf3l1j8s"
 
 # Set rahasia lewat CLI (JANGAN di-commit ke git):
+# wrangler secret put GAS_WEBAPP_URL
 # wrangler secret put VAPID_PRIVATE_KEY
 # wrangler secret put PUSH_CRON_SECRET
