@@ -2181,7 +2181,7 @@ function renderAvatarInto(el, sizePx) {
   }
 }
 
-function resizeAvatarImage(file, size = 300) {
+function resizeAvatarImage(file, size = 180) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     const url = URL.createObjectURL(file);
@@ -2194,7 +2194,7 @@ function resizeAvatarImage(file, size = 300) {
       const sx = Math.max(0, (img.width - side) / 2);
       const sy = Math.max(0, (img.height - side) / 2);
       canvas.getContext('2d').drawImage(img, sx, sy, side, side, 0, 0, size, size);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.76);
       resolve(dataUrl.split(',')[1] || '');
     };
     img.onerror = () => {
@@ -2395,6 +2395,7 @@ function applyAllData_(data, persistProfile = true) {
     }
     state.user = merged;
     localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(state.user));
+    syncMonthStartDayFromUser_(state.user);
     renderUserProfile();
     if (typeof window.mmSyncV6Avatar === 'function') window.mmSyncV6Avatar();
   }
@@ -2968,9 +2969,22 @@ function openKpiDetailModal(kind) {
   openModal('modal-kpi-detail');
 }
 
+function syncMonthStartDayFromUser_(u) {
+  const srv = parseInt(String(u?.month_start_day ?? ''), 10);
+  if (!Number.isFinite(srv) || srv < 1 || srv > 31) return;
+  try { localStorage.setItem('mm_month_start_day', String(srv)); } catch {}
+  const sel = $('set-month-start-day');
+  if (sel && sel.value !== String(srv)) {
+    sel.value = String(srv);
+    if (typeof syncSearchSelect === 'function') syncSearchSelect(sel);
+  }
+}
+
 function getMonthStartDay_() {
   try {
     if (typeof isBeta300Active === 'function' && !isBeta300Active()) return 1;
+    const srv = parseInt(String(state?.user?.month_start_day ?? ''), 10);
+    if (Number.isFinite(srv) && srv >= 1 && srv <= 31) return srv;
     const v = parseInt(localStorage.getItem('mm_month_start_day') || '1', 10);
     return Number.isFinite(v) ? Math.max(1, Math.min(31, v)) : 1;
   } catch { return 1; }
@@ -7722,7 +7736,7 @@ function bindEvents() {
     await withSubmitLock(btn, 'Mengunggah...', async () => {
       showLoading('Mengunggah foto profil...');
       try {
-        const b64 = await resizeAvatarImage(file, 300);
+        const b64 = await resizeAvatarImage(file, 180);
         try {
           const res = await apiCall('uploadAvatar', {
             base64: b64,
@@ -7732,7 +7746,13 @@ function bindEvents() {
           if (res && res.user) {
             state.user = res.user;
             localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(res.user));
+            try {
+              const uid = res.user?.id || res.user?.email || 'u';
+              if (res.user.avatar_url) localStorage.setItem(`mm_avatar_offline_v1_${uid}`, res.user.avatar_url);
+              localStorage.removeItem(`mm_avatar_fid_v1_${uid}`);
+            } catch {}
             renderUserProfile();
+            if (typeof window.mmSyncV6Avatar === 'function') window.mmSyncV6Avatar();
           }
         } catch (uploadErr) {
           if (/Action tidak dikenal/i.test(String(uploadErr?.message || ''))) {
@@ -7788,7 +7808,13 @@ function bindEvents() {
           if (res && res.user) {
             state.user = res.user;
             localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(res.user));
+            try {
+              const uid = res.user?.id || res.user?.email || 'u';
+              localStorage.removeItem(`mm_avatar_offline_v1_${uid}`);
+              localStorage.removeItem(`mm_avatar_fid_v1_${uid}`);
+            } catch {}
             renderUserProfile();
+            if (typeof window.mmSyncV6Avatar === 'function') window.mmSyncV6Avatar();
           }
         } catch (delErr) {
           if (/Action tidak dikenal/i.test(String(delErr?.message || ''))) {
@@ -16441,19 +16467,33 @@ function bindV3Events_() {
     }).join('');
     mStartSel.value = String(getMonthStartDay_());
     if (typeof syncSearchSelect === 'function') syncSearchSelect(mStartSel);
-    mStartSel.addEventListener('change', () => {
+    mStartSel.addEventListener('change', async () => {
+      const dVal = Math.max(1, Math.min(31, parseInt(mStartSel.value || '1', 10) || 1));
       try {
-        localStorage.setItem('mm_month_start_day', String(mStartSel.value || '1'));
+        localStorage.setItem('mm_month_start_day', String(dVal));
         localStorage.removeItem('mm_v6_ai_sts_v1');
       } catch {}
+      if (state.user) {
+        state.user = Object.assign({}, state.user, { month_start_day: dVal });
+        try { localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(state.user)); } catch {}
+      }
       state._mutRev = (state._mutRev || 0) + 1;
       if (typeof renderDashboard === 'function') renderDashboard();
       if (typeof renderReportsView === 'function') renderReportsView();
       if (typeof window.mmRenderV6Beta === 'function') window.mmRenderV6Beta();
+      if (isOnlineMode() && state.token) {
+        try {
+          const res = await apiCall('updateProfile', { month_start_day: dVal });
+          if (res?.user) {
+            state.user = Object.assign({}, state.user, res.user, { month_start_day: dVal });
+            try { localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(state.user)); } catch {}
+          }
+        } catch {}
+      }
       if (typeof swReg !== 'undefined' && swReg && state.token) {
         subscribeWebPush(swReg).catch(() => {});
       }
-      showToast(`Siklus awal bulan diatur ke tanggal ${mStartSel.value}.`, 'success');
+      showToast(`Siklus awal bulan diatur ke tanggal ${dVal}.`, 'success');
     });
   }
   renderBiometricUi();

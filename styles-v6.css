@@ -3444,7 +3444,7 @@ html.beta-600-active.beta-600-active.beta-600-active .portfolio-legend-box .port
 }
 
 /* 2. All Subtab & Chart Mode Switcher Bars (Full Pill, 44px outer / 36px inner) */
-html.beta-600-active.beta-600-active.beta-600-active .subtabs:not(.hidden):not(.v6-hidden):not(#goals-subtabs),
+html.beta-600-active.beta-600-active.beta-600-active .subtabs:not(.hidden):not(.v6-hidden):not(#goals-subtabs):not(#v3-settings-tabs),
 html.beta-600-active.beta-600-active.beta-600-active #portfolio-chart-panel .subtabs:not(.hidden):not(.v6-hidden),
 html.beta-600-active.beta-600-active.beta-600-active #wallets-panel-portfolio .subtabs:not(.hidden):not(.v6-hidden),
 html.beta-600-active.beta-600-active.beta-600-active .chart-mode-switch:not(.hidden):not(.v6-hidden) {
@@ -3959,6 +3959,8 @@ html.beta-600-active.beta-600-active.beta-600-active #modal-tx #tx-modal-subtabs
 }
 
 /* Final Specificity Guard: Never let unified .subtabs rules reveal hidden tabs */
+html.beta-600-active.beta-600-active.beta-600-active #v3-settings-tabs,
+html.beta-600-active.beta-600-active.beta-600-active #v3-settings-reports-host,
 html.beta-600-active.beta-600-active.beta-600-active #btn-v5-add-wallet,
 html.beta-600-active.beta-600-active.beta-600-active #view-budgets #goals-subtabs,
 html.beta-600-active.beta-600-active.beta-600-active #goals-subtabs,
