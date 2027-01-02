@@ -8,7 +8,7 @@ crons = ["0 1 * * *"]
 
 [vars]
 # Isi VAPID_SUBJECT sesuai email kontakmu
-VAPID_SUBJECT = "mailto:admin@e-management.my.id"
+VAPID_SUBJECT = "mailto:re.gemini.ai@gmail.com"
 VAPID_PUBLIC_KEY = "BOwU-cw8LVY9m3PgaOUJ2JkUITECdly4_lP2OgjY0ThYsNUDWspRB2EV7GkfKg5fziW4JVXqu7ISsVRtf3l1j8s"
 
 # Set rahasia lewat CLI (JANGAN di-commit ke git):
